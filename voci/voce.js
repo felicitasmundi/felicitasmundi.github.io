@@ -38,10 +38,37 @@ function copia(){var u=D.url||location.href;
 function condividi(){var d={title:D.titolo,url:D.url||location.href};
   if(navigator.share){navigator.share(d).catch(function(){});return;}
   location.href="https://wa.me/?text="+encodeURIComponent(d.title+" "+d.url);}
+/* 28/11 Gab: nell'app del telefono (apk) Stampa e Scarica il PDF non facevano nulla: l'apk non stampa e non scarica.
+   Dall'apk la pagina si apre nel browser del telefono (indirizzo github.io, che l'apk manda fuori e che torna qui),
+   e li' parte da sola la stampa o il PDF. */
+var APK=!!window.FelicitasApp;
+function nelBrowser(f){var q=new URLSearchParams(location.search);q.set("fai",f);location.href="https://felicitasmundi.github.io"+location.pathname+"?"+q.toString();}
+function stampa(){var imgs=[].slice.call(document.images);
+  Promise.all(imgs.map(function(im){return im.complete?1:new Promise(function(r){im.onload=im.onerror=r;});})).then(function(){setTimeout(function(){window.print();},100);});}
+function faiPdf(b){var l=b?b.textContent:"";if(b){b.disabled=true;b.textContent="Un momento…";}
+  return pdf().then(function(){if(b){b.disabled=false;b.textContent=l;}},function(){if(b){b.disabled=false;b.textContent=l;}dici("Non riesco adesso. Riprova.");});}
 document.addEventListener("click",function(e){var b=e.target.closest("[data-fai]");if(!b)return;var f=b.getAttribute("data-fai");
-  if(f==="copia")return copia();if(f==="condividi")return condividi();if(f==="stampa")return window.print();
-  if(f==="pdf"){var l=b.textContent;b.disabled=true;b.textContent="Un momento…";
-    pdf().then(function(){b.disabled=false;b.textContent=l;},function(){b.disabled=false;b.textContent=l;dici("Non riesco adesso. Riprova.");});}});
+  if(f==="copia")return copia();if(f==="condividi")return condividi();
+  if((f==="stampa"||f==="pdf")&&APK){dici("Apro il browser del telefono…");return nelBrowser(f);}
+  if(f==="stampa")return stampa();
+  if(f==="pdf")return faiPdf(b);});
+function pronto(){var q=new URLSearchParams(location.search),f=q.get("fai");if(!f||APK)return;
+  q.delete("fai");try{history.replaceState(null,"",location.pathname+(q.toString()?"?"+q.toString():""));}catch(e){}
+  if(f==="stampa")stampa();else if(f==="pdf")faiPdf(document.querySelector('[data-fai="pdf"]'));}
+/* Raccolta di piu' pagine scelte nel libro dell'app: /voci/raccolta.html?r=<id>,<id> */
+var rac=document.getElementById("fm-raccolta");
+if(rac){var ids=(new URLSearchParams(location.search).get("r")||"").split(",").filter(function(x){return /^[0-9a-f-]{8,64}$/i.test(x);}).slice(0,60);
+  fetch("/voci/elenco.json",{cache:"no-cache"}).then(function(r){return r.json();}).then(function(m){
+    var urls=ids.map(function(i){return m.righe&&m.righe[i];}).filter(Boolean);
+    return Promise.all(urls.map(function(u){return fetch(u).then(function(r){return r.text();}).then(function(t){
+      var x=new DOMParser().parseFromString(t,"text/html").getElementById("fm-dati");var d=JSON.parse(x.textContent);return {u:u,d:d.doc[0]};});}));
+  }).then(function(l){if(!l.length){rac.innerHTML='<li class="nulla">Nessuna pagina da raccogliere.</li>';return;}
+    D.doc=l.map(function(x){return x.d;});var v={};D.doc.forEach(function(d){v[d.via]=1;});var k=Object.keys(v);
+    D.titolo=k.length===1?k[0].split(" › ").pop():"Raccolta";D.url=location.origin+"/voci/raccolta.html?r="+ids.join(",");
+    var h=document.querySelector("h1");if(h)h.textContent=D.titolo;
+    rac.innerHTML=l.map(function(x){var a=document.createElement("a");a.href=x.u;a.textContent=x.d.titolo;return "<li>"+a.outerHTML+"</li>";}).join("");
+    pronto();}).catch(function(){rac.innerHTML='<li class="nulla">Non riesco adesso. Riprova.</li>';});}
+else if(document.readyState==="complete")pronto();else window.addEventListener("load",pronto);
 /* Cerca, nell'elenco delle voci */
 var q=document.getElementById("fm-cerca");
 if(q&&D.cerca){var out=document.getElementById("fm-trovati"),voci=document.getElementById("fm-voci");

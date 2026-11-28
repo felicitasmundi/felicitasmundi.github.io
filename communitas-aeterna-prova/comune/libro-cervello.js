@@ -139,7 +139,14 @@ window.libroCervello=function(box,fonte){
     return {via:via(it.capId).join(" › "),titolo:tit,par:r.join("\n").split(/\n+/).map(function(x){return x.trim();}).filter(Boolean),
       foto:((p&&p.media)||[]).filter(function(m){return m.tipo==="foto"&&m.url;}).map(function(m){return m.url;})};}
   function nomeFile(t){return (String(t||"cervello").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)||"cervello")+".pdf";}
-  function esporta(items,modo,btn){if(!items.length)return;var lab=btn?btn.textContent:"";if(btn){btn.disabled=true;btn.textContent="Un momento…";}
+  /* 28/11 Gab: nell'apk Stampa e Scarica il PDF non facevano nulla (l'apk non stampa e non scarica):
+     si aprono le pagine fisse (/voci/) nel browser del telefono, passando da github.io che l'apk manda fuori */
+  function esportaApk(items,modo,btn){indirizziFissi().then(function(m){
+      var ids=items.map(function(it){return it.id;}),ok=ids.filter(function(i){return m.righe&&m.righe[i];});
+      if(ok.length<ids.length){if(btn)btn.insertAdjacentHTML("afterend",'<span class="lc-esp-e">Dall\u2019app si stampano solo le pagine visibili a tutti. Per questa apri FelicitasMundi dal browser.</span>');return;}
+      var u=ok.length===1?m.righe[ok[0]]+"?fai="+modo:"/voci/raccolta.html?r="+ok.join(",")+"&fai="+modo;
+      location.href="https://felicitasmundi.github.io"+u;});}
+  function esporta(items,modo,btn){if(!items.length)return;if(window.FelicitasApp)return esportaApk(items,modo,btn);var lab=btn?btn.textContent:"";if(btn){btn.disabled=true;btn.textContent="Un momento…";}
     function fine(err){if(btn){btn.disabled=false;btn.textContent=lab;}if(err&&btn)btn.insertAdjacentHTML("afterend",'<span class="lc-esp-e">Non riesco adesso. Riprova.</span>');}
     Promise.all(items.map(function(it){return leggiPag(it).then(function(p){return pezzi(it,p);});})).then(function(doc){
       return (modo==="stampa"?stampa(doc):pdf(doc)).then(function(){fine();});}).catch(function(){fine(1);});}

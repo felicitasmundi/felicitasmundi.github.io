@@ -180,7 +180,7 @@ def coda(dati):
     return f"""<p class="tasti entra"><a class="tasto pieno" href="{ENTRA}">Entra su FelicitasMundi ›</a></p>
 </main>
 <script type="application/json" id="fm-dati">{js(dati)}</script>
-<script src="/voci/voce.js?v=1" defer></script>
+<script src="/voci/voce.js?v=2" defer></script>
 </body></html>
 """
 
@@ -327,6 +327,18 @@ def main():
     with open(os.path.join(cartella, "index.html"), "w", encoding="utf-8") as f:
         f.write(indice)
     sitemap.insert(0, (indirizzo, max([d for _, d in sitemap] or [""])))
+
+    # raccolta di piu' pagine (dal libro dell'app, anche dall'apk): le pagine le mette insieme voce.js
+    indirizzo = SITO + "/voci/raccolta.html"
+    racc = testa("Raccolta", "Pagine scelte dal Cervello di FelicitasMundi.", indirizzo, ICONA, "website",
+                 '\n<meta name="robots" content="noindex">') + f"""<section class="carta">
+<h1>Raccolta</h1>
+<ul class="elenco" id="fm-raccolta"><li class="nulla">Un momento…</li></ul>
+{tasti_azione("Scarica il PDF")}
+</section>
+""" + coda({"url": indirizzo, "titolo": "Raccolta", "doc": []})
+    with open(os.path.join(cartella, "raccolta.html"), "w", encoding="utf-8") as f:
+        f.write(racc)
 
     with open(os.path.join(sito, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
