@@ -98,6 +98,19 @@ def scomponi(r):
     return titolo, firma, par, foto, file
 
 
+def romano(n):
+    out = ""
+    for v, r in ((10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")):
+        while n >= v:
+            out, n = out + r, n - v
+    return out
+
+
+def autore(firma):
+    m = re.search(r"Autore:\s*(.+)$", firma or "")
+    return m.group(1).strip() if m else ""
+
+
 def corpo(par):
     out, lista = [], []
     def chiudi():
@@ -115,41 +128,58 @@ def corpo(par):
     return "\n".join(out)
 
 
-STILE = """:root{--fondo:#122050;--carta:#1a2148;--oro:#D4AF6A;--testo:#F5F0E6;--tenue:rgba(245,240,230,.72)}
+STILE = """:root{--fondo:#122050;--carta:#1a2148;--oro:#D4AF6A;--oro2:rgba(212,175,106,.35);--testo:#F5F0E6;--tenue:rgba(245,240,230,.72);
+--libro:"Cormorant Garamond",Georgia,"Times New Roman",serif;--sans:"DM Sans",system-ui,-apple-system,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:linear-gradient(#1d2f66,#122050 40%,#0a1430);background-color:var(--fondo);color:var(--testo);
-font:21px/1.6 Georgia,"Times New Roman",serif;min-height:100vh}
-main{max-width:760px;margin:0 auto;padding:24px 16px 56px}
+body{margin:0;background:linear-gradient(#1d2f66,#122050 30%,#0a1430);background-color:var(--fondo);color:var(--testo);
+font:21px/1.6 var(--libro);min-height:100vh}
+main{max-width:720px;margin:0 auto;padding:24px 16px 64px}
 a{color:var(--oro);word-break:break-word}
-.marchio{display:inline-flex;align-items:center;gap:10px;color:var(--oro);text-decoration:none;font:600 19px system-ui,sans-serif;letter-spacing:.04em}
+.marchio{display:inline-flex;align-items:center;gap:10px;color:var(--oro);text-decoration:none;font:600 18px var(--sans);letter-spacing:.04em}
 .marchio img{width:34px;height:34px;border-radius:8px}
-.via{font:17px/1.5 system-ui,sans-serif;color:var(--tenue);margin:18px 0 0}
-.via a{color:var(--tenue);text-decoration:none;border-bottom:1px solid rgba(212,175,106,.4)}
-.carta{background:var(--carta);border:1px solid rgba(212,175,106,.35);border-radius:16px;padding:22px 20px;margin-top:16px}
-h1{font-size:32px;line-height:1.2;margin:0 0 8px}
-h2{font:600 19px system-ui,sans-serif;color:var(--oro);letter-spacing:.03em;margin:26px 0 10px}
-.firma{color:var(--oro);font:italic 18px Georgia,serif;margin:0 0 16px}
-.foto{width:100%;border-radius:12px;margin:14px 0;display:block}
+.via{font:16px/1.5 var(--sans);color:var(--oro);letter-spacing:.02em;margin:22px 0 0}
+.via a{color:var(--oro);text-decoration:none}
+h1{font-weight:500;font-size:clamp(36px,8vw,52px);line-height:1.1;margin:10px 0 6px;text-wrap:balance}
+h2{font-weight:500;font-size:clamp(28px,6vw,38px);line-height:1.15;margin:6px 0 4px;text-wrap:balance}
+h2 a{color:var(--testo);text-decoration:none}
+h3{font-weight:600;font-size:24px;color:var(--oro);margin:24px 0 8px}
+.sotto{font-style:italic;color:var(--tenue);margin:0 0 24px;font-size:22px}
+.firma{font-style:italic;color:var(--tenue);margin:0 0 18px;font-size:21px}
+.etichetta{font:600 14px var(--sans);color:var(--oro);letter-spacing:.1em;text-transform:uppercase;margin:0}
+.carta{background:var(--carta);border:1px solid var(--oro2);border-radius:16px;padding:18px 20px;margin:16px 0 0}
+.indice{margin:0 0 36px}
+.indice ol{list-style:none;margin:6px 0 0;padding:0}
+.indice a{display:flex;gap:14px;align-items:baseline;padding:11px 0;line-height:1.25;color:var(--testo);text-decoration:none;font-size:23px;border-top:1px solid rgba(212,175,106,.15)}
+.indice li:first-child a{border-top:0}.indice a:hover{color:var(--oro)}
+.indice .n{color:var(--oro);min-width:2em;flex:none;font-weight:600}
+.cap{padding-top:30px;margin-top:30px;border-top:1px solid var(--oro2)}
+.testo p{margin:0 0 14px}
+.testo > p:first-child::first-letter{float:left;font-size:66px;line-height:.85;color:var(--oro);padding:6px 8px 0 0}
+.foto{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:18px 0 0}
+.foto img{display:block;width:100%;border-radius:12px;border:1px solid var(--oro2)}
+.qui{font:16px var(--sans);margin:14px 0 0}.qui a{text-decoration:none}
 ul{padding-left:1.2em}
-.tasti{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
-.tasto{font:600 18px system-ui,sans-serif;border-radius:999px;padding:12px 20px;text-decoration:none;cursor:pointer;
+.tasti{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.tasto{font:600 17px var(--sans);border-radius:999px;padding:12px 20px;text-decoration:none;cursor:pointer;
 background:transparent;color:var(--oro);border:1px solid var(--oro)}
 .tasto.pieno{background:var(--oro);color:#0a1430;border-color:var(--oro)}
 .tasto:disabled{opacity:.6}
-.avviso{font:16px system-ui,sans-serif;color:var(--oro);min-height:1.2em;margin:8px 0 0}
-.passi{display:flex;justify-content:space-between;gap:12px;margin-top:18px;font:17px/1.4 system-ui,sans-serif}
+.avviso{font:16px var(--sans);color:var(--oro);min-height:1.2em;margin:8px 0 0}
+.passi{display:flex;justify-content:space-between;gap:12px;margin-top:26px;padding-top:18px;border-top:1px solid var(--oro2);font:17px/1.4 var(--sans)}
 .passi a{text-decoration:none;max-width:48%}
 .passi .dopo{text-align:right;margin-left:auto}
 .elenco{list-style:none;padding:0;margin:0}
 .elenco li{border-top:1px solid rgba(212,175,106,.2);padding:12px 0}
 .elenco li:first-child{border-top:0}
-.elenco a{text-decoration:none;font-size:21px}
-.elenco small{display:block;color:var(--tenue);font:16px/1.45 system-ui,sans-serif;margin-top:3px}
-.cerca{width:100%;font:19px system-ui,sans-serif;padding:13px 16px;border-radius:12px;border:1px solid rgba(212,175,106,.5);
-background:#0a1430;color:var(--testo)}
-.nulla{color:var(--tenue);font:17px system-ui,sans-serif}
-@media print{body{background:#fff;color:#111;font-size:12pt}.marchio,.via,.tasti,.passi,.avviso,.entra,.cerca{display:none!important}
-.carta{border:0;background:none;padding:0;margin:0}h1{color:#111}h2,.firma,a{color:#6b5320}.foto{max-height:120mm;width:auto;max-width:100%;margin:6mm auto;page-break-inside:avoid}
+.elenco a{text-decoration:none;font-size:23px}
+.elenco small{display:block;color:var(--tenue);font:16px/1.45 var(--sans);margin-top:3px}
+.parte{font:600 15px var(--sans);color:var(--oro);letter-spacing:.08em;text-transform:uppercase;margin:26px 0 6px}
+.cerca{width:100%;font:18px var(--sans);padding:13px 16px;border-radius:12px;border:1px solid rgba(212,175,106,.5);background:#0a1430;color:var(--testo);margin:10px 0 4px}
+.nulla{color:var(--tenue);font:17px var(--sans)}
+@media print{body{background:#fff;color:#111;font-size:12pt}.marchio,.via,.tasti,.passi,.avviso,.entra,.cerca,.qui{display:none!important}
+.carta{border:0;background:none;padding:0;margin:0}h1,h2,h2 a,.indice a{color:#111}h3,.firma,.sotto,.etichetta,.indice .n,a{color:#6b5320}
+.testo > p:first-child::first-letter{color:#6b5320}.cap{page-break-before:always;border:0}
+.foto{display:block}.foto img{max-height:120mm;width:auto;max-width:100%;margin:6mm auto;page-break-inside:avoid;border:0}
 @page{size:A5;margin:16mm}}"""
 
 
@@ -170,6 +200,7 @@ def testa(titolo, descr, indirizzo, immagine, tipo, extra=""):
 <meta property="og:image" content="{E(immagine)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/communitas-aeterna-prova/favicon-felicitas-48.png">
+<link rel="stylesheet" href="/communitas-aeterna-prova/comune/caratteri.css">
 <style>{STILE}</style>{extra}
 </head><body><main>
 <a class="marchio" href="/voci/"><img src="/communitas-aeterna-prova/icona-felicitas-192.png" alt="">FelicitasMundi</a>
@@ -180,7 +211,7 @@ def coda(dati):
     return f"""<p class="tasti entra"><a class="tasto pieno" href="{ENTRA}">Entra su FelicitasMundi ›</a></p>
 </main>
 <script type="application/json" id="fm-dati">{js(dati)}</script>
-<script src="/voci/voce.js?v=2" defer></script>
+<script src="/voci/voce.js?v=3" defer></script>
 </body></html>
 """
 
@@ -262,15 +293,17 @@ def main():
             passi = ('<nav class="passi">' +
                      (f'<a href="{prima["_url"]}">‹ {E(prima["_parti"][0])}</a>' if prima else "") +
                      (f'<a class="dopo" href="{dopo["_url"]}">{E(dopo["_parti"][0])} ›</a>' if dopo else "") + "</nav>") if (prima or dopo) else ""
-            figure = "".join(f'<img class="foto" src="{E(u)}" alt="">' for u in foto)
+            figure = ('<div class="foto">' + "".join(f'<img src="{E(u)}" alt="">' for u in foto) + '</div>') if foto else ""
             doc_pdf = f'<p><a href="{E(file)}" target="_blank" rel="noopener">Apri il documento (PDF)</a></p>' if file else ""
             dati = {"url": indirizzo, "titolo": titolo, "doc": [{"via": percorso, "titolo": titolo, "firma": firma, "par": par, "foto": foto}]}
             pagina = testa(titolo, descr, indirizzo, img, "article",
                            f'\n<script type="application/ld+json">{js(ld)}</script>') + f"""<p class="via">{" › ".join(briciole)}</p>
-<article class="carta">
+<article>
 <h1>{E(titolo)}</h1>
 {f'<p class="firma">{E(firma)}</p>' if firma else ''}
+<div class="testo">
 {corpo(par)}
+</div>
 {figure}
 {doc_pdf}
 {tasti_azione("Scarica il PDF")}
@@ -286,19 +319,51 @@ def main():
         indirizzo = SITO + c["_url"]
         foto0 = next((p["_parti"][3][0] for p in pagine if p["_parti"][3]), None)
         descr = corto(c.get("descrizione") or " · ".join(p["_parti"][0] for p in pagine), 170)
-        elenco = "\n".join(f'<li><a href="{p["_url"]}">{E(p["_parti"][0])}</a><small>{E(corto(" ".join(p["_parti"][2]), 160))}</small></li>' for p in pagine)
+        # 29/11 Gab: la voce si legge come un libro, indice e capitoli (come l'anteprima dell'Avvento).
+        # Una pagina senza firma scritta lo stesso giorno della precedente ne e' il seguito: sta nello stesso capitolo.
+        capitoli = []
+        for p in pagine:
+            t, fi, pa, fo, fl = p["_parti"]
+            giorno = (p.get("scritta_il") or "")[:10]
+            if capitoli and not fi and giorno and giorno == capitoli[-1]["giorno"]:
+                capitoli[-1]["pezzi"].append(p)
+            else:
+                capitoli.append({"giorno": giorno, "pezzi": [p]})
+        autori = {autore(p["_parti"][1]) for p in pagine if p["_parti"][1]}
+        sotto = next(iter(autori)) if len(autori) == 1 else (c.get("descrizione") or "")
+        indice = "\n".join(f'<li><a href="#cap-{i + 1}"><span class="n">{romano(i + 1)}</span>{E(k["pezzi"][0]["_parti"][0])}</a></li>'
+                           for i, k in enumerate(capitoli))
+        blocchi_cap = []
+        for i, k in enumerate(capitoli):
+            p0 = k["pezzi"][0]
+            t, fi, pa, fo, fl = p0["_parti"]
+            testo = corpo(pa)
+            foto_cap = list(fo)
+            for q in k["pezzi"][1:]:
+                testo += f'\n<h3>{E(q["_parti"][0])}</h3>\n' + corpo(q["_parti"][2])
+                foto_cap += q["_parti"][3]
+            fig = ('<div class="foto">' + "".join(f'<img src="{E(u)}" alt="" loading="lazy">' for u in foto_cap) + '</div>') if foto_cap else ""
+            doc_l = "".join(f'<p class="qui"><a href="{E(q["_parti"][4])}" target="_blank" rel="noopener">Apri il documento (PDF)</a></p>' for q in k["pezzi"] if q["_parti"][4])
+            blocchi_cap.append(f"""<section class="cap" id="cap-{i + 1}">
+<p class="etichetta">Capitolo {romano(i + 1)}</p>
+<h2><a href="{p0["_url"]}">{E(t)}</a></h2>
+{f'<p class="firma">{E(fi)}</p>' if fi else ''}
+<div class="testo">
+{testo}
+</div>
+{fig}{doc_l}
+<p class="qui"><a href="{p0["_url"]}">Pagina di questo capitolo ›</a></p>
+</section>""")
         dati = {"url": indirizzo, "titolo": c["titolo"],
                 "doc": [{"via": percorso, "titolo": p["_parti"][0], "firma": p["_parti"][1], "par": p["_parti"][2], "foto": p["_parti"][3]} for p in pagine]}
-        pagina = testa(c["titolo"], descr, indirizzo, assoluto(foto0) if foto0 else ICONA, "website") + f"""<p class="via">{" › ".join(briciole[:-1])}</p>
-<section class="carta">
+        pagina = testa(c["titolo"], descr, indirizzo, assoluto(foto0) if foto0 else ICONA, "website") + f"""<p class="via">{" › ".join(briciole[:-1] + [E(c["titolo"])])}</p>
 <h1>{E(c["titolo"])}</h1>
-{f'<p class="firma">{E(c["descrizione"])}</p>' if c.get("descrizione") else ''}
-<h2>{len(pagine)} {"pagina" if len(pagine) == 1 else "pagine"}</h2>
-<ul class="elenco">
-{elenco}
-</ul>
+{f'<p class="sotto">{E(sotto)}</p>' if sotto else ''}
+<nav class="carta indice"><p class="etichetta">Indice</p><ol>
+{indice}
+</ol></nav>
+{chr(10).join(blocchi_cap)}
 {tasti_azione("Scarica il PDF della voce")}
-</section>
 """ + coda(dati)
         with open(os.path.join(sito, c["_url"].lstrip("/")), "w", encoding="utf-8") as f:
             f.write(pagina)
@@ -312,7 +377,7 @@ def main():
             continue
         righe_html = "\n".join(f'<li><a href="{c["_url"]}">{E(c["titolo"])}</a><small>{len(per_voce[c["id"]])} '
                                f'{"pagina" if len(per_voce[c["id"]]) == 1 else "pagine"}</small></li>' for c in vv)
-        blocchi.append(f'<h2 id="{k}">{E(nome)}</h2>\n<ul class="elenco">\n{righe_html}\n</ul>')
+        blocchi.append(f'<p class="parte" id="{k}">{E(nome)}</p>\n<ul class="elenco">\n{righe_html}\n</ul>')
     indirizzo = SITO + "/voci/"
     indice = testa("Le voci del Cervello", "Le voci del Cervello Digitale Evoluto di FelicitasMundi, pagina per pagina.",
                    indirizzo, ICONA, "website") + f"""<section class="carta">
