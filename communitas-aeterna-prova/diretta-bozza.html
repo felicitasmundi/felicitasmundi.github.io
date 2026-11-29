@@ -129,7 +129,9 @@ a{color:inherit;text-decoration:none}
 </style>
 <style>
 .plancia{bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
-.app{padding-bottom:210px!important}
+.app{padding-bottom:300px!important}
+.invia-dir{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(176px + env(safe-area-inset-bottom,0px));z-index:31;width:calc(100% - 36px);max-width:394px;padding:15px 16px;border:0;border-radius:18px;background:var(--oro);color:var(--inchiostro);font:700 19px 'DM Sans',system-ui,sans-serif;letter-spacing:.01em;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+body.soglia .invia-dir{display:none}
 /* 18 ott 20:54, Gab: «hai tolto il menu in basso, sembra di essere in un app esterna» → il menu dell'app, uguale a strumento.html */
 .menu-app{position:fixed;left:0;right:0;bottom:0;z-index:32;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid rgba(212,175,106,.25);background-color:#0A0C1A;background-image:radial-gradient(1px 1px at 12% 30%,rgba(245,240,230,.8),transparent 60%),radial-gradient(1px 1px at 37% 70%,rgba(245,240,230,.55),transparent 60%),radial-gradient(1.5px 1.5px at 63% 22%,rgba(212,175,106,.9),transparent 60%),radial-gradient(1px 1px at 81% 58%,rgba(245,240,230,.6),transparent 60%),radial-gradient(120% 140% at 50% 0%,#1a1440 0%,#0d1026 60%,#0A0C1A 100%);padding-bottom:env(safe-area-inset-bottom,0px)}
 .menu-app a{font:600 12.5px 'DM Sans',system-ui,sans-serif;color:#A8A49B;padding:11px 1px 13px;display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none}
@@ -250,7 +252,8 @@ body.ospite #b-mano,body.ospite #b-file,body:not(.coordina) #b-rec{display:none!
   <div class="quad" id="reg-box" style="display:none">
     <div class="capo"><span class="fm-occ" style="color:#ff6b6b">● LA REGISTRAZIONE</span><span class="n" id="reg-info"></span></div>
     <audio id="file-audio" controls style="width:100%"></audio>
-    <div style="display:flex;gap:8px;margin-top:10px"><a class="fm-tasto piccolo" id="file-scarica" download>Scarica il file</a><button class="fm-tasto piccolo secondario" id="pubblica" data-s="pubblica come diretta">Pubblica come Diretta</button></div>
+    <div style="display:flex;gap:8px;margin-top:10px"><a class="fm-tasto piccolo" id="file-scarica" download>Scarica il file</a><button class="fm-tasto piccolo secondario" id="pubblica" data-s="pubblica nel giornale">Pubblica nel Giornale</button></div>
+    <div id="pub-per" style="display:flex;gap:16px;margin-top:10px;font-size:15px"><label><input type="radio" name="pub-per" value="pubblico" checked> Per tutti</label><label><input type="radio" name="pub-per" value="vicinato"> Solo vicinati</label></div>
     <div class="esito" id="pub-esito" style="font-size:12.5px;color:var(--grigio);margin-top:8px;min-height:16px"></div>
   </div>
   <div class="quad pannello" id="p-info">
@@ -273,6 +276,8 @@ body.ospite #b-mano,body.ospite #b-file,body:not(.coordina) #b-rec{display:none!
   <a href="strumento.html?v=coscienza&c=10182300"><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2L17.9 3.9L21.5 8.9L21.5 15.1L17.9 20.1L12 22L6.1 20.1L2.5 15.1L2.5 8.9L6.1 3.9z"/><path d="M12 7.4L16.4 10.6L14.7 15.7L9.3 15.7L7.6 10.6z"/><path d="M12 7.4V2M16.4 10.6L21.5 8.9M14.7 15.7L17.9 20.1M9.3 15.7L6.1 20.1M7.6 10.6L2.5 8.9" opacity=".7"/></svg></span>Coscienza</a>
 </nav>
 
+<!-- 29/11 18:26, Gab: «voglio un tasto "invia la diretta" dentro la diretta» → tasto oro sopra la plancia; Invita tolto da Impostazioni -->
+<button type="button" class="invia-dir" id="b-invia" data-conta="condivisione:Invito diretta">Invia la diretta</button>
 <div class="plancia"><div class="in">
   <button id="b-imp" type="button"><i class="ic">⚙</i>Impostazioni</button>
   <button id="b-mic" disabled><i class="ic" id="mic-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9v2a3 3 0 0 0 5.1 2.1"/><path d="M15 9.3V5a3 3 0 0 0-5.9-.7"/><path d="M19 10v1a7 7 0 0 1-1.1 3.7"/><path d="M5 10v1a7 7 0 0 0 11.9 5"/><path d="M12 18v4"/><path d="M3 3l18 18"/></svg></i><span id="mic-t">Muto</span></button>
@@ -288,7 +293,6 @@ body.ospite #b-mano,body.ospite #b-file,body:not(.coordina) #b-rec{display:none!
   <div class="riga"><div>Il microfono<small id="imp-perm">controllo…</small></div><button class="bt" id="imp-come" type="button" hidden>Come darlo</button></div>
   <div class="riga" style="display:block"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div>Prova il microfono<small>Parla: la barra si muove se il telefono ti sente.</small></div><button class="bt" id="imp-prova" type="button">Prova</button></div><div class="livello"><i id="imp-livello"></i></div></div>
   <div class="riga"><div>Il tuo nome in sala<small id="imp-nome">—</small></div></div>
-  <div class="riga"><div>Invita<small>Manda il link di questa diretta.</small></div><button class="bt" id="imp-invita" type="button" data-conta="condivisione:Invito diretta">Invita</button></div>
   <div class="riga"><div>Alza la mano<small>Chi coordina vede che vuoi parlare.</small></div><button class="bt" id="b-mano" type="button" disabled>✋ Alza la mano</button></div>
   <div class="riga"><div>Manda un file<small>Lo vedono tutti nella sala.</small></div><button class="bt" id="b-file" type="button" disabled>Scegli il file</button></div>
   <div class="riga solo-coordina"><div>Silenzia tutti<small>Chiude i microfoni aperti. Ognuno può riaprire il suo.</small></div><button class="bt" id="imp-silenzia" type="button">Silenzia</button></div>
@@ -479,9 +483,9 @@ body.ospite #b-mano,body.ospite #b-file,body:not(.coordina) #b-rec{display:none!
     navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){ var C=window.AudioContext||window.webkitAudioContext, c=new C(), an=c.createAnalyser(), dati=new Uint8Array(256); an.fftSize=512; c.createMediaStreamSource(st).connect(an); var fine=Date.now()+6000;
       (function giro(){ an.getByteTimeDomainData(dati); var m=0; for(var i=0;i<dati.length;i++){ m=Math.max(m,Math.abs(dati[i]-128)); } $('imp-livello').style.width=Math.min(100,m*1.6)+'%'; if(Date.now()<fine&&!$('imp').hidden) requestAnimationFrame(giro); else { st.getTracks().forEach(function(t){t.stop();}); c.close(); $('imp-livello').style.width='0'; b.disabled=false; b.textContent='Prova'; permesso(); } })(); })
     .catch(function(){ b.disabled=false; b.textContent='Prova'; $('imp-perm').textContent='Negato: il telefono non ti fa parlare.'; $('imp-come').hidden=false; }); };
-  $('imp-invita').onclick=function(){ var u=location.origin+location.pathname+location.search, t=(PUNTATA&&PUNTATA.titolo?PUNTATA.titolo:FM_MATRICE.qui().nome)+': entra con il tuo accesso.';
-    if(navigator.share){ (SALVA_VERO||navigator.share.bind(navigator))({title:t, text:t, url:u}).catch(function(){}); return; }
-    try{ navigator.clipboard.writeText(u).then(function(){ $('imp-perm').textContent='Link copiato: incollalo dove vuoi.'; },function(){ window.open('https://wa.me/?text='+encodeURIComponent(t+' '+u),'_blank'); }); }catch(e){ window.open('https://wa.me/?text='+encodeURIComponent(t+' '+u),'_blank'); } };
+  $('b-invia').onclick=function(){ var u=location.origin+location.pathname+location.search, t=(PUNTATA&&PUNTATA.titolo?PUNTATA.titolo:FM_MATRICE.qui().nome)+': entra con il tuo accesso.';
+    if(navigator.share){ (SALVA_VERO||navigator.share.bind(navigator))({title:t, text:t, url:u}).catch(function(e){ if(e&&e.name==='AbortError') return; window.open('https://wa.me/?text='+encodeURIComponent(t+' '+u),'_blank'); }); return; }
+    try{ navigator.clipboard.writeText(u).then(function(){ var bi=$('b-invia'); bi.textContent='Link copiato: incollalo dove vuoi'; setTimeout(function(){ bi.textContent='Invia la diretta'; },3000); },function(){ window.open('https://wa.me/?text='+encodeURIComponent(t+' '+u),'_blank'); }); }catch(e){ window.open('https://wa.me/?text='+encodeURIComponent(t+' '+u),'_blank'); } };
   $('imp-silenzia').onclick=function(){ $('silenzia').onclick(); $('imp').hidden=true; };
   $('imp-chiudi-dir').onclick=function(){ $('imp').hidden=true; $('chiudi').onclick(); };
   /* 15 ott 09:23, Gab: «se finisce la chiacchierata, non devo solo leggere esci, devo leggere chiudi la diretta» — la chiude per tutti (sala-regia · chiudi_diretta) */
@@ -527,7 +531,7 @@ body.ospite #b-mano,body.ospite #b-file,body:not(.coordina) #b-rec{display:none!
      codifica mentre si registra: poca memoria anche per un'ora). Se lamejs non si carica, resta il registratore del navigatore (webm/m4a). */
   function finito(blob, tipo, est){ ultimo={blob:blob,tipo:tipo,secondi:Math.round((Date.now()-t0)/1000)}; var url=URL.createObjectURL(blob);
     var nome=reg&&reg.nome?reg.nome:'diretta-'+new Date().toISOString().slice(0,16).replace(/[T:]/g,'-')+est; ultimo.nome=nome;
-    $('reg-box').style.display='block'; $('reg-info').textContent=nome+' · '+Math.round(blob.size/1024)+' KB'; $('file-audio').src=url; $('file-scarica').href=url; $('file-scarica').download=nome; $('pubblica').disabled=false; $('pubblica').textContent='Pubblica come Diretta'; $('pub-esito').textContent='';  salvaCopia(); }
+    $('reg-box').style.display='block'; $('reg-info').textContent=nome+' · '+Math.round(blob.size/1024)+' KB'; $('file-audio').src=url; $('file-scarica').href=url; $('file-scarica').download=nome; $('pubblica').disabled=false; $('pubblica').textContent='Pubblica nel Giornale'; $('pub-esito').textContent='';  salvaCopia(); }
   /* 20 ott 17:32, Gab: «ho schiacciato registra e poi ho messo scarica e non ho ancora iniziato a scaricare» →
      (1) appena si ferma, una copia sale da sola nel deposito della diretta (dirette/<villaggio>/), così non si perde chiudendo la pagina;
      (2) «Scarica il file» sul telefono apre la condivisione (iPhone: «Salva in File»), dove il download diretto non parte */
@@ -579,9 +583,13 @@ body.ospite #b-mano,body.ospite #b-file,body:not(.coordina) #b-rec{display:none!
 
   /* la Diretta in Bacheca (SQL 55) */
   $('pubblica').onclick=function(){ if(!ultimo) return; var e=$('pub-esito'); e.textContent='Carico il file…'; $('pubblica').disabled=true; var via='dirette/'+VILLAGGIO+'/'+ultimo.nome;
-    db.storage.from('dirette').upload(VILLAGGIO+'/'+ultimo.nome, ultimo.blob,{contentType:ultimo.tipo,upsert:false}).then(function(r){ if(r.error&&!/already exists|duplicate/i.test(r.error.message||'')) throw r.error; e.textContent='Scrivo la Diretta in Bacheca…';   /* 23:14: se il file era già salito al primo tentativo, si va avanti */
-      return db.rpc('fm_pubblica_diretta',{p_villaggio:VILLAGGIO,p_titolo:PUNTATA.titolo,p_descrizione:$('chi').textContent+' · registrazione della diretta · trascrizione: la fai tu',p_indirizzo:via,p_dimensione:ultimo.blob.size,p_secondi:ultimo.secondi}); })
-    .then(function(r){ if(r.error) throw r.error; e.textContent='Pubblicata in Bacheca come Diretta.'; $('pubblica').textContent='Pubblicata ✓'; })
+    db.storage.from('dirette').upload(VILLAGGIO+'/'+ultimo.nome, ultimo.blob,{contentType:ultimo.tipo,upsert:false}).then(function(r){ if(r.error&&!/already exists|duplicate/i.test(r.error.message||'')) throw r.error; e.textContent='La metto nel Giornale…';   /* 23:14: se il file era già salito al primo tentativo, si va avanti */
+      /* 29/11 · Gab: «deve pubblicare su giornale» · «devo decidere se pubblicare per vicinati o per tutti» → la registrazione va sulla diretta stessa (SQL 335) */
+      var per=(document.querySelector('input[name="pub-per"]:checked')||{}).value||'pubblico';
+      if(/^[0-9a-f-]{36}$/i.test(CHIAVE_PUNTATA)) return db.rpc('fm_diretta_registrazione',{p_diretta:CHIAVE_PUNTATA,p_indirizzo:via,p_dimensione:ultimo.blob.size,p_secondi:ultimo.secondi,p_visibilita:per}).then(function(x){ if(x.error&&/fm_diretta_registrazione|function|schema/i.test(x.error.message||'')) return vecchia(); return x; });
+      return vecchia();
+      function vecchia(){ return db.rpc('fm_pubblica_diretta',{p_villaggio:VILLAGGIO,p_titolo:PUNTATA.titolo,p_descrizione:$('chi').textContent+' · registrazione della diretta · trascrizione: la fai tu',p_indirizzo:via,p_dimensione:ultimo.blob.size,p_secondi:ultimo.secondi}); } })
+    .then(function(r){ if(r.error) throw r.error; ultimo.salvato=true; e.textContent='Pubblicata nel Giornale.'; $('pubblica').textContent='Pubblicata ✓'; })
     .catch(function(err){ $('pubblica').disabled=false; e.textContent='Non pubblicata: '+(err&&err.message?err.message:'—'); }); };
 
   document.querySelectorAll('.lingue button').forEach(function(b){ b.onclick=function(){ document.querySelectorAll('.lingue button').forEach(function(x){x.classList.remove('on')}); b.classList.add('on'); document.querySelectorAll('.pannello').forEach(function(p){ p.classList.toggle('vivo', p.id==='p-'+b.getAttribute('data-p')); }); }; });

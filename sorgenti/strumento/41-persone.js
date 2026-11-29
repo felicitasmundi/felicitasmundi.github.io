@@ -59,6 +59,7 @@ function peScheda(p){
     '<div class="azioni"><button class="btn pieno" id="pe-dai">Dai il ruolo</button></div>'+
     '<p class="et" style="margin-top:12px">Team</p>'+((p.team||[]).length?(p.team||[]).map(function(t){return '<div class="persona"><div><b>'+esc(t.nome)+'</b>'+(t.responsabile?'<small>responsabile</small>':'')+'</div><button class="mini" data-pe-tt="'+esc(t.squadra_id)+'">Togli</button></div>';}).join(""):'<p class="nota">In nessun team.</p>')+
     (fuori.length?'<label>Metti nel team<select id="pe-t">'+fuori.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.nome)+'</option>';}).join("")+'</select></label><div class="azioni"><button class="btn pieno" id="pe-metti">Metti nel team</button></div>':'')+
+    (p.persona_id!==io.id?'<p class="et" style="margin-top:12px">Diretta</p><div class="persona" id="pe-dir"><div><b>Vai in diretta</b><small>Un momento…</small></div></div>':'')+
     '<p class="et" style="margin-top:12px">Cosa vede</p><p class="nota">Chi ha un ruolo legge i capitoli del Cervello per chi ha un ruolo. I capitoli si scelgono in <button class="mini" data-vai="plancia">Chi vede cosa</button>. Le altre aree: [da definire].</p>'+
     '<div class="toast" id="pe-ok" hidden></div></div>';
 }
@@ -70,6 +71,13 @@ function peLega(box,p){
   box.querySelectorAll("[data-pe-rt]").forEach(function(b){b.onclick=function(){
     var a=b.getAttribute("data-pe-rt").split("|");if(!confirm("Togliere il ruolo «"+nomeRuolo(a[0],a[1])+"» a "+p.nome+"?"))return;
     b.disabled=true;db.rpc("fm_persona_ruolo",{p_persona:p.persona_id,p_funzione:a[0],p_ruolo:a[1],p_dai:false}).then(function(r){fatto(r,b);},function(){b.disabled=false;});};});
+  /* 29/11 · SQL 335: il nucleo attiva «Vai in diretta» al karma yoga (nucleo e ruoli lo hanno già) */
+  var pd=$("#pe-dir");if(pd)db.rpc("fm_diretta_permessi").then(function(r){if(!document.body.contains(pd))return;
+    if(!r||r.error){pd.querySelector("small").textContent="Serve la SQL 335.";return;}
+    var ha=(r.data||[]).some(function(x){return (x&&x.fm_diretta_permessi||x)===p.persona_id;}),gia=(p.ruoli||[]).length>0;
+    pd.innerHTML='<div><b>Vai in diretta</b><small>'+(gia?'Ha un ruolo: può già andare in diretta.':ha?'Attivato.':'Non attivato.')+'</small></div>'+(gia?'':'<button class="mini'+(ha?'':' oro')+'" id="pe-dir-b">'+(ha?'Togli':'Attiva')+'</button>');
+    var bb=$("#pe-dir-b");if(bb)bb.onclick=function(){bb.disabled=true;db.rpc("fm_diretta_permesso",{p_persona:p.persona_id,p_dai:!ha}).then(function(x){fatto(x,bb);},function(){bb.disabled=false;});};
+  },function(){});
   var m=$("#pe-metti");if(m)m.onclick=function(){m.disabled=true;db.rpc("fm_persona_team",{p_persona:p.persona_id,p_squadra:$("#pe-t").value,p_dentro:true}).then(function(r){fatto(r,m);},function(){m.disabled=false;});};
   box.querySelectorAll("[data-pe-tt]").forEach(function(b){b.onclick=function(){
     if(!confirm("Togliere "+p.nome+" da questo team?"))return;

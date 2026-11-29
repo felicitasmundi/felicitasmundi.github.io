@@ -106,6 +106,20 @@ function diretteForm(id){
       if(!poi&&x&&x.data){location.href="diretta-bozza.html?puntata="+encodeURIComponent(x.data);return;}
       diretteTeam(id);},function(z){s.disabled=false;e.textContent=errore(z);});};
 }
+/* 29/11/2026 18:26-18:29, Gab: «voglio un tasto stra visibile che dice "vai in diretta"» · «no su abitare / primo tasto» · «ovvio solo nucleo ruolo e karma yoga se è attivato» */
+function possoDiretta(){return !!io.id&&(io.dirOk===true||(io.dirOk!==false&&(io.nucleo||(io.ruoli||[]).length>0)));}
+function vaiDirettaHTML(){return possoDiretta()?'<div id="ab-dir"><button type="button" class="vai-dir" id="vai-dir">Vai in diretta</button></div>':'';}
+function vaiDirettaLega(){var b=$("#vai-dir");if(!b)return;b.onclick=function(){var box=$("#ab-dir");
+  box.innerHTML='<div class="dt-f"><label for="vd-tit">Titolo</label><input type="text" id="vd-tit" maxlength="120"><label for="vd-sot">Sottotitolo</label><input type="text" id="vd-sot" maxlength="200">'+
+    '<button type="button" class="vai-dir" id="vd-ok">Vai in diretta</button><button type="button" class="dt-b" id="vd-no">Annulla</button><p class="dt-e" id="vd-e" aria-live="polite"></p></div>';
+  $("#vd-tit").focus();
+  $("#vd-no").onclick=function(){box.outerHTML=vaiDirettaHTML();vaiDirettaLega();};
+  $("#vd-ok").onclick=function(){var s=this,e=$("#vd-e"),t=$("#vd-tit").value.trim();if(!t){e.textContent="Scrivi il titolo.";return;}
+    s.disabled=true;e.textContent="";
+    db.rpc("fm_attiva_diretta",{p_titolo:t,p_sottotitolo:$("#vd-sot").value.trim()||null,p_inizio:null,p_team:null}).then(function(x){
+      if(x&&x.error){s.disabled=false;e.textContent=dtErr(x.error);return;}
+      cache.dirette=null;if(x&&x.data)location.href="diretta-bozza.html?puntata="+encodeURIComponent(x.data);},function(z){s.disabled=false;e.textContent=errore(z);});};};}
+document.head.insertAdjacentHTML("beforeend","<style>.vai-dir{display:block;width:100%;box-sizing:border-box;margin:6px 0 14px;padding:18px 16px;border:0;border-radius:18px;background:#D4AF6A;color:#0a1430;font:700 21px \"DM Sans\",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.35)}.vai-dir:disabled{opacity:.6}#ab-dir .dt-f .vai-dir{margin:8px 0 0}</style>");
 function dirette(){
   if(cache.dirette||!db)return Promise.resolve(cache.dirette||[]);
   return db.rpc("fm_dirette_in_onda").then(function(r){cache.dirette=(r&&!r.error&&r.data)||[];return cache.dirette;},function(){return [];});
@@ -137,9 +151,11 @@ function ormeDelGiorno(da,a){
 function firmaURL(files){
   var p=files.filter(function(f){return f&&f.indirizzo;}).map(function(f){return f.indirizzo;});
   if(!p.length||!db||!io.id)return Promise.resolve({});
-  return db.storage.from("riservato").createSignedUrls(p,3600).then(function(r){
-    var m={};((r&&r.data)||[]).forEach(function(x){if(x&&x.signedUrl)m[x.path]=x.signedUrl;});return m;
-  },function(){return {};});
+  /* 29/11 · Gab: «io le due dirette audio continuo a non vederle su giornale»: le registrazioni stanno nel deposito «dirette» (indirizzo dirette/<villaggio>/<file>), non in «riservato» */
+  var ri=p.filter(function(x){return x.indexOf("dirette/")!==0;}),di=p.filter(function(x){return x.indexOf("dirette/")===0;}).map(function(x){return x.slice(8);});
+  function firma(dep,l,pre){if(!l.length)return Promise.resolve({});return db.storage.from(dep).createSignedUrls(l,3600).then(function(r){
+    var m={};((r&&r.data)||[]).forEach(function(x){if(x&&x.signedUrl)m[pre+x.path]=x.signedUrl;});return m;},function(){return {};});}
+  return Promise.all([firma("riservato",ri,""),firma("dirette",di,"dirette/")]).then(function(v){return Object.assign({},v[0],v[1]);});
 }
 
 /* ── chi è dentro ── */
@@ -154,7 +170,9 @@ function chiSono(){
       /* SQL 290 · 17/11/2026, Gab: «dobbiamo mettere obbligo di nome e cognome» · «Esatto» (anche «Di dove sei», alla prossima entrata) */
       db.from("persone").select("cognome,luogo").eq("id",u.id).maybeSingle().then(function(r){if(r&&!r.error){io.luogoC=true;io.cognome=(r.data&&r.data.cognome)||"";io.luogo=(r.data&&r.data.luogo)||"";}}).catch(function(){}),
       db.rpc("fm_coordina",{p_villaggio:VILLAGGIO}).then(function(r){io.coordina=!!(r&&!r.error&&r.data===true);}).catch(function(){}),
-      db.rpc("fm_miei_ruoli").then(function(r){io.ruoli=(r&&!r.error&&r.data)||[];}).catch(function(){})
+      db.rpc("fm_miei_ruoli").then(function(r){io.ruoli=(r&&!r.error&&r.data)||[];}).catch(function(){}),
+      /* 29/11 · SQL 335: «Vai in diretta» per nucleo, ruolo e karma yoga attivato. Senza la 335: nucleo e ruolo. */
+      db.rpc("fm_posso_andare_in_diretta").then(function(r){io.dirOk=(r&&!r.error)?r.data===true:null;}).catch(function(){io.dirOk=null;})
     ]);
   }).catch(function(){});
 }
