@@ -73,6 +73,9 @@ def foto_url(x):
         return x
     if re.match(r"^documenti/[A-Za-z0-9._-]+$", x):
         return "/communitas-aeterna-prova/" + x
+    # 29/11: foto e documenti aggiunti dall'autore (Abitare › I miei contenuti, SQL 331)
+    if re.match(r"^autori/[0-9a-f-]{36}/[a-z0-9]+\.(jpg|pdf)$", x):
+        return "https://gfnveesogkfvkrdudpfg.supabase.co/storage/v1/object/public/vetrina/" + x
     return None
 
 

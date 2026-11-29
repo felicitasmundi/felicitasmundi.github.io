@@ -153,7 +153,7 @@ window.libroCervello=function(box,fonte){
   function titoloRacc(doc){var v={};doc.forEach(function(d){v[d.via]=1;});var k=Object.keys(v);return k.length===1?k[0].split(" › ").pop():"Raccolta";}
   function caricaJsPDF(){if(window.jspdf)return Promise.resolve(window.jspdf);
     return new Promise(function(ok,no){var s=document.createElement("script");s.src="comune/jspdf.umd.min.js?v=251";s.onload=function(){window.jspdf?ok(window.jspdf):no();};s.onerror=no;document.head.appendChild(s);});}
-  function immagine(url){return new Promise(function(ok){var im=new Image();im.onload=function(){try{var c=document.createElement("canvas"),k=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight));
+  function immagine(url){return new Promise(function(ok){var im=new Image();im.crossOrigin="anonymous";im.onload=function(){try{var c=document.createElement("canvas"),k=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight));
       c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok({d:c.toDataURL("image/jpeg",.85),w:c.width,h:c.height});}catch(e){ok(null);}};
     im.onerror=function(){ok(null);};im.src=url;});}
   function pdf(doc){return caricaJsPDF().then(function(J){

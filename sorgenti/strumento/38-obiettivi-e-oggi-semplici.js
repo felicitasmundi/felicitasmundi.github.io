@@ -67,10 +67,12 @@ function vObiettivi(){
     parte("ab-ob",'I miei obiettivi','<div id="sett-mie"><p class="nota">Un momento…</p></div><div id="sett-app"></div>'+
       '<div class="fine" style="margin-top:8px"><button class="mini oro" id="sett-fissa">Fissa un incontro</button>'+(guido?'<button class="mini oro" id="sett-crea">Crea un obiettivo</button>':'')+'<button class="mini" id="sett-tutti">Storico ›</button></div>',true)+
     parte("ab-tm",'Il mio team','<div id="sett-tm"><p class="nota">Un momento…</p></div>')+
+    parte("ab-mc",'I miei contenuti','<div id="ab-mc-l"><p class="nota">Un momento…</p></div>')+
     (guido?parte("ab-rn",'Ruolo e nucleo','<p class="et" style="margin:4px 0 6px">Persone</p><div id="sett-pers"><p class="nota">Un momento…</p></div>'+
       (io.nucleo?'<div class="fine"><button class="mini oro" data-vai="persone">Persone</button><button class="mini oro" data-vai="staff">Aggiungi una persona</button><button class="mini" data-vai="createam">Crea un team</button><button class="mini" data-vai="plancia">Chi vede cosa</button></div>':'')):'')+
     '</div><div class="fine" style="margin-top:12px"><button class="mini" data-vai="strumenti">Chat e strumenti ›</button></div>';
   legaVai(c);
+  (function(){var p=$("#ab-mc");if(p)p.hidden=true;var b=$("#ab-mc-l");if(b)mcCarica(b);})();
   $("#sett-fissa").onclick=function(){agFissa(null,vObiettivi);};
   $("#sett-tutti").onclick=function(){settApriTutti(false);};
   if(guido)$("#sett-crea").onclick=function(){settApriTutti(true);};
@@ -89,6 +91,48 @@ function vObiettivi(){
     e.querySelectorAll("[data-team]").forEach(function(b){b.onclick=function(){team.id=b.getAttribute("data-team");vai("team");};});});
 }
 function oggiSemplice(){vista="obiettivi";vObiettivi();}
+/* 29/11/2026 · Gab: «l autore dovrebbe anche poter aggiungere foto e documenti» · «vanno subito online perche l autore ha un ruolo» · «un bottone?» → «ok».
+   In Abitare › I miei contenuti: le pagine del Cervello scritte da me, ognuna col bottone «Aggiungi foto o documento».
+   I file vanno in vetrina/autori/<io>/ (cartella pubblica, SQL 331); nella pagina restano solo i percorsi: foto fino a 5, un PDF. */
+function fmMediaUrl(u){u=String(u||"").trim();
+  if(/^documenti\/[a-z0-9-]+\.(jpg|pdf)$/.test(u))return u;
+  if(/^autori\/[0-9a-f-]{36}\/[a-z0-9]+\.(jpg|pdf)$/.test(u))return URL_SB+"/storage/v1/object/public/vetrina/"+u;
+  return "";}
+var MC_FOTO_MAX=5;
+function mcCarica(box){
+  if(!db||!io.id)return;
+  db.from("cervello_righe").select("id,testo,foto,file,file_nome,capitolo_id,modificata_il").eq("scritta_da",io.id).order("modificata_il",{ascending:false}).limit(60).then(function(r){
+    if(!document.body.contains(box))return;
+    var l=(r&&r.data)||[];var p=box.closest(".ab-p");
+    if(!l.length){if(p)p.hidden=true;return;}
+    if(p)p.hidden=false;
+    box.innerHTML=l.map(function(x){var tit=String(x.testo||"").split("\n")[0].trim()||"Pagina",
+        fo=String(x.foto||"").split(/\s+/).filter(function(u){return fmMediaUrl(u)&&/\.jpg$/.test(u);}),pdf=fmMediaUrl(x.file);
+      return '<div class="card mc-r" data-mc="'+esc(x.id)+'"><span class="t">'+esc(tit)+'</span>'+
+        (fo.length?'<div class="mc-foto">'+fo.map(function(u){return '<img src="'+esc(fmMediaUrl(u))+'" alt="" loading="lazy">';}).join("")+'</div>':'')+
+        (pdf?'<span class="m"><a href="'+esc(pdf)+'" target="_blank" rel="noopener">'+esc(x.file_nome||"Documento PDF")+'</a></span>':'')+
+        '<div class="fine"><label class="mini oro mc-agg">Aggiungi foto o documento<input type="file" accept="image/*,application/pdf" hidden></label></div>'+
+        '<span class="m mc-es" role="status"></span></div>';}).join("");
+    box.querySelectorAll("[data-mc]").forEach(function(card){var x=l.filter(function(y){return y.id===card.getAttribute("data-mc");})[0],inp=card.querySelector("input"),es=card.querySelector(".mc-es");
+      inp.onchange=function(){var f=inp.files&&inp.files[0];inp.value="";if(!f)return;mcAggiungi(x,f,es,function(){mcCarica(box);});};});
+  },function(){box.innerHTML='<p class="nota">Non riesco a leggere le tue pagine adesso.</p>';});}
+function mcAggiungi(x,f,es,fatto){
+  var foto=/^image\//.test(f.type),pdf=f.type==="application/pdf"||/\.pdf$/i.test(f.name||"");
+  if(!foto&&!pdf){es.textContent="Si possono aggiungere foto o PDF.";return;}
+  var gia=String(x.foto||"").split(/\s+/).filter(Boolean);
+  if(foto&&(gia.length>=MC_FOTO_MAX||(gia.join(" ")+" autori/"+io.id+"/xxxxxxxx.jpg").length>300)){es.textContent="Questa pagina ha già "+MC_FOTO_MAX+" foto.";return;}
+  if(pdf&&f.size>20*1024*1024){es.textContent="Il PDF è troppo grande (massimo 20 MB).";return;}
+  es.textContent="Un momento…";
+  (foto?riduciFoto(f):Promise.resolve(f)).then(function(b){
+    var nome="autori/"+io.id+"/"+Date.now().toString(36)+(foto?".jpg":".pdf");
+    return db.storage.from("vetrina").upload(nome,b,{contentType:foto?"image/jpeg":"application/pdf",upsert:false}).then(function(u){
+      if(u&&u.error)throw u.error;
+      var cambio=foto?{foto:gia.concat([nome]).join(" ")}:{file:nome,file_nome:String(f.name||"Documento.pdf").slice(0,200)};
+      return db.from("cervello_righe").update(cambio).eq("id",x.id).select("id").then(function(q){
+        if(q&&q.error)throw q.error;
+        if(!q||!q.data||!q.data.length)throw new Error("Questa pagina non risulta tua.");
+        es.textContent=foto?"Foto aggiunta.":"Documento aggiunto.";setTimeout(fatto,700);});});
+  }).catch(function(e){es.textContent=(e&&/row-level|policy|Unauthorized|403/i.test(String(e.message||e)))?"Per aggiungere file serve un ruolo.":"Non riesco adesso. Riprova.";});}
 function vObiettiviTutti(){
   var c=$("#corpo");
   /* 19 ott 23:29, Gab: «Obiettivi è pieno di roba, ma non si capisce come funziona obiettivi. Non c'è nulla che identifichi lo stato delle cose.»
