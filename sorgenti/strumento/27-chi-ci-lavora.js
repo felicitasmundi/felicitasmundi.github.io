@@ -110,15 +110,17 @@ function g4VideoOggi(){
   var ytd=db.from("giornale_dirette_youtube").select("video,titolo,in_onda").eq("in_onda",true).limit(1).then(function(r){return (r&&!r.error&&r.data&&r.data[0]&&ytId("https://youtu.be/"+r.data[0].video))?r.data[0]:null;},function(){return null;});
   Promise.all([vid,dir,ytd]).then(function(v){
     var B=$("#g4-oggi");if(!B||$("#g4-cima-f"))return;var r=v[0],d=v[1],yl=v[2];
-    var x=(r&&!r.error&&r.data&&r.data[0])||{},y=ytId(x.link);
+    var x=(r&&!r.error&&r.data&&r.data[0])||{};
+    if(G4VID&&G4VID[0])x={link:G4VID[0].link,link_titolo:G4VID[0].argomento};
+    var y=ytId(x.link);
     var tasto=io.nucleo?'<div id="g4-oggi-c" style="margin:0 0 14px"><button type="button" class="mini" id="g4-oggi-b">Metti in cima</button> <button type="button" class="mini" id="g4-oggi-dc">Dal Cervello</button></div>':'';
     if(d){B.innerHTML='<a class="sp-diretta" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'" style="display:flex;gap:10px;align-items:center;margin:0 0 14px;padding:16px;border:1px solid var(--oro,#D4AF6A);border-radius:18px;text-decoration:none;color:inherit"><span style="color:#ff6b6b;font-weight:600">● in onda</span><span>'+esc(d.titolo||"")+'</span><b style="margin-left:auto">Entra ›</b></a>'+tasto;}
     else if(yl){B.innerHTML='<p style="margin:0 0 8px"><span style="color:#ff6b6b;font-weight:600">● in onda</span>'+(yl.titolo?' · '+esc(yl.titolo):'')+'</p>'+
       '<div class="video" style="margin:0 0 14px"><iframe src="https://www.youtube-nocookie.com/embed/'+ytId("https://youtu.be/"+yl.video)+'" title="'+esc(yl.titolo||"diretta")+'" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>'+tasto;}
     else{var tit=x.link_titolo||"";
       B.innerHTML=(y?'<div class="video" style="margin:0 0 10px"><iframe src="https://www.youtube-nocookie.com/embed/'+y+'" title="video" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>':'')+
-      (y&&(tit||io.nucleo)&&x.id?'<div id="g4-oggi-yt" style="margin:0 0 10px">'+(tit?'<p style="margin:0;font-size:18px"><b>'+esc(tit)+'</b>'+(x.link_canale?' · '+esc(x.link_canale):'')+'</p>':'')+
-        (io.nucleo?'<button type="button" class="mini" id="g4-oggi-ct" style="margin-top:6px">Correggi titolo</button>':'')+'</div>':'')+
+      (y&&(tit||(io.nucleo&&x.id))?'<div id="g4-oggi-yt" style="margin:0 0 10px">'+(tit?'<p style="margin:0;font-size:18px"><b>'+esc(tit)+'</b>'+(x.link_canale?' · '+esc(x.link_canale):'')+'</p>':'')+
+        (io.nucleo&&x.id?'<button type="button" class="mini" id="g4-oggi-ct" style="margin-top:6px">Correggi titolo</button>':'')+'</div>':'')+
       '<div id="g4-oggi-f"></div><div id="g4-oggi-a"></div>'+((x.testo||x.link_descrizione)?'<div id="g4-oggi-t" style="margin:0 0 6px">'+g4Desc(x.testo||x.link_descrizione)+'</div>':'')+'<p class="nota" id="g4-oggi-v" style="margin:0 0 14px" hidden></p>'+
       '<div id="g4-pass" style="margin:0 0 14px"><button type="button" class="mini" id="g4-pass-b">Video passati</button><div id="g4-pass-l"></div></div>'+tasto;
       if(x.audio&&io.id)db.storage.from("chat").createSignedUrl(x.audio,3600).then(function(u){var A=$("#g4-oggi-a");if(A&&u&&u.data&&u.data.signedUrl)A.innerHTML='<audio controls preload="none" src="'+esc(u.data.signedUrl)+'" style="width:100%;margin:0 0 10px"></audio>';},function(){});
@@ -139,14 +141,22 @@ function g4VideoOggi(){
     g4CimaT=setTimeout(function(){if(vista==="giornale"&&$("#g4-oggi")&&!$("#g4-cima-f"))g4VideoOggi();},60000);
   },function(){});
 }
-/* 25/11 · video per argomento sotto l'intervista (SQL 316). Gab 25/11: «no l intervista è la prima cosa, questi 3 sono contenuti che rispondono a degli argomenti» */
+/* 25/11 · video per argomento (SQL 316) · 30/11 Gab: «sotto il titolo preferisco ci sia la diretta proposta (che dura tutta la settimana)» · «alterna articolo video»
+   Il primo video del periodo va sotto il titolo (g4VideoOggi), gli altri si alternano agli articoli. */
+var G4VID=null;
 function g4Argomenti(){
-  var A=$("#g4-arg");if(!A||!db)return;
+  if(!db)return;
   db.from("giornale_video_argomenti").select("link,argomento").order("ordine").order("messo_il").limit(12).then(function(r){
-    var A=$("#g4-arg");if(!A)return;var l=((r&&!r.error&&r.data)||[]).filter(function(v){return ytId(v.link);});
-    A.innerHTML=l.map(function(v){return '<div class="g4-arg" style="margin:0 0 18px"><p style="margin:0 0 8px;font-size:18px;color:var(--oro,#D4AF6A)"><b>'+esc(v.argomento)+'</b></p>'+
-      '<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/'+ytId(v.link)+'" title="'+esc(v.argomento)+'" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div></div>';}).join("");
-  },function(){});
+    G4VID=((r&&!r.error&&r.data)||[]).filter(function(v){return ytId(v.link);});g4Alterna();
+    if(vista==="giornale"&&$("#g4-oggi")&&!$("#g4-cima-f"))g4VideoOggi();
+  },function(){G4VID=[];});
+}
+function g4VidCard(v){return '<div class="gz-lastra g4-vcard"><p class="gz-occ"><i></i>'+esc(v.argomento)+'</p><div class="video"><iframe src="https://www.youtube-nocookie.com/embed/'+ytId(v.link)+'" title="'+esc(v.argomento)+'" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div></div>';}
+function g4Alterna(){
+  var A=$("#g4-art");if(!A||!G4VID)return;
+  A.querySelectorAll(".g4-vcard").forEach(function(x){x.remove();});
+  var altri=G4VID.slice(1),arts=A.querySelectorAll("article.gz-lastra");
+  altri.forEach(function(v,i){if(arts[i])arts[i].insertAdjacentHTML("afterend",g4VidCard(v));else A.insertAdjacentHTML("beforeend",g4VidCard(v));});
 }
 /* 8/11 · Dal Cervello al Giornale (SQL 213): una card scelta va in cima o tra gli articoli di oggi, per i vicinati o per tutti */
 function g4DalCervello(){
