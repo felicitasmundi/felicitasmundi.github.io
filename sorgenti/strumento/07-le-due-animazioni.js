@@ -235,9 +235,22 @@ var fmIndietro=false;
 window.addEventListener("popstate",function(e){var v=e.state&&e.state.fmv;if(!v)return;fmIndietro=true;try{vai(v);}finally{fmIndietro=false;}});
 function vai(v){if(!fmIndietro&&v!==vista){try{if(!(history.state&&history.state.fmv))history.replaceState({fmv:vista},"",location.href);history.pushState({fmv:v},"",location.href);}catch(e){}}window.fmObTutti=false;window.fmCapDa=v==="coscienza"?"coscienza":"cervello";if(typeof spazioFerma==="function")spazioFerma();if(typeof cassaFerma==="function")cassaFerma();if(typeof teamFerma==="function")teamFerma();vista=v;if(v!=="cerchio")cerchio=null;if(v==="giornale")giorno=0;disegna();window.scrollTo(0,0);}
 /* 25/10, Gab: «coscienza non ha l'impostazione visiva su cui avevamo lavorato» → il menu Coscienza apre la pagina della Coscienza; il suo tasto porta al Cervello */
-document.querySelectorAll("#nav button").forEach(function(b){b.onclick=function(){var v=b.getAttribute("data-v");if(v==="emporio"){location.href="emporio.html?c=10182300";return;}vai(v==="cervello"?"coscienza":v);};});
+document.querySelectorAll("#nav button").forEach(function(b){b.onclick=function(){var v=b.getAttribute("data-v");vai(v==="cervello"?"coscienza":v);};});
 /* 31/10, Gab: «coscienza è una pagina che esce fuori» → Coscienza si apre dentro l'app, con la barra in basso che resta */
 /* 8/11, Gab: «quindi nell app schiaccio coscienza ed esce questo» → il Cervello come libro antico (indice SQL 160) */
+/* 30/11/2026, Gab: «tornando su emporio, si cancella l'ultima modifica e torna in un posto diverso nel menu.. sembra che sia una pagina
+   non settata con le altre» → «se confermi questo gap aggiustalo»: l'Emporio si apre dentro l'app, con la barra e il marchio dell'app.
+   La cornice resta caricata quando si va altrove, così tornando su Emporio si ritrova dove si era, senza ricaricare. */
+function empMisura(){var b=$("#emporio-box");if(!b||b.style.display==="none")return;var t=document.querySelector("header.top"),n=$("#nav");
+  b.style.top=(t?Math.max(0,t.getBoundingClientRect().bottom):0)+"px";b.style.bottom=(n?n.offsetHeight:0)+"px";}
+function vEmporio(){
+  var c=$("#corpo");c.innerHTML="";c.style.display="none";
+  var b=$("#emporio-box");
+  if(!b){b=document.createElement("div");b.id="emporio-box";b.innerHTML='<iframe class="emp-in" src="emporio.html?c=10182300" title="Emporio"></iframe>';document.body.appendChild(b);window.addEventListener("resize",empMisura);}
+  b.style.display="";empMisura();
+}
+/* i link dell'app che portavano alla pagina emporio.html ora aprono l'Emporio dentro l'app */
+document.addEventListener("click",function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="emporio.html"]');if(!a||a.target==="_blank")return;ev.preventDefault();vai("emporio");});
 function vCoscienza(){
   var c=$("#corpo");
   if(typeof libroCervello!=="function"||!db){c.innerHTML='<iframe class="cos-in" src="coscienza.html?in=app" title="Coscienza"></iframe>';return;}
@@ -287,6 +300,7 @@ function disegna(){
   /* 31/10, Gab: «mentre vedo espandi blu le altrre pagine sono bianche» → tutte le pagine in blu cosmo, come Espandi */
   document.body.classList.add("notte");
   document.body.classList.add("cosmo-az");
-  ({coscienza:vCoscienza,azione:vAzione,team:vTeam,cassa:vCassa,compra:vCompra,assistenza:vAssistenza,oggi:vOggi,giornale:vGiornale,megafono:vMegafono,obiettivi:vObiettivi,cartelle:vCartelle,dati:vDati,cervello:vCervello,cerchio:vCerchio,staff:vStaffPagina,createam:vCreaTeam,plancia:vPlancia,persone:vPersone,strumenti:vStrumenti})[vista]();
+  var eb=$("#emporio-box");if(eb&&vista!=="emporio")eb.style.display="none";if(vista!=="emporio")$("#corpo").style.display="";
+  ({emporio:vEmporio,coscienza:vCoscienza,azione:vAzione,team:vTeam,cassa:vCassa,compra:vCompra,assistenza:vAssistenza,oggi:vOggi,giornale:vGiornale,megafono:vMegafono,obiettivi:vObiettivi,cartelle:vCartelle,dati:vDati,cervello:vCervello,cerchio:vCerchio,staff:vStaffPagina,createam:vCreaTeam,plancia:vPlancia,persone:vPersone,strumenti:vStrumenti})[vista]();
 }
 
