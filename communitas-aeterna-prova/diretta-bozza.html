@@ -492,7 +492,9 @@ body.ospite #b-mano,body.ospite #b-file,body:not(.coordina) #b-rec{display:none!
   $('chiudi').onclick=function(){ if(!stanza||!io.coordina) return; if(!confirm('Chiudi la diretta per tutti?')) return;
     if(rec&&rec.state==='recording') ferma();   /* la registrazione si ferma e resta qui sotto, da scaricare o pubblicare */
     $('chiudi').disabled=true; dice('Chiudo la diretta…');
-    db.functions.invoke('sala-regia',{body:dirCorpo({azione:'chiudi_diretta'})}).then(function(r){ if(r.error) throw r.error; var d=r.data||{}; if(d.errore) throw new Error(d.errore); })
+    db.functions.invoke('sala-regia',{body:dirCorpo({azione:'chiudi_diretta'})}).then(function(r){ if(r.error) throw r.error; var d=r.data||{}; if(d.errore) throw new Error(d.errore);
+        /* 30/11 19:41, Gab: «ho messo chiudi, ma in giornale si vede ancora» → la diretta si segna finita (SQL 338): sparisce da Giornale e prima schermata */
+        return db.rpc('fm_chiudi_diretta', /^[0-9a-f-]{36}$/i.test(CHIAVE_PUNTATA)?{p_id:CHIAVE_PUNTATA}:{}).then(function(){},function(){}); })
       .catch(function(e){ dice('Non chiusa: '+(e&&e.message?e.message:'—'),true); }).finally(function(){ $('chiudi').disabled=false; }); };
   $('pausa').onclick=function(){ pausaSala(!inPausa); };
   /* 15 ott, Gab: «un altro operatore … lo sentivamo, mentre l'operatore no» — il navigatore blocca l'audio finché non si tocca la pagina:
