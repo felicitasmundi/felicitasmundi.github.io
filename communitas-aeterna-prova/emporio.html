@@ -120,13 +120,12 @@ h1{font-family:'Cinzel',serif;font-weight:500;font-size:34px;margin:2px 0 4px}
 .pannello h2{font-family:'Cinzel',serif;font-weight:500;font-size:28px;margin:6px 0 4px}
 .pannello .sot{color:var(--tenue);margin:0 0 14px}
 #pan-box a.fms-indietro[href="stampa-bozza.html"]{display:none}
-/* 30/11 · Gab: Emporio come le altre voci (testata con ✦ ed Entra, Espandi al centro) */
-.alto-dx{display:flex;align-items:center;gap:8px} .io-cerchio{width:44px;height:44px;border-radius:50%;border:1.5px solid #D4AF6A;background:#1a2148;color:#D4AF6A;font:600 19px "Cinzel",Georgia,serif;display:grid;place-items:center;text-decoration:none} .em-entra{border:1px solid var(--oro);border-radius:999px;padding:8px 14px;color:var(--testo);text-decoration:none;font:600 17px "DM Sans",sans-serif;background:rgba(212,175,106,.15)}
+/* 30/11 · Gab: Emporio con la stessa barra delle altre voci (Giornale a sinistra, Espandi al centro) */
 </style>
 </head>
 <body>
 <div class="pagina">
-  <div class="alto"><span class="marchio">FelicitasMundi</span><span class="alto-dx"><a class="io-cerchio" id="em-io" href="strumento.html?v=azione" aria-label="Il tuo menu">✦</a><a class="em-entra" id="em-entra" href="accesso.html?torna=emporio.html">Entra</a></span></div>
+  <div class="alto"><span class="marchio">FelicitasMundi</span></div>
   <p class="et acqua">Acqua · Emporio</p>
   <h1>Emporio</h1>
   <p class="sotto">quello che si compra, si scambia e si dona, e chi lo porta</p>
@@ -346,7 +345,6 @@ function leggiProdotti(conLink){
 }
 if(!db){$("#corpo").innerHTML='<p class="nota">La pagina non riesce a collegarsi. Controlla la connessione e ricarica.</p>';return;}
 db.auth.getSession().then(function(r){
-  try{var u=r&&r.data&&r.data.session&&r.data.session.user,en=document.getElementById("em-entra"),ci=document.getElementById("em-io");if(en)en.hidden=!!u;var nm=u&&u.user_metadata&&(u.user_metadata.nome||u.user_metadata.full_name);if(ci&&nm)ci.textContent=String(nm).trim().charAt(0).toUpperCase();}catch(e){}
   var u=r&&r.data&&r.data.session&&r.data.session.user;stato.dentro=!!u;stato.uid=u?u.id:null;
   var passi=[
     leggiProdotti(true).then(function(x){if(x&&x.error)return leggiProdotti(false);return x;}),
