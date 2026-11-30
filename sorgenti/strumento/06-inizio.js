@@ -122,6 +122,16 @@ function linkHTML(u){
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button.yt[data-yt]");if(!b)return;
   var f=document.createElement("div");f.className="video";
   f.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+b.getAttribute("data-yt")+'?autoplay=1" title="video" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>';b.replaceWith(f);});
+/* 30/11/2026, Gab: dall'app scaricata il link alla voce sotto l'articolo «me l hai mandato su espandi».
+   Nell'app i link a app.felicitasmundi.com li apre l'app stessa (dalla sua pagina iniziale): dentro l'app passano da
+   felicitasmundi.github.io, che il telefono apre nel browser e che porta alla stessa pagina. La pagina dell'app (strumento.html) resta dentro. */
+document.addEventListener("click",function(e){
+  if(!window.FelicitasApp)return;
+  var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;
+  var m=/^https:\/\/app\.felicitasmundi\.com(\/[^#?]*)?([?#].*)?$/.exec(a.href);
+  if(!m||/strumento\.html$/.test(m[1]||""))return;
+  a.href="https://felicitasmundi.github.io"+(m[1]||"/")+(m[2]||"");a.target="_blank";
+},true);
 var ytInfo={};
 function ytTitoli(){
   if(!db)return;
