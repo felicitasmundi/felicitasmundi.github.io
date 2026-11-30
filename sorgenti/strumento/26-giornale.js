@@ -14,8 +14,8 @@ function g4Testa(g){
   var ico=function(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true">'+d+'</svg>';};
   var s1=function(x){return ' g4-sale';};
   return '<div class="gz"><div class="gz-riga"><span>'+esc(g.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric"}))+'</span><span>Edizione delle 9</span></div>'+
-      '<p class="gz-occ0">Giornale</p><p class="gz-nome">FelicitasMundi</p><div class="gz-doppio"></div><p class="gz-quanti" id="gz-quanti" hidden></p>'+
-      '<div id="g4-art"></div><div class="gz-doppio"></div></div>'+
+      '<p class="gz-occ0">Giornale</p><p class="gz-nome">FelicitasMundi</p><div class="gz-doppio"></div><div id="g4-oggi" style="margin-top:16px"></div><p class="gz-quanti" id="gz-quanti" hidden></p>'+
+      '<div id="g4-art"></div><div id="g4-arg" hidden></div><div class="gz-doppio"></div></div>'+
     '<div class="g4-apre"><p class="grande" id="g4-mosse" hidden></p></div>'+
     '<div id="g4-radio"></div>'+
     (fest?'<div class="g4-t g4-prog'+s1()+'"><a href="/felicitas-festival-21-novembre-baratili/?c=10182300"><img src="casa/festival-trame-banda.jpg" alt="Felicitas Festival, TRAME, la forza di essere connessi, 21 novembre 2026, Baratili San Pietro"></a><div class="in">'+
@@ -53,7 +53,11 @@ function gzArticolo(x,firme,apre){
   var occ=(el?el.charAt(0).toUpperCase()+el.slice(1)+" · ":"")+(o.orma_madre_id===FEST_ID?"Felicitas Festival · ":"")+(o.visibilita==="pubblico"?"🌐 Per tutti":"🏡 Solo per i vicinati");
   var imm=o.immagine_url&&/^(https:\/\/|giornale\/img\/)[^\s"'<>]+$/.test(o.immagine_url)?'<img class="gz-img" src="'+esc(o.immagine_url)+'" alt="'+esc(o.immagine_alt||"")+'" decoding="async">':'';
   var t=par.map(function(p){return '<p class="gz-t">'+esc(p).replace(/«([^«»]{1,800})»/g,"<strong>«$1»</strong>")+'</p>';}).join("");
-  return '<article class="gz-lastra"'+(el?' style="--el:'+GZ_EL[el]+'"':'')+'><p class="gz-occ"><i></i>'+esc(occ)+'</p>'+(o.titolo?(apre?'<h2>':'<h3>')+esc(o.titolo)+(apre?'</h2>':'</h3>'):'')+imm+t+linkHTML(link)+mediaHTML(o,firme)+apriCerv(o)+gzCondividiB(o)+visHTML(o)+'</article>';
+  /* 30/11 · Gab: «ogni articolo non deve essere completo.. ma deve avere una foto, titolo e descrizione di 3/5 righe e poi approfondisci» */
+  var aperto=!!apriA["gz"+o.id];if(!imm)imm='<div class="gz-img gz-img-vuota" aria-hidden="true"></div>';
+  return '<article class="gz-lastra gz-card'+(aperto?' aperta':'')+'"'+(el?' style="--el:'+GZ_EL[el]+'"':'')+'>'+imm+'<p class="gz-occ"><i></i>'+esc(occ)+'</p>'+(o.titolo?(apre?'<h2>':'<h3>')+esc(o.titolo)+(apre?'</h2>':'</h3>'):'')+
+    '<div class="gz-corpo">'+t+'</div><div class="gz-piu">'+linkHTML(link)+mediaHTML(o,firme)+apriCerv(o)+'</div>'+
+    '<button type="button" class="mini gz-apri" data-gz-apri="'+esc(o.id)+'">'+(aperto?'Chiudi':'Approfondisci')+'</button> '+gzCondividiB(o)+visHTML(o)+'</article>';
 }
 /* 14/11 · «Condividi» solo sugli articoli per tutti: la pagina giornale/<id>.html (SQL 260, si rigenera ogni mezz'ora) */
 function gzCondividiB(o){return o&&o.id&&o.visibilita==="pubblico"?'<button type="button" class="mini" data-gz-cond="'+esc(o.id)+'" data-gz-cond-t="'+esc(o.titolo||"")+'" style="margin-top:8px">Condividi</button>':'';}
@@ -74,7 +78,9 @@ function gzDettagli(tutti,firme){
 }
 function gzMetti(tutti,firme){
   var A=$("#g4-art");if(!A)return;
-  A.innerHTML=tutti.length?gzArticolo(tutti[0],firme,true)+(tutti.length>1?'<div class="gz-col">'+tutti.slice(1).map(function(x){return gzArticolo(x,firme,false);}).join("")+'</div>':""):"";
+  A.innerHTML=tutti.map(function(x,i){return gzArticolo(x,firme,i===0);}).join("");
+  A.querySelectorAll("[data-gz-apri]").forEach(function(b){b.onclick=function(){var k="gz"+b.getAttribute("data-gz-apri"),art=b.closest("article");apriA[k]=!apriA[k];art.classList.toggle("aperta",apriA[k]);b.textContent=apriA[k]?"Chiudi":"Approfondisci";};});
+  g4Alterna();
   A.querySelectorAll("[data-art]").forEach(function(b){b.onclick=function(){apriA[b.getAttribute("data-art")]=!apriA[b.getAttribute("data-art")];vGiornale();};});legaVis(A);
 }
 var g4TeamLetti=0;

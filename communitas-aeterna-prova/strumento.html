@@ -320,6 +320,7 @@ body.notte .corpo .sez{border-bottom-color:var(--linea)}
 .gz p.gz-t strong{color:var(--inchiostro)}
 .gz-col{display:grid;grid-template-columns:1fr;gap:0 18px;align-items:start}
 @media (min-width:700px){.gz-col{grid-template-columns:1fr 1fr}}
+.gz-card .gz-img{max-height:300px;object-fit:cover} .gz-card .gz-corpo{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden} .gz-card.aperta .gz-corpo{display:block;overflow:visible} .gz-card .gz-piu{display:none} .gz-card.aperta .gz-piu{display:block} .gz-card .gz-corpo p.gz-t:last-child{margin-bottom:0} .gz-apri{margin-top:12px} .gz-img-vuota{aspect-ratio:16/7;background:linear-gradient(135deg,rgba(var(--el,212,175,106),.85),rgba(var(--el,212,175,106),.25))} .g4-vcard .video{margin:0}
 .gz-img{display:block;width:100%;height:auto;border-radius:14px;margin:0 0 12px}
 .g4-data{font-family:var(--display);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--tenue)}
 .g4-apre h1{font-family:var(--serif);font-weight:700;font-size:44px;line-height:1;margin:8px 0 12px}
@@ -3558,8 +3559,8 @@ function g4Testa(g){
   var ico=function(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true">'+d+'</svg>';};
   var s1=function(x){return ' g4-sale';};
   return '<div class="gz"><div class="gz-riga"><span>'+esc(g.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric"}))+'</span><span>Edizione delle 9</span></div>'+
-      '<p class="gz-occ0">Giornale</p><p class="gz-nome">FelicitasMundi</p><div class="gz-doppio"></div><p class="gz-quanti" id="gz-quanti" hidden></p>'+
-      '<div id="g4-art"></div><div class="gz-doppio"></div></div>'+
+      '<p class="gz-occ0">Giornale</p><p class="gz-nome">FelicitasMundi</p><div class="gz-doppio"></div><div id="g4-oggi" style="margin-top:16px"></div><p class="gz-quanti" id="gz-quanti" hidden></p>'+
+      '<div id="g4-art"></div><div id="g4-arg" hidden></div><div class="gz-doppio"></div></div>'+
     '<div class="g4-apre"><p class="grande" id="g4-mosse" hidden></p></div>'+
     '<div id="g4-radio"></div>'+
     (fest?'<div class="g4-t g4-prog'+s1()+'"><a href="/felicitas-festival-21-novembre-baratili/?c=10182300"><img src="casa/festival-trame-banda.jpg" alt="Felicitas Festival, TRAME, la forza di essere connessi, 21 novembre 2026, Baratili San Pietro"></a><div class="in">'+
@@ -3597,7 +3598,11 @@ function gzArticolo(x,firme,apre){
   var occ=(el?el.charAt(0).toUpperCase()+el.slice(1)+" · ":"")+(o.orma_madre_id===FEST_ID?"Felicitas Festival · ":"")+(o.visibilita==="pubblico"?"🌐 Per tutti":"🏡 Solo per i vicinati");
   var imm=o.immagine_url&&/^(https:\/\/|giornale\/img\/)[^\s"'<>]+$/.test(o.immagine_url)?'<img class="gz-img" src="'+esc(o.immagine_url)+'" alt="'+esc(o.immagine_alt||"")+'" decoding="async">':'';
   var t=par.map(function(p){return '<p class="gz-t">'+esc(p).replace(/«([^«»]{1,800})»/g,"<strong>«$1»</strong>")+'</p>';}).join("");
-  return '<article class="gz-lastra"'+(el?' style="--el:'+GZ_EL[el]+'"':'')+'><p class="gz-occ"><i></i>'+esc(occ)+'</p>'+(o.titolo?(apre?'<h2>':'<h3>')+esc(o.titolo)+(apre?'</h2>':'</h3>'):'')+imm+t+linkHTML(link)+mediaHTML(o,firme)+apriCerv(o)+gzCondividiB(o)+visHTML(o)+'</article>';
+  /* 30/11 · Gab: «ogni articolo non deve essere completo.. ma deve avere una foto, titolo e descrizione di 3/5 righe e poi approfondisci» */
+  var aperto=!!apriA["gz"+o.id];if(!imm)imm='<div class="gz-img gz-img-vuota" aria-hidden="true"></div>';
+  return '<article class="gz-lastra gz-card'+(aperto?' aperta':'')+'"'+(el?' style="--el:'+GZ_EL[el]+'"':'')+'>'+imm+'<p class="gz-occ"><i></i>'+esc(occ)+'</p>'+(o.titolo?(apre?'<h2>':'<h3>')+esc(o.titolo)+(apre?'</h2>':'</h3>'):'')+
+    '<div class="gz-corpo">'+t+'</div><div class="gz-piu">'+linkHTML(link)+mediaHTML(o,firme)+apriCerv(o)+'</div>'+
+    '<button type="button" class="mini gz-apri" data-gz-apri="'+esc(o.id)+'">'+(aperto?'Chiudi':'Approfondisci')+'</button> '+gzCondividiB(o)+visHTML(o)+'</article>';
 }
 /* 14/11 · «Condividi» solo sugli articoli per tutti: la pagina giornale/<id>.html (SQL 260, si rigenera ogni mezz'ora) */
 function gzCondividiB(o){return o&&o.id&&o.visibilita==="pubblico"?'<button type="button" class="mini" data-gz-cond="'+esc(o.id)+'" data-gz-cond-t="'+esc(o.titolo||"")+'" style="margin-top:8px">Condividi</button>':'';}
@@ -3618,7 +3623,9 @@ function gzDettagli(tutti,firme){
 }
 function gzMetti(tutti,firme){
   var A=$("#g4-art");if(!A)return;
-  A.innerHTML=tutti.length?gzArticolo(tutti[0],firme,true)+(tutti.length>1?'<div class="gz-col">'+tutti.slice(1).map(function(x){return gzArticolo(x,firme,false);}).join("")+'</div>':""):"";
+  A.innerHTML=tutti.map(function(x,i){return gzArticolo(x,firme,i===0);}).join("");
+  A.querySelectorAll("[data-gz-apri]").forEach(function(b){b.onclick=function(){var k="gz"+b.getAttribute("data-gz-apri"),art=b.closest("article");apriA[k]=!apriA[k];art.classList.toggle("aperta",apriA[k]);b.textContent=apriA[k]?"Chiudi":"Approfondisci";};});
+  g4Alterna();
   A.querySelectorAll("[data-art]").forEach(function(b){b.onclick=function(){apriA[b.getAttribute("data-art")]=!apriA[b.getAttribute("data-art")];vGiornale();};});legaVis(A);
 }
 var g4TeamLetti=0;
@@ -3745,15 +3752,17 @@ function g4VideoOggi(){
   var ytd=db.from("giornale_dirette_youtube").select("video,titolo,in_onda").eq("in_onda",true).limit(1).then(function(r){return (r&&!r.error&&r.data&&r.data[0]&&ytId("https://youtu.be/"+r.data[0].video))?r.data[0]:null;},function(){return null;});
   Promise.all([vid,dir,ytd]).then(function(v){
     var B=$("#g4-oggi");if(!B||$("#g4-cima-f"))return;var r=v[0],d=v[1],yl=v[2];
-    var x=(r&&!r.error&&r.data&&r.data[0])||{},y=ytId(x.link);
+    var x=(r&&!r.error&&r.data&&r.data[0])||{};
+    if(G4VID&&G4VID[0])x={link:G4VID[0].link,link_titolo:G4VID[0].argomento};
+    var y=ytId(x.link);
     var tasto=io.nucleo?'<div id="g4-oggi-c" style="margin:0 0 14px"><button type="button" class="mini" id="g4-oggi-b">Metti in cima</button> <button type="button" class="mini" id="g4-oggi-dc">Dal Cervello</button></div>':'';
     if(d){B.innerHTML='<a class="sp-diretta" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'" style="display:flex;gap:10px;align-items:center;margin:0 0 14px;padding:16px;border:1px solid var(--oro,#D4AF6A);border-radius:18px;text-decoration:none;color:inherit"><span style="color:#ff6b6b;font-weight:600">● in onda</span><span>'+esc(d.titolo||"")+'</span><b style="margin-left:auto">Entra ›</b></a>'+tasto;}
     else if(yl){B.innerHTML='<p style="margin:0 0 8px"><span style="color:#ff6b6b;font-weight:600">● in onda</span>'+(yl.titolo?' · '+esc(yl.titolo):'')+'</p>'+
       '<div class="video" style="margin:0 0 14px"><iframe src="https://www.youtube-nocookie.com/embed/'+ytId("https://youtu.be/"+yl.video)+'" title="'+esc(yl.titolo||"diretta")+'" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>'+tasto;}
     else{var tit=x.link_titolo||"";
       B.innerHTML=(y?'<div class="video" style="margin:0 0 10px"><iframe src="https://www.youtube-nocookie.com/embed/'+y+'" title="video" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>':'')+
-      (y&&(tit||io.nucleo)&&x.id?'<div id="g4-oggi-yt" style="margin:0 0 10px">'+(tit?'<p style="margin:0;font-size:18px"><b>'+esc(tit)+'</b>'+(x.link_canale?' · '+esc(x.link_canale):'')+'</p>':'')+
-        (io.nucleo?'<button type="button" class="mini" id="g4-oggi-ct" style="margin-top:6px">Correggi titolo</button>':'')+'</div>':'')+
+      (y&&(tit||(io.nucleo&&x.id))?'<div id="g4-oggi-yt" style="margin:0 0 10px">'+(tit?'<p style="margin:0;font-size:18px"><b>'+esc(tit)+'</b>'+(x.link_canale?' · '+esc(x.link_canale):'')+'</p>':'')+
+        (io.nucleo&&x.id?'<button type="button" class="mini" id="g4-oggi-ct" style="margin-top:6px">Correggi titolo</button>':'')+'</div>':'')+
       '<div id="g4-oggi-f"></div><div id="g4-oggi-a"></div>'+((x.testo||x.link_descrizione)?'<div id="g4-oggi-t" style="margin:0 0 6px">'+g4Desc(x.testo||x.link_descrizione)+'</div>':'')+'<p class="nota" id="g4-oggi-v" style="margin:0 0 14px" hidden></p>'+
       '<div id="g4-pass" style="margin:0 0 14px"><button type="button" class="mini" id="g4-pass-b">Video passati</button><div id="g4-pass-l"></div></div>'+tasto;
       if(x.audio&&io.id)db.storage.from("chat").createSignedUrl(x.audio,3600).then(function(u){var A=$("#g4-oggi-a");if(A&&u&&u.data&&u.data.signedUrl)A.innerHTML='<audio controls preload="none" src="'+esc(u.data.signedUrl)+'" style="width:100%;margin:0 0 10px"></audio>';},function(){});
@@ -3774,14 +3783,22 @@ function g4VideoOggi(){
     g4CimaT=setTimeout(function(){if(vista==="giornale"&&$("#g4-oggi")&&!$("#g4-cima-f"))g4VideoOggi();},60000);
   },function(){});
 }
-/* 25/11 · video per argomento sotto l'intervista (SQL 316). Gab 25/11: «no l intervista è la prima cosa, questi 3 sono contenuti che rispondono a degli argomenti» */
+/* 25/11 · video per argomento (SQL 316) · 30/11 Gab: «sotto il titolo preferisco ci sia la diretta proposta (che dura tutta la settimana)» · «alterna articolo video»
+   Il primo video del periodo va sotto il titolo (g4VideoOggi), gli altri si alternano agli articoli. */
+var G4VID=null;
 function g4Argomenti(){
-  var A=$("#g4-arg");if(!A||!db)return;
+  if(!db)return;
   db.from("giornale_video_argomenti").select("link,argomento").order("ordine").order("messo_il").limit(12).then(function(r){
-    var A=$("#g4-arg");if(!A)return;var l=((r&&!r.error&&r.data)||[]).filter(function(v){return ytId(v.link);});
-    A.innerHTML=l.map(function(v){return '<div class="g4-arg" style="margin:0 0 18px"><p style="margin:0 0 8px;font-size:18px;color:var(--oro,#D4AF6A)"><b>'+esc(v.argomento)+'</b></p>'+
-      '<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/'+ytId(v.link)+'" title="'+esc(v.argomento)+'" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div></div>';}).join("");
-  },function(){});
+    G4VID=((r&&!r.error&&r.data)||[]).filter(function(v){return ytId(v.link);});g4Alterna();
+    if(vista==="giornale"&&$("#g4-oggi")&&!$("#g4-cima-f"))g4VideoOggi();
+  },function(){G4VID=[];});
+}
+function g4VidCard(v){return '<div class="gz-lastra g4-vcard"><p class="gz-occ"><i></i>'+esc(v.argomento)+'</p><div class="video"><iframe src="https://www.youtube-nocookie.com/embed/'+ytId(v.link)+'" title="'+esc(v.argomento)+'" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div></div>';}
+function g4Alterna(){
+  var A=$("#g4-art");if(!A||!G4VID)return;
+  A.querySelectorAll(".g4-vcard").forEach(function(x){x.remove();});
+  var altri=G4VID.slice(1),arts=A.querySelectorAll("article.gz-lastra");
+  altri.forEach(function(v,i){if(arts[i])arts[i].insertAdjacentHTML("afterend",g4VidCard(v));else A.insertAdjacentHTML("beforeend",g4VidCard(v));});
 }
 /* 8/11 · Dal Cervello al Giornale (SQL 213): una card scelta va in cima o tra gli articoli di oggi, per i vicinati o per tutti */
 function g4DalCervello(){
@@ -3887,7 +3904,8 @@ function vGiornale(){
   var nome=giorno===0?"Oggi":giorno===-1?"Ieri":giorno===1?"Domani":"";
   var data=g.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
   /* 25/11 · Gab: «questi due quadranti potrebbero essere molto piu piccoli, un remind va piu che bene» */
-  c.innerHTML='<div id="g4-oggi"></div><div id="g4-arg"></div><div id="g4-fissi"><a class="gr" href="praticantato.html"><span class="et">Praticantato</span><span class="tx">Percorso online ogni lunedì alle 19&nbsp;&gt;</span></a><a class="gr-s" href="strumento.html?v=assistenza&amp;motivo=karma_yoga">Oppure mettiti al servizio col Karma Yoga&nbsp;&gt;</a><a class="gr" href="attiva-un-vicinato.html#serve"><span class="et">Attiva un vicinato</span><span class="tx">Aderisci col vicinato in cui vivi&nbsp;&gt;</span></a></div>'+g4Testa(g)+'<p class="g4-occ" style="margin:8px 6px 0">La giornata</p><div class="foglio-g"><div class="testata"><h4>GIORNALE FELICITAS</h4><p>'+(nome?esc(nome)+" · ":"")+esc(data)+'</p></div><div id="g-corpo"><p class="nota" style="padding:14px 0;text-align:center">Un momento…</p></div></div>'+
+  /* 30/11 · Gab: «nulla deve essere visibile prima del titolo del giornale» · i promemoria vanno in fondo al foglio */
+  c.innerHTML=g4Testa(g)+'<div id="g4-fissi"><a class="gr" href="praticantato.html"><span class="et">Praticantato</span><span class="tx">Percorso online ogni lunedì alle 19&nbsp;&gt;</span></a><a class="gr-s" href="strumento.html?v=assistenza&amp;motivo=karma_yoga">Oppure mettiti al servizio col Karma Yoga&nbsp;&gt;</a><a class="gr" href="attiva-un-vicinato.html#serve"><span class="et">Attiva un vicinato</span><span class="tx">Aderisci col vicinato in cui vivi&nbsp;&gt;</span></a></div>'+'<p class="g4-occ" style="margin:8px 6px 0">La giornata</p><div class="foglio-g"><div class="testata"><h4>GIORNALE FELICITAS</h4><p>'+(nome?esc(nome)+" · ":"")+esc(data)+'</p></div><div id="g-corpo"><p class="nota" style="padding:14px 0;text-align:center">Un momento…</p></div></div>'+
     (io.id?'':'<div class="chiuso">Il nexus apre la piazza: qui si legge quello che è per tutti. Le notizie dei vicinati si aprono dopo l\'ingresso nel vicinato.</div>')+
     '<div class="giro"><button class="btn" data-giorno="-1">← Giorno prima</button>'+(giorno!==0?'<button class="mini" data-giorno="0">Oggi</button>':'')+'<button class="btn" data-giorno="1" '+(giorno>=14?"disabled":"")+'>Giorno dopo →</button></div>'+
     '<div class="g4-vid" style="margin-top:18px">'+videoHTML("villaggi")+videoHTML("cervello")+'</div>';
