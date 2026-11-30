@@ -437,7 +437,7 @@ body.ospite #b-mano,body.ospite #b-file,body:not(.coordina) #b-rec{display:none!
     if(entrato===false){ vaiAccesso(); return; }
     dice('Un momento…'); $('entra').disabled=true;
     /* 27/11: la sala nasce nel tocco su «Entra» e sblocca subito l'audio (iPhone: dopo, senza tocco, gli altri non si sentono) */
-    var salaNuova=new LivekitClient.Room({adaptiveStream:true}); try{ salaNuova.startAudio().catch(function(){}); }catch(e){}
+    /* 30/11 19:13, Gab in onda: «salta spesso mia voce quando parlo» → niente taglio dei silenzi (dtx), che a voce bassa mangia le sillabe; pacchetti doppi (red) contro le perdite di rete */ var salaNuova=new LivekitClient.Room({adaptiveStream:true, publishDefaults:{dtx:false, red:true}, audioCaptureDefaults:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}}); try{ salaNuova.startAudio().catch(function(){}); }catch(e){}
     db.functions.invoke('sala-gettone',{body:dirCorpo({})}).then(function(r){
       if(r.error) throw r.error; var d=r.data||{}; if(!d.gettone) throw new Error(d.errore||'nessun gettone'); io=d;
       stanza=salaNuova;

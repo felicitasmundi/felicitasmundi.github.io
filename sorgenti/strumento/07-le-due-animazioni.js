@@ -108,12 +108,28 @@ function diretteForm(id){
 }
 /* 29/11/2026 18:26-18:29, Gab: «voglio un tasto stra visibile che dice "vai in diretta"» · «no su abitare / primo tasto» · «ovvio solo nucleo ruolo e karma yoga se è attivato» */
 function possoDiretta(){return !!io.id&&(io.dirOk===true||(io.dirOk!==false&&(io.nucleo||(io.ruoli||[]).length>0)));}
-function vaiDirettaHTML(){return possoDiretta()?'<div id="ab-dir"><button type="button" class="vai-dir" id="vai-dir">Vai in diretta</button></div>':'';}
-function vaiDirettaLega(){var b=$("#vai-dir");if(!b)return;b.onclick=function(){var box=$("#ab-dir");
+function vaiDirettaHTML(){return possoDiretta()?'<div id="ab-dir"><button type="button" class="vai-dir" id="vai-dir">Vai in diretta</button></div><div id="ab-dir-l"></div>':'';}
+/* 30/11 18:58, Gab: «non mi fa attivare la consolle finche non parte la diretta programmata.. mentre io potrei entrare sempre».
+   Una diretta programmata compariva solo da un'ora prima (Praticantato) o dall'ora d'inizio (Giornale): chi l'ha creata non aveva una porta prima.
+   Sotto «Vai in diretta»: le dirette di oggi in poi che ho creato (il nucleo vede anche quelle per tutti), con «Entra ›» sempre attivo. */
+function mieDirette(){var box=$("#ab-dir-l");if(!box||!db||!io.id)return;
+  var da=new Date(Date.now()-3*3600*1000).toISOString();
+  db.from("orme").select("id,titolo,contenuto,inizio_il,persona_id,orma_file(nome)").eq("tipo","diretta").gte("inizio_il",da)
+    .or("persona_id.eq."+io.id+(io.nucleo?",visibilita.eq.pubblico":"")).order("inizio_il",{ascending:true}).limit(6).then(function(r){
+    var box=$("#ab-dir-l");if(!box)return;
+    var l=((r&&!r.error&&r.data)||[]).filter(function(d){return !(d.orma_file&&d.orma_file.length);});
+    if(!l.length){box.innerHTML="";return;}
+    var ora=Date.now();
+    box.innerHTML='<div id="tc-dt">'+l.map(function(d){var t=new Date(d.inizio_il).getTime(),on=t<=ora;
+      var q=new Date(d.inizio_il).toLocaleString("it-IT",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+      return '<div class="dt-r"><span class="dt-t">'+(on?'<span class="dt-on">● in onda</span> · ':'')+'<b>'+esc(d.titolo||"")+'</b>'+(!on?'<small>'+esc(q)+'</small>':'')+'</span>'+
+        '<a href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra ›</a></div>';}).join("")+'</div>';
+  },function(){});}
+function vaiDirettaLega(){mieDirette();var b=$("#vai-dir");if(!b)return;b.onclick=function(){var box=$("#ab-dir");
   box.innerHTML='<div class="dt-f"><label for="vd-tit">Titolo</label><input type="text" id="vd-tit" maxlength="120"><label for="vd-sot">Sottotitolo</label><input type="text" id="vd-sot" maxlength="200">'+
     '<button type="button" class="vai-dir" id="vd-ok">Vai in diretta</button><button type="button" class="dt-b" id="vd-no">Annulla</button><p class="dt-e" id="vd-e" aria-live="polite"></p></div>';
   $("#vd-tit").focus();
-  $("#vd-no").onclick=function(){box.outerHTML=vaiDirettaHTML();vaiDirettaLega();};
+  $("#vd-no").onclick=function(){box.innerHTML='<button type="button" class="vai-dir" id="vai-dir">Vai in diretta</button>';vaiDirettaLega();};
   $("#vd-ok").onclick=function(){var s=this,e=$("#vd-e"),t=$("#vd-tit").value.trim();if(!t){e.textContent="Scrivi il titolo.";return;}
     s.disabled=true;e.textContent="";
     db.rpc("fm_attiva_diretta",{p_titolo:t,p_sottotitolo:$("#vd-sot").value.trim()||null,p_inizio:null,p_team:null}).then(function(x){

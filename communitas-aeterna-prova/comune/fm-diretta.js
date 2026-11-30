@@ -135,7 +135,7 @@
         if (!d || !d.gettone) throw new Error((d && d.errore) || "nessun gettone");
         if (!pill) return;
         parla = !!d.parla;
-        var sala = new LivekitClient.Room({ adaptiveStream: true }); stanza = sala;
+        var sala = new LivekitClient.Room({adaptiveStream:true, publishDefaults:{dtx:false, red:true}, audioCaptureDefaults:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}}); /* 30/11: come nella sala, voce senza tagli */ stanza = sala;
         var E = LivekitClient.RoomEvent;
         sala.on(E.TrackSubscribed, function (track) { if (track.kind !== "audio") return; var el = track.attach(); el.autoplay = true; el.muted = !!segno.pausa; suoni.push(el); if ($("suoni")) $("suoni").appendChild(el); });
         sala.on(E.TrackUnsubscribed, function (track) { track.detach().forEach(function (el) { suoni = suoni.filter(function (x) { return x !== el; }); el.remove(); }); });
