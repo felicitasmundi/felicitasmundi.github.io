@@ -16,12 +16,13 @@ function prodottoDaLink(){
   var q=null;try{q=new URLSearchParams(location.search).get("prodotto");}catch(e){}
   if(q!=="1")return;
   if(!io.id){location.replace("accesso.html?torna="+encodeURIComponent("strumento.html?prodotto=1"));return;}
-  setTimeout(function(){if(!document.getElementById("tc-foglio"))formProdotto(null);},700);
+  setTimeout(function(){if(!document.getElementById("tc-foglio"))apriIngresso();},700);
 }
 function contaProposte(){
-  db.rpc("fm_prodotti_proposte").then(function(r){var b=$("[data-esp-conf]");if(!b)return;
-    var l=(r&&!r.error&&r.data)||[];if(!l.length){b.style.display="none";return;}
-    b.style.display="";var n=$("#esp-conf-n");if(n)n.innerHTML='<em class="esp-nl">'+l.length+'</em>';},function(){});
+  var ok=function(r){return (r&&!r.error&&r.data)||[];};
+  Promise.all([db.rpc("fm_prodotti_proposte").then(ok,function(){return [];}),db.rpc("fm_ingressi_da_confermare").then(ok,function(){return [];})]).then(function(x){
+    var b=$("[data-esp-conf]");if(!b)return;var n=x[0].length+x[1].length;if(!n){b.style.display="none";return;}
+    b.style.display="";var e=$("#esp-conf-n");if(e)e.innerHTML='<em class="esp-nl">'+n+'</em>';});
 }
 function formProdotto(p){
   p=p||{};var f=document.createElement("div");f.id="tc-foglio";document.body.appendChild(f);
@@ -69,12 +70,12 @@ function prodottiDaConfermare(){
   var f=document.createElement("div");f.id="tc-foglio";document.body.appendChild(f);
   function chiudi(){f.remove();contaProposte();}
   f.innerHTML='<div class="tc-velo" data-chiudi-f></div><div class="tc-foglio" role="dialog" aria-modal="true"><div class="tc-presa"></div>'+
-    '<h2>Da confermare</h2><div id="pd-lista"><p>Un momento…</p></div></div>';
+    '<h2>Da confermare</h2><div id="in-riep"></div><div id="in-lista"></div><div id="pd-lista"><p>Un momento…</p></div></div>';
   f.querySelector("[data-chiudi-f]").onclick=chiudi;
   function disegna(){
     db.rpc("fm_prodotti_proposte").then(function(r){var box=$("#pd-lista");if(!box)return;
       if(!r||r.error){box.innerHTML='<p>'+esc(errore(r&&r.error))+'</p>';return;}
-      var l=r.data||[];if(!l.length){box.innerHTML='<p>Niente da confermare.</p>';return;}
+      var l=r.data||[];if(!l.length){box.innerHTML=$("#in-lista")&&$("#in-lista").children.length?'':'<p>Niente da confermare.</p>';return;}
       box.innerHTML=l.map(function(p,i){
         return '<div class="tm-ric pd-c">'+(p.foto?'<img src="'+esc(/^https?:/.test(p.foto)?p.foto:"../communitas-aeterna/"+p.foto)+'" alt="" loading="lazy">':'')+'<b>'+esc(p.nome)+'</b>'+
           '<span class="m">'+esc(p.produttore)+(p.luogo?' · '+esc(p.luogo):'')+(p.il?' · '+esc(assQuando(p.il)):'')+' · '+esc(String(p.prezzo))+' € · '+esc(String(p.quantita))+' '+esc(p.unita||"")+'</span>'+
@@ -102,7 +103,7 @@ function prodottiDaConfermare(){
       box.querySelectorAll("[data-pd-mio]").forEach(function(b){b.onclick=function(){var p=l[b.getAttribute("data-pd-mio")];f.remove();formProdotto(p);};});
     },function(){var box=$("#pd-lista");if(box)box.innerHTML='<p>Riprova tra poco.</p>';});
   }
-  disegna();
+  ingressiDaConfermare();disegna();
 }
 var PROD_STATI={pubblico:"nell'Emporio",proposto:"da confermare",nel_team:"nel team",da_controllare:"da controllare",in_controllo:"in controllo",da_confermare:"da confermare",respinta:"respinta"};
 function mieiProdotti(){
