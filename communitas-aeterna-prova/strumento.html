@@ -1405,7 +1405,9 @@ function contaProposte(){
   var ok=function(r){return (r&&!r.error&&r.data)||[];};
   Promise.all([db.rpc("fm_prodotti_proposte").then(ok,function(){return [];}),db.rpc("fm_ingressi_da_confermare").then(ok,function(){return [];})]).then(function(x){
     var n=x[0].length+x[1].length,t=$("#esp-conf-top");
-    if(t){t.innerHTML=(n||io.nucleo)?'<button type="button" id="esp-conf-b" style="display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;text-align:left;background:#1a2148;border:1px solid rgba(212,175,106,.6);border-radius:14px;padding:14px 16px;margin:0 0 14px;color:#F5F0E6;font:inherit;font-size:18px;cursor:pointer"><b style="font-weight:500;flex:1">Da confermare'+(n?' <em class="esp-nl">'+n+'</em>':'')+'</b><span aria-hidden="true" style="color:#D4AF6A">›</span></button>':'';
+    if(t){/* 3/12 19:45 Gab: «dovrebbe essere gigante, giallo, visibile» → quando c'è qualcosa da confermare, tasto grande in oro */
+      t.innerHTML=n?'<button type="button" id="esp-conf-b" style="display:block;width:100%;box-sizing:border-box;min-height:72px;background:#D4AF6A;color:#0a1430;border:0;border-radius:18px;padding:16px 18px;margin:0 0 16px;font:inherit;font-size:22px;font-weight:700;cursor:pointer;box-shadow:0 6px 24px rgba(212,175,106,.35)">Da confermare · '+n+' ›</button>'
+        :(io.nucleo?'<button type="button" id="esp-conf-b" style="display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;text-align:left;background:#1a2148;border:1px solid rgba(212,175,106,.6);border-radius:14px;padding:14px 16px;margin:0 0 14px;color:#F5F0E6;font:inherit;font-size:18px;cursor:pointer"><b style="font-weight:500;flex:1">Da confermare</b><span aria-hidden="true" style="color:#D4AF6A">›</span></button>':'');
       var tb=$("#esp-conf-b");if(tb)tb.onclick=function(){prodottiDaConfermare();};}
     var b=$("[data-esp-conf]");if(!b)return;if(!n){b.style.display="none";return;}
     b.style.display="";var e=$("#esp-conf-n");if(e)e.innerHTML='<em class="esp-nl">'+n+'</em>';});
