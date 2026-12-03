@@ -1631,6 +1631,8 @@ function formIngresso(p){
   var campo=function(id,et,val){return '<label for="'+id+'">'+et+'</label><textarea class="pd-t" id="'+id+'" maxlength="4000">'+esc(val||"")+'</textarea>';};
   f.innerHTML='<div class="tc-velo" data-chiudi-f></div><div class="tc-foglio" role="dialog" aria-modal="true"><div class="tc-presa"></div>'+
     '<p class="m">Cassette 2027</p><h2>'+esc(inNomeVoce(v))+'</h2>'+(p.nota?'<p class="pd-nota">'+esc(p.nota)+'</p>':'')+
+    (p.id?'':'<div class="pd-due"><button type="button" class="tc-btn sec" id="in-pdf-b">Carica un PDF</button><button type="button" class="tc-btn sec" id="in-txt-b">Incolla il testo</button></div>'+
+      '<input type="file" id="in-pdf" accept="application/pdf" hidden><div id="in-txt-box"></div><p class="tc-nota" id="in-ai" aria-live="polite"></p>')+
     '<label>Foto</label><div class="pd-foto" id="in-foto">'+(foto?'<img src="'+esc(foto)+'" alt="">':'+ Aggiungi foto')+'</div><input type="file" id="in-file" accept="image/*" hidden>'+
     (v==="magazzini"||v==="punti_di_ritiro"?'<label for="in-dove">Dove si trova</label><input type="text" id="in-dove" maxlength="300" value="'+esc(p.dove||"")+'">':'')+
     campo("in-desc","Descrizione",p.descrizione)+campo("in-storia","La storia del tuo percorso",p.storia)+
@@ -1639,6 +1641,21 @@ function formIngresso(p){
     '<label class="pd-dir"><input type="checkbox" id="in-cons"'+(p.consenso?' checked':'')+'><span>[ frase del consenso: solo nome e foto ]</span></label>'+
     '<button type="button" class="tc-btn" id="in-invia">Invia</button><p class="tc-nota" id="in-esito" aria-live="polite"></p></div>';
   f.querySelector("[data-chiudi-f]").onclick=chiudi;
+  var trovati=[];
+  function leggi(corpo){var e=$("#in-ai");e.textContent="Sto leggendo…";
+    db.functions.invoke("fm-ingresso-leggi",{body:Object.assign({voce:v},corpo)}).then(function(x){var d=x&&x.data;
+      if(!d||!d.ok){e.textContent=(d&&d.msg)||"La lettura non risponde. Scrivi nei campi.";return;}
+      var c=d.campi||{},metti=function(id,t){var el=$("#"+id);if(el&&t)el.value=t;};
+      metti("in-desc",c.descrizione);metti("in-storia",c.storia);metti("in-lav",c.lavorazione);metti("in-dove",c.dove);metti("in-abil",c.abilitazione);
+      trovati=(c.prodotti||[]).filter(function(q){return q&&q.nome;});
+      e.textContent=(c.nota||"")+" Controlla e correggi prima di inviare.";
+    },function(){e.textContent="La lettura non risponde. Scrivi nei campi.";});}
+  if($("#in-pdf-b")){$("#in-pdf-b").onclick=function(){$("#in-pdf").click();};
+    $("#in-pdf").onchange=function(){var x=this.files&&this.files[0];if(!x)return;
+      if(x.size>10*1024*1024){$("#in-ai").textContent="Il PDF è troppo grande (massimo 10 MB).";return;}
+      var r=new FileReader();r.onload=function(){leggi({pdf:String(r.result)});};r.readAsDataURL(x);};
+    $("#in-txt-b").onclick=function(){var b=$("#in-txt-box");b.innerHTML='<textarea class="pd-t" id="in-txt" maxlength="60000" aria-label="Il tuo testo"></textarea><button type="button" class="tc-btn" id="in-txt-ok">Leggi</button>';
+      $("#in-txt").focus();$("#in-txt-ok").onclick=function(){leggi({testo:$("#in-txt").value});};};}
   $("#in-foto").onclick=function(){$("#in-file").click();};
   $("#in-file").onchange=function(){var x=this.files&&this.files[0];if(!x)return;
     riduciFoto(x).then(function(b){blob=b;$("#in-foto").innerHTML='<img src="'+URL.createObjectURL(b)+'" alt="">';});};
@@ -1653,8 +1670,11 @@ function formIngresso(p){
     }).then(function(r){b.disabled=false;
       if(r&&r.error){e.textContent=errore(r.error);return;}
       if(r.data!=="ok"){e.textContent=r.data;return;}
-      if(v==="produttore"){f.querySelector(".tc-foglio").innerHTML='<div class="tc-presa"></div><h2>Ricevuta</h2>'+
+      if(v==="produttore"){var lav=val("in-lav");f.querySelector(".tc-foglio").innerHTML='<div class="tc-presa"></div><h2>Ricevuta</h2>'+
+          trovati.map(function(q,i){return '<button type="button" class="tc-btn sec" data-in-t="'+i+'">Aggiungi: '+esc(q.nome)+'</button>';}).join("")+
           '<button type="button" class="tc-btn" id="in-prod">Aggiungi un prodotto</button>';
+        f.querySelectorAll("[data-in-t]").forEach(function(b){b.onclick=function(){var q=trovati[b.getAttribute("data-in-t")];chiudi();
+          formProdotto({nome:q.nome,descrizione:q.descrizione,prezzo:(parseFloat(String(q.prezzo).replace(",","."))||null),quantita:(parseInt(q.quantita,10)||null),processo:lav});};});
         $("#in-prod").onclick=function(){chiudi();formProdotto(null);};return;}
       chiudi();apriIngresso();
     },function(x){b.disabled=false;e.textContent=(x&&x.msg)||"Riprova tra poco.";});};
