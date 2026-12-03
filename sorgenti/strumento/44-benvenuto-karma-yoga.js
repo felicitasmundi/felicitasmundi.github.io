@@ -9,6 +9,8 @@
    «Segui gli obiettivi attivamente» resta solo per il karma yoga. Si chiude prima che parta la finestra del Praticantato. */
 function benvenutoKarma(){
   if(!io.id||io.nucleo||(io.ruoli||[]).length)return;
+  /* 3/12: chi arriva dal link del modulo (?prodotto=1) vede prima il modulo; il benvenuto esce alla prossima apertura */
+  try{if(new URLSearchParams(location.search).get("prodotto")==="1")return;}catch(e){}
   var k="fm_benvenuto_karma_"+io.id;try{if(localStorage.getItem(k))return;}catch(e){return;}
   try{localStorage.setItem(k,"1");}catch(e){}
   var f0=document.createElement("div");f0.id="tc-foglio";document.body.appendChild(f0);

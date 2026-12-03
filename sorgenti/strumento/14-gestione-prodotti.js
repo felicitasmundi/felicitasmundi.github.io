@@ -16,7 +16,8 @@ function prodottoDaLink(){
   var q=null;try{q=new URLSearchParams(location.search).get("prodotto");}catch(e){}
   if(q!=="1")return;
   if(!io.id){location.replace("accesso.html?torna="+encodeURIComponent("strumento.html?prodotto=1"));return;}
-  setTimeout(function(){if(!document.getElementById("tc-foglio"))apriIngresso();},700);
+  /* 3/12: se c'è già un altro foglio aperto, aspetta che si chiuda invece di saltare il modulo */
+  var volte=0;(function(){function prova(){if(document.getElementById("tc-foglio")){if(++volte<120)setTimeout(prova,1000);return;}apriIngresso();}setTimeout(prova,700);})();
 }
 function contaProposte(){
   var ok=function(r){return (r&&!r.error&&r.data)||[];};

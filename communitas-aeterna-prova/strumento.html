@@ -1389,7 +1389,8 @@ function prodottoDaLink(){
   var q=null;try{q=new URLSearchParams(location.search).get("prodotto");}catch(e){}
   if(q!=="1")return;
   if(!io.id){location.replace("accesso.html?torna="+encodeURIComponent("strumento.html?prodotto=1"));return;}
-  setTimeout(function(){if(!document.getElementById("tc-foglio"))apriIngresso();},700);
+  /* 3/12: se c'è già un altro foglio aperto, aspetta che si chiuda invece di saltare il modulo */
+  var volte=0;(function(){function prova(){if(document.getElementById("tc-foglio")){if(++volte<120)setTimeout(prova,1000);return;}apriIngresso();}setTimeout(prova,700);})();
 }
 function contaProposte(){
   var ok=function(r){return (r&&!r.error&&r.data)||[];};
@@ -5874,6 +5875,8 @@ function vRuoli(){
    «Segui gli obiettivi attivamente» resta solo per il karma yoga. Si chiude prima che parta la finestra del Praticantato. */
 function benvenutoKarma(){
   if(!io.id||io.nucleo||(io.ruoli||[]).length)return;
+  /* 3/12: chi arriva dal link del modulo (?prodotto=1) vede prima il modulo; il benvenuto esce alla prossima apertura */
+  try{if(new URLSearchParams(location.search).get("prodotto")==="1")return;}catch(e){}
   var k="fm_benvenuto_karma_"+io.id;try{if(localStorage.getItem(k))return;}catch(e){return;}
   try{localStorage.setItem(k,"1");}catch(e){}
   var f0=document.createElement("div");f0.id="tc-foglio";document.body.appendChild(f0);
