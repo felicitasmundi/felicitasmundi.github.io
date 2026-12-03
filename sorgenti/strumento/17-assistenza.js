@@ -46,7 +46,7 @@ function vAssistenza(inEsp){
     azienda:"Il tuo gestionale, collegato a FelicitasMundi.",
     vicinati:"Aderisci col vicinato in cui vivi, oppure proponiti per entrare in un vicinato."};
   var ORDINE=["karma_yoga","praticantato","coscienza_tecnologia","azienda","vicinati","produttore","operatore","eventi","interviste"];
-  c.innerHTML=(inEsp?vaiDirettaHTML()+'<h1 class="esp-tit">Assistenza comunitaria integrata</h1>'+(fuori?'<p style="margin:0 0 14px"><a class="btn pieno" href="'+ENTRA+'">Entra</a></p>':'<div id="ass-op"></div>'):'')+'<div id="ass-testa"></div><div id="ass-form" hidden>'+
+  c.innerHTML=(inEsp?vaiDirettaHTML()+'<h1 class="esp-tit">Assistenza comunitaria integrata</h1>'+(fuori?'<p style="margin:0 0 14px"><a class="btn pieno" href="'+ENTRA+'">Entra</a></p>':'<div id="esp-conf-top"></div><div id="ass-op"></div>'):'')+'<div id="ass-testa"></div><div id="ass-form" hidden>'+
     '<label class="az-l" for="ass-t">Il tuo messaggio</label><textarea id="ass-t" maxlength="2000" style="min-height:160px"></textarea>'+
     (fuori?'<label class="az-l" for="ass-mail">La tua mail</label><input type="email" id="ass-mail" maxlength="254" autocomplete="email" inputmode="email">'+
       '<p class="ass-nota">Dopo «Invia» entri in Felicitas con questa mail: il messaggio parte quando sei dentro.</p>':'')+
@@ -55,6 +55,8 @@ function vAssistenza(inEsp){
     (fuori?'':'<h3 class="ass-h">Le mie richieste</h3><div id="ass-mie"><p class="nota">Un momento…</p></div>')+
     (inEsp?'':'<p><button class="mini" data-vai="azione">‹ Espandi</button></p>');
   legaVai(c);if(inEsp)vaiDirettaLega();
+  /* 3/12 Gab: «su espandi non trovo niente» → in cima a Espandi le iscrizioni e i prodotti da confermare (nucleo sempre, ruoli quando ce ne sono) */
+  if(inEsp&&!fuori)contaProposte();
   /* chi risponde (team dell'Assistenza comunitaria integrata e nucleo): in cima le richieste da seguire, apre la coda del team */
   if(inEsp&&!fuori&&db)Promise.all([db.rpc("fm_team_mutuo_aiuto"),leggiTeam()]).then(function(v){var tid=v[0]&&!v[0].error&&v[0].data,l=v[1]||[];
     if(!tid||!(io.nucleo||l.some(function(t){return t.team_id===tid;})))return;ass.team=tid;
