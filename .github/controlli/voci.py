@@ -140,6 +140,7 @@ main{max-width:720px;margin:0 auto;padding:24px 16px 64px}
 a{color:var(--oro);word-break:break-word}
 .marchio{display:inline-flex;align-items:center;gap:10px;color:var(--oro);text-decoration:none;font:600 18px var(--sans);letter-spacing:.04em}
 .marchio img{width:34px;height:34px;border-radius:8px}
+.su{display:flex;align-items:center;justify-content:space-between;gap:12px}.su .su-cond{padding:9px 18px;font-size:17px}
 .via{font:16px/1.5 var(--sans);color:var(--oro);letter-spacing:.02em;margin:22px 0 0}
 .via a{color:var(--oro);text-decoration:none}
 h1{font-weight:500;font-size:clamp(36px,8vw,52px);line-height:1.1;margin:10px 0 6px;text-wrap:balance}
@@ -179,7 +180,7 @@ background:transparent;color:var(--oro);border:1px solid var(--oro)}
 .parte{font:600 15px var(--sans);color:var(--oro);letter-spacing:.08em;text-transform:uppercase;margin:26px 0 6px}
 .cerca{width:100%;font:18px var(--sans);padding:13px 16px;border-radius:12px;border:1px solid rgba(212,175,106,.5);background:#0a1430;color:var(--testo);margin:10px 0 4px}
 .nulla{color:var(--tenue);font:17px var(--sans)}
-@media print{body{background:#fff;color:#111;font-size:12pt}.marchio,.via,.tasti,.passi,.avviso,.entra,.cerca,.qui{display:none!important}
+@media print{body{background:#fff;color:#111;font-size:12pt}.su,.marchio,.via,.tasti,.passi,.avviso,.entra,.cerca,.qui{display:none!important}
 .carta{border:0;background:none;padding:0;margin:0}h1,h2,h2 a,.indice a{color:#111}h3,.firma,.sotto,.etichetta,.indice .n,a{color:#6b5320}
 .testo > p:first-child::first-letter{color:#6b5320}.cap{page-break-before:always;border:0}
 .foto{display:block}.foto img{max-height:120mm;width:auto;max-width:100%;margin:6mm auto;page-break-inside:avoid;border:0}
@@ -206,7 +207,8 @@ def testa(titolo, descr, indirizzo, immagine, tipo, extra=""):
 <link rel="stylesheet" href="/communitas-aeterna-prova/comune/caratteri.css">
 <style>{STILE}</style>{extra}
 </head><body><main>
-<a class="marchio" href="/voci/"><img src="/communitas-aeterna-prova/icona-felicitas-192.png" alt="">FelicitasMundi</a>
+<div class="su"><a class="marchio" href="/voci/"><img src="/communitas-aeterna-prova/icona-felicitas-192.png" alt="">FelicitasMundi</a>
+<button class="tasto su-cond" type="button" data-fai="condividi">Condividi</button></div>
 """
 
 
