@@ -1671,10 +1671,11 @@ function formIngresso(p){
   $("#in-file").onchange=function(){var x=this.files&&this.files[0];if(!x)return;
     riduciFoto(x).then(function(b){blob=b;$("#in-foto").innerHTML='<img src="'+URL.createObjectURL(b)+'" alt="">';});};
   var val=function(id){var e=$("#"+id);return e?e.value:"";};
-  $("#in-invia").onclick=function(){var b=this,e=$("#in-esito");b.disabled=true;e.textContent="Un momento…";
+  $("#in-invia").onclick=function(){var b=this,e=$("#in-esito"),fotoPersa=false;b.disabled=true;e.textContent="Un momento…";
     var su=blob?db.storage.from("vetrina").upload("ingressi/"+io.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg",blob,{contentType:blob.type||"image/jpeg",upsert:false}).then(function(u){
-        if(u&&u.error)throw {msg:"La foto non è stata caricata. Riprova."};
-        return db.storage.from("vetrina").getPublicUrl(u.data.path).data.publicUrl;}):Promise.resolve(foto);
+        /* 3/12: se la foto non si carica, l'iscrizione parte lo stesso senza foto (la foto non deve bloccare) */
+        if(u&&u.error){fotoPersa=true;return foto||null;}
+        return db.storage.from("vetrina").getPublicUrl(u.data.path).data.publicUrl;},function(){fotoPersa=true;return foto||null;}):Promise.resolve(foto);
     su.then(function(url){foto=url;blob=null;
       return db.rpc("fm_ingresso_invia",{p:{id:p.id||null,voce:v,descrizione:val("in-desc"),storia:val("in-storia"),lavorazione:val("in-lav"),
         dove:val("in-dove"),abilitazione:val("in-abil"),foto:url,consenso:$("#in-cons").checked}});
