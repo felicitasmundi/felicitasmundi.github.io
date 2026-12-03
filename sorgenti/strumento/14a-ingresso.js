@@ -33,11 +33,15 @@ function formIngresso(p){
     (v==="magazzini"||v==="punti_di_ritiro"?'<label for="in-dove">Dove si trova</label><input type="text" id="in-dove" maxlength="300" value="'+esc(p.dove||"")+'">':'')+
     campo("in-desc","Descrizione",p.descrizione)+campo("in-storia","La storia del tuo percorso",p.storia)+
     (v==="produttore"?campo("in-lav","Processi di lavorazione",p.lavorazione):'')+
+    (v==="produttore"?'<label>Margine che riconosci a Felicitas sui tuoi prodotti</label><div class="pd-quadranti" id="in-marg" role="group" aria-label="Margine che riconosci a Felicitas"></div>':'')+
     (v==="operatore_terapeutico"?campo("in-abil","Abilitazione",p.abilitazione):'')+
     '<label class="pd-dir"><input type="checkbox" id="in-cons"'+(p.consenso?' checked':'')+'><span>[ frase del consenso: solo nome e foto ]</span></label>'+
     '<button type="button" class="tc-btn" id="in-invia">Invia</button><p class="tc-nota" id="in-esito" aria-live="polite"></p></div>';
   f.querySelector("[data-chiudi-f]").onclick=chiudi;
-  var trovati=[];
+  var trovati=[],inMarg=null;
+  function quadranti(){var q=$("#in-marg");if(!q)return;q.innerHTML=pdQuadranti(inMarg,0);
+    q.querySelectorAll("[data-marg]").forEach(function(b){b.onclick=function(){inMarg=+b.getAttribute("data-marg");quadranti();};});}
+  quadranti();
   function leggi(corpo){var e=$("#in-ai");e.textContent="Sto leggendo…";
     db.functions.invoke("fm-ingresso-leggi",{body:Object.assign({voce:v},corpo)}).then(function(x){var d=x&&x.data;
       if(!d||!d.ok){e.textContent=(d&&d.msg)||"La lettura non risponde. Scrivi nei campi.";return;}
@@ -70,8 +74,8 @@ function formIngresso(p){
           trovati.map(function(q,i){return '<button type="button" class="tc-btn sec" data-in-t="'+i+'">Aggiungi: '+esc(q.nome)+'</button>';}).join("")+
           '<button type="button" class="tc-btn" id="in-prod">Aggiungi un prodotto</button>';
         f.querySelectorAll("[data-in-t]").forEach(function(b){b.onclick=function(){var q=trovati[b.getAttribute("data-in-t")];chiudi();
-          formProdotto({nome:q.nome,descrizione:q.descrizione,prezzo:(parseFloat(String(q.prezzo).replace(",","."))||null),quantita:(parseInt(q.quantita,10)||null),processo:lav});};});
-        $("#in-prod").onclick=function(){chiudi();formProdotto(null);};return;}
+          formProdotto({nome:q.nome,descrizione:q.descrizione,prezzo:(parseFloat(String(q.prezzo).replace(",","."))||null),quantita:(parseInt(q.quantita,10)||null),processo:lav,margine:inMarg});};});
+        $("#in-prod").onclick=function(){chiudi();formProdotto(inMarg!=null?{margine:inMarg,processo:lav}:null);};return;}
       chiudi();apriIngresso();
     },function(x){b.disabled=false;e.textContent=(x&&x.msg)||"Riprova tra poco.";});};
 }

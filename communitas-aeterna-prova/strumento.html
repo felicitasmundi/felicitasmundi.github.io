@@ -631,6 +631,8 @@ body.notte .corpo{--carta:#1a2148;--carta2:#232b5e;--foglio:#1a2148;--linea:#2f3
 #emporio-box{position:fixed;left:0;right:0;top:0;bottom:0;z-index:4;background:#0a1430}
 #emporio-box .emp-in{display:block;width:100%;height:100%;border:0}
 .in-amb{background:#1a2148;border-radius:16px;padding:12px 14px;margin:0 0 12px;border-left:4px solid var(--c)}.in-amb b{display:block;font-size:19px;color:var(--c);margin-bottom:6px}.in-v{display:block;width:100%;text-align:left;background:#0a1430;color:#F5F0E6;border:0;border-radius:12px;padding:14px 12px;margin:6px 0;font:400 18px 'DM Sans',system-ui,sans-serif;cursor:pointer}
+/* 3/12 margine a quadranti */
+.pd-quadranti{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 14px}.pd-q{min-height:48px;border:1px solid rgba(212,175,106,.6);border-radius:12px;background:transparent;color:#F5F0E6;font-size:18px;font-weight:600;cursor:pointer}.pd-q[aria-pressed="true"]{background:#D4AF6A;color:#0a1430;border-color:#D4AF6A}.pd-q[disabled]{opacity:.3;cursor:default}
 </style>
 <style id="riordino-15-11">
 .esp-scorri,.tm-giro,.esp-riga{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:6px;scrollbar-width:none}
@@ -1377,6 +1379,10 @@ function mieChat(){
 var PD_CAT=[["alimenti","Alimenti",5],["rimedi","Rimedi",8],["cosmesi","Cosmesi",10],["oggettistica","Oggettistica",15],["abbigliamento","Abbigliamento",10],
   ["arredo","Arredo",10],["oggetti sacri","Oggetti sacri",10],["libri e stampati","Libri e stampati",25],["strumenti di coscienza","Strumenti di coscienza",0],["digitale","Digitale",20]];
 function pdMin(c){var x=PD_CAT.filter(function(k){return k[0]===c;})[0];return x?x[2]:0;}
+/* 3/12 12:24, Gab: quadranti 5 · 10 · 15 · 20 · 25 · 30 al posto di − e +; sotto il minimo della categoria restano spenti */
+var PD_MARG=[5,10,15,20,25,30];
+function pdSu(m){for(var i=0;i<PD_MARG.length;i++)if(PD_MARG[i]>=m)return PD_MARG[i];return PD_MARG[PD_MARG.length-1];}
+function pdQuadranti(sel,min){return PD_MARG.map(function(c){return '<button type="button" class="pd-q" data-marg="'+c+'" aria-pressed="'+(c===sel)+'"'+(c<min?' disabled':'')+'>'+c+'%</button>';}).join("");}
 function pdNomeCat(c){var x=PD_CAT.filter(function(k){return k[0]===c;})[0];return x?x[1]:(c||"");}
 var PD_LINK="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?prodotto=1";
 function pdCondividi(b){
@@ -1412,14 +1418,14 @@ function formProdotto(p){
     '<div class="ag-due"><div><label for="pd-prezzo">Prezzo €</label><input type="number" id="pd-prezzo" min="0" step="0.01" inputmode="decimal" value="'+(p.prezzo!=null?esc(String(p.prezzo)):'')+'"></div>'+
     '<div><label for="pd-q">Quantità</label><div class="ag-due"><input type="number" id="pd-q" min="0" step="1" inputmode="numeric" value="'+(p.quantita!=null?esc(String(p.quantita)):'')+'">'+
     '<select id="pd-u" aria-label="Unità">'+["pz","kg","g","l","conf"].map(function(u){return '<option'+(p.unita===u?' selected':'')+'>'+u+'</option>';}).join("")+'</select></div></div></div>'+
-    '<label>Margine riconosciuto a Felicitas</label><div class="pd-marg"><button type="button" id="pd-meno" aria-label="Meno">−</button><b id="pd-m"></b><button type="button" id="pd-piu" aria-label="Più">+</button></div>'+
+    '<label>Margine riconosciuto a Felicitas</label><div class="pd-quadranti" id="pd-m" role="group" aria-label="Margine riconosciuto a Felicitas"></div>'+
     '<label class="pd-dir"><input type="checkbox" id="pd-dir"><span>Dichiaro di avere il diritto di pubblicare questa immagine, comprese le persone che vi compaiono.</span></label>'+
     '<button type="button" class="tc-btn" id="pd-invia">Proponi</button><p class="tc-nota" id="pd-esito" aria-live="polite"></p></div>';
   f.querySelector("[data-chiudi-f]").onclick=chiudi;
   if($("#pd-cond"))$("#pd-cond").onclick=function(){pdCondividi(this);};
-  function mostra(){var m=pdMin($("#pd-cat").value);if(marg<m)marg=m;if(marg>100)marg=100;$("#pd-m").textContent=marg+"%";$("#pd-meno").disabled=marg<=m;}
-  $("#pd-cat").onchange=function(){marg=pdMin(this.value);mostra();};
-  $("#pd-meno").onclick=function(){marg-=1;mostra();};$("#pd-piu").onclick=function(){marg+=1;mostra();};mostra();
+  function mostra(){var m=pdMin($("#pd-cat").value);marg=pdSu(Math.max(marg,m));$("#pd-m").innerHTML=pdQuadranti(marg,m);
+    $("#pd-m").querySelectorAll("[data-marg]").forEach(function(b){b.onclick=function(){marg=+b.getAttribute("data-marg");mostra();};});}
+  $("#pd-cat").onchange=function(){marg=pdMin(this.value);mostra();};mostra();
   $("#pd-foto").onclick=function(){$("#pd-file").click();};
   $("#pd-file").onchange=function(){var x=this.files&&this.files[0];if(!x)return;
     riduciFoto(x).then(function(b){blob=b;$("#pd-foto").innerHTML='<img src="'+URL.createObjectURL(b)+'" alt="">';});};
@@ -1638,11 +1644,15 @@ function formIngresso(p){
     (v==="magazzini"||v==="punti_di_ritiro"?'<label for="in-dove">Dove si trova</label><input type="text" id="in-dove" maxlength="300" value="'+esc(p.dove||"")+'">':'')+
     campo("in-desc","Descrizione",p.descrizione)+campo("in-storia","La storia del tuo percorso",p.storia)+
     (v==="produttore"?campo("in-lav","Processi di lavorazione",p.lavorazione):'')+
+    (v==="produttore"?'<label>Margine che riconosci a Felicitas sui tuoi prodotti</label><div class="pd-quadranti" id="in-marg" role="group" aria-label="Margine che riconosci a Felicitas"></div>':'')+
     (v==="operatore_terapeutico"?campo("in-abil","Abilitazione",p.abilitazione):'')+
     '<label class="pd-dir"><input type="checkbox" id="in-cons"'+(p.consenso?' checked':'')+'><span>[ frase del consenso: solo nome e foto ]</span></label>'+
     '<button type="button" class="tc-btn" id="in-invia">Invia</button><p class="tc-nota" id="in-esito" aria-live="polite"></p></div>';
   f.querySelector("[data-chiudi-f]").onclick=chiudi;
-  var trovati=[];
+  var trovati=[],inMarg=null;
+  function quadranti(){var q=$("#in-marg");if(!q)return;q.innerHTML=pdQuadranti(inMarg,0);
+    q.querySelectorAll("[data-marg]").forEach(function(b){b.onclick=function(){inMarg=+b.getAttribute("data-marg");quadranti();};});}
+  quadranti();
   function leggi(corpo){var e=$("#in-ai");e.textContent="Sto leggendo…";
     db.functions.invoke("fm-ingresso-leggi",{body:Object.assign({voce:v},corpo)}).then(function(x){var d=x&&x.data;
       if(!d||!d.ok){e.textContent=(d&&d.msg)||"La lettura non risponde. Scrivi nei campi.";return;}
@@ -1675,8 +1685,8 @@ function formIngresso(p){
           trovati.map(function(q,i){return '<button type="button" class="tc-btn sec" data-in-t="'+i+'">Aggiungi: '+esc(q.nome)+'</button>';}).join("")+
           '<button type="button" class="tc-btn" id="in-prod">Aggiungi un prodotto</button>';
         f.querySelectorAll("[data-in-t]").forEach(function(b){b.onclick=function(){var q=trovati[b.getAttribute("data-in-t")];chiudi();
-          formProdotto({nome:q.nome,descrizione:q.descrizione,prezzo:(parseFloat(String(q.prezzo).replace(",","."))||null),quantita:(parseInt(q.quantita,10)||null),processo:lav});};});
-        $("#in-prod").onclick=function(){chiudi();formProdotto(null);};return;}
+          formProdotto({nome:q.nome,descrizione:q.descrizione,prezzo:(parseFloat(String(q.prezzo).replace(",","."))||null),quantita:(parseInt(q.quantita,10)||null),processo:lav,margine:inMarg});};});
+        $("#in-prod").onclick=function(){chiudi();formProdotto(inMarg!=null?{margine:inMarg,processo:lav}:null);};return;}
       chiudi();apriIngresso();
     },function(x){b.disabled=false;e.textContent=(x&&x.msg)||"Riprova tra poco.";});};
 }

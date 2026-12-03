@@ -4,6 +4,10 @@
 var PD_CAT=[["alimenti","Alimenti",5],["rimedi","Rimedi",8],["cosmesi","Cosmesi",10],["oggettistica","Oggettistica",15],["abbigliamento","Abbigliamento",10],
   ["arredo","Arredo",10],["oggetti sacri","Oggetti sacri",10],["libri e stampati","Libri e stampati",25],["strumenti di coscienza","Strumenti di coscienza",0],["digitale","Digitale",20]];
 function pdMin(c){var x=PD_CAT.filter(function(k){return k[0]===c;})[0];return x?x[2]:0;}
+/* 3/12 12:24, Gab: quadranti 5 · 10 · 15 · 20 · 25 · 30 al posto di − e +; sotto il minimo della categoria restano spenti */
+var PD_MARG=[5,10,15,20,25,30];
+function pdSu(m){for(var i=0;i<PD_MARG.length;i++)if(PD_MARG[i]>=m)return PD_MARG[i];return PD_MARG[PD_MARG.length-1];}
+function pdQuadranti(sel,min){return PD_MARG.map(function(c){return '<button type="button" class="pd-q" data-marg="'+c+'" aria-pressed="'+(c===sel)+'"'+(c<min?' disabled':'')+'>'+c+'%</button>';}).join("");}
 function pdNomeCat(c){var x=PD_CAT.filter(function(k){return k[0]===c;})[0];return x?x[1]:(c||"");}
 var PD_LINK="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?prodotto=1";
 function pdCondividi(b){
@@ -39,14 +43,14 @@ function formProdotto(p){
     '<div class="ag-due"><div><label for="pd-prezzo">Prezzo €</label><input type="number" id="pd-prezzo" min="0" step="0.01" inputmode="decimal" value="'+(p.prezzo!=null?esc(String(p.prezzo)):'')+'"></div>'+
     '<div><label for="pd-q">Quantità</label><div class="ag-due"><input type="number" id="pd-q" min="0" step="1" inputmode="numeric" value="'+(p.quantita!=null?esc(String(p.quantita)):'')+'">'+
     '<select id="pd-u" aria-label="Unità">'+["pz","kg","g","l","conf"].map(function(u){return '<option'+(p.unita===u?' selected':'')+'>'+u+'</option>';}).join("")+'</select></div></div></div>'+
-    '<label>Margine riconosciuto a Felicitas</label><div class="pd-marg"><button type="button" id="pd-meno" aria-label="Meno">−</button><b id="pd-m"></b><button type="button" id="pd-piu" aria-label="Più">+</button></div>'+
+    '<label>Margine riconosciuto a Felicitas</label><div class="pd-quadranti" id="pd-m" role="group" aria-label="Margine riconosciuto a Felicitas"></div>'+
     '<label class="pd-dir"><input type="checkbox" id="pd-dir"><span>Dichiaro di avere il diritto di pubblicare questa immagine, comprese le persone che vi compaiono.</span></label>'+
     '<button type="button" class="tc-btn" id="pd-invia">Proponi</button><p class="tc-nota" id="pd-esito" aria-live="polite"></p></div>';
   f.querySelector("[data-chiudi-f]").onclick=chiudi;
   if($("#pd-cond"))$("#pd-cond").onclick=function(){pdCondividi(this);};
-  function mostra(){var m=pdMin($("#pd-cat").value);if(marg<m)marg=m;if(marg>100)marg=100;$("#pd-m").textContent=marg+"%";$("#pd-meno").disabled=marg<=m;}
-  $("#pd-cat").onchange=function(){marg=pdMin(this.value);mostra();};
-  $("#pd-meno").onclick=function(){marg-=1;mostra();};$("#pd-piu").onclick=function(){marg+=1;mostra();};mostra();
+  function mostra(){var m=pdMin($("#pd-cat").value);marg=pdSu(Math.max(marg,m));$("#pd-m").innerHTML=pdQuadranti(marg,m);
+    $("#pd-m").querySelectorAll("[data-marg]").forEach(function(b){b.onclick=function(){marg=+b.getAttribute("data-marg");mostra();};});}
+  $("#pd-cat").onchange=function(){marg=pdMin(this.value);mostra();};mostra();
   $("#pd-foto").onclick=function(){$("#pd-file").click();};
   $("#pd-file").onchange=function(){var x=this.files&&this.files[0];if(!x)return;
     riduciFoto(x).then(function(b){blob=b;$("#pd-foto").innerHTML='<img src="'+URL.createObjectURL(b)+'" alt="">';});};
