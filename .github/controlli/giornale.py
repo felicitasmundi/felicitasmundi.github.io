@@ -131,9 +131,12 @@ a{{color:var(--oro);word-break:break-word}}
 .tasto{{font:600 19px system-ui,sans-serif;border-radius:999px;padding:13px 22px;text-decoration:none;border:0;cursor:pointer}}
 .entra{{background:var(--oro);color:#0a1430}}
 .condividi{{background:transparent;color:var(--oro);border:1px solid var(--oro)}}
+.su{{display:flex;align-items:center;justify-content:space-between;gap:12px}}
+.su-cond{{padding:9px 18px;font-size:17px}}
 </style>
 </head><body><main>
-<a class="marchio" href="/communitas-aeterna-prova/accoglienza.html"><img src="/communitas-aeterna-prova/icona-felicitas-192.png" alt="">FelicitasMundi</a>
+<div class="su"><a class="marchio" href="/communitas-aeterna-prova/accoglienza.html"><img src="/communitas-aeterna-prova/icona-felicitas-192.png" alt="">FelicitasMundi</a>
+<button class="tasto condividi su-cond" type="button" data-condividi>Condividi</button></div>
 <article>
 <h1>{E(titolo)}</h1>
 <p class="data">{E(data_it(a.get("momento")))}</p>
@@ -142,16 +145,17 @@ a{{color:var(--oro);word-break:break-word}}
 {altro}
 <div class="tasti">
 <a class="tasto entra" href="{ENTRA}">Entra su FelicitasMundi ›</a>
-<button class="tasto condividi" type="button" id="condividi">Condividi</button>
+<button class="tasto condividi" type="button" data-condividi>Condividi</button>
 </div>
 </article>
 </main>
 <script>
-document.getElementById("condividi").onclick=function(){{
+/* 3/12/2026, Gab: «quando apro nn ho il tasto in alto per condividere / Va inserito in ogni apertura di ogni articolo» */
+document.querySelectorAll("[data-condividi]").forEach(function(b){{b.onclick=function(){{
   var d={{title:{js(titolo)},url:{js(indirizzo)}}};
   if(navigator.share){{navigator.share(d).catch(function(){{}});return;}}
   location.href="https://wa.me/?text="+encodeURIComponent(d.title+" "+d.url);
-}};
+}};}});
 </script>
 </body></html>
 """
