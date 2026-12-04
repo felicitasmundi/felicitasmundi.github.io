@@ -1513,6 +1513,32 @@ function prodottiDaConfermare(){
   ingressiDaConfermare();disegna();
 }
 var PROD_STATI={pubblico:"nell'Emporio",proposto:"da confermare",nel_team:"nel team",da_controllare:"da controllare",in_controllo:"in controllo",da_confermare:"da confermare",respinta:"respinta"};
+/* «Cambia foto» del produttore, da I miei prodotti (SQL 356): la foto nuova esce subito, anche in Emporio */
+function cambiaFoto(p,dopo){
+  var f=document.createElement("div");f.id="tc-foglio";f.style.zIndex="60";document.body.appendChild(f);
+  var blob=null;function chiudi(){f.remove();}
+  f.innerHTML='<div class="tc-velo" data-chiudi-f></div><div class="tc-foglio" role="dialog" aria-modal="true"><div class="tc-presa"></div>'+
+    '<p class="m">'+esc(p.nome||"")+'</p><h2>Cambia foto</h2>'+
+    '<p style="margin:-2px 0 10px;font-size:18px;color:rgba(245,240,230,.8)">Fotografie dei prodotti unicamente naturali</p>'+
+    '<div class="pd-foto" id="cf-foto">'+(p.foto?'<img src="'+esc(/^https?:/.test(p.foto)?p.foto:"../communitas-aeterna/"+p.foto)+'" alt="">':'+ Aggiungi foto')+'</div><input type="file" id="cf-file" accept="image/*" hidden>'+
+    '<label class="pd-dir"><input type="checkbox" id="cf-dir"><span>Dichiaro di avere il diritto di pubblicare questa immagine, comprese le persone che vi compaiono.</span></label>'+
+    '<button type="button" class="tc-btn" id="cf-salva">Salva</button><p class="tc-nota" id="cf-esito" aria-live="polite"></p></div>';
+  f.querySelector("[data-chiudi-f]").onclick=chiudi;
+  $("#cf-foto").onclick=function(){$("#cf-file").click();};
+  $("#cf-file").onchange=function(){var x=this.files&&this.files[0];if(!x)return;
+    riduciFoto(x).then(function(b){blob=b;$("#cf-foto").innerHTML='<img src="'+URL.createObjectURL(b)+'" alt="">';});};
+  $("#cf-salva").onclick=function(){var b=this,e=$("#cf-esito");
+    if(!blob){e.textContent="Scegli una foto.";return;}
+    if(!$("#cf-dir").checked){e.textContent="Manca: dichiarazione sulla foto.";return;}
+    b.disabled=true;e.textContent="Un momento…";
+    db.storage.from("vetrina").upload("proposte/"+io.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg",blob,{contentType:blob.type||"image/jpeg",upsert:false}).then(function(u){
+      if(u&&u.error)throw {msg:"La foto non è stata caricata. Riprova."};
+      return db.rpc("fm_mia_foto",{p_prodotto:p.id,p_foto:db.storage.from("vetrina").getPublicUrl(u.data.path).data.publicUrl,p_diritti:true});
+    }).then(function(r){b.disabled=false;
+      if(r&&!r.error&&r.data==="ok"){chiudi();if(dopo)dopo();return;}
+      e.textContent=(r&&!r.error&&r.data)||errore(r&&r.error);
+    },function(x){b.disabled=false;e.textContent=(x&&x.msg)||errore(x);});};
+}
 function mieiProdotti(){
   var f=document.createElement("div");f.id="tc-foglio";document.body.appendChild(f);
   function chiudi(){f.remove();}
@@ -1533,7 +1559,11 @@ function mieiProdotti(){
           '<div class="ag-due" style="margin-top:8px"><input type="number" min="0" step="1" inputmode="numeric" data-mp-q="'+esc(p.id)+'" value="'+(p.quantita!=null?esc(String(p.quantita)):'')+'" aria-label="Quantità">'+
           '<select data-mp-u="'+esc(p.id)+'" aria-label="Unità">'+["kg","g","l","pz","conf"].map(function(u){return '<option'+(p.unita===u?' selected':'')+'>'+u+'</option>';}).join("")+'</select></div>'+
           '<div class="tc-az" style="margin:8px 0 0"><button type="button" class="cerv" data-mp-salva="'+esc(p.id)+'">Salva</button>'+
+          /* 4/12 23:53 Gab: «esatto aggiungi cambia foto» · la foto nuova esce subito (SQL 356) */
+          '<button type="button" class="cerv" data-mp-foto="'+esc(p.id)+'">Cambia foto</button>'+
           '</div></div>';}).join("");
+      box.querySelectorAll("[data-mp-foto]").forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-mp-foto");
+        cambiaFoto(l.filter(function(x){return x.id===id;})[0]||{id:id},disegna);};});
       box.querySelectorAll("[data-mp-salva]").forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-mp-salva"),
           q=box.querySelector('[data-mp-q="'+id+'"]'),u=box.querySelector('[data-mp-u="'+id+'"]'),e=$("#mp-esito");
         b.disabled=true;db.rpc("fm_mia_quantita",{p_prodotto:id,p_quantita:q.value===""?null:parseInt(q.value,10),p_unita:u.value}).then(function(x){b.disabled=false;
