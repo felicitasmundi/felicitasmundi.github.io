@@ -1427,7 +1427,8 @@ function formProdotto(p){
   var marg=p.margine!=null?+p.margine:pdMin(p.categoria||"alimenti"),foto=p.foto||"",blob=null;
   f.innerHTML='<div class="tc-velo" data-chiudi-f></div><div class="tc-foglio" role="dialog" aria-modal="true"><div class="tc-presa"></div>'+
     '<h2>'+(p.id?'Correggi il prodotto':'Aggiungi un prodotto')+'</h2>'+(p.id?'':'<p><button type="button" class="pd-cond" id="pd-cond">Condividi ›</button></p>')+(p.nota?'<p class="pd-nota">'+esc(p.nota)+'</p>':'')+
-    '<label>Foto</label><div class="pd-foto" id="pd-foto">'+(foto?'<img src="'+esc(foto)+'" alt="">':'+ Aggiungi foto')+'</div><input type="file" id="pd-file" accept="image/*" hidden>'+
+    /* 4/12 Gab: «fotografie dei prodotti unicamente naturali», non «sfondo bianco stile Amazon» · «foto naturale, vai» */
+    '<label>Foto</label>'+'<p style="margin:-2px 0 10px;font-size:18px;color:rgba(245,240,230,.8)">Fotografie dei prodotti unicamente naturali</p>'+'<div class="pd-foto" id="pd-foto">'+(foto?'<img src="'+esc(foto)+'" alt="">':'+ Aggiungi foto')+'</div><input type="file" id="pd-file" accept="image/*" hidden>'+
     '<label for="pd-nome">Nome</label><input type="text" id="pd-nome" maxlength="200" value="'+esc(p.nome||"")+'">'+
     '<label for="pd-desc">Descrizione</label><textarea class="pd-t" id="pd-desc" maxlength="4000">'+esc(p.descrizione||"")+'</textarea>'+
     '<label for="pd-cat">Categoria</label><select id="pd-cat">'+PD_CAT.map(function(k){return '<option value="'+k[0]+'"'+((p.categoria||"alimenti")===k[0]?' selected':'')+'>'+k[1]+'</option>';}).join("")+'</select>'+
@@ -1658,7 +1659,7 @@ function formIngresso(p){
     '<p class="m">Cassette 2027</p><h2>'+esc(inNomeVoce(v))+'</h2>'+(p.nota?'<p class="pd-nota">'+esc(p.nota)+'</p>':'')+
     (p.id?'':'<div class="pd-due"><button type="button" class="tc-btn sec" id="in-pdf-b">Carica un PDF</button><button type="button" class="tc-btn sec" id="in-txt-b">Incolla il testo</button></div>'+
       '<input type="file" id="in-pdf" accept="application/pdf" hidden><div id="in-txt-box"></div><p class="tc-nota" id="in-ai" aria-live="polite"></p>')+
-    '<label>Foto</label><div class="pd-foto" id="in-foto">'+(foto?'<img src="'+esc(foto)+'" alt="">':'+ Aggiungi foto')+'</div><input type="file" id="in-file" accept="image/*" hidden>'+
+    '<label>Foto</label>'+(v==="produttore"?'<p style="margin:-2px 0 10px;font-size:18px;color:rgba(245,240,230,.8)">Fotografie dei prodotti unicamente naturali</p>':'')+'<div class="pd-foto" id="in-foto">'+(foto?'<img src="'+esc(foto)+'" alt="">':'+ Aggiungi foto')+'</div><input type="file" id="in-file" accept="image/*" hidden>'+
     (v==="magazzini"||v==="punti_di_ritiro"?'<label for="in-dove">Dove si trova</label><input type="text" id="in-dove" maxlength="300" value="'+esc(p.dove||"")+'">':'')+
     campo("in-desc","Descrizione",p.descrizione)+campo("in-storia","La storia del tuo percorso",p.storia)+
     (v==="produttore"?campo("in-lav","Processi di lavorazione",p.lavorazione):'')+
