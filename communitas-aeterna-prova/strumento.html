@@ -312,6 +312,10 @@ body.notte .corpo .sez{border-bottom-color:var(--linea)}
 .gz-quanti{margin:0;padding:8px 0;text-align:center;font-family:var(--sans);font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--tenue);border-bottom:1px solid var(--oro)}
 .gz-occ{margin:0 0 8px;font-family:var(--sans);font-size:14px;font-weight:600;color:rgb(var(--el,212,175,106))}
 .gz-occ i{display:inline-block;width:9px;height:9px;border-radius:50%;background:rgb(var(--el,212,175,106));margin-right:7px}
+.g4-emp-fila{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;-webkit-overflow-scrolling:touch}
+.g4-emp-c{flex:0 0 150px;scroll-snap-align:start;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:8px;min-width:0}
+.g4-emp-c img,.g4-emp-v{width:150px;height:150px;object-fit:cover;border-radius:16px;display:block;background:rgba(255,255,255,.08)}
+.g4-emp-c b{font-size:18px;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
 .gz-lastra{margin:18px 0 0;padding:20px 20px 14px;border-radius:24px;min-width:0;background:linear-gradient(160deg,rgba(var(--el,212,175,106),.30),rgba(var(--el,212,175,106),.12));-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(var(--el,212,175,106),.55);box-shadow:inset 0 1px 0 rgba(255,250,235,.25),0 18px 40px rgba(4,10,35,.45)}
 .gz-lastra h2{margin:0 0 12px;font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:clamp(28px,7.5vw,36px);line-height:1.12;color:var(--inchiostro)}
 .gz-lastra h3{margin:0 0 12px;font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:25px;line-height:1.12;color:var(--inchiostro)}
@@ -4124,7 +4128,7 @@ function vGiornale(){
     });
   });
   g4Riempi(da,a,questo);
-  g4VideoOggi();g4Argomenti();
+  g4VideoOggi();g4Argomenti();g4Emporio(da,questo);
 }
 function mediaHTML(o,firme){
   return (o.orma_file||[]).map(function(f){var u=firme[f.indirizzo];if(!u)return "";
@@ -4164,6 +4168,23 @@ function voce(x,firme){
   return '<div class="breve">'+(o.titolo?'<p><b>'+esc(o.titolo)+'</b></p>':'')+linkHTML(link)+mediaHTML(o,firme)+(testo?'<p>'+esc(testo)+'</p>':'')+'<span>'+firma+'</span>'+visHTML(o)+'</div>';
 }
 
+/* 4/12/2026 · matrice del Giornale (Gab 3/12: «nel giornale ci dovrebbe essere un unico blocco chiamato Emporio e poi una serie di card
+   dove tu puoi scorrere i prodotti che sono stati inseriti. In questo caso mettili invicinati»; 4/12: «solo i confermati»).
+   Blocco Emporio: i prodotti confermati il giorno prima del giorno del Giornale, card da scorrere, solo per i vicinati (non ospiti).
+   Se non c'è niente, il blocco non compare. */
+function g4Emporio(da,questo){
+  var old=$("#g4-emp");if(old)old.remove();
+  if(!db||!io.id||io.grado==="ospite")return;
+  db.from("prodotti").select("id,nome,foto").eq("stato","pubblico")
+    .gte("confermato_il",new Date(da-864e5).toISOString()).lt("confermato_il",new Date(da).toISOString())
+    .order("confermato_il").limit(24).then(function(r){
+      var A=$("#g4-art");
+      if(vista!=="giornale"||giorno!==questo||!A||$("#g4-emp"))return;
+      var l=(r&&!r.error&&r.data)||[];if(!l.length)return;
+      A.insertAdjacentHTML("afterend",'<section id="g4-emp" class="gz-lastra g4-emp" style="--el:'+GZ_EL.acqua+'" aria-label="Emporio"><p class="gz-occ"><i></i>Emporio</p><div class="g4-emp-fila">'+
+        l.map(function(p){return '<a class="g4-emp-c" href="emporio.html">'+(p.foto?'<img src="'+esc(p.foto)+'" alt="" loading="lazy">':'<span class="g4-emp-v"></span>')+'<b>'+esc(p.nome)+'</b></a>';}).join("")+'</div></section>');
+    },function(){});
+}
 /* CERVELLO · il libro Felicitas e i cerchi
    19 ott 17:59, Gab: «Vorrei rendere così operativi i cerchi dei vicinati oggi coinvolti, in modo da dare ruoli tra logistica comunità e tecnologia».
    Schema da «Attiva il tuo cervello» (sezione 8): in cima il libro, sotto i cerchi; toccando un cerchio si entra.
