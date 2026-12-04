@@ -24,23 +24,26 @@ function capLivello(){
       var id=b.getAttribute("data-cap-l"),k=r.data.filter(function(x){return x.id===id;})[0];leggiCapLivello(k);};});
   },function(){});
 }
-/* 6/11/2026 · Gab: «possiamo però avere un tasto da mettere nel cervello per indicare le cose che sono state inserite e che potrebbero necessitare di una correzione, di un editing» · «Corregge va al team di riferimento, come obiettivo». SQL 181 fm_cervello_da_correggere */
-function corrTasto(g){
-  if(!g||!g.id||!io.id||!(io.nucleo||io.grado!=="ospite")||!("da_correggere" in g))return '';
-  return '<div class="corr" data-corr-box="'+esc(g.id)+'">'+(g.da_correggere?'<span class="corr-si">Segnalata da correggere · è tra gli obiettivi del team</span>':'<button type="button" class="corr-b" data-corr="'+esc(g.id)+'">Da correggere</button>')+'</div>';
-}
-function corrLega(box){
-  box.querySelectorAll("[data-corr]").forEach(function(b){b.onclick=function(){
-    var id=b.getAttribute("data-corr"),w=box.querySelector('[data-corr-box="'+id+'"]');
-    w.innerHTML='<label class="corr-l">Cosa va corretto? (se vuoi)</label><input type="text" maxlength="300" class="corr-t"><div class="corr-az"><button type="button" class="corr-b pieno">Segnala</button><button type="button" class="corr-b">Annulla</button></div><p class="corr-e" aria-live="polite"></p>';
-    var t=w.querySelector("input"),bs=w.querySelectorAll("button"),e=w.querySelector(".corr-e");t.focus();
-    bs[1].onclick=function(){w.innerHTML='<button type="button" class="corr-b" data-corr="'+esc(id)+'">Da correggere</button>';corrLega(box);};
-    bs[0].onclick=function(){bs[0].disabled=true;e.textContent="Un momento…";
-      db.rpc("fm_cervello_da_correggere",{p_riga:id,p_motivo:t.value.trim()||null}).then(function(r){
-        if(r&&!r.error&&r.data==="ok"){w.innerHTML='<span class="corr-si">Segnalata da correggere · è tra gli obiettivi del team</span>';return;}
-        bs[0].disabled=false;e.textContent=(r&&r.data)||errore(r&&r.error);},function(x){bs[0].disabled=false;e.textContent=errore(x);});};
-  };});
-}
+/* 6/11/2026 (sostituito il 5/12 da «Facilito», sotto) · Gab: «possiamo però avere un tasto da mettere nel cervello per indicare le cose che sono state inserite e che potrebbero necessitare di una correzione, di un editing» · «Corregge va al team di riferimento, come obiettivo». SQL 181 fm_cervello_da_correggere */
+/* 5/12/2026 · Gab: «non mi piace da correggere, sembra che chiunque si possa sentire misurato da qualcun altro» · «facilito».
+   Il tasto si chiama «Facilito», uguale su card del Cervello, prodotti dell'Emporio e articoli del Giornale (SQL 357 fm_facilito):
+   la riga arriva a Gab (mail delle richieste) e in campanella a chi può sistemare, senza il nome di chi l'ha scritta. Niente in pubblico. */
+var FAC_SOPRA="[ frase sopra la riga ]";
+function facPosso(){return !!(io&&io.id&&db&&(io.nucleo||io.grado!=="ospite"));}
+function facTasto(cosa,id){return facPosso()&&id?'<div class="corr" data-fac-box><button type="button" class="corr-b" data-fac="'+esc(cosa)+'" data-fac-id="'+esc(id)+'">Facilito</button></div>':'';}
+function corrTasto(g){return g&&g.id&&("da_correggere" in g)?facTasto("card",g.id):'';}
+function corrLega(){}
+document.addEventListener("click",function(ev){
+  var b=ev.target.closest&&ev.target.closest("[data-fac]");if(!b)return;
+  var w=b.closest("[data-fac-box]"),cosa=b.getAttribute("data-fac"),id=b.getAttribute("data-fac-id"),prima=w.innerHTML;
+  w.innerHTML='<label class="corr-l">'+esc(FAC_SOPRA)+'</label><input type="text" maxlength="300" class="corr-t"><div class="corr-az"><button type="button" class="corr-b pieno">Invia</button><button type="button" class="corr-b">Annulla</button></div><p class="corr-e" aria-live="polite"></p>';
+  var t=w.querySelector("input"),bs=w.querySelectorAll("button"),e=w.querySelector(".corr-e");t.focus();
+  bs[1].onclick=function(x){x.stopPropagation();w.innerHTML=prima;};
+  bs[0].onclick=function(x){x.stopPropagation();if(!t.value.trim()){e.textContent="Scrivi una riga.";return;}bs[0].disabled=true;e.textContent="Un momento…";
+    db.rpc("fm_facilito",{p_cosa:cosa,p_id:id,p_testo:t.value.trim()}).then(function(r){
+      if(r&&!r.error&&r.data==="ok"){w.innerHTML='<span class="corr-si">Arrivata.</span>';return;}
+      bs[0].disabled=false;e.textContent=(r&&!r.error&&r.data)||errore(r&&r.error);},function(x){bs[0].disabled=false;e.textContent=errore(x);});};
+});
 /* 7/11/2026 · storico versioni delle card (SQL 209): fm_card_versioni, fm_card_ripristina, fm_card_cancellate. Senza le funzioni il tasto non c'è. */
 var VER_AZ={modifica:"Modificata",cancellata:"Cancellata",ripristino:"Ripristinata"};
 function verQuando(t){return new Date(t).toLocaleString("it-IT",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});}

@@ -88,6 +88,7 @@ h1{font-family:'Cinzel',serif;font-weight:500;font-size:34px;margin:2px 0 4px}
 .gest{display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px}
 .g-btn{min-height:44px;border-radius:12px;border:1px solid var(--riga);background:transparent;color:var(--testo);font:500 16px 'DM Sans',sans-serif;padding:0 6px}
 .g-btn.no{border-color:rgba(224,122,85,.6);color:#E8A58C}
+.g-btn.fac{width:100%;margin-top:8px;font-size:18px;border-color:rgba(212,175,106,.45);color:#D4AF6A}
 .foglio label.g-l{display:block;font-size:17px;color:var(--tenue);margin:12px 0 4px}
 .foglio .g-i{width:100%;box-sizing:border-box;background:var(--carta);border:1px solid var(--riga);border-radius:12px;color:var(--testo);font:400 18px 'DM Sans',sans-serif;padding:12px}
 .foglio textarea.g-i{min-height:110px;resize:vertical}
@@ -185,7 +186,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return
 function euro(n){return (+n||0).toLocaleString("it-IT",{style:"currency",currency:"EUR"});}
 function maiuscola(s){s=String(s||"");return s.charAt(0).toUpperCase()+s.slice(1);}
 function foto(p){if(!p.foto)return "";return /^https?:\/\//.test(p.foto)?p.foto:FOTO_BASE+p.foto;}
-var stato={prodotti:[],vicinati:[],dentro:false,nome:"",vicino:true,gestisce:false,uid:null};
+var stato={prodotti:[],vicinati:[],dentro:false,nome:"",vicino:true,gestisce:false,uid:null,facilito:false};
 
 function tastoCompra(p){
   return p.link_pagamento?'<a class="compra" href="'+esc(p.link_pagamento)+'" target="_blank" rel="noopener">Acquista</a>'
@@ -196,6 +197,7 @@ function carta(p){
   return '<div class="prod">'+(f?'<img src="'+esc(f)+'" alt="" loading="lazy"'+(p.scaffale==="libri e stampati"?' class="libro"':'')+'>':'')+
     '<div class="dentro"><b>'+esc(p.nome)+'</b>'+(p.autore?'<span class="chi">'+esc(p.autore)+'</span>':'')+
     '<span class="prezzo">'+euro(p.prezzo)+'</span>'+tastoCompra(p)+
+    (stato.facilito?'<button type="button" class="g-btn fac" data-fac="'+esc(p.id)+'">Facilito</button>':'')+
     (stato.gestisce?'<div class="gest"><button type="button" class="g-btn" data-mod="'+esc(p.id)+'">Modifica</button><button type="button" class="g-btn no" data-canc="'+esc(p.id)+'">Cancella</button></div>':'')+'</div></div>';
 }
 function cartaInvita(titolo,frase,corta){
@@ -235,6 +237,7 @@ function disegna(){
   document.querySelectorAll("[data-invita]").forEach(function(b){b.onclick=invita;});
   document.querySelectorAll("[data-mod]").forEach(function(b){b.onclick=function(){modifica(trova(b.getAttribute("data-mod")));};});
   document.querySelectorAll("[data-canc]").forEach(function(b){b.onclick=function(){cancella(trova(b.getAttribute("data-canc")));};});
+  document.querySelectorAll("[data-fac]").forEach(function(b){b.onclick=function(){facilito(trova(b.getAttribute("data-fac")));};});
 }
 /* l'invito: testo dalla pagina «Partecipa coi tuoi prodotti», da mandare con WhatsApp o da copiare */
 function testoInvito(){
@@ -276,6 +279,23 @@ $("#pan-chiudi").onclick=function(){if(location.hash)history.back();else chiudiF
 window.addEventListener("popstate",function(){var k=location.hash.slice(1),b=k&&document.querySelector('[data-fam="'+k+'"]');if(b)apriFamiglia(b,true);else chiudiFamiglia();});
 (function(){var k=location.hash.slice(1),b=k&&document.querySelector('[data-fam="'+k+'"]');if(b)apriFamiglia(b,true);})();
 
+
+/* 5/12/2026 · Gab: «non mi piace da correggere, sembra che chiunque si possa sentire misurato da qualcun altro» · «facilito».
+   «Facilito» su ogni prodotto, dal karma yoga in su (SQL 357 fm_facilito): la riga arriva al produttore in campanella, senza il nome
+   di chi l'ha scritta, e a Gab con la mail delle richieste. Niente in pubblico. */
+function facilito(p){
+  if(!p)return;
+  foglio('<h3>'+esc(p.nome)+'</h3><label class="g-l" for="f-riga">[ frase sopra la riga ]</label><textarea class="g-i" id="f-riga" maxlength="1000"></textarea>'+
+    '<button type="button" class="compra" style="width:100%;margin-top:12px" id="f-invia">Invia</button>');
+  $("#f-riga").focus();
+  $("#f-invia").onclick=function(){var b=this,e=$("#g-esito"),t=$("#f-riga").value.trim();
+    if(!t){e.textContent="Scrivi una riga.";return;}
+    b.disabled=true;e.textContent="Un momento…";
+    db.rpc("fm_facilito",{p_cosa:"prodotto",p_id:p.id,p_testo:t}).then(function(x){
+      if(x&&!x.error&&x.data==="ok"){e.textContent="Arrivata.";setTimeout(chiudiFoglio,1500);return;}
+      b.disabled=false;e.textContent=(x&&!x.error&&x.data)||"Riprova tra poco.";
+    },function(){b.disabled=false;e.textContent="Riprova tra poco.";});};
+}
 
 /* nucleo e ruoli Logistica: Modifica e Cancella */
 function trova(id){return stato.prodotti.filter(function(p){return String(p.id)===String(id);})[0];}
@@ -349,7 +369,8 @@ db.auth.getSession().then(function(r){
     leggiProdotti(true).then(function(x){if(x&&x.error)return leggiProdotti(false);return x;}),
     u?db.rpc("fm_miei_vicinati").then(function(x){return x;},function(){return null;}):Promise.resolve(null),
     u?db.from("persone_pubbliche").select("nome").eq("id",u.id).then(function(x){return x;},function(){return null;}):Promise.resolve(null),
-    u?db.rpc("fm_conferma_prodotti").then(function(x){return x;},function(){return null;}):Promise.resolve(null)
+    u?db.rpc("fm_conferma_prodotti").then(function(x){return x;},function(){return null;}):Promise.resolve(null),
+    u?db.rpc("fm_non_ospite").then(function(x){return x;},function(){return null;}):Promise.resolve(null)
   ];
   return Promise.all(passi);
 }).then(function(v){
@@ -359,6 +380,7 @@ db.auth.getSession().then(function(r){
   var vv=v[1]&&!v[1].error&&v[1].data||[];stato.vicinati=vv.map(function(y){return typeof y==="string"?y:(y.fm_miei_vicinati||y.id||y.vicinato_id);}).filter(Boolean);
   var n=v[2]&&!v[2].error&&v[2].data&&v[2].data[0];stato.nome=n&&n.nome||"";
   stato.gestisce=!!(v[3]&&!v[3].error&&v[3].data===true);
+  stato.facilito=!!(v[4]&&!v[4].error&&v[4].data===true);
   if(!stato.dentro)stato.vicino=false;
   disegna();
 },function(){$("#corpo").innerHTML='<p class="nota">I prodotti non si caricano. Ricarica la pagina.</p>';});
