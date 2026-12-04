@@ -103,7 +103,7 @@ window.libroCervello=function(box,fonte){
         var firma=par.length&&/·\s*Autore:/.test(par[0])&&par[0].length<120?par.shift():"";
         pag.innerHTML='<button class="lc-torna">‹ Indice</button>'+
           '<p class="lc-via">'+esc(via(capId).join(" › "))+'</p>'+
-          '<h1 class="lc-ptit">'+esc(tit)+'</h1>'+(firma?'<p class="lc-firma">'+esc(firma)+'</p>':'')+'<div class="lc-filetto"></div>'+
+          '<h1 class="lc-ptit">'+esc(tit)+'</h1>'+(firma?'<p class="lc-firma">'+esc(firma)+'</p>':'')+(p.ai?'<p style="margin:6px 0 0"><span class="fm-ai" title="Scritta con l\'intelligenza artificiale" style="display:inline-block;font-size:18px;letter-spacing:.08em;border:1px solid rgba(212,175,106,.6);color:#D4AF6A;border-radius:8px;padding:0 8px;margin:0 0 10px">AI</span></p>':'')+'<div class="lc-filetto"></div>'+
           '<div class="lc-testo">'+par.map(function(x,j){return '<p'+(j===0?' class="lc-capo"':'')+'>'+esc(x)+'</p>';}).join("")+'</div>'+
           ((p.media||[]).map(mediaH).join(""))+
           '<div class="lc-azioni"><button type="button" class="mini oro" data-esp="pdf">Scarica il PDF</button><button type="button" class="mini" data-esp="stampa">Stampa</button></div>'+
