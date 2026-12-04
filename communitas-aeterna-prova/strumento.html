@@ -1630,9 +1630,10 @@ function daApprovare(){
    la storia dietro il proprio percorso e dietro ciò che produce, quindi i processi di lavorazione». 17:58 voci divise per ambiente.
    3/12 10:19 «si stanno iscrivendo produttori, operatori terapeutici, magazzini e punti di ritiro» «ed insegnanti». Stesso link del modulo produttori (?prodotto=1). */
 var IN_AMB=[["vicinato","Vicinato","#C9A15A",[["produttore","Produttore"],["magazzini","Magazzini"],["punti_di_ritiro","Punti di ritiro"]]],
-  ["assistenza","Assistenza comunitaria integrata","#E07A55",[["trattamenti","Trattamenti"],["operatore_terapeutico","Operatore terapeutico"]]],
-  ["scuola","Scuola","#B08AE0",[["formazioni_e_laboratori","Formazioni e laboratori"],["insegnante","Insegnante"],["percorsi","Percorsi"]]]];
-function inNomeVoce(v){var n=v;IN_AMB.forEach(function(a){a[3].forEach(function(x){if(x[0]===v)n=x[1];});});return n;}
+  /* 4/12 Gab: «devi inserirti per ciò che porti» · «Percorsi va da scuola a assistenza» · «E togli voce operatore» (SQL 350) */
+  ["assistenza","Assistenza comunitaria integrata","#E07A55",[["trattamenti","Trattamenti"],["percorsi","Percorsi"]]],
+  ["scuola","Scuola","#B08AE0",[["formazioni_e_laboratori","Formazioni e laboratori"],["insegnante","Insegnante"]]]];
+function inNomeVoce(v){var n=v==="operatore_terapeutico"?"Operatore terapeutico":v; /* chi si era già iscritto così */IN_AMB.forEach(function(a){a[3].forEach(function(x){if(x[0]===v)n=x[1];});});return n;}
 function apriIngresso(){
   var f=document.createElement("div");f.id="tc-foglio";document.body.appendChild(f);
   function chiudi(){f.remove();}
