@@ -97,6 +97,11 @@ function leggiCapLivello(k,daTeam){
         /* 25/11/2026, Gab: «e mettere dentro proprio il pdf» · solo documenti del sito (cartella documenti/) */
         (g.file&&/^documenti\/[a-z0-9-]+\.pdf$/.test(g.file)?'<div class="fine"><a class="mini oro" href="'+esc(g.file)+'" target="_blank" rel="noopener">Apri il PDF</a></div>':'')+corrTasto(g)+'<div data-ver-box="'+esc(g.id)+'"></div></section>';}).join("");
     corrLega(box);verLega(box,k,daTeam);
+    /* 4/12 SQL 349: le card scritte dall'AI (ponte e sera) portano l'etichetta (privacy SQL 229) */
+    var ids=(q.data||[]).map(function(g){return g.id;});
+    if(ids.length)db.rpc("fm_card_ai",{p_righe:ids}).then(function(r){((r&&!r.error&&r.data)||[]).forEach(function(id){
+      var w=box.querySelector('[data-ver-box="'+String(id).replace(/[^0-9a-f-]/g,"")+'"]'),h=w&&w.closest("section")&&w.closest("section").querySelector("h2");
+      if(h&&!(h.nextElementSibling&&h.nextElementSibling.classList.contains("fm-ai")))h.insertAdjacentHTML("afterend",'<span class="fm-ai" title="Scritta con l\'intelligenza artificiale" style="display:inline-block;font-size:18px;letter-spacing:.08em;border:1px solid rgba(212,175,106,.6);color:#D4AF6A;border-radius:8px;padding:0 8px;margin:0 0 10px">AI</span>');});},function(){});
   },function(){var box=$("#cl-righe");if(box)box.innerHTML='<p class="nota">Il capitolo non si legge adesso.</p>';});
 }
 function vCervello(){

@@ -30,7 +30,14 @@ function contaProposte(){
     if(t){/* 3/12 19:45 Gab: «dovrebbe essere gigante, giallo, visibile» → quando c'è qualcosa da confermare, tasto grande in oro */
       t.innerHTML=n?'<button type="button" id="esp-conf-b" style="display:block;width:100%;box-sizing:border-box;min-height:72px;background:#D4AF6A;color:#0a1430;border:0;border-radius:18px;padding:16px 18px;margin:0 0 16px;font:inherit;font-size:22px;font-weight:700;cursor:pointer;box-shadow:0 6px 24px rgba(212,175,106,.35)">Da confermare · '+n+' ›</button>'
         :(io.nucleo?'<button type="button" id="esp-conf-b" style="display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;text-align:left;background:#1a2148;border:1px solid rgba(212,175,106,.6);border-radius:14px;padding:14px 16px;margin:0 0 14px;color:#F5F0E6;font:inherit;font-size:18px;cursor:pointer"><b style="font-weight:500;flex:1">Da confermare</b><span aria-hidden="true" style="color:#D4AF6A">›</span></button>':'');
-      var tb=$("#esp-conf-b");if(tb)tb.onclick=function(){prodottiDaConfermare();};}
+      var tb=$("#esp-conf-b");if(tb)tb.onclick=function(){prodottiDaConfermare();};
+      /* 4/12 Gab: «fa confusione tra le conferme di sviluppo e dei produttori.. non puoi mettermelo nello stesso quadrante»
+         → le card del Cervello ancora da confermare (SQL 349: solo le delicate) in un riquadro a parte, non oro */
+      if(io.nucleo){t.insertAdjacentHTML("beforeend",'<div id="esp-voci-top"></div>');
+        db.from("cervello_proposte").select("id",{count:"exact",head:true}).eq("stato","in_attesa").is("squadra_id",null).then(function(r){
+          var v=$("#esp-voci-top"),k=(r&&!r.error&&r.count)||0;if(!v||!k)return;
+          v.innerHTML='<button type="button" id="esp-voci-b" style="display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;text-align:left;background:#1a2148;border:1px solid rgba(245,240,230,.25);border-radius:14px;padding:14px 16px;margin:0 0 14px;color:#F5F0E6;font:inherit;font-size:18px;cursor:pointer"><b style="font-weight:500;flex:1">Voci dell\'indice · '+k+'</b><span aria-hidden="true">›</span></button>';
+          $("#esp-voci-b").onclick=function(){vai("strumenti");var d=$("#esp-voci-s");if(d){d.open=true;setTimeout(function(){d.scrollIntoView({block:"start"});},300);}};});}}
     var b=$("[data-esp-conf]");if(!b)return;if(!n){b.style.display="none";return;}
     b.style.display="";var e=$("#esp-conf-n");if(e)e.innerHTML='<em class="esp-nl">'+n+'</em>';});
 }

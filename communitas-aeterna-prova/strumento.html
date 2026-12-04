@@ -25,7 +25,7 @@
 <script src="comune/fm-installa.js?v=11020740"></script>
 <script src="comune/fm-notifiche.js?v=11241000"></script>
 <link rel="stylesheet" href="comune/libro-cervello.css?v=11291200">
-<script src="comune/libro-cervello.js?v=11291200"></script>
+<script src="comune/libro-cervello.js?v=12041200"></script>
 <script src="comune/indice-link.js?v=11241600"></script>
 <script src="comune/fm-proposte-vicinato.js?v=11161200"></script>
 <script src="comune/fm-vicinati-espandi.js?v=11171000"></script>
@@ -1126,13 +1126,15 @@ function vCoscienza(){
               b.disabled=false;b.insertAdjacentHTML("afterend",'<p class="corr-e">'+esc((r&&!r.error&&r.data)||errore(r&&r.error))+'</p>');},
               function(x){b.disabled=false;alert(errore(x));});};});
         },function(){L.innerHTML='<p class="nota">Le versioni non si leggono adesso.</p>';});};},
-    pagina:function(id){return db.from("cervello_righe").select("testo,file,foto").eq("id",id).maybeSingle().then(function(q){
-      if(q&&q.error)return db.from("cervello_righe").select("testo").eq("id",id).maybeSingle();return q;}).then(function(q){var d=(q&&q.data)||{};
+    pagina:function(id){var ai=false; /* 4/12 SQL 349: etichetta AI */
+      var pa=db.rpc("fm_card_ai",{p_righe:[id]}).then(function(r){ai=!!(r&&!r.error&&(r.data||[]).length);},function(){});
+      return Promise.all([db.from("cervello_righe").select("testo,file,foto").eq("id",id).maybeSingle().then(function(q){
+      if(q&&q.error)return db.from("cervello_righe").select("testo").eq("id",id).maybeSingle();return q;}),pa]).then(function(x){var q=x[0],d=(q&&q.data)||{};
       /* 28/11: le foto delle pagine del libro (es. l'Avvento di Roberta) stanno in documenti/, separate da uno spazio */
       /* 29/11: e quelle che l'autore aggiunge da Abitare › I miei contenuti, in vetrina/autori/<autore>/ (SQL 331) */
       var fo=String(d.foto||"").split(/\s+/).map(function(u){return /\.jpg$/.test(u)?fmMediaUrl(u):"";}).filter(Boolean).map(function(u){return {tipo:"foto",url:u};});
       var pdf=/\.pdf$/.test(d.file||"")?fmMediaUrl(d.file):"";
-      return {testo:d.testo||"",media:fo.concat(pdf?[{tipo:"pdf",url:pdf}]:[]),uscite:[]};});}
+      return {testo:d.testo||"",media:fo.concat(pdf?[{tipo:"pdf",url:pdf}]:[]),uscite:[],ai:ai};});}
   });
   if(typeof cercaLega==="function")cercaLega();
 }
@@ -1408,7 +1410,14 @@ function contaProposte(){
     if(t){/* 3/12 19:45 Gab: «dovrebbe essere gigante, giallo, visibile» → quando c'è qualcosa da confermare, tasto grande in oro */
       t.innerHTML=n?'<button type="button" id="esp-conf-b" style="display:block;width:100%;box-sizing:border-box;min-height:72px;background:#D4AF6A;color:#0a1430;border:0;border-radius:18px;padding:16px 18px;margin:0 0 16px;font:inherit;font-size:22px;font-weight:700;cursor:pointer;box-shadow:0 6px 24px rgba(212,175,106,.35)">Da confermare · '+n+' ›</button>'
         :(io.nucleo?'<button type="button" id="esp-conf-b" style="display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;text-align:left;background:#1a2148;border:1px solid rgba(212,175,106,.6);border-radius:14px;padding:14px 16px;margin:0 0 14px;color:#F5F0E6;font:inherit;font-size:18px;cursor:pointer"><b style="font-weight:500;flex:1">Da confermare</b><span aria-hidden="true" style="color:#D4AF6A">›</span></button>':'');
-      var tb=$("#esp-conf-b");if(tb)tb.onclick=function(){prodottiDaConfermare();};}
+      var tb=$("#esp-conf-b");if(tb)tb.onclick=function(){prodottiDaConfermare();};
+      /* 4/12 Gab: «fa confusione tra le conferme di sviluppo e dei produttori.. non puoi mettermelo nello stesso quadrante»
+         → le card del Cervello ancora da confermare (SQL 349: solo le delicate) in un riquadro a parte, non oro */
+      if(io.nucleo){t.insertAdjacentHTML("beforeend",'<div id="esp-voci-top"></div>');
+        db.from("cervello_proposte").select("id",{count:"exact",head:true}).eq("stato","in_attesa").is("squadra_id",null).then(function(r){
+          var v=$("#esp-voci-top"),k=(r&&!r.error&&r.count)||0;if(!v||!k)return;
+          v.innerHTML='<button type="button" id="esp-voci-b" style="display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;text-align:left;background:#1a2148;border:1px solid rgba(245,240,230,.25);border-radius:14px;padding:14px 16px;margin:0 0 14px;color:#F5F0E6;font:inherit;font-size:18px;cursor:pointer"><b style="font-weight:500;flex:1">Voci dell\'indice · '+k+'</b><span aria-hidden="true">›</span></button>';
+          $("#esp-voci-b").onclick=function(){vai("strumenti");var d=$("#esp-voci-s");if(d){d.open=true;setTimeout(function(){d.scrollIntoView({block:"start"});},300);}};});}}
     var b=$("[data-esp-conf]");if(!b)return;if(!n){b.style.display="none";return;}
     b.style.display="";var e=$("#esp-conf-n");if(e)e.innerHTML='<em class="esp-nl">'+n+'</em>';});
 }
@@ -4253,6 +4262,11 @@ function leggiCapLivello(k,daTeam){
         /* 25/11/2026, Gab: «e mettere dentro proprio il pdf» · solo documenti del sito (cartella documenti/) */
         (g.file&&/^documenti\/[a-z0-9-]+\.pdf$/.test(g.file)?'<div class="fine"><a class="mini oro" href="'+esc(g.file)+'" target="_blank" rel="noopener">Apri il PDF</a></div>':'')+corrTasto(g)+'<div data-ver-box="'+esc(g.id)+'"></div></section>';}).join("");
     corrLega(box);verLega(box,k,daTeam);
+    /* 4/12 SQL 349: le card scritte dall'AI (ponte e sera) portano l'etichetta (privacy SQL 229) */
+    var ids=(q.data||[]).map(function(g){return g.id;});
+    if(ids.length)db.rpc("fm_card_ai",{p_righe:ids}).then(function(r){((r&&!r.error&&r.data)||[]).forEach(function(id){
+      var w=box.querySelector('[data-ver-box="'+String(id).replace(/[^0-9a-f-]/g,"")+'"]'),h=w&&w.closest("section")&&w.closest("section").querySelector("h2");
+      if(h&&!(h.nextElementSibling&&h.nextElementSibling.classList.contains("fm-ai")))h.insertAdjacentHTML("afterend",'<span class="fm-ai" title="Scritta con l\'intelligenza artificiale" style="display:inline-block;font-size:18px;letter-spacing:.08em;border:1px solid rgba(212,175,106,.6);color:#D4AF6A;border-radius:8px;padding:0 8px;margin:0 0 10px">AI</span>');});},function(){});
   },function(){var box=$("#cl-righe");if(box)box.innerHTML='<p class="nota">Il capitolo non si legge adesso.</p>';});
 }
 function vCervello(){

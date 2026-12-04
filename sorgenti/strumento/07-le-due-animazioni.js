@@ -284,13 +284,15 @@ function vCoscienza(){
               b.disabled=false;b.insertAdjacentHTML("afterend",'<p class="corr-e">'+esc((r&&!r.error&&r.data)||errore(r&&r.error))+'</p>');},
               function(x){b.disabled=false;alert(errore(x));});};});
         },function(){L.innerHTML='<p class="nota">Le versioni non si leggono adesso.</p>';});};},
-    pagina:function(id){return db.from("cervello_righe").select("testo,file,foto").eq("id",id).maybeSingle().then(function(q){
-      if(q&&q.error)return db.from("cervello_righe").select("testo").eq("id",id).maybeSingle();return q;}).then(function(q){var d=(q&&q.data)||{};
+    pagina:function(id){var ai=false; /* 4/12 SQL 349: etichetta AI */
+      var pa=db.rpc("fm_card_ai",{p_righe:[id]}).then(function(r){ai=!!(r&&!r.error&&(r.data||[]).length);},function(){});
+      return Promise.all([db.from("cervello_righe").select("testo,file,foto").eq("id",id).maybeSingle().then(function(q){
+      if(q&&q.error)return db.from("cervello_righe").select("testo").eq("id",id).maybeSingle();return q;}),pa]).then(function(x){var q=x[0],d=(q&&q.data)||{};
       /* 28/11: le foto delle pagine del libro (es. l'Avvento di Roberta) stanno in documenti/, separate da uno spazio */
       /* 29/11: e quelle che l'autore aggiunge da Abitare › I miei contenuti, in vetrina/autori/<autore>/ (SQL 331) */
       var fo=String(d.foto||"").split(/\s+/).map(function(u){return /\.jpg$/.test(u)?fmMediaUrl(u):"";}).filter(Boolean).map(function(u){return {tipo:"foto",url:u};});
       var pdf=/\.pdf$/.test(d.file||"")?fmMediaUrl(d.file):"";
-      return {testo:d.testo||"",media:fo.concat(pdf?[{tipo:"pdf",url:pdf}]:[]),uscite:[]};});}
+      return {testo:d.testo||"",media:fo.concat(pdf?[{tipo:"pdf",url:pdf}]:[]),uscite:[],ai:ai};});}
   });
   if(typeof cercaLega==="function")cercaLega();
 }
