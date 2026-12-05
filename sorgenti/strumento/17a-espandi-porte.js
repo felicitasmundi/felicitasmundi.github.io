@@ -24,9 +24,11 @@ var EP_RISERVA={
 /* dove porta ogni riga: v = vista dell'app · h = pagina · m = richiesta d'assistenza con la voce · niente = richiesta d'assistenza col tema scritto */
 var EP_VA={
  coscienza:{1:{h:"praticantato.html"},3:{h:"praticantato.html"}},
+ educazione:{2:{m:"coscienza_tecnologia"}},
  alimentazione:{1:{v:"emporio"},2:{v:"emporio"},3:{h:"attiva-un-vicinato.html#serve"},4:{m:"produttore"}},
+ salute:{4:{m:"operatore"}},
  conoscenza:{1:{v:"cervello"},2:{v:"cervello"},3:{v:"cervello"}},
- edizione:{1:{v:"emporio"},2:{v:"emporio"},3:{v:"giornale"}}};
+ edizione:{1:{v:"emporio"},2:{v:"emporio"},3:{v:"giornale"},4:{m:"interviste"}}};
 var ep={porta:null,righe:null,carico:false};
 function epLivello(){if(!io.id)return 0;if(io.nucleo)return 3;if((io.ruoli||[]).length)return 2;return 1;}
 function epRighe(p){var r=ep.righe&&ep.righe[p];if(r&&r.length)return r;
@@ -75,6 +77,9 @@ function vEspandiPorte(){
   h.insertAdjacentHTML("afterend",epHTML());
   document.querySelectorAll(".ep-p").forEach(function(b){b.onclick=function(){epPorta(b.getAttribute("data-ep"));};});
   epCarica();
+  /* Gab 5/12 22:36 «perchè ancora c e scritto la parte del di cosa hai bisogno?»: le scelte stanno nelle porte. L'elenco resta solo
+     quando si arriva con la voce già scelta (?motivo= da home, Piani, Praticantato), per scrivere la richiesta. */
+  if(!ass.motivo){var at=$("#ass-testa");if(at)at.innerHTML="";var tu0=$("#ass-coda");if(tu0)tu0.innerHTML="";}
   /* di ritorno dall'accesso: la porta e la riga toccate da ospite si riaprono */
   var q=null;try{q=new URLSearchParams(location.search);}catch(er){}
   var qp=q&&q.get("porta"),qr=q&&+q.get("riga");
