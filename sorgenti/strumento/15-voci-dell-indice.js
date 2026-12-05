@@ -18,7 +18,7 @@ function vociIndice(){
         var c=p.capitolo_id&&tit[p.capitolo_id],nuova=!p.capitolo_id,z=nuova?p.voce_sezione:(c&&c.sezione);
         var meta=esc(c?c.titolo:p.capitolo_nuovo)+(z&&sez[z]?' · '+esc(sez[z]):'')+(nuova?' · <em>voce nuova</em>':'')+(p.sera?' · card della sera':'');
         var rr=righe(p.testo);
-        return '<div class="vi-card" data-vi="'+esc(p.id)+'" data-nuova="'+(nuova&&!p.voce_sezione?'1':'')+'"><p class="m">'+meta+'</p>'+
+        return '<div class="vi-card" data-vi="'+esc(p.id)+'" data-sel="'+esc(p.id)+'" data-nuova="'+(nuova&&!p.voce_sezione?'1':'')+'"><p class="m">'+meta+'</p>'+
           '<div class="vi-corpo"><b class="t">'+esc(rr[0])+'</b><p class="x">'+esc(rr[1])+'</p></div>'+
           '<div class="tc-az"><button type="button" class="cerv" data-vi-si="1">Conferma</button><button type="button" data-vi-mod="1">Modifica</button><button type="button" class="el" data-vi-no="1">Elimina</button></div>'+
           '<p class="vi-esito" aria-live="polite"></p></div>';}).join("")+'</div>';
@@ -43,10 +43,55 @@ function vociIndice(){
             (!p.capitolo_id?'<select aria-label="Sezione"><option value="">'+esc(p.voce_sezione&&sez[p.voce_sezione]||"Sezione")+'</option>'+VI_SEZ.map(function(z){return '<option value="'+z[0]+'"'+(z[0]===p.voce_sezione?' selected':'')+'>'+esc(z[1])+'</option>';}).join("")+'</select>':'');
           var ta=corpo.querySelector("textarea");try{ta.focus();}catch(e){}};
       });
+      selezioneInBlocco(box,{conferma:true,dopo:vociIndice});
     });
   },function(){});
 }
 /* foto, audio e file della chat stanno nello spazio privato «chat»: si vedono con un link che dura un'ora */
+/* SELEZIONE IN BLOCCO · SQL 359 (5/12/2026, thread «Smaltire le richieste in attesa»).
+   Gab: «potrei anche selezionarle tutte e dire che sono tutte risolte» · «come fanno tutte le app».
+   Vale in qualunque pagina: ogni card con data-sel="<id della card del Cervello>" prende una casella; in cima
+   «Seleziona tutte», poi Conferma (se o.conferma) e Chiudi → fm_richieste_decidi. Chiudi chiede un secondo tocco.
+   Chiudere non cancella: la card resta nello storico come scartata. o.dopo = cosa ridisegnare quando ha finito. */
+function selezioneInBlocco(box,o){
+  o=o||{};if(!box)return;
+  var vecchia=box.querySelector(".sel-barra");if(vecchia)vecchia.remove();
+  var kk=[].slice.call(box.querySelectorAll("[data-sel]"));if(!kk.length)return;
+  var bar=document.createElement("div");bar.className="sel-barra";
+  bar.innerHTML='<label class="sel-tutte"><input type="checkbox"> Seleziona tutte</label><span class="sel-n"></span>'+
+    '<div class="sel-tasti">'+(o.conferma?'<button type="button" class="mini oro" data-sel-si disabled>Conferma</button>':'')+
+    '<button type="button" class="mini sel-chiudi" data-sel-no disabled>Chiudi</button></div><p class="sel-esito" aria-live="polite"></p>';
+  box.insertBefore(bar,box.firstChild);
+  kk.forEach(function(k){if(k.querySelector(".sel-casella"))return;var c=document.createElement("label");c.className="sel-casella";
+    c.innerHTML='<input type="checkbox" aria-label="Seleziona">';k.insertBefore(c,k.firstChild);});
+  var tutte=bar.querySelector(".sel-tutte input"),si=bar.querySelector("[data-sel-si]"),no=bar.querySelector("[data-sel-no]"),esito=bar.querySelector(".sel-esito");
+  function caselle(){return kk.map(function(k){return k.querySelector(".sel-casella input");});}
+  function scelte(){return kk.filter(function(k){return k.querySelector(".sel-casella input").checked;}).map(function(k){return k.getAttribute("data-sel");});}
+  function aggiorna(){var n=scelte().length;bar.querySelector(".sel-n").textContent=n?n+" scelte":"";
+    tutte.checked=n===kk.length;tutte.indeterminate=n>0&&n<kk.length;
+    if(si)si.disabled=!n;no.disabled=!n;no.removeAttribute("data-sicuro");no.textContent="Chiudi";}
+  caselle().forEach(function(c){c.onchange=aggiorna;});
+  tutte.onchange=function(){caselle().forEach(function(c){c.checked=tutte.checked;});aggiorna();};
+  function manda(conferma){
+    var ids=scelte();if(!ids.length)return;
+    if(si)si.disabled=true;no.disabled=true;esito.textContent="Un momento…";
+    db.rpc("fm_richieste_decidi",{p_card:ids,p_conferma:conferma}).then(function(r){
+      var d=r&&!r.error&&r.data;
+      if(!d){esito.textContent=errore(r&&r.error);aggiorna();return;}
+      var t=(conferma?"Confermate: ":"Chiuse: ")+(d.fatte||0)+".";
+      if(d.restano)t+=" Restano "+d.restano+": "+(d.motivo||"");
+      else if(!d.fatte&&d.motivo)t=d.motivo;
+      if(typeof o.dopo==="function"&&(d.fatte||0)>0){o.dopo();setTimeout(function(){var b=box.querySelector(".sel-esito");if(b)b.textContent=t;},600);}
+      else{esito.textContent=t;aggiorna();}
+    },function(x){esito.textContent=errore(x);aggiorna();});
+  }
+  if(si)si.onclick=function(){manda(true);};
+  no.onclick=function(){
+    if(no.getAttribute("data-sicuro")!=="1"){no.setAttribute("data-sicuro","1");no.textContent="Tocca ancora: chiudi "+scelte().length;return;}
+    manda(false);};
+  aggiorna();
+}
+
 function fotoUrl(paths){
   paths=paths.filter(function(p,i,a){return p&&a.indexOf(p)===i&&!team.url[p];});
   if(!paths.length||!db.storage)return Promise.resolve();

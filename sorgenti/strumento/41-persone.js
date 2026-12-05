@@ -175,9 +175,11 @@ function plApprovazioni(){
   db.rpc("fm_approvazioni_in_attesa").then(function(r){if(!document.body.contains(box))return;
     var l=(r&&!r.error&&r.data)||[];
     if(!l.length){box.innerHTML='<p class="nota">Niente in attesa.</p>';return;}
-    box.innerHTML=l.map(function(a){return '<div class="pl-riga"><div><b>'+esc(PL_TIPI[a.tipo]||a.tipo)+'</b> · '+esc(a.titolo||"")+'<small>'+esc(a.chi||"—")+' · '+esc(plQuando(a.quando))+' · si decide '+esc(PL_DOVE[a.dove]||a.dove||"")+'</small></div>'+
+    box.innerHTML=l.map(function(a){return '<div class="pl-riga"'+(a.tipo==="cervello"?' data-sel="'+esc(a.id)+'"':'')+'><div><b>'+esc(PL_TIPI[a.tipo]||a.tipo)+'</b> · '+esc(a.titolo||"")+'<small>'+esc(a.chi||"—")+' · '+esc(plQuando(a.quando))+' · si decide '+esc(PL_DOVE[a.dove]||a.dove||"")+'</small></div>'+
       (a.tipo==="ruolo"?'<button class="mini oro" data-vai="staff">Apri</button>':a.tipo==="cervello"?'<button class="mini" data-vai="cervello">Apri</button>':'')+'</div>';}).join("");
     legaVai(box);
+    /* SQL 359: le card del Cervello si scelgono e si chiudono in blocco; ruoli, karma yoga e passi restano coi loro tasti */
+    selezioneInBlocco(box,{conferma:false,dopo:plApprovazioni});
   },function(){box.innerHTML='<p class="nota">Non si legge adesso.</p>';});
 }
 function plCosti(){

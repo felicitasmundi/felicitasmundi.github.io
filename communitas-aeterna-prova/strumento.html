@@ -610,6 +610,13 @@ header.top{position:relative}
 .vi-card .vi-corpo{flex:1}.vi-card .tc-az{margin:12px 0 0}.vi-card .tc-az button{flex:1 1 0;min-width:0}.vi-card .tc-az .cerv{flex-basis:100%}.vi-card .tc-az .el{border-color:#E07A55;color:#E07A55}
 .vi-esito{font-size:16px;margin:6px 0 0;color:#F5F0E6}
 @media (min-width:900px){.vi-card{flex-basis:46%}}
+/* SELEZIONE IN BLOCCO · SQL 359 (5/12): caselle, «Seleziona tutte», Conferma e Chiudi */
+.sel-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:6px 0 4px;font-size:18px}
+.sel-tutte,.sel-casella{display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-height:44px}
+.sel-barra input[type=checkbox],.sel-casella input{width:22px;height:22px;accent-color:#D4AF6A;margin:0;flex:none}
+.sel-n{opacity:.8;font-size:16px}.sel-tasti{display:flex;gap:8px;margin-left:auto}.sel-tasti .mini{font-size:16px;padding:8px 16px;min-height:40px}
+.sel-chiudi{border-color:#E07A55!important;color:#E07A55!important}.sel-esito{flex-basis:100%;margin:0;font-size:16px}.sel-esito:empty{display:none}
+.vi-card .sel-casella{align-self:flex-start;margin:-6px 0 2px}.pl-riga .sel-casella{min-height:32px}
 .esp-g{display:block;text-align:left;background:rgba(255,255,255,.04);border:1px solid color-mix(in srgb,var(--e) 55%,transparent);color:#F5F0E6;border-radius:12px;padding:12px;font:inherit;cursor:pointer;position:relative;text-decoration:none}
 .esp-g b{display:block;font:600 17px "DM Sans",system-ui,sans-serif}.esp-g small{display:block;color:#c9c3d6;font-size:14px;margin-top:2px}
 .esp-g.r{border-style:dashed;padding-top:22px}.esp-g i{position:absolute;top:6px;right:8px;font-style:normal;font-size:11px;letter-spacing:.1em;color:var(--e);text-transform:uppercase}
@@ -1768,7 +1775,7 @@ function vociIndice(){
         var c=p.capitolo_id&&tit[p.capitolo_id],nuova=!p.capitolo_id,z=nuova?p.voce_sezione:(c&&c.sezione);
         var meta=esc(c?c.titolo:p.capitolo_nuovo)+(z&&sez[z]?' · '+esc(sez[z]):'')+(nuova?' · <em>voce nuova</em>':'')+(p.sera?' · card della sera':'');
         var rr=righe(p.testo);
-        return '<div class="vi-card" data-vi="'+esc(p.id)+'" data-nuova="'+(nuova&&!p.voce_sezione?'1':'')+'"><p class="m">'+meta+'</p>'+
+        return '<div class="vi-card" data-vi="'+esc(p.id)+'" data-sel="'+esc(p.id)+'" data-nuova="'+(nuova&&!p.voce_sezione?'1':'')+'"><p class="m">'+meta+'</p>'+
           '<div class="vi-corpo"><b class="t">'+esc(rr[0])+'</b><p class="x">'+esc(rr[1])+'</p></div>'+
           '<div class="tc-az"><button type="button" class="cerv" data-vi-si="1">Conferma</button><button type="button" data-vi-mod="1">Modifica</button><button type="button" class="el" data-vi-no="1">Elimina</button></div>'+
           '<p class="vi-esito" aria-live="polite"></p></div>';}).join("")+'</div>';
@@ -1793,10 +1800,55 @@ function vociIndice(){
             (!p.capitolo_id?'<select aria-label="Sezione"><option value="">'+esc(p.voce_sezione&&sez[p.voce_sezione]||"Sezione")+'</option>'+VI_SEZ.map(function(z){return '<option value="'+z[0]+'"'+(z[0]===p.voce_sezione?' selected':'')+'>'+esc(z[1])+'</option>';}).join("")+'</select>':'');
           var ta=corpo.querySelector("textarea");try{ta.focus();}catch(e){}};
       });
+      selezioneInBlocco(box,{conferma:true,dopo:vociIndice});
     });
   },function(){});
 }
 /* foto, audio e file della chat stanno nello spazio privato «chat»: si vedono con un link che dura un'ora */
+/* SELEZIONE IN BLOCCO · SQL 359 (5/12/2026, thread «Smaltire le richieste in attesa»).
+   Gab: «potrei anche selezionarle tutte e dire che sono tutte risolte» · «come fanno tutte le app».
+   Vale in qualunque pagina: ogni card con data-sel="<id della card del Cervello>" prende una casella; in cima
+   «Seleziona tutte», poi Conferma (se o.conferma) e Chiudi → fm_richieste_decidi. Chiudi chiede un secondo tocco.
+   Chiudere non cancella: la card resta nello storico come scartata. o.dopo = cosa ridisegnare quando ha finito. */
+function selezioneInBlocco(box,o){
+  o=o||{};if(!box)return;
+  var vecchia=box.querySelector(".sel-barra");if(vecchia)vecchia.remove();
+  var kk=[].slice.call(box.querySelectorAll("[data-sel]"));if(!kk.length)return;
+  var bar=document.createElement("div");bar.className="sel-barra";
+  bar.innerHTML='<label class="sel-tutte"><input type="checkbox"> Seleziona tutte</label><span class="sel-n"></span>'+
+    '<div class="sel-tasti">'+(o.conferma?'<button type="button" class="mini oro" data-sel-si disabled>Conferma</button>':'')+
+    '<button type="button" class="mini sel-chiudi" data-sel-no disabled>Chiudi</button></div><p class="sel-esito" aria-live="polite"></p>';
+  box.insertBefore(bar,box.firstChild);
+  kk.forEach(function(k){if(k.querySelector(".sel-casella"))return;var c=document.createElement("label");c.className="sel-casella";
+    c.innerHTML='<input type="checkbox" aria-label="Seleziona">';k.insertBefore(c,k.firstChild);});
+  var tutte=bar.querySelector(".sel-tutte input"),si=bar.querySelector("[data-sel-si]"),no=bar.querySelector("[data-sel-no]"),esito=bar.querySelector(".sel-esito");
+  function caselle(){return kk.map(function(k){return k.querySelector(".sel-casella input");});}
+  function scelte(){return kk.filter(function(k){return k.querySelector(".sel-casella input").checked;}).map(function(k){return k.getAttribute("data-sel");});}
+  function aggiorna(){var n=scelte().length;bar.querySelector(".sel-n").textContent=n?n+" scelte":"";
+    tutte.checked=n===kk.length;tutte.indeterminate=n>0&&n<kk.length;
+    if(si)si.disabled=!n;no.disabled=!n;no.removeAttribute("data-sicuro");no.textContent="Chiudi";}
+  caselle().forEach(function(c){c.onchange=aggiorna;});
+  tutte.onchange=function(){caselle().forEach(function(c){c.checked=tutte.checked;});aggiorna();};
+  function manda(conferma){
+    var ids=scelte();if(!ids.length)return;
+    if(si)si.disabled=true;no.disabled=true;esito.textContent="Un momento…";
+    db.rpc("fm_richieste_decidi",{p_card:ids,p_conferma:conferma}).then(function(r){
+      var d=r&&!r.error&&r.data;
+      if(!d){esito.textContent=errore(r&&r.error);aggiorna();return;}
+      var t=(conferma?"Confermate: ":"Chiuse: ")+(d.fatte||0)+".";
+      if(d.restano)t+=" Restano "+d.restano+": "+(d.motivo||"");
+      else if(!d.fatte&&d.motivo)t=d.motivo;
+      if(typeof o.dopo==="function"&&(d.fatte||0)>0){o.dopo();setTimeout(function(){var b=box.querySelector(".sel-esito");if(b)b.textContent=t;},600);}
+      else{esito.textContent=t;aggiorna();}
+    },function(x){esito.textContent=errore(x);aggiorna();});
+  }
+  if(si)si.onclick=function(){manda(true);};
+  no.onclick=function(){
+    if(no.getAttribute("data-sicuro")!=="1"){no.setAttribute("data-sicuro","1");no.textContent="Tocca ancora: chiudi "+scelte().length;return;}
+    manda(false);};
+  aggiorna();
+}
+
 function fotoUrl(paths){
   paths=paths.filter(function(p,i,a){return p&&a.indexOf(p)===i&&!team.url[p];});
   if(!paths.length||!db.storage)return Promise.resolve();
@@ -5744,9 +5796,11 @@ function plApprovazioni(){
   db.rpc("fm_approvazioni_in_attesa").then(function(r){if(!document.body.contains(box))return;
     var l=(r&&!r.error&&r.data)||[];
     if(!l.length){box.innerHTML='<p class="nota">Niente in attesa.</p>';return;}
-    box.innerHTML=l.map(function(a){return '<div class="pl-riga"><div><b>'+esc(PL_TIPI[a.tipo]||a.tipo)+'</b> · '+esc(a.titolo||"")+'<small>'+esc(a.chi||"—")+' · '+esc(plQuando(a.quando))+' · si decide '+esc(PL_DOVE[a.dove]||a.dove||"")+'</small></div>'+
+    box.innerHTML=l.map(function(a){return '<div class="pl-riga"'+(a.tipo==="cervello"?' data-sel="'+esc(a.id)+'"':'')+'><div><b>'+esc(PL_TIPI[a.tipo]||a.tipo)+'</b> · '+esc(a.titolo||"")+'<small>'+esc(a.chi||"—")+' · '+esc(plQuando(a.quando))+' · si decide '+esc(PL_DOVE[a.dove]||a.dove||"")+'</small></div>'+
       (a.tipo==="ruolo"?'<button class="mini oro" data-vai="staff">Apri</button>':a.tipo==="cervello"?'<button class="mini" data-vai="cervello">Apri</button>':'')+'</div>';}).join("");
     legaVai(box);
+    /* SQL 359: le card del Cervello si scelgono e si chiudono in blocco; ruoli, karma yoga e passi restano coi loro tasti */
+    selezioneInBlocco(box,{conferma:false,dopo:plApprovazioni});
   },function(){box.innerHTML='<p class="nota">Non si legge adesso.</p>';});
 }
 function plCosti(){
