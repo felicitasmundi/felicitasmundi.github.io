@@ -16,7 +16,7 @@ var ESP_STAMPA=[["carta","Carta stampata","volantini, manifesti, locandine, bigl
 /* 25/11/2026, Gab 17:14 «esatto» sull'anteprima del menu nuovo: «Espandi diventa l'Assistenza comunitaria integrata» · 21:15 «si per espandi».
    Espandi ora è la pagina dell'Assistenza comunitaria integrata (vAssistenza dentro Espandi). Quello che c'era prima (chat, gesti dei ruoli,
    vicinati, iscritti) è in «Chat e strumenti» (vista "strumenti", da Obiettivi); le Voci dell'indice sono una riga di «Chat e strumenti»; l'Emporio ha la sua voce nel menu. */
-function vAzione(){vAssistenza(true);}
+function vAzione(){if(typeof vEspandiPorte==="function")vEspandiPorte();else vAssistenza(true);} /* 5/12: ESPANDI a sei porte (17a-espandi-porte.js) */
 function vStrumenti(){
   /* 25/11/2026 21:45, Gab: «chat e strumenti continua ad aver troppi testi. non è piu necessario mettere la descrizione di praticantato ecc.. meflio un elenco da aprire»
      → un elenco di righe: ogni riga si apre toccandola; i team solo col nome. */

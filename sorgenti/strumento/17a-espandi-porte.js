@@ -1,0 +1,91 @@
+/* ESPANDI A SEI PORTE · 5/12/2026 (thread «Strutturare l'Assistenza comunitaria integrata», SQL 361).
+   Gab 5/12: «espandi in italiano significa portare qualcosa verso la propria espansione / quindi legato alla coscienza, alla conoscenza,
+   all educazione, all alimentazione, alla salute» · «espandi il modo in cui vivi» · ordine «coscienza, educazione, alimentazione, salute,
+   conoscenza . edizione» · «meglio usare dei simboli e rendere veramente semplice» · l'ospite vede tutto e cosa troverà, chiede l'accesso al primo tocco.
+   Le righe vengono da espandi_righe (SQL 361, le cambia il nucleo); se la tabella non risponde valgono quelle scritte qui. */
+var EP_ORD=["coscienza","educazione","alimentazione","salute","conoscenza","edizione"];
+var EP_NOME={coscienza:"Coscienza",educazione:"Educazione",alimentazione:"Alimentazione",salute:"Salute",conoscenza:"Conoscenza",edizione:"Edizione"};
+var EP_ICO={
+ coscienza:'<circle cx="20" cy="20" r="15"/><circle cx="20" cy="20" r="8"/><circle cx="20" cy="20" r="1.5"/>',
+ educazione:'<path d="M20 34V18"/><path d="M20 22c-7 0-10-5-10-10 6 0 10 4 10 10z"/><path d="M20 18c0-6 4-10 10-10 0 5-3 10-10 10z"/><path d="M12 34h16"/>',
+ alimentazione:'<path d="M20 35V10"/><path d="M20 15c-4-1-6-4-6-7 4 1 6 4 6 7z"/><path d="M20 15c4-1 6-4 6-7-4 1-6 4-6 7z"/><path d="M20 23c-4-1-6-4-6-7 4 1 6 4 6 7z"/><path d="M20 23c4-1 6-4 6-7-4 1-6 4-6 7z"/>',
+ salute:'<path d="M20 33s-12-7-12-16a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 9-12 16-12 16z"/>',
+ conoscenza:'<path d="M20 12c-4-3-9-3-13-2v20c4-1 9-1 13 2 4-3 9-3 13-2V10c-4-1-9-1-13 2z"/><path d="M20 12v20"/>',
+ edizione:'<rect x="15" y="7" width="10" height="16" rx="5"/><path d="M10 19a10 10 0 0 0 20 0"/><path d="M20 29v5"/><path d="M15 34h10"/>'};
+var EP_LIV={ospite:0,karma_yoga:1,ruolo:2,nucleo:3};
+/* righe di riserva (uguali alla SQL 361): [ordine, etichetta, testo, livello minimo, serve] */
+var EP_RISERVA={
+ coscienza:[[1,"Leggi","Cos'è il Praticantato Antaḥkaraṇa e i contenuti gratuiti","ospite"],[2,"Chiedi","Assistenza spirituale e dell'oltre vita","ospite"],[3,"Partecipa","Prenota un'ora di Praticantato, oppure mettiti al servizio col Karma Yoga","ospite"],[4,"Offri","Proponi un percorso","ospite"],[5,"Opera","La voce «per chi opera» · le richieste da prendere in carico, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Quante richieste, quante chiuse, in numeri","nucleo","solo nucleo"]],
+ educazione:[[1,"Leggi","I 15 Ponti per l'autosufficienza e le loro nozioni","ospite"],[2,"Partecipa","Workshop di coscienza e tecnologia e formazioni","ospite"],[3,"Chiedi","Aiuto sui Ponti del tuo vicinato","ospite"],[4,"Offri","Proponi una formazione","ospite"],[5,"Opera","Lo specchio dei Ponti del vicinato · le richieste, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","I Ponti di tutti i vicinati, in numeri","nucleo","solo nucleo"]],
+ alimentazione:[[1,"Leggi","I Vicinati del Cibo e i prodotti dell'Emporio","ospite"],[2,"Partecipa","Ordina e componi il paniere","ospite"],[3,"Attiva","Un punto di ritiro o un vicinato","ospite"],[4,"Offri","Proponi un prodotto","ospite"],[5,"Opera","I prodotti del team dei vicinati, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Da confermare: prodotti nuovi, in Abitare","nucleo","solo nucleo"]],
+ salute:[[1,"Leggi","Cos'è l'Assistenza comunitaria integrata","ospite"],[2,"Chiedi","Ascolto e assistenza terapeutica","ospite"],[3,"Partecipa","Trattamenti e rimedi naturali","ospite"],[4,"Offri","Proponi trattamenti o rimedi","ospite"],[5,"Opera","Le richieste del tuo vicinato, primo e secondo livello, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Esiti in numeri, mai nomi","nucleo","solo nucleo"]],
+ conoscenza:[[1,"Leggi","Il Cervello, versione «per tutti», e il Giornale","ospite"],[2,"Cerca","La ricerca per parole nel Cervello","ospite"],[3,"Salva","Il tuo spazio privato nel Cervello","ospite"],[4,"Offri","Proponi una ricerca","ospite"],[5,"Opera","La versione «per chi opera» e le voci del tuo team da modificare, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Voci da confermare, in Abitare","nucleo","solo nucleo"]],
+ edizione:[[1,"Leggi","Stampa e libri · le puntate radio registrate","ospite"],[2,"Partecipa","Ordina una stampa col kit","ospite"],[3,"Ascolta","Le dirette in onda","ospite"],[4,"Offri","Proponi puntate radio","ospite"],[5,"Opera","Vai in diretta dal tuo team, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Edizione e programmazione","nucleo","solo nucleo"]]};
+/* dove porta ogni riga: v = vista dell'app · h = pagina · m = richiesta d'assistenza con la voce · niente = richiesta d'assistenza col tema scritto */
+var EP_VA={
+ coscienza:{1:{h:"praticantato.html"},3:{h:"praticantato.html"}},
+ educazione:{2:{m:"coscienza_tecnologia"}},
+ alimentazione:{1:{v:"emporio"},2:{v:"emporio"},3:{h:"attiva-un-vicinato.html#serve"},4:{m:"produttore"}},
+ salute:{4:{m:"operatore"}},
+ conoscenza:{1:{v:"cervello"},2:{v:"cervello"},3:{v:"cervello"}},
+ edizione:{1:{v:"emporio"},2:{v:"emporio"},3:{v:"giornale"},4:{m:"interviste"}}};
+var ep={porta:null,righe:null,carico:false};
+function epLivello(){if(!io.id)return 0;if(io.nucleo)return 3;if((io.ruoli||[]).length)return 2;return 1;}
+function epRighe(p){var r=ep.righe&&ep.righe[p];if(r&&r.length)return r;
+  return EP_RISERVA[p].map(function(x){return {ordine:x[0],etichetta:x[1],testo:x[2],livello_minimo:x[3],serve:x[4]||null,link:null};});}
+function epCarica(){if(ep.carico||!db)return;ep.carico=true;
+  db.from("espandi_righe").select("porta,ordine,etichetta,testo,livello_minimo,serve,link").order("ordine").then(function(r){
+    if(!r||r.error||!r.data||!r.data.length)return;var m={};r.data.forEach(function(x){(m[x.porta]=m[x.porta]||[]).push(x);});ep.righe=m;
+    if(vista==="azione"&&ep.porta)epPorta(ep.porta,true);},function(){});}
+function epHTML(){
+  return '<p class="ep-frase">Espandi il modo in cui vivi</p><div class="ep-porte" role="list">'+EP_ORD.map(function(p){
+    return '<button type="button" class="ep-p" role="listitem" data-ep="'+p+'" aria-expanded="false"><svg viewBox="0 0 40 40" aria-hidden="true">'+EP_ICO[p]+'</svg><span>'+EP_NOME[p]+'</span></button>';}).join("")+
+    '</div><div id="ep-det" aria-live="polite"></div>';}
+function epPorta(p,resta){
+  var d=$("#ep-det");if(!d)return;
+  if(ep.porta===p&&!resta){ep.porta=null;d.innerHTML="";}else ep.porta=p;
+  document.querySelectorAll(".ep-p").forEach(function(b){var on=b.getAttribute("data-ep")===ep.porta;b.setAttribute("aria-expanded",on);b.classList.toggle("on",on);});
+  if(!ep.porta)return;
+  var liv=epLivello();
+  d.innerHTML='<div class="ep-box"><h2>'+EP_NOME[p]+'</h2>'+(p==="salute"?'<p class="ep-avv">Solo con operatori abilitati.</p>':'')+
+    /* Gab 5/12 22:39 «perchè mi mostri i quadranti che non dovrei vedere?»: ogni livello vede solo le sue righe */
+    epRighe(p).filter(function(x){return liv>=(EP_LIV[x.livello_minimo]||0);}).map(function(x){var ch=false;
+      return '<button type="button" class="ep-r'+(ch?' chiusa':'')+'" data-epr="'+x.ordine+'"'+(ch?' disabled':'')+'><b>'+esc(x.etichetta)+'</b><span>'+esc(x.testo)+(ch&&x.serve?' <em>· '+esc(x.serve)+'</em>':'')+'</span>'+(ch?'':'<i aria-hidden="true">›</i>')+'</button>';}).join("")+
+    '<div id="ep-chiedi"></div></div>';
+  d.querySelectorAll("[data-epr]:not([disabled])").forEach(function(b){b.onclick=function(){epVai(p,+b.getAttribute("data-epr"));};});
+}
+function epVai(p,n){
+  var x=epRighe(p).filter(function(r){return +r.ordine===n;})[0];if(!x)return;
+  if((EP_LIV[x.livello_minimo]||0)>=2){vai("obiettivi");return;}
+  var a=(x.link?{h:x.link}:(EP_VA[p]||{})[n])||{};
+  if(a.v){vai(a.v);return;}
+  if(a.h){location.href=a.h;return;}
+  if(!io.id){location.href="accesso.html?torna="+encodeURIComponent("strumento.html?v=azione&porta="+p+"&riga="+n);return;}
+  var e=$("#ep-chiedi"),tema=EP_NOME[p]+" · "+x.etichetta;
+  e.innerHTML='<label class="az-l" for="ep-t">'+esc(tema)+': scrivi di cosa hai bisogno</label><textarea id="ep-t" maxlength="1900" style="min-height:120px"></textarea>'+
+    '<p style="margin-top:12px"><button class="btn pieno" type="button" id="ep-invia">Invia all’Assistenza comunitaria integrata</button></p><p class="az-esito" id="ep-esito" aria-live="polite"></p>';
+  try{$("#ep-t").focus();}catch(er){}
+  $("#ep-invia").onclick=function(){var b=this,s=$("#ep-esito"),t=$("#ep-t").value.trim();if(!t){s.textContent="Scrivi il messaggio.";return;}
+    b.disabled=true;s.textContent="Un momento…";
+    db.rpc("fm_assistenza_scrivi",{p_testo:"["+tema+"] "+t,p_motivo:a.m||null}).then(function(r){b.disabled=false;
+      if(r&&!r.error&&r.data==="ok"){s.textContent="Inviata. Quando ti rispondiamo arriva una notifica.";$("#ep-t").value="";if(typeof assMie==="function")assMie();return;}
+      s.textContent=(r&&r.data&&!r.error)?r.data:"Non è partita. Si può riprovare.";},function(){b.disabled=false;s.textContent="Non è partita. Si può riprovare.";});};
+}
+function vEspandiPorte(){
+  vAssistenza(true);
+  var h=document.querySelector("#corpo .esp-tit");if(!h)return;
+  h.textContent="ESPANDI";
+  h.insertAdjacentHTML("afterend",epHTML());
+  document.querySelectorAll(".ep-p").forEach(function(b){b.onclick=function(){epPorta(b.getAttribute("data-ep"));};});
+  epCarica();
+  /* Gab 5/12 22:36 «perchè ancora c e scritto la parte del di cosa hai bisogno?»: le scelte stanno nelle porte. L'elenco resta solo
+     quando si arriva con la voce già scelta (?motivo= da home, Piani, Praticantato), per scrivere la richiesta. */
+  if(!ass.motivo){var at=$("#ass-testa");if(at)at.innerHTML="";var tu0=$("#ass-coda");if(tu0)tu0.innerHTML="";}
+  /* di ritorno dall'accesso: la porta e la riga toccate da ospite si riaprono */
+  var q=null;try{q=new URLSearchParams(location.search);}catch(er){}
+  var qp=q&&q.get("porta"),qr=q&&+q.get("riga");
+  if(qp&&EP_NOME[qp]){ep.porta=null;epPorta(qp);if(qr&&io.id)epVai(qp,qr);
+    try{history.replaceState(history.state,"",location.pathname+"?v=azione");}catch(er){}}
+  else if(ep.porta){var p=ep.porta;ep.porta=null;epPorta(p);}
+}
+document.head.insertAdjacentHTML("beforeend","<style>.ep-frase{font-size:19px;color:#D4AF6A;margin:-8px 0 16px}.ep-porte{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}@media(min-width:720px){.ep-porte{grid-template-columns:repeat(6,minmax(0,1fr))}}@media(max-width:420px){.ep-p{font-size:15px;padding:12px 2px}}.ep-p{display:flex;flex-direction:column;align-items:center;gap:8px;background:#1a2148;border:1px solid rgba(212,175,106,.35);border-radius:18px;padding:14px 6px;color:#F5F0E6;font:inherit;font-size:17px;cursor:pointer;min-height:96px}.ep-p svg{width:44px;height:44px;fill:none;stroke:#D4AF6A;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.ep-p.on{border-color:#D4AF6A;background:#232c5c}.ep-p:focus-visible,.ep-r:focus-visible{outline:2px solid #D4AF6A;outline-offset:2px}.ep-box{background:#1a2148;border:1px solid rgba(212,175,106,.5);border-radius:18px;padding:14px;margin:0 0 22px;display:grid;gap:8px}.ep-box h2{font-family:Georgia,serif;font-weight:500;font-size:24px;margin:2px 4px 4px;color:#F5F0E6}.ep-avv{margin:0 4px;font-size:16px;color:#E07A55}.ep-r{display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:10px;text-align:left;background:#232c5c;border:0;border-radius:14px;padding:13px 14px;color:#F5F0E6;font:inherit;font-size:18px;cursor:pointer}.ep-r b{color:#D4AF6A;font-weight:600;font-size:16px;letter-spacing:.04em;text-transform:uppercase}.ep-r span{line-height:1.35}.ep-r i{font-style:normal;color:#D4AF6A}.ep-r.chiusa{opacity:.45;cursor:default}.ep-r em{font-style:normal;font-size:15px;color:#c9c3d6}@media(max-width:420px){.ep-r{grid-template-columns:1fr auto}.ep-r b{grid-column:1/-1}}</style>");
