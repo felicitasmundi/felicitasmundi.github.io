@@ -63,6 +63,8 @@ function vObiettivi(){
   var domS=dom.toLocaleDateString("sv-SE"),gm={day:"numeric",month:"long"};
   function parte(id,tit,dentro,aperta){return '<details class="st-r ab-p" id="'+id+'"'+(aperta?' open':'')+'><summary><b>'+tit+'</b><span aria-hidden="true">›</span></summary><div class="st-in">'+dentro+'</div></details>';}
   c.innerHTML='<p class="et">Abitare</p><h3>Settimana dal '+esc(lun.toLocaleDateString("it-IT",gm))+' al '+esc(dom.toLocaleDateString("it-IT",gm))+'</h3>'+
+    /* 5/12 Gab «abbiamo detto che queste le spostavamo»: diretta, Da confermare, Voci dell'indice e richieste vengono da ESPANDI (17a-espandi-porte.js) */
+    '<div id="ab-op"></div>'+
     '<div class="st-el" style="padding:0;margin:0;width:100%;max-width:none;box-sizing:border-box">'+
     parte("ab-ob",'I miei obiettivi','<div id="sett-mie"><p class="nota">Un momento…</p></div><div id="sett-app"></div>'+
       '<div class="fine" style="margin-top:8px"><button class="mini oro" id="sett-fissa">Fissa un incontro</button>'+(guido?'<button class="mini oro" id="sett-crea">Crea un obiettivo</button>':'')+'<button class="mini" id="sett-tutti">Storico ›</button></div>',true)+
@@ -72,6 +74,7 @@ function vObiettivi(){
       (io.nucleo?'<div class="fine"><button class="mini oro" data-vai="persone">Persone</button><button class="mini oro" data-vai="staff">Aggiungi una persona</button><button class="mini" data-vai="createam">Crea un team</button><button class="mini" data-vai="plancia">Chi vede cosa</button></div>':'')):'')+
     '</div><div class="fine" style="margin-top:12px"><button class="mini" data-vai="strumenti">Chat e strumenti ›</button></div>';
   legaVai(c);
+  if(typeof abitareOperativo==="function")abitareOperativo();
   (function(){var p=$("#ab-mc");if(p)p.hidden=true;var b=$("#ab-mc-l");if(b)mcCarica(b);})();
   $("#sett-fissa").onclick=function(){agFissa(null,vObiettivi);};
   $("#sett-tutti").onclick=function(){settApriTutti(false);};
