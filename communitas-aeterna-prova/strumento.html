@@ -3195,7 +3195,8 @@ function epPorta(p,resta){
   if(!ep.porta)return;
   var liv=epLivello();
   d.innerHTML='<div class="ep-box"><h2>'+EP_NOME[p]+'</h2>'+(p==="salute"?'<p class="ep-avv">Solo con operatori abilitati.</p>':'')+
-    epRighe(p).map(function(x){var ch=liv<(EP_LIV[x.livello_minimo]||0);
+    /* Gab 5/12 22:39 «perchè mi mostri i quadranti che non dovrei vedere?»: ogni livello vede solo le sue righe */
+    epRighe(p).filter(function(x){return liv>=(EP_LIV[x.livello_minimo]||0);}).map(function(x){var ch=false;
       return '<button type="button" class="ep-r'+(ch?' chiusa':'')+'" data-epr="'+x.ordine+'"'+(ch?' disabled':'')+'><b>'+esc(x.etichetta)+'</b><span>'+esc(x.testo)+(ch&&x.serve?' <em>· '+esc(x.serve)+'</em>':'')+'</span>'+(ch?'':'<i aria-hidden="true">›</i>')+'</button>';}).join("")+
     '<div id="ep-chiedi"></div></div>';
   d.querySelectorAll("[data-epr]:not([disabled])").forEach(function(b){b.onclick=function(){epVai(p,+b.getAttribute("data-epr"));};});
