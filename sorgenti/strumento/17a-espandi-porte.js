@@ -95,7 +95,7 @@ document.head.insertAdjacentHTML("beforeend","<style>.ep-frase{font-size:19px;co
 
 /* 5/12 Gab 22:47 «quando schiaccio praticantato entro dentro una pagina esterna, sparisce il menu dei 5 simboli, e non posso tornare indietro»
    → le pagine del sito si aprono dentro l'app, tra la testata e il menu, con «‹ Torna». Come l'Emporio (07-le-due-animazioni.js). */
-var PAG_FUORI=/^(strumento|accesso|index|emporio)\.html/;
+var PAG_FUORI=/^(strumento|accesso|index|emporio|accoglienza)\.html/; /* 6/12: accoglienza porta all'app (niente più landing) */
 function pagMisura(){var b=$("#pag-box");if(!b||b.hidden)return;var t=document.querySelector("header.top"),n=$("#nav");
   b.style.top=(t?Math.max(0,t.getBoundingClientRect().bottom):0)+"px";b.style.bottom=(n?n.offsetHeight:0)+"px";}
 function pagChiudi(){var b=$("#pag-box");if(b&&!b.hidden){b.hidden=true;b.querySelector("iframe").src="about:blank";}}
@@ -111,6 +111,7 @@ function pagApri(url){
         if(h.charAt(0)==="#")return;var u;try{u=new URL(h,f.contentWindow.location.href);}catch(e){return;}
         var nome=u.pathname.split("/").pop();
         if(u.origin!==location.origin){ev.preventDefault();window.open(u.href,"_blank","noopener");return;}
+        if(nome==="accoglienza.html"||nome===""){ev.preventDefault();pagChiudi();vai("azione");return;}
         if(nome==="strumento.html"){ev.preventDefault();var v=u.searchParams.get("v");pagChiudi();if(v&&v!==vista)vai(v);return;}
         if(PAG_FUORI.test(nome)){ev.preventDefault();location.href=u.href;}},true);}catch(e){}});}
   b.hidden=false;b.querySelector("iframe").src=url;pagMisura();
