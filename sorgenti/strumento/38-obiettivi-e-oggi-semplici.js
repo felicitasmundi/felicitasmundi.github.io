@@ -63,6 +63,8 @@ function vObiettivi(){
   var domS=dom.toLocaleDateString("sv-SE"),gm={day:"numeric",month:"long"};
   function parte(id,tit,dentro,aperta){return '<details class="st-r ab-p" id="'+id+'"'+(aperta?' open':'')+'><summary><b>'+tit+'</b><span aria-hidden="true">›</span></summary><div class="st-in">'+dentro+'</div></details>';}
   c.innerHTML='<p class="et">Abitare</p><h3>Settimana dal '+esc(lun.toLocaleDateString("it-IT",gm))+' al '+esc(dom.toLocaleDateString("it-IT",gm))+'</h3>'+
+    /* 5/12 Gab «abbiamo detto che queste le spostavamo»: diretta, Da confermare, Voci dell'indice e richieste vengono da ESPANDI (17a-espandi-porte.js) */
+    '<div id="ab-op"></div>'+
     '<div class="st-el" style="padding:0;margin:0;width:100%;max-width:none;box-sizing:border-box">'+
     parte("ab-ob",'I miei obiettivi','<div id="sett-mie"><p class="nota">Un momento…</p></div><div id="sett-app"></div>'+
       '<div class="fine" style="margin-top:8px"><button class="mini oro" id="sett-fissa">Fissa un incontro</button>'+(guido?'<button class="mini oro" id="sett-crea">Crea un obiettivo</button>':'')+'<button class="mini" id="sett-tutti">Storico ›</button></div>',true)+
@@ -72,6 +74,7 @@ function vObiettivi(){
       (io.nucleo?'<div class="fine"><button class="mini oro" data-vai="persone">Persone</button><button class="mini oro" data-vai="staff">Aggiungi una persona</button><button class="mini" data-vai="createam">Crea un team</button><button class="mini" data-vai="plancia">Chi vede cosa</button></div>':'')):'')+
     '</div><div class="fine" style="margin-top:12px"><button class="mini" data-vai="strumenti">Chat e strumenti ›</button></div>';
   legaVai(c);
+  if(typeof abitareOperativo==="function")abitareOperativo();
   (function(){var p=$("#ab-mc");if(p)p.hidden=true;var b=$("#ab-mc-l");if(b)mcCarica(b);})();
   $("#sett-fissa").onclick=function(){agFissa(null,vObiettivi);};
   $("#sett-tutti").onclick=function(){settApriTutti(false);};
@@ -137,7 +140,7 @@ function vObiettiviTutti(){
   var c=$("#corpo");
   /* 19 ott 23:29, Gab: «Obiettivi è pieno di roba, ma non si capisce come funziona obiettivi. Non c'è nulla che identifichi lo stato delle cose.»
      Come funziona: la frase già approvata della bacheca (bacheca-bozza.html). Lo stato: quanti da fare, in corso, fatti; ogni obiettivo con quanti l'hanno preso su quanti servono. */
-  c.innerHTML=(io.id?'<button class="mini" id="ob-indietro">‹ Questa settimana</button><div id="o-tre" style="margin-top:10px"></div>':'')+'<p class="et">Obiettivi</p><h3>Quello di cui il villaggio ha bisogno</h3>'+
+  c.innerHTML=(io.id?'<button class="mini" id="ob-indietro">‹ Questa settimana</button><div id="o-tre" style="margin-top:10px"></div>':'<div id="ab-op"></div>')+'<p class="et">Obiettivi</p><h3>Quello di cui il villaggio ha bisogno</h3>'+
     '<div class="card"><span class="t">Quello di cui il villaggio ha bisogno, per chi può fare. Si tocca «lo prendo» e la cosa entra tra le tue cose da fare.</span><span class="m">Chi l\'ha preso tocca lo stato per spostarlo avanti: da fare, in corso, fatto.</span></div>'+
     '<div class="stato-ob" id="ob-stato"></div>'+(io.id&&(io.nucleo||io.coordina||(io.ruoli||[]).length)?'<div class="card" id="cr-ob"><button class="btn pieno" id="cr-apri" style="align-self:flex-start">Crea un obiettivo</button><div id="cr-form" hidden>'+
       '<label class="m" for="cr-tit">Cosa c\'è da fare</label><input type="text" id="cr-tit" maxlength="200">'+
@@ -150,7 +153,7 @@ function vObiettiviTutti(){
   invitoPrat=false;
   var obi=$("#ob-indietro");if(obi)obi.onclick=function(){window.fmObTutti=false;vObiettivi();window.scrollTo(0,0);};if(io.id)treOggi();
   /* 5 nov 15:47, Gab conferma: il banco dei compiti si fonde nella bacheca di Oggi */
-  legaVai(c);
+  legaVai(c);if(!io.id&&typeof abitareOperativo==="function")abitareOperativo();
   /* 5 nov, Gab: «allora crea sql nuova, è importante dare autonomia a chi ha un ruolo e lavora in questo» (SQL 173 fm_crea_obiettivo) */
   if($("#cr-ob"))(function(){
     var f=$("#cr-form"),ap=$("#cr-apri"),es=$("#cr-esito");
