@@ -9,5 +9,7 @@ window.FM_INDICE_LINK=[
   /* Comunità › Villaggi e vicinati (Gab 15/11 00:19 «segna queste info nel cervello e anche le immagini generate.. poi fammi il link, quindi pubblica») */
   {voce:"villaggi e vicinati",   titolo:"Attiva un vicinato",    url:"/communitas-aeterna-prova/attiva-un-vicinato.html"},
   /* Logistica › Punti di ritiro (Gab 24/11 «ok bacheca» · «esatto solo team e nucleo»). guida:true = il link lo vedono solo nucleo e ruoli */
-  {voce:"punti di ritiro",       titolo:"Distribuzione",         url:"/communitas-aeterna-prova/distribuzione.html", guida:true}
+  {voce:"punti di ritiro",       titolo:"Distribuzione",         url:"/communitas-aeterna-prova/distribuzione.html", guida:true},
+  /* Sviluppo (Gab 6/12 15:01 «registra in cervello, in sviluppo.. deve essere una pagina pubblica») */
+  {voce:"sviluppo",              titolo:"L'impaginazione da maggio a dicembre 2026", url:"/communitas-aeterna-prova/fasi-impaginazione.html"}
 ];
