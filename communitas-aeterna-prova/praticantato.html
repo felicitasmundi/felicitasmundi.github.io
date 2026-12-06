@@ -47,7 +47,7 @@ h2{margin:8px 0 0;font-family:'Cormorant Garamond',serif;font-size:34px;line-hei
 .intro{margin:0;font-style:italic;color:var(--fioco);font-size:22px;text-align:center}
 .parola{border-left:6px solid var(--oro)}
 .prezzo{font-family:'Cormorant Garamond',serif;font-size:56px;color:var(--oro);margin:0}.prezzo span{font-family:'DM Sans',sans-serif;font-size:19px;color:var(--fioco)}
-.tasto{display:block;text-align:center;text-decoration:none;font-weight:700;font-size:21px;padding:18px 22px;border-radius:999px;background:var(--oro);color:#1A1405;margin-top:16px}
+.tasto{width:100%;border:0;cursor:pointer;font-family:inherit;display:block;text-align:center;text-decoration:none;font-weight:700;font-size:21px;padding:18px 22px;border-radius:999px;background:var(--oro);color:#1A1405;margin-top:16px}
 .tasto.vuoto{background:none;color:var(--oro);border:2px solid var(--oro);font-weight:600}
 .vuoto-seg{color:var(--oro);font-style:italic}
 </style>
@@ -71,7 +71,7 @@ h2{margin:8px 0 0;font-family:'Cormorant Garamond',serif;font-size:34px;line-hei
       <li><b>Con chi</b> da soli o in gruppo</li>
       <li><b>Come</b> prenoti la fascia che preferisci</li>
     </ul>
-    <a class="tasto" href="https://buy.stripe.com/5kQ3cwgjq1Wiex0evv5EY0y">Prenota la tua ora ›</a>
+    <button type="button" class="tasto" data-prenota>Prenota una lezione ›</button>
     <a class="tasto vuoto" href="strumento.html?v=assistenza&amp;motivo=karma_yoga">Oppure mettiti al servizio col Karma Yoga ›</a>
   </section>
 
@@ -128,9 +128,34 @@ h2{margin:8px 0 0;font-family:'Cormorant Garamond',serif;font-size:34px;line-hei
   <section class="carta prossimo">
     <p class="prezzo">20 € <span>una lezione di un'ora</span></p>
     <p>Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20. Da soli o in gruppo.</p>
-    <a class="tasto" href="https://buy.stripe.com/5kQ3cwgjq1Wiex0evv5EY0y">Prenota la tua ora ›</a>
+    <button type="button" class="tasto" data-prenota>Prenota una lezione ›</button>
   </section>
 </main>
+<!-- 6/12/2026 Gab: «crea un calendario e uno prenota orario e giorno»; pagamento segnato da solo («si aggiungi», SQL 362 + fm-stripe-avviso).
+     Calendario unico comune/fm-prenota.js (stessa grafica per ogni lezione, trattamento, consulenza). Senza SQL 362 si va dritti a Stripe. -->
+<script src="/communitas-aeterna-prova/comune/lib/supabase-js-2.119.0.js"></script>
+<script src="comune/fm-prenota.js?v=12061500"></script>
+<script>
+(function(){
+  var STRIPE="https://buy.stripe.com/5kQ3cwgjq1Wiex0evv5EY0y",db=null;
+  try{db=window.supabase.createClient("https://gfnveesogkfvkrdudpfg.supabase.co","sb_publishable_4_kJlYwWuqsahMBw7Um2mg_lsYH9ogU");}catch(e){}
+  function calendario(mail){
+    FMPrenota.apri({titolo:"Prenota una lezione",sotto:"20 € · un'ora · da soli o in gruppo",giorni:[1,2,3,4,5],
+      orari:[{k:"18-19",testo:"18:00 – 19:00"},{k:"19-20",testo:"19:00 – 20:00"}],finoA:60,ultimaOra:19,tasto:"Vai al pagamento ›",
+      conferma:function(g,o,esito){return db.rpc("fm_prat_prenota",{p_giorno:g,p_fascia:o}).then(function(x){
+        if(x&&!x.error&&x.data){location.href=STRIPE+"?client_reference_id="+encodeURIComponent(x.data)+(mail?"&prefilled_email="+encodeURIComponent(mail):"");return;}
+        var m=(x&&x.error&&x.error.message)||"";
+        if(/fm_prat_prenota|function|schema cache/i.test(m)){location.href=STRIPE;return;} /* SQL 362 non ancora lanciata */
+        esito(m||"Non è partita. Si può riprovare.");});}});}
+  function inizia(){
+    if(!db||!window.FMPrenota){location.href=STRIPE;return;}
+    db.auth.getSession().then(function(r){var s=r&&r.data&&r.data.session;
+      if(!s){location.href="accesso.html?torna="+encodeURIComponent("praticantato.html?prenota=1");return;}
+      calendario(s.user&&s.user.email||"");},function(){location.href=STRIPE;});}
+  document.querySelectorAll("[data-prenota]").forEach(function(b){b.onclick=inizia;});
+  try{if(new URLSearchParams(location.search).get("prenota")==="1")inizia();}catch(e){}
+})();
+</script>
 <script src="comune/fm-assistenza.js?v=11051200"></script>
 </body>
 </html>
