@@ -42,6 +42,42 @@ def leggi_articoli():
     return [a for a in dati if isinstance(a, dict) and ID_OK.match(str(a.get("id", "")))]
 
 
+def chiedi(percorso, corpo=None):
+    """Lettura in più (parole chiave, autori: SQL 367). Se non c'è ancora, la pagina esce come prima."""
+    url = os.environ.get("FM_SUPABASE_URL", "").rstrip("/")
+    chiave = os.environ.get("FM_SUPABASE_CHIAVE", "")
+    try:
+        req = urllib.request.Request(url + "/rest/v1/" + percorso,
+            data=json.dumps(corpo).encode() if corpo is not None else None,
+            headers={"apikey": chiave, "Authorization": "Bearer " + chiave, "Content-Type": "application/json"},
+            method="POST" if corpo is not None else "GET")
+        with urllib.request.urlopen(req, timeout=30) as r:
+            d = json.load(r)
+        return d if isinstance(d, list) else []
+    except Exception:
+        return []
+
+
+# 6/12/2026 · matrice degli articoli (SQL 367): parole chiave in grassetto, autore, altri articoli dell'autore
+PAROLE = []
+
+
+def grassetto(b, usate):
+    for w in PAROLE:
+        k = w["parola"].lower()
+        if k in usate:
+            continue
+        rx = re.compile(r"(^|[^\w>«/.=\"-])(" + re.escape(html.escape(w["parola"])) + r")(?!\w)", re.I | re.U)
+        def metti(m):
+            usate.add(k)
+            l = w.get("link") or ""
+            if l.startswith("https://app.felicitasmundi.com/"):
+                return f'{m.group(1)}<a class="par" href="{html.escape(l)}">{m.group(2)}</a>'
+            return f"{m.group(1)}<strong>{m.group(2)}</strong>"
+        b = rx.sub(metti, b, count=1)
+    return b
+
+
 def youtube_id(link):
     m = re.search(r"(?:youtu\.be/|youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/))([A-Za-z0-9_-]{11})", link or "")
     return m.group(1) if m else None
@@ -65,10 +101,11 @@ def corto(t, n):
 def paragrafi(t):
     e = lambda x: html.escape(x)
     blocchi = [b.strip() for b in re.split(r"\n\s*\n", t or "") if b.strip()]
-    out = []
+    out, usate = [], set()
     for b in blocchi:
         b = e(b).replace("\n", "<br>")
         b = re.sub(r"(https?://[^\s<]+)", r'<a href="\1" rel="noopener" target="_blank">\1</a>', b)
+        b = grassetto(b, usate)
         out.append(f"<p>{b}</p>")
     return "\n".join(out)
 
@@ -77,7 +114,21 @@ def js(x):
     return json.dumps(x).replace("<", "\\u003c").replace(">", "\\u003e")
 
 
-def pagina(a):
+def altri_html(a, tutti):
+    aut = (a.get("autore") or "").strip()
+    if not aut:
+        return ""
+    l = [x for x in tutti if x is not a and (x.get("autore") or "").strip() == aut]
+    l.sort(key=lambda x: x.get("momento") or "", reverse=True)
+    if not l:
+        return ""
+    E = html.escape
+    righe = "".join(f'<a class="altro" href="/giornale/{E(x["id"])}.html"><b>{E((x.get("titolo") or "").strip())}</b>'
+                    f'<span>{E(data_it(x.get("momento")))}</span></a>' for x in l[:6])
+    return f'<div class="altri"><p class="altri-t">Altri articoli di {E(aut)}</p>{righe}</div>'
+
+
+def pagina(a, tutti=()):
     aid = a["id"]
     link = (a.get("link") or "").strip()
     yt = youtube_id(link) or youtube_id(a.get("contenuto"))
@@ -138,17 +189,25 @@ a{{color:var(--oro);word-break:break-word}}
 .condividi{{background:transparent;color:var(--oro);border:1px solid var(--oro)}}
 .su{{display:flex;align-items:center;justify-content:space-between;gap:12px}}
 .su-cond{{padding:9px 18px;font-size:17px}}
+.autore{{margin:0 0 4px;font-style:italic;color:var(--oro);font-size:19px}}
+a.par{{color:inherit;font-weight:700;text-decoration:underline;text-decoration-color:rgba(212,175,106,.6);text-underline-offset:3px}}
+.altri{{margin:26px 0 0;border-top:1px solid rgba(212,175,106,.35);padding-top:14px}}
+.altri-t{{margin:0 0 8px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--oro)}}
+.altro{{display:flex;flex-direction:column;gap:2px;padding:9px 0;color:var(--testo);text-decoration:none;font-size:18px}}
+.altro span{{font-size:15px;opacity:.7}}
 </style>
 </head><body><main>
 <div class="su"><a class="marchio" href="/communitas-aeterna-prova/accoglienza.html"><img src="/communitas-aeterna-prova/icona-felicitas-192.png" alt="">FelicitasMundi</a>
 <button class="tasto condividi su-cond" type="button" data-condividi>Condividi</button></div>
 <article>
 <h1>{E(titolo)}</h1>
+{f'<p class="autore">{E(a["autore"].strip())}</p>' if (a.get("autore") or "").strip() else ""}
 <p class="data">{E(data_it(a.get("momento")))}</p>
 {video}
 {paragrafi(testo)}
 {sotto}
 {altro}
+{altri_html(a, tutti)}
 <div class="tasti">
 <a class="tasto entra" href="{ENTRA}">Entra su FelicitasMundi ›</a>
 <button class="tasto condividi" type="button" data-condividi>Condividi</button>
@@ -175,9 +234,16 @@ def main():
     if articoli is None:
         return
     os.makedirs(cartella, exist_ok=True)
+    global PAROLE
+    PAROLE = sorted([w for w in chiedi("giornale_parole?select=parola,link") if isinstance(w, dict) and w.get("parola")],
+                    key=lambda w: -len(w["parola"]))
+    autori = {str(x.get("id")): x.get("autore") for x in chiedi("rpc/fm_giornale_autori", {"p_ids": [a["id"] for a in articoli]}) if isinstance(x, dict)}
+    for a in articoli:
+        if autori.get(a["id"]):
+            a["autore"] = autori[a["id"]]
     for a in articoli:
         with open(os.path.join(cartella, a["id"] + ".html"), "w", encoding="utf-8") as f:
-            f.write(pagina(a))
+            f.write(pagina(a, articoli))
     # impronta: cambia solo se cambia un articolo pubblico (serve a non ripubblicare per niente)
     dati = json.dumps(sorted(articoli, key=lambda x: x["id"]), ensure_ascii=False, sort_keys=True)
     with open(os.path.join(cartella, "elenco.json"), "w", encoding="utf-8") as f:
