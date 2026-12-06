@@ -90,9 +90,14 @@ def pagina(a):
     alt = (a.get("immagine_alt") or "").strip() or titolo
     indirizzo = f"{SITO}/giornale/{aid}.html"
     E = html.escape
-    video = (f'<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{yt}" title="{E(titolo)}" '
-             f'allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" loading="lazy"></iframe></div>') if yt else (
-             f'<img class="foto" src="{E(img)}" alt="{E(alt)}">' if img != IMMAGINE_BASE else "")
+    foto_art = (a.get("immagine_url") or "").strip().startswith("https://")
+    # 6/12 Gab: «hai tolto la foto della rosa canina.. c e solo come copertina» · «il link che mette come consiglio rendilo visibile sotto l articolo»
+    # foto dell'articolo in alto; il video in alto se non c'è foto, altrimenti sotto il testo
+    foto = f'<img class="foto" src="{E(img)}" alt="{E(alt)}">' if foto_art else ""
+    iframe = (f'<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{yt}" title="{E(titolo)}" '
+              f'allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" loading="lazy"></iframe></div>') if yt else ""
+    video = foto if foto_art else iframe
+    sotto = iframe if foto_art else ""
     altro = f'<p class="link"><a href="{E(link)}" rel="noopener" target="_blank">{E(link)}</a></p>' if link and not youtube_id(link) else ""
     return f"""<!doctype html>
 <html lang="it"><head>
@@ -142,6 +147,7 @@ a{{color:var(--oro);word-break:break-word}}
 <p class="data">{E(data_it(a.get("momento")))}</p>
 {video}
 {paragrafi(testo)}
+{sotto}
 {altro}
 <div class="tasti">
 <a class="tasto entra" href="{ENTRA}">Entra su FelicitasMundi ›</a>
