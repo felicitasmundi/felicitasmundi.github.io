@@ -75,6 +75,9 @@ function vEspandiPorte(){
   vAssistenza(true);
   var h=document.querySelector("#corpo .esp-tit");if(!h)return;
   h.textContent="ESPANDI";
+  /* 5/12 Gab 22:47 «abbiamo detto che queste le spostavamo» (deciso 20:16: Espandi = offerta, lavoro del team e approvazioni in Abitare):
+     tolti da qui diretta, Da confermare, Voci dell'indice, richieste da seguire e Le mie richieste → abitareOperativo() */
+  ["#ab-dir","#ab-dir-l","#esp-conf-top","#ass-op","#ass-mie","#corpo .ass-h"].forEach(function(q){var e=document.querySelector(q);if(e)e.remove();});
   h.insertAdjacentHTML("afterend",epHTML());
   document.querySelectorAll(".ep-p").forEach(function(b){b.onclick=function(){epPorta(b.getAttribute("data-ep"));};});
   epCarica();
@@ -119,3 +122,27 @@ document.addEventListener("click",function(ev){var a=ev.target.closest&&ev.targe
 /* toccando il menu la pagina aperta si chiude */
 document.addEventListener("click",function(ev){if(ev.target.closest&&ev.target.closest("#nav button"))pagChiudi();},true);
 document.head.insertAdjacentHTML("beforeend","<style>#pag-box{position:fixed;left:0;right:0;top:0;bottom:0;z-index:6;background:#0a1430;display:flex;flex-direction:column}#pag-box[hidden]{display:none}#pag-box .pag-bar{padding:8px 12px;background:#0f1638;border-bottom:1px solid rgba(212,175,106,.3)}#pag-box .pag-in{flex:1;width:100%;border:0;display:block}</style>");
+
+/* in cima ad Abitare: per tutte le fasi il riquadro dei Ponti (Gab 6/12 11:39 «crea un quadrante visibile per ogni fase, in cui è spiegato
+   su che intento stiamo lavorando» · 12:13 «va bene la bozza»); per chi è dentro quello che prima stava in cima a ESPANDI */
+var AB_PONTI=["Abitare diventa il posto dove essere accompagnati verso l'autosufficienza, vicinato per vicinato.",
+  "Quindici Ponti: dal cibo all'acqua, dall'energia alla salute, dall'abitazione alle relazioni tra comunità.",
+  "Per ogni Ponte arriveranno nozioni di base e formazioni, e potrai chiedere aiuto a chi ci lavora.",
+  "Ogni vicinato vedrà a che punto è, come in uno specchio, e cosa gli serve.",
+  "Stiamo preparando i contenuti: presto li trovi qui."];
+function abPontiHTML(){return '<div class="ab-ponti"><p class="ab-ponti-et">Stiamo costruendo</p><h2>I Ponti per l\'autosufficienza</h2>'+AB_PONTI.map(function(t){return '<p>'+esc(t)+'</p>';}).join("")+'</div>';}
+function abitareOperativo(){
+  var c=$("#ab-op");if(!c)return;
+  if(!io.id){c.innerHTML=abPontiHTML();return;}
+  c.innerHTML=abPontiHTML()+vaiDirettaHTML()+'<div id="esp-conf-top"></div><div id="ab-ass-op"></div>'+
+    '<button type="button" class="st-g" id="ab-mie" style="margin:0 0 14px"><b>Le mie richieste</b><span aria-hidden="true">›</span></button>';
+  vaiDirettaLega();contaProposte();
+  $("#ab-mie").onclick=function(){vai("assistenza");setTimeout(function(){var m=$("#ass-mie");if(m)m.scrollIntoView({block:"start"});},400);};
+  if(db)Promise.all([db.rpc("fm_team_mutuo_aiuto"),leggiTeam()]).then(function(v){var tid=v[0]&&!v[0].error&&v[0].data,l=v[1]||[];
+    if(!tid||!(io.nucleo||l.some(function(t){return t.team_id===tid;})))return;
+    return db.rpc("fm_assistenza_coda").then(function(r){var e=$("#ab-ass-op");if(!e||vista!=="obiettivi")return;var q=(r&&!r.error&&r.data)||[];
+      var nu=q.filter(function(x){return !x.seguita_da&&!x.letta;}).length,pr=q.filter(function(x){return !!x.seguita_da;}).length;
+      e.innerHTML='<button type="button" class="ass-gia" id="ab-ass-b" style="margin:0 0 14px"><b>Le richieste da seguire</b> Nuove · '+nu+' · In carico · '+pr+' ›</button>';
+      $("#ab-ass-b").onclick=function(){team.id=tid;team.tipo="team";vai("team");};});}).catch(function(){});
+}
+document.head.insertAdjacentHTML("beforeend","<style>.ab-ponti{background:#1a2148;border:1px solid rgba(212,175,106,.55);border-radius:18px;padding:16px 18px;margin:6px 0 16px}.ab-ponti-et{margin:0;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:#D4AF6A}.ab-ponti h2{font-family:Georgia,serif;font-weight:500;font-size:24px;margin:4px 0 10px;color:#F5F0E6}.ab-ponti p:not(.ab-ponti-et){margin:0 0 8px;font-size:18px;line-height:1.45;color:#F5F0E6}</style>");
