@@ -250,9 +250,6 @@ function foglioTeam(h){
   f.querySelector("[data-chiudi-f]").onclick=function(){f.innerHTML="";};
   return f.querySelector(".tc-foglio");
 }
-function argomenti(){
-  var id=team.id,f=foglioTeam(ARG_H);if(!f)return;riempiArgomenti(id);
-}
 /* 1/11 22:39, Gab: «voglio trovarmi nel team e avere gia un tasto da qualche parte, anche nel menu a destra» → nel foglio ⋯ del team: Aggiungi una persona, col team già scelto */
 var staffTeamPre=null;
 /* 2-3/11, Gab: «io non riesco ad aggiungere nessuno da dentro i team» · 3/11 10:24 «nel riquadro vedi i 3 puntini a destra, li dovrebbe esserci sia scritto aggiungi persone e invia link invito (solo per nucleo e ruoli)»
@@ -525,28 +522,4 @@ function mandaFoto(id,f){
       },function(){if(b)b.disabled=false;e.textContent="La foto non è stata caricata. Si può riprovare.";});
     },function(x){if(b)b.disabled=false;e.textContent=errore(x);});
   });
-}
-function moduloAz(tit,campi,rpc,args){
-  var c=$("#corpo");
-  if(!io.id){c.innerHTML='<h2 class="az-tit">'+esc(tit)+'</h2><div class="az-filo"></div><div class="card"><span class="t">Per mandare la richiesta serve entrare.</span><div class="fine"><a class="btn pieno" href="'+ENTRA+'">Entra</a></div></div><p><button class="mini" data-vai="azione">‹ Azione</button></p>';legaVai(c);return;}
-  c.innerHTML='<h2 class="az-tit">'+esc(tit)+'</h2><div class="az-filo"></div>'+campi+
-    '<p style="margin-top:18px"><button class="btn pieno az-invia" type="button" id="az-invia">Invia la richiesta</button></p><p class="az-esito" id="az-esito" aria-live="polite"></p>'+
-    '<p><button class="mini" data-vai="azione">‹ Azione</button></p>';
-  legaVai(c);
-  $("#az-invia").onclick=function(){var b=this,e=$("#az-esito"),a=args();if(typeof a==="string"){e.textContent=a;return;}
-    b.disabled=true;e.textContent="Un momento…";
-    db.rpc(rpc,a).then(function(r){b.disabled=false;
-      if(r&&r.error){e.textContent="Non è stata salvata. Si può riprovare.";return;}
-      if(r&&r.data==="ok"){e.textContent="Richiesta arrivata.";c.querySelectorAll("input,textarea").forEach(function(x){x.value=x.type==="number"?"1":"";});}else e.textContent=(r&&r.data)||"";},
-      function(){b.disabled=false;e.textContent="Non è stata salvata. Si può riprovare.";});};
-}
-function vCompra(){
-  moduloAz("Compra",
-    '<label class="az-l" for="az-p">Cosa vuoi comprare</label><input type="text" id="az-p" maxlength="200">'+
-    '<label class="az-l" for="az-q">Quanti</label><input type="number" id="az-q" min="1" max="999" value="1">'+
-    '<label class="az-l" for="az-r">Dove lo ritiri</label><input type="text" id="az-r" maxlength="200">'+
-    '<label class="az-l" for="az-n">Note</label><textarea id="az-n" maxlength="1000"></textarea>',
-    "fm_chiedi_acquisto",
-    function(){var p=$("#az-p").value.trim();if(!p)return "Scrivi cosa vuoi comprare.";
-      return {p_prodotto:p,p_quanti:Math.max(1,parseInt($("#az-q").value,10)||1),p_ritiro:$("#az-r").value,p_note:$("#az-n").value};});
 }

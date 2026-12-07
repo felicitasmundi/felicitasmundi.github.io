@@ -93,7 +93,7 @@ function vObiettivi(){
         '<span class="tm-dx">'+(t.non_letti?'<em aria-label="'+t.non_letti+' da leggere">'+t.non_letti+'</em>':'')+'</span></button>';}).join("")+'</div>';
     e.querySelectorAll("[data-team]").forEach(function(b){b.onclick=function(){team.id=b.getAttribute("data-team");vai("team");};});});
 }
-function oggiSemplice(){vista="obiettivi";vObiettivi();}
+
 /* 29/11/2026 · Gab: «l autore dovrebbe anche poter aggiungere foto e documenti» · «vanno subito online perche l autore ha un ruolo» · «un bottone?» → «ok».
    In Abitare › I miei contenuti: le pagine del Cervello scritte da me, ognuna col bottone «Aggiungi foto o documento».
    I file vanno in vetrina/autori/<io>/ (cartella pubblica, SQL 331); nella pagina restano solo i percorsi: foto fino a 5, un PDF. */

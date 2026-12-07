@@ -98,47 +98,5 @@ function treOggi(){
       },function(){s.innerHTML='<p class="nota">Non si è aperto. Si può riprovare.</p>';});};});
   });
 }
-function mieiOggi(){
-  leggiObiettivi().then(function(){var e=$("#o-miei");if(!e||vista!=="oggi")return;
-    var m=(cache.obiettivi||[]).filter(function(o){return o.stadio!=="sviluppato"&&dentroO(o).some(function(p){return p.persona_id===io.id;});});
-    e.innerHTML=m.length?'<p class="et" style="margin-top:6px">I compiti che hai preso</p><div class="miei-o">'+m.map(function(o){var s=o.stadio||"in_coda";
-      return '<div class="card"><div class="riga-m"><span class="t">'+esc(o.titolo||o.contenuto)+'</span><button class="pill s-'+s+'" data-stadio="'+esc(o.id)+'" style="border:0;cursor:pointer" aria-label="Cambia stato">'+STADI[s]+'</button></div>'+
-        (o.entro_il?'<span class="m">entro il '+esc(new Date(o.entro_il+"T12:00").toLocaleDateString("it-IT",{day:"numeric",month:"long"}))+'</span>':'')+'</div>';}).join("")+
-      '<button class="mini" data-vai="obiettivi" style="align-self:flex-start">Tutti gli obiettivi ›</button></div>':
-      '<div class="miei-o"><button class="mini" data-vai="obiettivi" style="align-self:flex-start">Obiettivi: quello di cui il villaggio ha bisogno ›</button></div>';
-    legaVai(e);legaObiettivi(e);});
-}
-function vOggi(){
-  var c=$("#corpo"),l=luna(),d=new Date();
-  /* 5 nov 15:15, Gab: «a me oggi sembra confusionario» · 15:47 «ok tutto / oggi e obiettivo confermo» → per chi è entrato Oggi è solo il lavoro (i tre piani).
-     Festival, Come funziona, Di cosa hai bisogno passano a Espandi (thread Espandi). L'ospite trova Oggi come prima. */
-  if(io.id){oggiSemplice();return;}
-  var prima=false;try{prima=!localStorage.getItem("fm-come-visto");localStorage.setItem("fm-come-visto","1");}catch(e){}
-  setTimeout(function(){var d=$("#o-come");if(d&&prima)d.open=true;},0);
-  var g0=new Date();g0.setHours(0,0,0,0);var da=g0.getTime(),a=da+864e5;
-  /* 19 ott 16:21, Gab: «aprendo l app […] anche oggi non è comprensibile» da chi arriva da fuori → in cima chi siamo (parole dell'invito al Festival) e il Festival in evidenza, voce fissa fino al 21 novembre
-     20 ott 01:44, Gab: «puoi mettere la copertina dell evento nel festival in evidenza in oggi?» */
-  var fest=Date.now()<new Date("2026-11-22T00:00:00").getTime();
-  /* 23 ott, Gab: «La lezione è lunedì alle 19» · in cima a Oggi la prima lezione del praticantato (non ancora nel database) */
-  c.innerHTML=(io.id?'<div id="o-tre"></div>':'')+'<p class="et">Praticantato</p><div class="card lezione-1"><b>La prima lezione</b><span class="t">lunedì alle 19 · con Gabriele Dettori</span></div>'+(io.id?'':'<div class="evid"><small>FelicitasMundi</small><p>FelicitasMundi è una rete di villaggi diffusi. Il primo è la Sardegna. Il villaggio diffuso è composto da tanti vicinati. Ogni vicinato rappresenta e porta nel villaggio la sua anima, la sua indipendenza, i suoi talenti, i suoi prodotti, le sue peculiarità e anche i suoi bisogni.</p><a class="vai" href="'+ENTRA+'">Entra</a> <a class="vai" style="background:transparent;color:var(--cosmo-oro);border:1px solid var(--cosmo-oro)" href="come-funziona-bozza.html?c=10182300">Come funziona</a></div>')+
-    (fest?'<a class="evid" href="/felicitas-festival-21-novembre-baratili/?c=10182300"><img class="copertina" src="casa/festival-trame.jpg?v=4" alt="Felicitas Festival · TRAME: la forza di essere connessi"><small>In evidenza</small><b>Felicitas Festival</b><span>Sabato 21 novembre 2026 · dalle 10:00 · Baratili San Pietro</span><p>TRAME · la forza di essere connessi</p><span class="vai">Il programma</span></a>':'')+
-    '<details class="card vid-come" id="o-come"><summary>Come funziona</summary><p class="et">Villaggi e vicinati</p>'+videoHTML("villaggi")+'<p class="et">Il cervello digitale</p>'+videoHTML("cervello")+'</details>'+
-    '<p class="et">Oggi · Felicitas</p>'+
-    '<div class="card"><div class="giorno">'+l.svg+'<div><b>'+esc(d.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"}))+'</b><span id="o-cielo">'+esc(l.nome)+'</span></div></div></div>'+
-    '<div id="o-appunt"></div>'+
-    /* 18 ott 20:36 e 22:36, Gab: «oggi può essere anche il contesto "di cosa hai bisogno?"» · da oggi «si possa entrare nella visione completa dei prodotti e assistenza» */
-    /* 19 ott 18:05, Gab: «prima di cosa hai bisogno, forse vanno segnati i task che uno ha accettato, per ricordare a che punto si trova» */
-    (io.id?'<div id="o-staff"></div><div id="o-reg"></div><div id="o-miei"></div><div id="o-logistica"></div>':'')+
-    /* 19 ott 18:05, Gab: ogni voce scritta come parola, sotto una fila di rettangolini; 23:32 «per ora rendi visibile ciò che c e permetendo a tutto il resto di entrare una volta inserito» */
-    '<p class="et" style="margin-top:6px">Di cosa hai bisogno?</p>'+STANZE_O.map(function(s){return '<div class="voce-o" style="--c:'+s[2]+'"><a class="capo-o" href="'+s[1]+'"><b>'+esc(s[0])+'</b><span>tutto ›</span></a><div class="fila-o" id="fila-'+s[3]+'"></div>'+(s[3]==="emporio"?paniereHTML():'')+'</div>';}).join("")+
-    (io.id?'':'<div class="card"><b>Cosa si può fare</b><span class="t">Leggere il giornale del giorno, venire agli eventi, ascoltare le dirette, dare una mano con i bisogni del villaggio.</span></div>');
-  legaVai(c);legaPaniere(c);
-  santo().then(function(s){var e=$("#o-cielo");if(e&&s)e.textContent=s+" · "+l.nome;});
-  Promise.all([lezioni(),dirette()]).then(function(v){var e=$("#o-appunt");if(!e)return;var h=appuntamentiHTML(v[0],v[1],da,a);
-    e.innerHTML=h?'<p class="et" style="margin:4px 0 6px">Appuntamenti di oggi</p><div class="appunt">'+h+'</div>':'';});
-  fileOggi();vOggiStaff();
-  if(io.id)vRegistroOggi();
-  if(io.id)treOggi();
-  if(io.id)mieiOggi();
-  if(io.id)logisticaOggi();
-}
+
+

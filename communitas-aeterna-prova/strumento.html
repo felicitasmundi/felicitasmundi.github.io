@@ -866,7 +866,7 @@ var VIDEO={cervello:["il-cervello-digitale","Il cervello digitale"],villaggi:["v
 function videoHTML(k){var v=VIDEO[k];return '<div class="vid169 fm-vid"><iframe data-fm-video="video/'+v[0]+'.html" title="'+esc(v[1])+'" allow="fullscreen" allowfullscreen></iframe></div>';}
 /* 21 ott 12:59 e 13:09, Gab: sotto il video del cervello «Attiva il cervello digitale evoluto della tua azienda» e «Organizza una conferenza nel tuo territorio» (SQL 103): arrivano al ruolo Eventi, con «dove». */
 var NOME_R={attivazione_cervello:"Attivazione del Cervello Digitale Evoluto",conferenza:"Conferenza nel tuo territorio"};
-function ricTasti(){return '<div class="vid-tasti"><button class="btn" data-ric="attivazione_cervello" data-conta="tasto:attivazione_cervello">Attiva il Cervello Digitale Evoluto della tua azienda</button><button class="btn" data-ric="conferenza" data-conta="tasto:conferenza">Organizza una conferenza nel tuo territorio</button></div><p class="ric-esito" aria-live="polite"></p>';}
+
 document.addEventListener("click",function(e){var b=e.target.closest("[data-ric]");if(!b)return;var cosa=b.getAttribute("data-ric");if(!NOME_R[cosa])return;
   var es=b.parentNode.nextElementSibling;function di(t){if(es&&es.classList.contains("ric-esito"))es.textContent=t||"";}
   if(!io.id){location.href="accesso.html?torna="+encodeURIComponent("strumento.html?v=cervello");return;}
@@ -1165,7 +1165,8 @@ function disegna(){
   document.body.classList.add("notte");
   document.body.classList.add("cosmo-az");
   var eb=$("#emporio-box");if(eb&&vista!=="emporio")eb.style.display="none";if(vista!=="emporio")$("#corpo").style.display="";
-  ({emporio:vEmporio,coscienza:vCoscienza,azione:vAzione,team:vTeam,cassa:vCassa,compra:vCompra,assistenza:vAssistenza,oggi:vOggi,giornale:vGiornale,megafono:vMegafono,obiettivi:vObiettivi,cartelle:vCartelle,dati:vDati,cervello:vCervello,cerchio:vCerchio,staff:vStaffPagina,createam:vCreaTeam,plancia:vPlancia,persone:vPersone,strumenti:vStrumenti})[vista]();
+  /* 7/12/2026 Gab «ok, togli quella parte»: tolte le pagine vecchie fuori dal menu (Oggi, Compra, vecchio Cervello a gruppi, Logistica); «cervello» porta a Coscienza */
+  ({emporio:vEmporio,coscienza:vCoscienza,azione:vAzione,team:vTeam,cassa:vCassa,assistenza:vAssistenza,giornale:vGiornale,megafono:vMegafono,obiettivi:vObiettivi,cartelle:vCartelle,dati:vDati,cervello:vCoscienza,staff:vStaffPagina,createam:vCreaTeam,plancia:vPlancia,persone:vPersone,strumenti:vStrumenti}[vista]||vAzione)();
 }
 
 /* AZIONE · 29/10/2026, SQL 128 (thread «Chat interna dei team in Azione»; disegno azione-chat/bozza-azione, Gab 28/10: «Comunque per me va bene / fai sql e pubblichiamo»;
@@ -2561,9 +2562,6 @@ function foglioTeam(h){
   f.querySelector("[data-chiudi-f]").onclick=function(){f.innerHTML="";};
   return f.querySelector(".tc-foglio");
 }
-function argomenti(){
-  var id=team.id,f=foglioTeam(ARG_H);if(!f)return;riempiArgomenti(id);
-}
 /* 1/11 22:39, Gab: «voglio trovarmi nel team e avere gia un tasto da qualche parte, anche nel menu a destra» → nel foglio ⋯ del team: Aggiungi una persona, col team già scelto */
 var staffTeamPre=null;
 /* 2-3/11, Gab: «io non riesco ad aggiungere nessuno da dentro i team» · 3/11 10:24 «nel riquadro vedi i 3 puntini a destra, li dovrebbe esserci sia scritto aggiungi persone e invia link invito (solo per nucleo e ruoli)»
@@ -2836,30 +2834,6 @@ function mandaFoto(id,f){
       },function(){if(b)b.disabled=false;e.textContent="La foto non è stata caricata. Si può riprovare.";});
     },function(x){if(b)b.disabled=false;e.textContent=errore(x);});
   });
-}
-function moduloAz(tit,campi,rpc,args){
-  var c=$("#corpo");
-  if(!io.id){c.innerHTML='<h2 class="az-tit">'+esc(tit)+'</h2><div class="az-filo"></div><div class="card"><span class="t">Per mandare la richiesta serve entrare.</span><div class="fine"><a class="btn pieno" href="'+ENTRA+'">Entra</a></div></div><p><button class="mini" data-vai="azione">‹ Azione</button></p>';legaVai(c);return;}
-  c.innerHTML='<h2 class="az-tit">'+esc(tit)+'</h2><div class="az-filo"></div>'+campi+
-    '<p style="margin-top:18px"><button class="btn pieno az-invia" type="button" id="az-invia">Invia la richiesta</button></p><p class="az-esito" id="az-esito" aria-live="polite"></p>'+
-    '<p><button class="mini" data-vai="azione">‹ Azione</button></p>';
-  legaVai(c);
-  $("#az-invia").onclick=function(){var b=this,e=$("#az-esito"),a=args();if(typeof a==="string"){e.textContent=a;return;}
-    b.disabled=true;e.textContent="Un momento…";
-    db.rpc(rpc,a).then(function(r){b.disabled=false;
-      if(r&&r.error){e.textContent="Non è stata salvata. Si può riprovare.";return;}
-      if(r&&r.data==="ok"){e.textContent="Richiesta arrivata.";c.querySelectorAll("input,textarea").forEach(function(x){x.value=x.type==="number"?"1":"";});}else e.textContent=(r&&r.data)||"";},
-      function(){b.disabled=false;e.textContent="Non è stata salvata. Si può riprovare.";});};
-}
-function vCompra(){
-  moduloAz("Compra",
-    '<label class="az-l" for="az-p">Cosa vuoi comprare</label><input type="text" id="az-p" maxlength="200">'+
-    '<label class="az-l" for="az-q">Quanti</label><input type="number" id="az-q" min="1" max="999" value="1">'+
-    '<label class="az-l" for="az-r">Dove lo ritiri</label><input type="text" id="az-r" maxlength="200">'+
-    '<label class="az-l" for="az-n">Note</label><textarea id="az-n" maxlength="1000"></textarea>',
-    "fm_chiedi_acquisto",
-    function(){var p=$("#az-p").value.trim();if(!p)return "Scrivi cosa vuoi comprare.";
-      return {p_prodotto:p,p_quanti:Math.max(1,parseInt($("#az-q").value,10)||1),p_ritiro:$("#az-r").value,p_note:$("#az-n").value};});
 }
 /* ═══ ASSISTENZA · team Assistenza comunitaria integrata · SQL 166 · thread «Aprire un canale di assistenza nell'app», 5/11/2026 ═══
    Gab 4/11: «per scrivere su assistenza fai comunque loggin» · «un gruppo interno di assistenza /mutuo aiuto che riceva il messaggio
@@ -3298,67 +3272,6 @@ function abitareOperativo(){
       $("#ab-ass-b").onclick=function(){team.id=tid;team.tipo="team";vai("team");};});}).catch(function(){});
 }
 document.head.insertAdjacentHTML("beforeend","<style>.ab-ponti{background:#1a2148;border:1px solid rgba(212,175,106,.55);border-radius:18px;padding:16px 18px;margin:6px 0 16px}.ab-ponti-et{margin:0;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:#D4AF6A}.ab-ponti h2{font-family:Georgia,serif;font-weight:500;font-size:24px;margin:4px 0 10px;color:#F5F0E6}.ab-ponti p:not(.ab-ponti-et){margin:0 0 8px;font-size:18px;line-height:1.45;color:#F5F0E6}</style>");
-/* OGGI */
-function appuntamentiHTML(lez,dir,da,a){
-  var ora=Date.now(),r=[];
-  lez.forEach(function(l){var t=new Date(l.inizio_il).getTime();if(t<da||t>=a)return;if(t+(l.durata_min||60)*6e4<ora)return;
-    r.push({t:t,h:'<span><span class="ora">'+hhmm(l.inizio_il)+'</span> · '+esc(l.titolo)+(l.luogo?' · '+esc(l.luogo):'')+'</span>',link:l.link});});
-  dir.forEach(function(d){var t=new Date(d.inizio_il).getTime();if(t<da||t>=a)return;var gia=t<=ora;
-    r.push({t:t,h:'<span>'+(gia?'<span class="rosso">● in onda</span>':'<span class="ora">'+hhmm(d.inizio_il)+'</span> · diretta')+' · '+esc(d.titolo)+'</span>',link:"diretta-bozza.html?puntata="+encodeURIComponent(d.id)});});
-  /* 18 ott 20:46, Gab: «su oggi non mi riappare la chiamata in corso» → se sei entrato in una diretta (il segno fm_diretta, valido 3 ore), Oggi la rimette in cima */
-  try{var sg=JSON.parse(localStorage.getItem("fm_diretta")||"null");
-    if(sg&&sg.puntata&&sg.t&&ora-sg.t<3*3600e3&&!dir.some(function(d){return String(d.id)===String(sg.puntata);}))
-      r.push({t:0,h:'<span><span class="rosso">● in onda</span> · '+esc(sg.titolo||"la diretta")+' · rientra</span>',link:"diretta-bozza.html?puntata="+encodeURIComponent(sg.puntata)+"&c=10182300"});}catch(e){}
-  r.sort(function(x,y){return x.t-y.t;});
-  return r.map(function(x){return x.link?'<a href="'+esc(x.link)+'"'+(/^https:/.test(x.link)?' target="_blank" rel="noopener noreferrer"':'')+'>'+x.h+'<span>›</span></a>':'<div>'+x.h+'</div>';}).join("");
-}
-/* 19 ott 12:37, Gab: «il paniere su oggi va nel quadrante "di cosa hai bisogno" nell ambito dell emporio» · «180 pacco per il gruppo»
-   · «il paniere sarebbe il contesto prodotto da prendere col gruppo». Esempio; il database si collega dopo. */
-var PANIERE_O={titolo:"L'altra storia d'Italia",autore:"Lamberto Rimondini",editore:"Macro",pacco:180,copie:7}; /* 19 ott 12:50, Gab: «ora scrivi che le copie sono 7, poi ti do conferma col dato reale su database» */
-function paniereHTML(){var p=PANIERE_O;
-  return '<div class="paniere-o" id="o-paniere"><span class="sopra">Emporio · il paniere del gruppo</span><b>'+esc(p.titolo)+'</b><span class="m">'+esc(p.autore)+' · '+esc(p.editore)+'</span>'+
-    '<span class="prezzo">'+esc(p.pacco)+' € <small>il pacco per il gruppo · '+esc(p.copie)+' copie</small></span>'+
-    '<div class="fine"><button class="mini oro" data-pan="si">Partecipo</button><button class="mini" data-pan="come">Come funziona</button></div><div class="sotto" id="o-pan-sotto" hidden></div></div>';}
-function legaPaniere(c){var box=c.querySelector("#o-paniere");if(!box)return;var sotto=box.querySelector("#o-pan-sotto");
-  box.querySelector('[data-pan="come"]').onclick=function(){
-    if(!sotto.hidden&&sotto.getAttribute("data-c")==="come"){sotto.hidden=true;return;}
-    sotto.setAttribute("data-c","come");sotto.hidden=false;
-    sotto.innerHTML='<span class="t">Il paniere è il prodotto da prendere col gruppo. Il prezzo è quello del pacco per il gruppo.</span><span class="t">Ogni paniere va prima al nucleo per essere confermato.</span><span class="m">Il primo punto di ritiro è il Festival Felicitas, 21 novembre, Baratili San Pietro.</span>';};
-  box.querySelector('[data-pan="si"]').onclick=function(){
-    if(!io.id){location.href=ENTRA;return;}
-    sotto.setAttribute("data-c","si");sotto.hidden=false;
-    sotto.innerHTML='<span class="m">Dove lo ritiri?</span><select id="o-pan-dove"><option value="festival">Festival Felicitas · 21 novembre</option><option value="portami">Me lo porta un vicino</option></select>'+
-      '<div class="fine"><button class="mini oro" id="o-pan-ok">Confermo</button><button class="mini" id="o-pan-no">Annulla</button></div>';
-    sotto.querySelector("#o-pan-no").onclick=function(){sotto.hidden=true;};
-    sotto.querySelector("#o-pan-ok").onclick=function(){var d=sotto.querySelector("#o-pan-dove");
-      sotto.innerHTML='<span class="t">Ci sei. Ritiro: '+esc(d.options[d.selectedIndex].text)+'.</span>';};};
-}
-var STANZE_O=[["Emporio","emporio.html?c=10182300","#4488BB","emporio"],["Stampa","emporio.html?c=10182300","#669944","stampa"],["Assistenza comunitaria integrata","stanze-bozza.html?s=mutuo&c=10182300","#CC6644","assistenza"],["Scuola","stanze-bozza.html?s=scuola&c=10182300","#9966CC","scuola"]];
-/* Le file di «Di cosa hai bisogno?»: solo cose vere. Emporio: gli ultimi prodotti pubblici del database; se non ce ne sono, i prodotti con foto già nell'Emporio.
-   Stampa: il kit fiera e le categorie con foto della pagina Stampa. Assistenza e Scuola: i servizi attivi del database. Una fila vuota non si vede. */
-var EMP_FISSI=[["La Bhagavad-gītā Così com’è","A.C. Bhaktivedānta Swāmī Prabhupāda","APP.FELICITASMUNDI/piatti/bhagavad-gita.jpg"],["Anima vagabonda","Parabhakti dāsa","APP.FELICITASMUNDI/piatti/anima-vagabonda.jpg"]];
-var STAMPA_O=[["Kit fiera","2500 volantini A5 · 1 roll-up · 2 striscioni · 30 maglie","casa/kit-volantino.jpg","stampa-kit-fiera.html"],["Carta stampata","volantini, manifesti, locandine, biglietti da visita","stampa/volantino.jpg?v=10132030","stampa-carta-stampata.html"],["Esposizione e fiere","totem, roll-up, striscioni, stand","stampa/rollup.jpg?v=10132030","stampa-esposizione-fiere.html"]];
-function cartaO(t,sotto,img,link){return '<a href="'+esc(link)+'"'+(img?'':' class="senza"')+'>'+(img?'<img src="'+esc(img)+'" alt="" loading="lazy">':'')+'<span class="tt"><b>'+esc(t)+'</b>'+(sotto?'<small>'+esc(sotto)+'</small>':'')+'</span></a>';}
-function fotoProdotto(f){f=String(f||"");if(/^https:\/\//.test(f))return f;if(f&&f.indexOf("/")<0)return "APP.FELICITASMUNDI/piatti/"+f;return "";}
-function prezzoServizio(x){return x.dono?"in dono":(x.prezzo_euro!=null?x.prezzo_euro+" €":"");}
-function fileOggi(){
-  function metti(id,h){var e=$("#fila-"+id);if(!e)return;e.innerHTML=h;if(!h)e.style.display="none";}
-  var emp=STANZE_O[0][1],ass=STANZE_O[2][1],scu=STANZE_O[3][1];
-  metti("stampa",STAMPA_O.map(function(x){return cartaO(x[0],x[1],x[2],x[3]);}).join(""));
-  if(!db){metti("emporio",EMP_FISSI.map(function(x){return cartaO(x[0],x[1],x[2],emp);}).join(""));metti("assistenza","");metti("scuola","");return;}
-  db.from("prodotti").select("id,nome,autore,foto,prezzo,si_compra,creato_il").eq("stato","pubblico").order("creato_il",{ascending:false}).limit(2).then(function(r){
-    var l=(r&&!r.error&&r.data)||[];
-    metti("emporio",l.length?l.map(function(p){return cartaO(p.nome||"",(p.si_compra===false?"richiedi al responsabile":(p.prezzo?p.prezzo+" €":""))||p.autore||"",fotoProdotto(p.foto),emp);}).join(""):
-      EMP_FISSI.map(function(x){return cartaO(x[0],x[1],x[2],emp);}).join(""));
-  },function(){metti("emporio",EMP_FISSI.map(function(x){return cartaO(x[0],x[1],x[2],emp);}).join(""));});
-  db.from("servizi").select("id,titolo,tipo,durata_minuti,a_distanza,prezzo_euro,dono,creato_il").eq("attivo",true).order("creato_il",{ascending:false}).limit(20).then(function(r){
-    var l=(r&&!r.error&&r.data)||[];
-    var a=l.filter(function(x){return ["assistenza_spirituale","consulenza","percorso"].indexOf(x.tipo)>=0;}).slice(0,3),s=l.filter(function(x){return x.tipo==="formazione";}).slice(0,3);
-    metti("assistenza",a.map(function(x){return cartaO(x.titolo||"",[prezzoServizio(x),x.a_distanza?"a distanza":""].filter(Boolean).join(" · "),"",ass);}).join(""));
-    metti("scuola",s.map(function(x){return cartaO(x.titolo||"",[x.a_distanza?"online":"dal vivo",prezzoServizio(x)].filter(Boolean).join(" · "),"",scu);}).join(""));
-  },function(){metti("assistenza","");metti("scuola","");});
-}
-/* I compiti presi da chi entra, con a che punto sono (Gab 18:05). Una riga per compito; il quadro intero sta in Obiettivi. */
 /* GESTIONALE A TRE PIANI (SQL 168). 5 nov 2026, Gab: «applica subito il dirsorso dei tre piani» · 11:40 «io come nucleo, che chi ha ruoli responsabili e poi gli operativi, dovrebbero tutti usare lo strumento che mostra cosa c e da fare oggi e l avanzamento» · 11:41 «ok» (Oggi = i tre piani, Obiettivi = dove si creano e si prendono).
    In cima a Oggi, per chi è entrato: piano 3 «I numeri di oggi» (nucleo) · piano 2 «La mia area» (chi ha un ruolo, il nucleo) · piano 1 «Le mie cose da fare» (tutti). */
 var tre={aperta:{},tipi:{}};
@@ -3459,50 +3372,8 @@ function treOggi(){
       },function(){s.innerHTML='<p class="nota">Non si è aperto. Si può riprovare.</p>';});};});
   });
 }
-function mieiOggi(){
-  leggiObiettivi().then(function(){var e=$("#o-miei");if(!e||vista!=="oggi")return;
-    var m=(cache.obiettivi||[]).filter(function(o){return o.stadio!=="sviluppato"&&dentroO(o).some(function(p){return p.persona_id===io.id;});});
-    e.innerHTML=m.length?'<p class="et" style="margin-top:6px">I compiti che hai preso</p><div class="miei-o">'+m.map(function(o){var s=o.stadio||"in_coda";
-      return '<div class="card"><div class="riga-m"><span class="t">'+esc(o.titolo||o.contenuto)+'</span><button class="pill s-'+s+'" data-stadio="'+esc(o.id)+'" style="border:0;cursor:pointer" aria-label="Cambia stato">'+STADI[s]+'</button></div>'+
-        (o.entro_il?'<span class="m">entro il '+esc(new Date(o.entro_il+"T12:00").toLocaleDateString("it-IT",{day:"numeric",month:"long"}))+'</span>':'')+'</div>';}).join("")+
-      '<button class="mini" data-vai="obiettivi" style="align-self:flex-start">Tutti gli obiettivi ›</button></div>':
-      '<div class="miei-o"><button class="mini" data-vai="obiettivi" style="align-self:flex-start">Obiettivi: quello di cui il villaggio ha bisogno ›</button></div>';
-    legaVai(e);legaObiettivi(e);});
-}
-function vOggi(){
-  var c=$("#corpo"),l=luna(),d=new Date();
-  /* 5 nov 15:15, Gab: «a me oggi sembra confusionario» · 15:47 «ok tutto / oggi e obiettivo confermo» → per chi è entrato Oggi è solo il lavoro (i tre piani).
-     Festival, Come funziona, Di cosa hai bisogno passano a Espandi (thread Espandi). L'ospite trova Oggi come prima. */
-  if(io.id){oggiSemplice();return;}
-  var prima=false;try{prima=!localStorage.getItem("fm-come-visto");localStorage.setItem("fm-come-visto","1");}catch(e){}
-  setTimeout(function(){var d=$("#o-come");if(d&&prima)d.open=true;},0);
-  var g0=new Date();g0.setHours(0,0,0,0);var da=g0.getTime(),a=da+864e5;
-  /* 19 ott 16:21, Gab: «aprendo l app […] anche oggi non è comprensibile» da chi arriva da fuori → in cima chi siamo (parole dell'invito al Festival) e il Festival in evidenza, voce fissa fino al 21 novembre
-     20 ott 01:44, Gab: «puoi mettere la copertina dell evento nel festival in evidenza in oggi?» */
-  var fest=Date.now()<new Date("2026-11-22T00:00:00").getTime();
-  /* 23 ott, Gab: «La lezione è lunedì alle 19» · in cima a Oggi la prima lezione del praticantato (non ancora nel database) */
-  c.innerHTML=(io.id?'<div id="o-tre"></div>':'')+'<p class="et">Praticantato</p><div class="card lezione-1"><b>La prima lezione</b><span class="t">lunedì alle 19 · con Gabriele Dettori</span></div>'+(io.id?'':'<div class="evid"><small>FelicitasMundi</small><p>FelicitasMundi è una rete di villaggi diffusi. Il primo è la Sardegna. Il villaggio diffuso è composto da tanti vicinati. Ogni vicinato rappresenta e porta nel villaggio la sua anima, la sua indipendenza, i suoi talenti, i suoi prodotti, le sue peculiarità e anche i suoi bisogni.</p><a class="vai" href="'+ENTRA+'">Entra</a> <a class="vai" style="background:transparent;color:var(--cosmo-oro);border:1px solid var(--cosmo-oro)" href="come-funziona-bozza.html?c=10182300">Come funziona</a></div>')+
-    (fest?'<a class="evid" href="/felicitas-festival-21-novembre-baratili/?c=10182300"><img class="copertina" src="casa/festival-trame.jpg?v=4" alt="Felicitas Festival · TRAME: la forza di essere connessi"><small>In evidenza</small><b>Felicitas Festival</b><span>Sabato 21 novembre 2026 · dalle 10:00 · Baratili San Pietro</span><p>TRAME · la forza di essere connessi</p><span class="vai">Il programma</span></a>':'')+
-    '<details class="card vid-come" id="o-come"><summary>Come funziona</summary><p class="et">Villaggi e vicinati</p>'+videoHTML("villaggi")+'<p class="et">Il cervello digitale</p>'+videoHTML("cervello")+'</details>'+
-    '<p class="et">Oggi · Felicitas</p>'+
-    '<div class="card"><div class="giorno">'+l.svg+'<div><b>'+esc(d.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"}))+'</b><span id="o-cielo">'+esc(l.nome)+'</span></div></div></div>'+
-    '<div id="o-appunt"></div>'+
-    /* 18 ott 20:36 e 22:36, Gab: «oggi può essere anche il contesto "di cosa hai bisogno?"» · da oggi «si possa entrare nella visione completa dei prodotti e assistenza» */
-    /* 19 ott 18:05, Gab: «prima di cosa hai bisogno, forse vanno segnati i task che uno ha accettato, per ricordare a che punto si trova» */
-    (io.id?'<div id="o-staff"></div><div id="o-reg"></div><div id="o-miei"></div><div id="o-logistica"></div>':'')+
-    /* 19 ott 18:05, Gab: ogni voce scritta come parola, sotto una fila di rettangolini; 23:32 «per ora rendi visibile ciò che c e permetendo a tutto il resto di entrare una volta inserito» */
-    '<p class="et" style="margin-top:6px">Di cosa hai bisogno?</p>'+STANZE_O.map(function(s){return '<div class="voce-o" style="--c:'+s[2]+'"><a class="capo-o" href="'+s[1]+'"><b>'+esc(s[0])+'</b><span>tutto ›</span></a><div class="fila-o" id="fila-'+s[3]+'"></div>'+(s[3]==="emporio"?paniereHTML():'')+'</div>';}).join("")+
-    (io.id?'':'<div class="card"><b>Cosa si può fare</b><span class="t">Leggere il giornale del giorno, venire agli eventi, ascoltare le dirette, dare una mano con i bisogni del villaggio.</span></div>');
-  legaVai(c);legaPaniere(c);
-  santo().then(function(s){var e=$("#o-cielo");if(e&&s)e.textContent=s+" · "+l.nome;});
-  Promise.all([lezioni(),dirette()]).then(function(v){var e=$("#o-appunt");if(!e)return;var h=appuntamentiHTML(v[0],v[1],da,a);
-    e.innerHTML=h?'<p class="et" style="margin:4px 0 6px">Appuntamenti di oggi</p><div class="appunt">'+h+'</div>':'';});
-  fileOggi();vOggiStaff();
-  if(io.id)vRegistroOggi();
-  if(io.id)treOggi();
-  if(io.id)mieiOggi();
-  if(io.id)logisticaOggi();
-}
+
+
 /* ═══ L'AGENDA CONDIVISA · SQL 190 ═══
    7 nov 07:45, Gab: «Ok su agenda e a questa visione di svoluppo sviluppo / Procedi in questo»: un solo elenco di eventi,
    «prossimi 7 giorni» in Oggi con filtro per team, «Fissa un incontro» nella chat del team e in Espandi. Senza l'SQL 190 non compare niente. */
@@ -3533,26 +3404,7 @@ function agLegaAnnulla(box,dopo){
     if(!confirm("Annullare questo incontro? Nella chat del team arriva l'avviso."))return;b.disabled=true;
     db.rpc("fm_agenda_annulla",{p_incontro:b.getAttribute("data-ag-annulla")}).then(function(r){if(r&&!r.error&&r.data!=="ok")alert(r.data);if(r&&r.error)alert(errore(r.error));dopo();},function(e){alert(errore(e));dopo();});};});
 }
-function agendaOggi(){
-  if(!io.id||!$("#o-agenda"))return;
-  Promise.all([agLeggi(),agTeam()]).then(function(v){
-    var box=$("#o-agenda");if(!box||(vista!=="oggi"&&vista!=="obiettivi"))return;
-    if(v[0]===null){box.innerHTML="";return;}
-    ag.dati=v[0];var tl=v[1]||[];
-    if(ag.filtro&&!tl.some(function(t){return t.team_id===ag.filtro;}))ag.filtro="";
-    box.innerHTML='<p class="et" style="margin:4px 0 6px">Prossimi 7 giorni</p>'+
-      (tl.length>1?'<div class="ag-filtri">'+[["","Tutti"]].concat(tl.map(function(t){return [t.team_id,t.nome];})).map(function(t){
-        return '<button type="button" data-ag-f="'+esc(t[0])+'" aria-pressed="'+(ag.filtro===t[0])+'">'+esc(t[1])+'</button>';}).join("")+'</div>':'')+
-      '<div id="ag-lista"></div><div class="fine" style="margin:0 0 12px">'+'<button class="mini oro" id="ag-fissa">Fissa un incontro</button>'+'<button class="mini" id="ag-cal">Aggiungi al calendario</button></div>';
-    function disegna(){var e=$("#ag-lista");if(!e)return;
-      e.innerHTML=agElenco(ag.filtro?ag.dati.filter(function(x){return x.cerchio_id===ag.filtro;}):ag.dati);agLegaAnnulla(e,agendaOggi);}
-    disegna();
-    box.querySelectorAll("[data-ag-f]").forEach(function(b){b.onclick=function(){ag.filtro=b.getAttribute("data-ag-f");
-      box.querySelectorAll("[data-ag-f]").forEach(function(x){x.setAttribute("aria-pressed",String(x===b));});disegna();};});
-    var bf=$("#ag-fissa");if(bf)bf.onclick=function(){agFissa(ag.filtro||null,agendaOggi);};
-    var bc=$("#ag-cal");if(bc)bc.onclick=agCalendario;
-  });
-}
+
 /* 7 nov 09:52, Gab: «in che modo posso vederlo nel calendario del mio telefono?» (modello del 7/11, punto 5: link personale, solo in lettura). SQL 195 + funzione agenda-calendario. */
 function agCalendario(){
   var w=document.createElement("div");w.className="ag-foglio-w";document.body.appendChild(w);
@@ -3630,24 +3482,7 @@ function agFissa(cerchio,dopo){
 }
 /* 18 ott 23:05, Gab: «alla fine le task sono legate al sistema logistico» (thread «Gestionale della logistica», SQL 74).
    I compiti del mio ruolo logistico, in Oggi. Finché il 74 non c'è, o se non ho compiti, non compare niente. */
-function logisticaOggi(){
-  db.rpc("fm_logistica_oggi").then(function(r){
-    var e=$("#o-logistica");if(!e||vista!=="oggi")return;
-    var l=(r&&!r.error&&r.data)||[];if(!l.length){e.innerHTML="";return;}
-    e.innerHTML='<p class="et" style="margin-top:6px">Compiti della logistica</p>'+l.map(function(c){
-      var q=c.merce?(c.quantita!=null?c.quantita+" "+(c.unita||"")+" · ":"")+c.merce:"";
-      return '<div class="card"><span class="t">'+esc(c.titolo)+'</span><span class="m" style="display:block;margin-top:4px">'+esc(c.punto||"")+(q?" · "+esc(q):"")+
-        (c.entro_il?" · entro il "+esc(new Date(c.entro_il).toLocaleDateString("it-IT",{day:"numeric",month:"long"})):"")+(c.per_me?" · per te":"")+'</span>'+
-        (c.nota?'<span class="m" style="display:block">'+esc(c.nota)+'</span>':'')+
-        '<div class="fine">'+(c.preso_da_me?'<span class="pill s-in_avanzamento">Preso da te</span>':'<button class="mini oro" data-cprendo="'+esc(c.id)+'">Lo prendo</button>')+
-        '<button class="mini" data-cfatto="'+esc(c.id)+'"'+(c.merce?' data-q="'+esc(c.quantita==null?"":c.quantita)+'"':'')+'>Fatto</button></div></div>';}).join("");
-    function dopo(x){if(x&&x.error)alert(errore(x.error));logisticaOggi();}
-    e.querySelectorAll("[data-cprendo]").forEach(function(b){b.onclick=function(){b.disabled=true;db.rpc("fm_compito_prendo",{p_compito:b.getAttribute("data-cprendo")}).then(dopo,dopo);};});
-    e.querySelectorAll("[data-cfatto]").forEach(function(b){b.onclick=function(){var a={p_compito:b.getAttribute("data-cfatto")};
-      if(b.hasAttribute("data-q")){var v=prompt("Quanta merce, davvero?",b.getAttribute("data-q"));if(v===null)return;v=parseFloat(String(v).replace(",","."));if(v>0)a.p_quantita=v;}
-      b.disabled=true;db.rpc("fm_compito_fatto",a).then(dopo,dopo);};});
-  },function(){});
-}
+
 
 /* ═══ IL REGISTRO DEL TEAM · SQL 90 ═══
    Schema approvato da Gab il 20/10 alle 14:37 (cervello-felicitas/output/registro-del-team.html).
@@ -3658,190 +3493,27 @@ function logisticaOggi(){
    Senza l'SQL 90 queste parti non compaiono. */
 var REG_TIPI=[["da_fare","da fare"],["chiamata","chiamata"],["incontro","incontro"],["fatto","fatto"],["decisione","decisione"],["idea","idea"]];
 var REG_TIPO={richiesta:"prenotazione"};REG_TIPI.forEach(function(x){REG_TIPO[x[0]]=x[1];});
-var REG_VOCI=["Villaggi","Festival","Economia","Zona franca","Assistenza spirituale","Cervello digitale","Sviluppo"];
+
 var REG_STATO={aperto:"aperto",preso:"preso",fatto:"fatto",annullato:"annullato"};
 var REG_STATO_C={aperto:"s-in_coda",preso:"s-in_avanzamento",fatto:"s-sviluppato",annullato:"s-in_coda"};
-var REG_VIS=[["cerchio","il gruppo"],["villaggio","il villaggio"],["solo_me","solo io"]];
-var REG_VIS_N={cerchio:"il gruppo",villaggio:"il villaggio",solo_me:"solo io",ruolo:"chi ha il ruolo"};
-function regQuanti(n){return n?" · "+n+(n===1?" persona":" persone"):"";}
+
+
+
 var reg={guardo:"tutto",tipo:"da_fare",cerchi:null,cosaFa:null,manca:false};
-function regCerchi(){
-  if(reg.cerchi)return Promise.resolve(reg.cerchi);
-  return db.rpc("fm_cerchi").then(function(r){reg.cerchi=((r&&!r.error&&r.data)||[]).filter(function(x){return x.dentro||x.guido;});return reg.cerchi;},function(){reg.cerchi=[];return reg.cerchi;});
-}
-function regCerchioDi(g){return g.vicinato_id||g.squadra_id||g.azienda_id||VILLAGGIO;}
-function regNomeCerchio(id){if(!id||id===VILLAGGIO)return "il villaggio";var x=(reg.cerchi||[]).filter(function(c){return c.id===id;})[0];return x?x.nome:"";}
+
+
+
 function regTuttiRuoli(){var l=[];Object.keys(RUOLI).forEach(function(f){RUOLI[f].forEach(function(r){l.push([f,r[0],FUNZIONI[f]+" · "+r[1]]);});});return l;}
 function regNomeRuolo(r){var x=regTuttiRuoli().filter(function(y){return y[1]===r;})[0];return x?x[2]:r;}
-function regMioRuolo(r){return (io.ruoli||[]).some(function(x){return x.ruolo===r;});}
+
 /* i tasti dello stato: chi può fare cosa lo decide il database; qui si mostrano solo quelli sensati */
-function regTasti(g){
-  if(!g.stato)return "";
-  var mio=g.preso_da===io.id,autore=g.scritto_da===io.id,guida=io.coordina||io.nucleo,b=[];
-  if(g.stato==="aperto"){b.push('<button class="mini oro" data-rg="prendo|'+esc(g.id)+'">Lo prendo</button>');b.push('<button class="mini" data-rg="fatto|'+esc(g.id)+'">Fatto</button>');}
-  if(g.stato==="preso"&&(mio||autore||guida)){b.push('<button class="mini oro" data-rg="fatto|'+esc(g.id)+'">Fatto</button>');b.push('<button class="mini" data-rg="riapro|'+esc(g.id)+'">'+(mio?"Lo lascio":"Riapri")+'</button>');}
-  if(g.stato==="fatto"&&(mio||autore||guida))b.push('<button class="mini" data-rg="riapro|'+esc(g.id)+'">Riapri</button>');
-  if((g.stato==="aperto"||g.stato==="preso")&&(autore||guida))b.push('<button class="mini" data-rg="annullo|'+esc(g.id)+'">Annulla</button>');
-  return b.length?'<div class="fine">'+b.join("")+'</div>':"";
-}
-function regRiga(g,conData){
-  var chi=g.preso_da?(nomi[g.preso_da]||"qualcuno"):"",da=nomi[g.scritto_da]||"";
-  var quando=conData?new Date(g.scritto_il).toLocaleDateString("it-IT",{day:"numeric",month:"short"})+" ":"";
-  return '<div class="card rg-riga"><div class="rg-testa"><span class="m">'+esc(quando+hhmm(g.scritto_il))+'</span><span class="t">'+esc(g.testo+regQuanti(g.quanti))+'</span></div>'+
-    '<div class="rg-meta"><span class="pill s-in_coda">'+esc(REG_TIPO[g.tipo]||g.tipo)+'</span>'+(g.stato?'<span class="pill '+REG_STATO_C[g.stato]+'">'+esc(REG_STATO[g.stato])+(chi&&g.stato!=="aperto"?" · "+esc(chi):"")+'</span>':'')+
-      (g.voce?'<span class="chip">'+esc(g.voce)+'</span>':'')+(g.ruolo?'<span class="chip f-'+esc(g.funzione||"")+'">'+esc(regNomeRuolo(g.ruolo))+'</span>':'')+
-      '<span class="chip">'+esc(g.visibilita==="cerchio"?regNomeCerchio(regCerchioDi(g)):REG_VIS_N[g.visibilita]||"")+'</span></div>'+
-    (g.con_chi?'<span class="m">con '+esc(g.con_chi)+'</span>':'')+
-    (g.perche?'<span class="m rg-perche">perché: '+esc(g.perche)+'</span>':'')+
-    (g.prossimo?'<span class="m">prossimo passo: '+esc(g.prossimo)+'</span>':'')+
-    (g.entro_il?'<span class="m">entro il '+esc(new Date(g.entro_il+"T12:00").toLocaleDateString("it-IT",{day:"numeric",month:"long"}))+'</span>':'')+
-    (da&&g.scritto_da!==io.id?'<span class="m">scritto da '+esc(da)+'</span>':'')+
-    regTasti(g)+'</div>';
-}
-function regLega(box,dopo){
-  box.querySelectorAll("[data-rg]").forEach(function(b){b.onclick=function(){var p=b.getAttribute("data-rg").split("|");b.disabled=true;
-    db.rpc("fm_registro_"+p[0],{p_riga:p[1]}).then(function(r){if(r&&r.error)alert(errore(r.error));cache.obiettivi=null;dopo();},function(e){alert(errore(e));dopo();});};});
-}
-function regModulo(obiettivi){
-  var cer=[[VILLAGGIO,"Il villaggio"]].concat((reg.cerchi||[]).map(function(c){return [c.id,c.nome];}));
-  var dove=reg.guardo!=="tutto"?reg.guardo:VILLAGGIO;
-  return '<div class="card modulo rg-nuovo"><b>Aggiungi un\'informazione</b>'+
-    '<textarea id="rg-testo" maxlength="2000" aria-label="Aggiungi un\'informazione"></textarea>'+
-    '<div class="lg-filtri" role="radiogroup" aria-label="Tipo">'+REG_TIPI.map(function(t){return '<button type="button" class="chip'+(reg.tipo===t[0]?" on":"")+'" role="radio" aria-checked="'+(reg.tipo===t[0])+'" data-rgtipo="'+t[0]+'">'+t[1]+'</button>';}).join("")+'</div>'+
-    '<div class="due"><label>Dove<select id="rg-dove">'+cer.map(function(c){return '<option value="'+esc(c[0])+'"'+(c[0]===dove?" selected":"")+'>'+esc(c[1])+'</option>';}).join("")+'</select></label>'+
-    '<label>Chi la vede<select id="rg-vis">'+REG_VIS.map(function(v){return '<option value="'+v[0]+'">'+v[1]+'</option>';}).join("")+'</select></label></div>'+
-    '<details class="rg-altro"><summary>Voce, ruolo, perché, prossimo passo</summary><div class="modulo" style="margin-top:8px">'+
-      '<div class="due"><label>Voce<input type="text" id="rg-voce" list="rg-voci" maxlength="80"></label>'+
-      '<label>Per il ruolo<select id="rg-ruolo"><option value="">nessuno</option>'+regTuttiRuoli().map(function(r){return '<option value="'+esc(r[0]+":"+r[1])+'">'+esc(r[2])+'</option>';}).join("")+'</select></label></div>'+
-      '<datalist id="rg-voci"></datalist>'+
-      '<label>Con chi<input type="text" id="rg-con" maxlength="300"></label>'+
-      '<label>Perché<textarea id="rg-perche" maxlength="2000" style="min-height:60px"></textarea></label>'+
-      '<label>Prossimo passo<input type="text" id="rg-prossimo" maxlength="600"></label>'+
-      '<div class="due"><label>Entro il<input type="date" id="rg-entro"></label>'+
-      '<label>Obiettivo<select id="rg-ob"><option value="">nessuno</option>'+(obiettivi||[]).filter(function(o){return o.stadio!=="sviluppato";}).map(function(o){return '<option value="'+esc(o.id)+'">'+esc(o.titolo||o.contenuto||"")+'</option>';}).join("")+'</select></label></div>'+
-    '</div></details>'+
-    '<div class="azioni"><button class="btn pieno" id="rg-salva">Salva</button></div><div class="toast" id="rg-ok" hidden></div></div>';
-}
-function regSalva(dopo){
-  var t=val("rg-testo");if(!t)return mostra("#rg-ok","Scrivi cosa succede.",true);
-  var dove=val("rg-dove"),c=(reg.cerchi||[]).filter(function(x){return x.id===dove;})[0],ru=val("rg-ruolo").split(":");
-  var riga={testo:t,tipo:reg.tipo,visibilita:val("rg-vis")||"cerchio",voce:val("rg-voce")||null,con_chi:val("rg-con")||null,perche:val("rg-perche")||null,
-    prossimo:val("rg-prossimo")||null,entro_il:val("rg-entro")||null,obiettivo_id:val("rg-ob")||null,funzione:ru[1]?ru[0]:null,ruolo:ru[1]||null};
-  if(c)riga[{vicinato:"vicinato_id",gruppo:"squadra_id",azienda:"azienda_id"}[c.tipo]]=c.id;
-  var b=$("#rg-salva");b.disabled=true;
-  db.from("registro").insert(riga).then(function(r){b.disabled=false;
-    if(r&&r.error)return mostra("#rg-ok",errore(r.error),true);
-    $("#rg-testo").value="";mostra("#rg-ok","Salvato nel registro.");cache.obiettivi=null;setTimeout(dopo,600);
-  },function(e){b.disabled=false;mostra("#rg-ok",errore(e),true);});
-}
+
+
+
+
+
 /* Oggi: «Stai guardando», «Aggiungi un'informazione», le cose di oggi e quelle aperte per me o per il mio ruolo */
-function vRegistroOggi(){
-  var box=$("#o-reg");if(!box)return;
-  var oggi=oggiISO();
-  Promise.all([
-    regCerchi(),
-    db.from("registro").select("*").or("giorno.eq."+oggi+",stato.in.(aperto,preso)").order("scritto_il",{ascending:false}).limit(200).then(function(r){return r&&!r.error?(r.data||[]):null;},function(){return null;}),
-    leggiObiettivi(),
-    reg.cosaFa?Promise.resolve(reg.cosaFa):db.from("ruoli_cosa_fa").select("funzione,ruolo,cosa_fa").then(function(r){reg.cosaFa=(r&&!r.error&&r.data)||[];return reg.cosaFa;},function(){return [];}),
-    /* SQL 92: i totali delle prenotazioni del Festival, per chi ha il ruolo Cibo o Formazione e per chi coordina */
-    (io.coordina||regMioRuolo("cucina")||regMioRuolo("formazioni"))?db.rpc("fm_prenotazioni_conta").then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];}):Promise.resolve([])
-  ]).then(function(v){
-    if(vista!=="oggi"||!$("#o-reg"))return;
-    var righe=v[1];
-    if(righe===null){reg.manca=true;box.innerHTML=io.nucleo?'<p class="nota" style="margin:0 2px 10px">Il registro del team si apre con l\'SQL 90.</p>':'';return;}
-    reg.manca=false;
-    var g=reg.guardo;
-    if(g!=="tutto")righe=righe.filter(function(x){return regCerchioDi(x)===g;});
-    var miei=righe.filter(function(x){return x.giorno===oggi||x.preso_da===io.id||x.scritto_da===io.id||(x.ruolo&&regMioRuolo(x.ruolo));});
-    var ids=[];miei.forEach(function(x){ids.push(x.scritto_da,x.preso_da);});
-    leggiNomi(ids).then(function(){
-      var mieiRuoli=(io.ruoli||[]).map(function(r){var c=(reg.cosaFa||[]).filter(function(x){return x.ruolo===r.ruolo;})[0];return '<div class="card"><span class="chip f-'+esc(r.funzione)+'" style="align-self:flex-start">'+esc(nomeRuolo(r.funzione,r.ruolo))+'</span>'+
-        (c?'<span class="t">'+esc(c.cosa_fa)+'</span>':'<span class="m">Cosa fa chi ha questo ruolo lo scrive chi coordina.</span>')+'</div>';}).join("");
-      var PREN={pranzo:"Pranzo",cena:"Cena",laboratori_bambini:"Laboratori per i bambini"},pc=v[4]||[];
-      if(pc.length)mieiRuoli+='<div class="card"><b>Prenotazioni del Festival</b><div class="lg-conta" style="grid-template-columns:repeat('+pc.length+',1fr);margin:6px 0 0">'+pc.map(function(x){return '<div><b>'+(+x.persone)+'</b><small>'+esc(PREN[x.prenota]||x.prenota)+' · persone</small></div>';}).join("")+'</div><span class="m">Le singole prenotazioni sono nel banco dei compiti, in Obiettivi.</span></div>';
-      box.innerHTML='<p class="et">Stai guardando</p><div class="lg-filtri" style="margin-top:6px">'+
-          [["tutto","Tutto"],[VILLAGGIO,"Il villaggio"]].concat((reg.cerchi||[]).map(function(c){return [c.id,c.nome];})).map(function(c){return '<button class="chip'+(g===c[0]?" on":"")+'" data-rgguardo="'+esc(c[0])+'">'+esc(c[1])+'</button>';}).join("")+'</div>'+
-        regModulo(v[2])+
-        '<p class="et" style="margin-top:12px">Le cose di oggi</p>'+
-        (miei.length?'<div class="rg-lista">'+miei.map(function(x){return regRiga(x,x.giorno!==oggi);}).join("")+'</div>':'<div class="vuoto">Ancora niente oggi'+(g!=="tutto"?" qui":"")+'.</div>')+
-        (mieiRuoli?'<p class="et" style="margin-top:12px">Il tuo ruolo</p><div class="rg-lista">'+mieiRuoli+'</div>':'');
-      box.querySelectorAll("[data-rgguardo]").forEach(function(b){b.onclick=function(){reg.guardo=b.getAttribute("data-rgguardo");vRegistroOggi();};});
-      box.querySelectorAll("[data-rgtipo]").forEach(function(b){b.onclick=function(){reg.tipo=b.getAttribute("data-rgtipo");
-        box.querySelectorAll("[data-rgtipo]").forEach(function(y){var on=y===b;y.classList.toggle("on",on);y.setAttribute("aria-checked",on);});};});
-      var voci={};(v[1]||[]).forEach(function(x){if(x.voce)voci[x.voce]=1;});
-      REG_VOCI.forEach(function(k){voci[k]=1;});
-      $("#rg-voci").innerHTML=Object.keys(voci).sort().map(function(x){return '<option value="'+esc(x)+'">';}).join("");
-      $("#rg-salva").onclick=function(){regSalva(vRegistroOggi);};
-      regLega(box,vRegistroOggi);
-    });
-  });
-}
 
-/* IL BANCO DEI COMPITI · uno solo: le righe del registro con uno stato e i compiti della logistica (SQL 74), ognuno col suo stato */
-var banco={filtro:"tutti"};
-function vBanco(box,cerchioId){
-  if(!box)return;
-  db.rpc("fm_banco",{p_cerchio:cerchioId||null}).then(function(r){
-    if(!box.isConnected)return;
-    if(!r||r.error){box.innerHTML="";return;}
-    var l=r.data||[],ids=[];l.forEach(function(x){ids.push(x.preso_da,x.scritto_da);});
-    leggiNomi(ids).then(function(){
-      var ruoli={};l.forEach(function(x){if(x.ruolo)ruoli[x.ruolo]=1;});
-      var f=banco.filtro,q=l.filter(function(x){return f==="tutti"||(f==="miei"?(x.preso_da===io.id||x.scritto_da===io.id):x.ruolo===f);});
-      var col=[["aperto","Aperto"],["preso","Preso"],["fatto","Fatto · 30 giorni"]];
-      function carta(x){
-        var t=x.fonte==="logistica"?{id:x.id,stato:x.stato,preso_da:x.preso_da,scritto_da:x.scritto_da}:x;
-        var tasti=x.fonte==="logistica"?
-          (x.stato==="aperto"?'<div class="fine"><button class="mini oro" data-bclog="prendo|'+esc(x.id)+'">Lo prendo</button></div>':x.stato==="preso"&&(x.preso_da===io.id||io.coordina)?'<div class="fine"><button class="mini oro" data-bclog="fatto|'+esc(x.id)+'">Fatto</button></div>':''):regTasti(t);
-        return '<div class="card"><span class="t">'+esc(x.titolo+(/ person[ae]$/.test(x.titolo||"")?"":regQuanti(x.quanti)))+'</span><div class="rg-meta">'+
-          (x.fonte==="logistica"?(x.ruolo?'':'<span class="chip f-logistica">logistica</span>'):'<span class="pill s-in_coda">'+esc(REG_TIPO[x.tipo]||x.tipo)+'</span>')+
-          (x.ruolo?'<span class="chip f-'+esc(x.funzione||"")+'">'+esc(regNomeRuolo(x.ruolo))+'</span>':'')+(x.voce?'<span class="chip">'+esc(x.voce)+'</span>':'')+'</div>'+
-          '<span class="m">'+(x.preso_da?esc(nomi[x.preso_da]||"preso"):"nessuno ancora")+(x.entro_il?" · entro il "+esc(new Date(x.entro_il+"T12:00").toLocaleDateString("it-IT",{day:"numeric",month:"long"})):"")+'</span>'+tasti+(x.fonte==='registro'&&x.tipo==='richiesta'&&(io.nucleo||io.coordina||regMioRuolo(x.ruolo))?'<div class="fine"><button class="mini oro" data-bcrisp="'+esc(x.id)+'">Rispondi</button></div><div class="bc-risp" id="bcr-'+esc(x.id)+'"></div>':'')+'</div>';}
-      box.innerHTML='<p class="et">Il banco dei compiti</p>'+
-        '<div class="lg-conta" style="grid-template-columns:repeat(3,1fr)">'+col.map(function(c){return '<div><b>'+q.filter(function(x){return x.stato===c[0];}).length+'</b><small>'+c[1].split(" ·")[0].toLowerCase()+'</small></div>';}).join("")+'</div>'+
-        '<div class="lg-filtri">'+[["tutti","Tutti"],["miei","I miei"]].concat(Object.keys(ruoli).map(function(k){return [k,regNomeRuolo(k).split(" · ").pop()];})).map(function(c){return '<button class="chip'+(f===c[0]?" on":"")+'" data-bcf="'+esc(c[0])+'">'+esc(c[1])+'</button>';}).join("")+'</div>'+
-        '<div class="lg-banco">'+col.map(function(c){var z=q.filter(function(x){return x.stato===c[0];});
-          return '<div class="lg-col"><p class="et">'+c[1]+' · '+z.length+'</p>'+(z.length?z.map(carta).join(""):'<div class="vuoto" style="padding:10px">—</div>')+'</div>';}).join("")+'</div>';
-      function di(){vBanco(box,cerchioId);}
-      box.querySelectorAll("[data-bcf]").forEach(function(b){b.onclick=function(){banco.filtro=b.getAttribute("data-bcf");di();};});
-      box.querySelectorAll("[data-bclog]").forEach(function(b){b.onclick=function(){var p=b.getAttribute("data-bclog").split("|"),a={p_compito:p[1]};b.disabled=true;
-        db.rpc("fm_compito_"+p[0],a).then(function(x){if(x&&x.error)alert(errore(x.error));di();},function(){di();});};});
-      legaRispondi(box,di);
-      regLega(box,di);
-    });
-  },function(){box.innerHTML="";});
-}
-
-/* IL CERVELLO PER VOCE · il sistema di coscienza: il cosa e il perché.
-   20 ott 12:01, Gab: «sistema di coscienza è il contesto che integra il cosa e il perchè».
-   Si legge solo quello che le regole del registro fanno vedere: chi è nel gruppo, chi ha il ruolo, il villaggio; «solo io» resta di chi l'ha scritto. */
-function vVociRegistro(box,cerchioId){
-  if(!box)return;
-  var A=new Date(Date.now()-90*864e5).toISOString();
-  var qy=db.from("registro").select("*").gte("scritto_il",A).order("scritto_il",{ascending:false}).limit(400);
-  Promise.all([qy.then(function(r){return r&&!r.error?(r.data||[]):null;},function(){return null;}),regCerchi()]).then(function(v){
-    if(!box.isConnected)return;
-    var l=v[0];if(l===null){box.innerHTML="";return;}
-    l=l.filter(function(x){return x.stato!=="annullato"&&(!cerchioId||regCerchioDi(x)===cerchioId);});
-    var ids=[];l.forEach(function(x){ids.push(x.scritto_da,x.preso_da);});
-    leggiNomi(ids).then(function(){
-      /* le sette voci si vedono sempre, anche vuote (schema approvato il 20/10 alle 14:37, sezione 6; Gab 10:31) */
-      var per={};REG_VOCI.forEach(function(k){per[k]=[];});
-      l.forEach(function(x){var k=x.voce||"Senza voce",t=REG_VOCI.filter(function(v){return v.toLowerCase()===String(k).toLowerCase();})[0];(per[t||k]=per[t||k]||[]).push(x);});
-      var chiavi=REG_VOCI.concat(Object.keys(per).filter(function(k){return REG_VOCI.indexOf(k)<0&&k!=="Senza voce";}).sort()).concat(per["Senza voce"]?["Senza voce"]:[]);
-      box.innerHTML='<p class="et" style="margin-top:14px">Il registro per voce</p>'+chiavi.map(function(k){var z=per[k];
-        var chi={};z.forEach(function(x){[x.scritto_da,x.preso_da].forEach(function(p){if(p&&nomi[p])chi[nomi[p]]=1;});});
-        var suc=z.filter(function(x){return x.stato==="aperto"||x.stato==="preso"||x.tipo==="fatto"||x.tipo==="incontro"||x.tipo==="chiamata";}).slice(0,6);
-        var dec=z.filter(function(x){return x.tipo==="decisione"||x.perche;}).slice(0,6);
-        if(!z.length)return '<div class="card rg-voce rg-vuota"><b>'+esc(k)+'</b><span class="m">ancora nessuna riga</span></div>';
-        return '<details class="card rg-voce"><summary><b>'+esc(k)+'</b><span class="m">'+z.length+(z.length===1?" riga":" righe")+'</span></summary>'+
-          '<div class="rg-blocchi"><div><p class="et">Chi c\'è</p><span class="t">'+(Object.keys(chi).map(esc).join(", ")||"—")+'</span></div>'+
-          '<div><p class="et">Cosa succede</p>'+(suc.length?'<ul>'+suc.map(function(x){return '<li>'+esc(x.testo)+(x.stato?' <span class="pill '+REG_STATO_C[x.stato]+'">'+REG_STATO[x.stato]+'</span>':'')+'</li>';}).join("")+'</ul>':'<span class="m">—</span>')+'</div>'+
-          '<div><p class="et">Perché · decisioni</p>'+(dec.length?'<ul>'+dec.map(function(x){return '<li>'+esc(x.tipo==="decisione"?x.testo:x.perche)+'<span class="m"> · '+esc(new Date(x.scritto_il).toLocaleDateString("it-IT",{day:"numeric",month:"short"}))+'</span></li>';}).join("")+'</ul>':'<span class="m">—</span>')+'</div></div>'+
-          '<p class="nota" style="margin-top:6px">'+esc(Object.keys(z.reduce(function(a,x){a[REG_VIS_N[x.visibilita]]=1;return a;},{})).join(" · "))+'</p></details>';}).join("");
-    });
-  });
-}
 
 /* ═══ LO SPAZIO DEL GRUPPO · SQL 92 ═══
    20 ott 12:27, Gab: «Per me un gruppo può avere un area diretta dove può usare la chat / Quindi quella diventa la situazione di utilizzo dello strumento»
@@ -3855,57 +3527,7 @@ function spazioFerma(){
   if(spazio.timer)clearInterval(spazio.timer);
   spazio.sub=null;spazio.timer=null;spazio.id=null;
 }
-function vSpazio(box,id,x){
-  if(!box)return;
-  spazioFerma();
-  Promise.all([
-    db.from("gruppo_messaggi").select("id,testo,scritto_da,scritto_il,registro_id").eq("cerchio_id",id).order("scritto_il",{ascending:false}).limit(60).then(function(r){return r&&!r.error?(r.data||[]):null;},function(){return null;}),
-    db.from("spazi_gruppo").select("nome").eq("cerchio_id",id).maybeSingle().then(function(r){return (r&&!r.error&&r.data&&r.data.nome)||"";},function(){return "";}),
-    dirette(),
-    db.from("registro").select("id,voce,obiettivo_id,stato,vicinato_id,squadra_id,azienda_id").or("vicinato_id.eq."+id+",squadra_id.eq."+id+",azienda_id.eq."+id).limit(400).then(function(r){return r&&!r.error?(r.data||[]):[];},function(){return [];}),
-    leggiObiettivi()
-  ]).then(function(v){
-    if(!box.isConnected||cerchio!==id)return;
-    var msg=v[0];if(msg===null){box.innerHTML="";return;}
-    var nome=v[1],dir=v[2]||[],righe=v[3],guida=x.guido||io.nucleo||io.coordina;
-    var voci={};righe.forEach(function(g){if(g.voce)voci[g.voce]=(voci[g.voce]||0)+1;});
-    var obs={};righe.forEach(function(g){if(g.obiettivo_id&&g.stato){var o=obs[g.obiettivo_id]=obs[g.obiettivo_id]||{c:0,f:0};o.c++;if(g.stato==="fatto")o.f++;}});
-    var tit={};(cache.obiettivi||[]).forEach(function(o){tit[o.id]=o.titolo||o.contenuto;});
-    box.innerHTML='<div class="sp-capo"><p class="et">Lo spazio del gruppo</p><h3>'+esc(nome||x.nome)+'</h3>'+
-        (guida?'<details class="rg-altro"><summary>'+(nome?"Cambia il nome dello spazio":"Il nome lo sceglie il gruppo")+'</summary><div class="azioni" style="margin-top:6px"><input type="text" id="sp-nome" maxlength="80" value="'+esc(nome)+'" style="flex:1;min-width:0"><button class="mini oro" id="sp-nome-ok">Salva</button></div></details>':'')+'</div>'+
-      (dir.length?dir.map(function(d){return '<a class="sp-diretta" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'"><span class="sp-punto" aria-hidden="true"></span><span><b>In diretta</b> · '+esc(d.titolo||"")+'</span><span>entra ›</span></a>';}).join(""):'')+
-      '<div class="sp-due"><div class="card sp-chat"><p class="et">Chat del gruppo</p><div class="sp-msg" id="sp-msg"></div>'+
-        '<div class="sp-scrivi"><textarea id="sp-testo" maxlength="2000" aria-label="Scrivi nella chat del gruppo"></textarea><button class="btn pieno" id="sp-invia">Invia</button></div><div class="toast" id="sp-ok" hidden></div></div>'+
-      '<div class="sp-lato"><div class="card"><p class="et">Argomenti trattati</p>'+(Object.keys(voci).length?'<div class="rg-meta">'+Object.keys(voci).sort(function(a,b){return voci[b]-voci[a];}).map(function(k){return '<span class="chip">'+esc(k)+' · '+voci[k]+'</span>';}).join("")+'</div>':'<span class="m">Le voci delle righe del registro di questo gruppo.</span>')+'</div>'+
-        '<div class="card"><p class="et">Gli obiettivi del gruppo</p>'+(Object.keys(obs).length?Object.keys(obs).map(function(k){var o=obs[k];return '<div class="sp-ob"><span class="t">'+esc(tit[k]||"Obiettivo")+'</span><span class="m">'+o.f+' di '+o.c+' compiti fatti</span><div class="barra-ob"><i style="width:'+Math.round(100*o.f/Math.max(1,o.c))+'%"></i></div></div>';}).join(""):'<span class="m">Gli obiettivi a cui sono legati i compiti di questo gruppo.</span>')+'</div></div></div>';
-    spazio.id=id;
-    disegnaMsg(msg.reverse());
-    $("#sp-invia").onclick=function(){var t=val("sp-testo");if(!t)return;var b=this;b.disabled=true;
-      db.from("gruppo_messaggi").insert({cerchio_id:id,testo:t,scritto_da:io.id}).then(function(r){b.disabled=false;
-        if(r&&r.error)return mostra("#sp-ok",errore(r.error),true);$("#sp-testo").value="";mostra("#sp-ok","");ricarica();},function(e){b.disabled=false;mostra("#sp-ok",errore(e),true);});};
-    var nb=$("#sp-nome-ok");if(nb)nb.onclick=function(){var n=val("sp-nome");if(!n)return;nb.disabled=true;
-      db.from("spazi_gruppo").upsert({cerchio_id:id,nome:n,scritto_da:io.id,scritto_il:new Date().toISOString()}).then(function(r){nb.disabled=false;if(r&&r.error){alert(errore(r.error));return;}vSpazio(box,id,x);},function(){nb.disabled=false;});};
-    function ricarica(){
-      if(spazio.id!==id||cerchio!==id||vista!=="cerchio"){spazioFerma();return;}
-      db.from("gruppo_messaggi").select("id,testo,scritto_da,scritto_il,registro_id").eq("cerchio_id",id).order("scritto_il",{ascending:false}).limit(60).then(function(r){if(r&&!r.error)disegnaMsg((r.data||[]).reverse());},function(){});
-    }
-    function disegnaMsg(l){
-      leggiNomi(l.map(function(m){return m.scritto_da;})).then(function(){
-        var e=$("#sp-msg");if(!e)return;var giu=e.scrollHeight-e.scrollTop-e.clientHeight<40;
-        e.innerHTML=l.length?l.map(function(m){return '<div class="sp-m'+(m.scritto_da===io.id?" mio":"")+'"><span class="m">'+esc(nomi[m.scritto_da]||"")+' · '+esc(hhmm(m.scritto_il))+'</span>'+testoLink(m.testo,"t","span")+
-          (m.registro_id?'<span class="m sp-segnato">→ nel registro</span>':'<select class="sp-segna" data-segna="'+esc(m.id)+'" aria-label="Segna nel registro"><option value="">segna nel registro…</option><option value="da_fare">da fare</option><option value="decisione">decisione</option><option value="chiamata">chiamata</option><option value="incontro">incontro</option><option value="idea">idea</option></select>')+'</div>';}).join(""):'<p class="nota" style="text-align:center;padding:10px 0">Ancora nessun messaggio.</p>';
-        if(giu||!e.dataset.visto){e.scrollTop=e.scrollHeight;e.dataset.visto="1";}
-        e.querySelectorAll("[data-segna]").forEach(function(s){s.onchange=function(){if(!s.value)return;s.disabled=true;
-          db.rpc("fm_messaggio_segna",{p_messaggio:s.getAttribute("data-segna"),p_tipo:s.value}).then(function(r){
-            if(r&&r.error){alert(errore(r.error));s.disabled=false;return;}if(r.data!=="ok"){alert(r.data);s.disabled=false;return;}
-            cache.obiettivi=null;ricarica();vBanco($("#ce-banco"),id);vVociRegistro($("#ce-voci"),id);},function(){s.disabled=false;});};});
-      });
-    }
-    /* la chat si aggiorna da sola: realtime se c'è, altrimenti ogni 20 secondi */
-    try{if(db.channel){spazio.sub=db.channel("chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"gruppo_messaggi",filter:"cerchio_id=eq."+id},ricarica).subscribe();}}catch(e){}
-    spazio.timer=setInterval(ricarica,20000);
-  });
-}
+
 
 /* RUOLI · cambiare un ruolo in un passo, e scrivere cosa fa chi lo ha (SQL 90) */
 function regRuoliExtra(box){
@@ -4440,25 +4062,8 @@ function g4Emporio(da,questo){
 var cerchio=null,cerchiCache=null;
 /* 1 nov, Gab: «non è un discorso di team ma di ruoli, questo non lo leggono gli ospiti gli altri si» · «è un nome di un capitolo nel cervello».
    Capitoli del Cervello con livello «non_ospiti» (SQL 142): li legge chi è entrato e non è ospite; solo lettura. Senza lo SQL 142 non compare nulla. */
-function capDaLink(){
-  var q=new URLSearchParams(location.search),id=q.get("cap");if(!id||!io.id)return;
-  try{q.delete("cap");history.replaceState(null,"",location.pathname+"?"+q.toString());}catch(e){}
-  db.from("cervello_capitoli").select("id,titolo,squadra_id").eq("id",id).maybeSingle().then(function(r){
-    if(!r||r.error||!r.data||vista!=="cervello")return;
-    if(r.data.squadra_id){team.id=r.data.squadra_id;team.tipo="team";}
-    leggiCapLivello(r.data,!!r.data.squadra_id);},function(){});
-}
-function capLivello(){
-  capDaLink();
-  var box=$("#ce-livello");if(!box||!io.id)return;
-  db.from("cervello_capitoli").select("id,titolo").not("livello","is",null).order("ordine").order("aperto_il").then(function(r){
-    if(!document.body.contains(box)||!r||r.error||!(r.data||[]).length)return;
-    box.innerHTML='<div style="margin-top:14px;display:flex;flex-direction:column;gap:8px">'+r.data.map(function(k){
-      return '<button class="cerchio-b" data-cap-l="'+k.id+'"><span><b>'+esc(k.titolo)+'</b></span><span>›</span></button>';}).join("")+'</div>';
-    box.querySelectorAll("[data-cap-l]").forEach(function(b){b.onclick=function(){
-      var id=b.getAttribute("data-cap-l"),k=r.data.filter(function(x){return x.id===id;})[0];leggiCapLivello(k);};});
-  },function(){});
-}
+
+
 /* 6/11/2026 · Gab: «possiamo però avere un tasto da mettere nel cervello per indicare le cose che sono state inserite e che potrebbero necessitare di una correzione, di un editing» · «Corregge va al team di riferimento, come obiettivo». SQL 181 fm_cervello_da_correggere */
 function corrTasto(g){
   if(!g||!g.id||!io.id||!(io.nucleo||io.grado!=="ospite")||!("da_correggere" in g))return '';
@@ -4539,99 +4144,7 @@ function leggiCapLivello(k,daTeam){
       if(h&&!(h.nextElementSibling&&h.nextElementSibling.classList.contains("fm-ai")))h.insertAdjacentHTML("afterend",'<span class="fm-ai" title="Scritta con l\'intelligenza artificiale" style="display:inline-block;font-size:18px;letter-spacing:.08em;border:1px solid rgba(212,175,106,.6);color:#D4AF6A;border-radius:8px;padding:0 8px;margin:0 0 10px">AI</span>');});},function(){});
   },function(){var box=$("#cl-righe");if(box)box.innerHTML='<p class="nota">Il capitolo non si legge adesso.</p>';});
 }
-function vCervello(){
-  var c=$("#corpo");
-  /* 23 ott, Gab: «Schiacci coscienza e si apre il tasto che ti porta nel cervello digitale Felicitas»; le Cartelle vanno dentro Coscienza */
-  setTimeout(capLivello,0);
-  setTimeout(function(){if(vista!=="cervello"||$("#cos-cima"))return;c.insertAdjacentHTML("afterbegin",'<div id="cos-cima" class="cos-cima"><a class="evid" href="coscienza.html"><small>Coscienza</small><b>La mappa della Coscienza ›</b></a>'+(io.id?'<button class="alto-b" data-vai="cartelle">\u25a4 Cartelle</button>':'')+'</div>');legaVai($("#cos-cima"));},0);
-  /* 19 ott 20:16-20:20, Gab: cosa puoi fare, con e senza AI. «10 euro al mese […]» · «ok 10 o karma yoga».
-     19 ott 21:07-21:08, Gab (thread «Attiva il tuo cervello»): il percorso «20 euro a settimana», «o paghi 80 euro al mese o fai il karma yoga» · «per l integrazione sono 26». I 10 € non includono più la base del praticantato.
-     20 ott, Gab: «abbiamo superato il discorso 10 e 26»: i due prezzi sono tolti finché il prezzo per la singola persona non è deciso.
-     I quattro punti sono le sue parole (20:17), così come le ha scritte. */
-  /* 20 ott, Gab: «sistema integrato che mi mostri visivamente il punto della situazione»; 21 ott 00:08: «avevamo detto che cervello diventava un contesto piu chiaro legato ai gruppi e alla gestion del registro con tanto di area chat e dirette».
-     In cima i gruppi (lo spazio: chat, diretta, registro), poi il registro per voce, poi il percorso del talento; il libro e cosa puoi fare in fondo. */
-  var coscienzaH=''+
-    /* Gab, 15/10, ripreso il 19/10 19:35 */
-    '<p class="nota" style="margin:8px 2px 0">Il Cervello è open source, senza rivendita dei dati, e l\'esportazione completa resta sempre disponibile.</p>'+
-    /* 20 ott 12:01-12:03, Gab: «sistema di coscienza è il contesto che integra il cosa e il perchè» · «nella pagina cervello va aggiunto sotto, dove c e anche open source, sistema di coscienza» */
-    '<p class="nota" style="margin:6px 2px 0"><b>Sistema di coscienza</b>: «il contesto che integra il cosa e il perché».</p>';
-  var libroH=''+
-    '<a class="rimando" href="cervello.html?c=10182300"><span><b style="font-family:var(--serif);font-size:22px">Il cervello Felicitas</b><br><small style="font-weight:400;color:var(--tenue)">Il libro che resta.</small></span><span>›</span></a>'+
-    '<p class="nota" style="margin:10px 2px 0"><a href="piani.html" style="color:#D4AF6A">I prezzi sono nella pagina Piani.</a></p>';
-  c.innerHTML='<p class="et">Cervello</p>'+cercaHTML()+videoHTML("cervello")+ricTasti()+
-    (io.id?
-      '<div id="ce-onda"></div>'+
-      '<p class="et" style="margin-top:10px">I tuoi gruppi</p><div class="cerchi" id="ce-lista"><p class="nota">Un momento…</p></div>'+
-      '<div id="ce-voci"></div>'+'<div id="ce-livello"></div>'+
-      '<p class="et" style="margin-top:14px">Il cervello digitale</p>'+
-      '<button class="cerchio-b" data-cerchio="io"><span><b>Il percorso del talento</b><small>i capitoli di '+esc(io.nome||"chi entra")+' · li legge solo chi li scrive</small></span><span>›</span></button>'+
-      /* 20 ott 12:00, Gab: «i prodotti e le stanze vanno resi visibili in cervello» */
-      '<p class="et" style="margin-top:14px">Prodotti e stanze</p><div class="stanze-o">'+STANZE_O.map(function(x){return '<a href="'+x[1]+'" style="--c:'+x[2]+'">'+esc(x[0])+'</a>';}).join("")+'</div><div id="ce-prodotti"></div>'+
-      coscienzaH+
-      '<details class="ce-libro"><summary>Il libro Felicitas e cosa puoi fare nel Cervello</summary>'+libroH+'</details>'
-    :coscienzaH+libroH+'<div class="card" style="margin-top:14px"><span class="t">Il percorso del talento e i cerchi, cioè il villaggio, i vicinati, i gruppi e le aziende, si vedono dopo l\'accesso.</span><div class="fine"><a class="mini oro" href="'+ENTRA+'">Entra</a></div></div>')+
-    (io.id&&io.nucleo?'<p class="et" style="margin-top:14px">Porta un\'azienda nel Cervello · per il nucleo</p><div class="card modulo" id="az-apri">'+
-      /* dal file dei costi (Attiva il tuo cervello, 19/10), riga Azienda; la consegna a domicilio non è pronta (Gab 19:33) */
-      '<span class="t">L\'azienda trova: gestionale e logistica, cervello aggiornato, comunicazione tra i team (mail delle 9 e delle 22 con la parte di ciascuno), visibilità su Felicitas.</span>'+
-      '<label class="m" for="az-nome" style="margin-top:8px">Nome dell\'azienda</label><input type="text" id="az-nome">'+
-      '<label class="m" for="az-terr" style="margin-top:6px">Territorio</label><input type="text" id="az-terr">'+
-      '<label class="m" for="az-ref" style="margin-top:6px">Mail del referente (deve essere già entrato)</label><input type="email" id="az-ref">'+
-      '<div class="azioni" style="margin-top:8px"><button class="btn pieno" id="az-vai">Apri lo spazio dell\'azienda</button><span class="m" id="az-esito"></span></div></div>':'');
-  cercaLega();
-  if(!io.id)return;
-  cerchiCache={io:{id:"io",tipo:"io",nome:"Il percorso del talento",dentro:true}};
-  legaCerchi(c);
-  vVociRegistro($("#ce-voci"));
-  db.from("prodotti").select("id,nome,autore,prezzo,si_compra").eq("stato","pubblico").order("creato_il",{ascending:false}).limit(6).then(function(r){
-    var e=$("#ce-prodotti"),l=(r&&!r.error&&r.data)||[];if(!e||!l.length)return;
-    e.innerHTML='<div class="card"><p class="et">Gli ultimi prodotti nell\'Emporio</p>'+l.map(function(x){return '<div class="persona"><div><b>'+esc(x.nome||"")+'</b><small>'+esc(x.si_compra===false?"richiedi al responsabile":(x.prezzo?x.prezzo+" €":(x.autore||"")))+'</small></div></div>';}).join("")+
-      '<div class="fine"><a class="mini" href="emporio.html?c=10182300">Tutto l\'Emporio ›</a></div></div>';},function(){});
-  if(io.nucleo)$("#az-vai").onclick=function(){var b=this,n=$("#az-nome").value.trim();if(n.length<2){$("#az-esito").textContent="Il nome serve.";return;}
-    b.disabled=true;db.rpc("fm_azienda_apri",{p_nome:n,p_territorio:$("#az-terr").value.trim(),p_mail_referente:$("#az-ref").value.trim()}).then(function(r){b.disabled=false;
-      if(r&&r.error){$("#az-esito").textContent=errore(r.error);return;}
-      if(r.data!=="ok"){$("#az-esito").textContent=r.data;if(!/^Azienda aperta/.test(r.data))return;}
-      vCervello();},function(){b.disabled=false;});};
-  dirette().then(function(d){var e=$("#ce-onda");if(!e||vista!=="cervello"||!d.length)return;
-    e.innerHTML=d.map(function(x){return '<a class="sp-diretta" href="diretta-bozza.html?puntata='+encodeURIComponent(x.id)+'"><span class="sp-punto" aria-hidden="true"></span><span><b>In diretta</b> · '+esc(x.titolo||"")+'</span><span>entra ›</span></a>';}).join("");});
-  Promise.all([
-    db.rpc("fm_cerchi").then(function(r){return r&&!r.error?(r.data||[]):null;},function(){return null;}),
-    db.from("orme").select("id,titolo").eq("id",VILLAGGIO).maybeSingle().then(function(r){return (r&&r.data&&r.data.titolo)||"Il villaggio";},function(){return "Il villaggio";}),
-    /* lo spazio di ogni gruppo (SQL 92): il nome scelto, l'ultimo messaggio della chat */
-    db.from("spazi_gruppo").select("cerchio_id,nome").then(function(r){return r&&!r.error?(r.data||[]):[];},function(){return [];}),
-    db.from("gruppo_messaggi").select("cerchio_id,scritto_il").order("scritto_il",{ascending:false}).limit(300).then(function(r){return r&&!r.error?(r.data||[]):[];},function(){return [];}),
-    /* i compiti aperti del registro per gruppo (SQL 90) */
-    db.from("registro").select("vicinato_id,squadra_id,azienda_id,stato").in("stato",["aperto","preso"]).limit(1000).then(function(r){return r&&!r.error?(r.data||[]):[];},function(){return [];})
-  ]).then(function(v){
-    var e=$("#ce-lista");if(!e||vista!=="cervello")return;
-    var l=v[0];
-    if(l===null){e.innerHTML='<div class="vuoto">I gruppi non si leggono adesso.</div>';return;}
-    cerchiCache[VILLAGGIO]={id:VILLAGGIO,tipo:"villaggio",nome:v[1],dentro:true,guido:io.coordina};
-    l.forEach(function(x){cerchiCache[x.id]=x;});
-    var nomeSp={},ultimo={},aperti={},presi={};
-    v[2].forEach(function(x){nomeSp[x.cerchio_id]=x.nome;});
-    v[3].forEach(function(x){if(!ultimo[x.cerchio_id])ultimo[x.cerchio_id]=x.scritto_il;});
-    v[4].forEach(function(g){var k=g.vicinato_id||g.squadra_id||g.azienda_id||VILLAGGIO;aperti[k]=(aperti[k]||0)+(g.stato==="aperto"?1:0);presi[k]=(presi[k]||0)+(g.stato==="preso"?1:0);});
-    var vic=l.filter(function(x){return x.tipo==="vicinato";});
-    function quando(t){var d=new Date(t),o=new Date();return d.toDateString()===o.toDateString()?"oggi alle "+hhmm(t):d.toLocaleDateString("it-IT",{day:"numeric",month:"long"});}
-    function bott(x,sotto){
-      var k=x.id,stato=[];
-      if(aperti[k])stato.push(aperti[k]+(aperti[k]===1?" da prendere":" da prendere"));
-      if(presi[k])stato.push(presi[k]+" in corso");
-      if(ultimo[k])stato.push("chat: "+quando(ultimo[k]));
-      return '<button class="cerchio-b ce-gr" data-cerchio="'+esc(k)+'"><span><b>'+esc(nomeSp[k]||x.nome)+'</b><small>'+esc(sotto)+'</small>'+
-        (stato.length?'<small class="ce-stato">'+esc(stato.join(" · "))+'</small>':'')+'</span>'+
-        (x.guido?'<span class="chip on">'+(x.tipo==="azienda"?"referente":"guidi")+'</span>':x.dentro?'<span class="chip on">dentro</span>':'<span>›</span>')+'</button>';}
-    function sottoDi(x){return (nomeSp[x.id]&&nomeSp[x.id]!==x.nome?x.nome+' · ':'')+x.tipo+(x.territorio?' · '+x.territorio:'')+' · '+(+x.persone===1?'1 persona':(+x.persone)+' persone');}
-    /* Gab, 19/10 20:18: «villaggio è un team operativo organizzato in vicinati» */
-    var vil=bott(cerchiCache[VILLAGGIO],'il villaggio, un team operativo organizzato in vicinati · '+vic.length+(vic.length===1?' vicinato':' vicinati'));
-    var ordine=["gruppo","vicinato","azienda"];
-    function lista(f){return ordine.map(function(t){return l.filter(function(x){return x.tipo===t&&f(x);}).map(function(x){return bott(x,sottoDi(x));}).join("");}).join("");}
-    var miei=lista(function(x){return x.dentro||x.guido;}),altri=lista(function(x){return !(x.dentro||x.guido);});
-    e.innerHTML=(miei||'<p class="nota">Non sei ancora in un gruppo: ti aggiunge chi guida il gruppo, con la mail con cui sei entrato.</p>')+vil+
-      (altri?'<details class="ce-altri"><summary>Gli altri gruppi'+(io.nucleo?' · li vedi perché sei nel nucleo':'')+'</summary><div class="cerchi">'+altri+'</div></details>':'');
-    legaCerchi(e);
-  });
-}
+
 /* 25/11/2026 · Gab: «ok partiamo dalle parole» · «chi non è entrato vede le cose pubbliche» ·
    «quello degli elementi è il primo strato di suddivisione / poi abbiamo gli ambiti».
    Ricerca per parole nel Cervello (SQL 315, fm_cervello_cerca_parole): ognuno trova solo ciò che può leggere.
@@ -4694,342 +4207,21 @@ function cercaVai(){
         b.insertAdjacentHTML("afterend",'<a class="cc-link" href="'+esc(u)+'" target="_blank" rel="noopener">Link diretto ›</a>');});});
   },function(){if(document.body.contains(e))e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';});
 }
-function legaCerchi(e){e.querySelectorAll("[data-cerchio]").forEach(function(b){b.onclick=function(){cerchio=b.getAttribute("data-cerchio");vai("cerchio");};});}
+
 /* in fondo a ogni cerchio, il ritorno ben visibile (Gab 20:16: «non c e il bottone per tornare indietro») */
-function fondoIndietro(c){
-  c.insertAdjacentHTML("beforeend",'<div class="azioni" style="margin-top:18px"><button class="btn" id="ce-indietro2" style="width:100%">← Torna al Cervello</button></div>');
-  $("#ce-indietro2").onclick=function(){vai("cervello");};
-}
-/* IL CERVELLO DIGITALE · 19 ott, Gab: «anche alle persone si crea cervello digitale evoluto» · «io ho bisogno di vedere lo stesso layot usato per felicitas, anche per utenti e team»
-   · «basta usare un tasto che aggiunge una riga, direttamente sullo schermo». Capitoli e righe nel database (SQL 81). Stessa carta e stesso ordine del Cervello Felicitas: testata, indice, capitoli. */
-var LB_CERCHI='<svg class="lb-cerchi" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="9" class="on"/><circle cx="28" cy="28" r="17"/><circle cx="28" cy="28" r="25"/><circle cx="28" cy="28" r="3.2" class="punto"/></svg>';
-function libro(box,chi){
-  if(!box)return;
-  var nomiL={};
-  function carica(){
-    var p1=db.from("cervello_capitoli").select("id,titolo,ordine,aperto_il").eq(chi.campo,chi.id).order("ordine").order("aperto_il");
-    var p2=chi.campo==="persona_id"?Promise.resolve(null):db.rpc("fm_cerchio_persone",{p_vicinato:chi.id}).then(function(r){((r&&r.data)||[]).forEach(function(p){nomiL[p.persona_id]=p.nome;});},function(){});
-    Promise.all([p1,p2]).then(function(v){
-      var r=v[0];if(!document.body.contains(box))return;
-      if(!r||r.error){box.innerHTML='<div class="vuoto">Il cervello si apre con l\'SQL 81.</div>';return;}
-      var caps=r.data||[],ids=caps.map(function(k){return k.id;});
-      (ids.length?db.from("cervello_righe").select("id,capitolo_id,testo,scritta_da,scritta_il,da_correggere").in("capitolo_id",ids).order("scritta_il").then(function(q){
-        if(q&&q.error)return db.from("cervello_righe").select("id,capitolo_id,testo,scritta_da,scritta_il").in("capitolo_id",ids).order("scritta_il");return q;}):Promise.resolve({data:[]})).then(function(q){
-        var righe=(q&&q.data)||[],rid=righe.map(function(g){return g.id;});
-        if(chi.campo==="persona_id"||!rid.length){if(document.body.contains(box))disegnaL(caps,righe,[],{});return;}
-        /* commenti e audio sotto ogni riga (SQL 83); se l'83 non c'è, il libro si vede lo stesso, senza commenti */
-        db.from("cervello_commenti").select("id,riga_id,testo,audio,scritto_da,scritto_il").in("riga_id",rid).order("scritto_il").then(function(c){
-          var com=(c&&!c.error&&c.data)||[],pa=com.filter(function(x){return x.audio;}).map(function(x){return x.audio;});
-          (pa.length?db.storage.from("cervello").createSignedUrls(pa,3600).then(function(u){var m={};((u&&u.data)||[]).forEach(function(x){if(x&&x.signedUrl)m[x.path]=x.signedUrl;});return m;},function(){return {};}):Promise.resolve({})).then(function(url){
-            if(document.body.contains(box))disegnaL(caps,righe,c&&c.error?null:com,url);});
-        },function(){if(document.body.contains(box))disegnaL(caps,righe,null,{});});});
-    },function(){box.innerHTML='<div class="vuoto">Il cervello non si legge adesso.</div>';});
-  }
-  function disegnaL(caps,righe,com,url){
-    var per={},cpr={};righe.forEach(function(g){(per[g.capitolo_id]=per[g.capitolo_id]||[]).push(g);});
-    (com||[]).forEach(function(x){(cpr[x.riga_id]=cpr[x.riga_id]||[]).push(x);});
-    function quando(t){return esc(new Date(t).toLocaleDateString("it-IT",{day:"numeric",month:"long"}));}
-    function commenti(g){if(!com)return '';
-      return '<div class="lb-com">'+(cpr[g.id]||[]).map(function(x){
-        return '<div class="lb-c">'+(x.testo?'<p>'+esc(x.testo)+'</p>':'')+(x.audio&&url[x.audio]?'<audio controls preload="none" src="'+esc(url[x.audio])+'"></audio>':'')+
-          '<small>'+quando(x.scritto_il)+(nomiL[x.scritto_da]?' · '+esc(nomiL[x.scritto_da]):'')+(x.scritto_da===io.id?' · <button class="lb-togli" data-togli-c="'+x.id+'">togli</button>':'')+'</small></div>';}).join("")+
-        '<div data-cbox="'+g.id+'"><button class="lb-commenta" data-commenta="'+g.id+'">Commenta · scrivi o registra un audio</button></div></div>';}
-    var sq=chi.campo!=="persona_id";
-    box.innerHTML='<div class="libro">'+
-      '<header class="lb-testa"><p class="lb-occ">'+esc(chi.occ)+'</p><h1>'+esc(chi.titolo)+'</h1>'+(chi.apertura||'')+'</header>'+
-      (caps.length?'<nav class="lb-indice" aria-label="Indice"><h2>Indice</h2><ol>'+caps.map(function(k){var n=(per[k.id]||[]).length;
-        return '<li><button data-vai-cap="'+k.id+'">'+esc(k.titolo)+'</button><small>'+(n===1?'1 riga':n+' righe')+'</small></li>';}).join("")+'</ol></nav>':'')+
-      caps.map(function(k,i){
-        return '<section class="lb-passo" id="cap-'+k.id+'">'+LB_CERCHI+'<div class="lb-corpo"><p class="lb-occ">Capitolo '+(i+1)+'</p><h2>'+esc(k.titolo)+'</h2>'+
-          '<div class="lb-righe">'+(per[k.id]||[]).map(function(g){
-            return '<div class="lb-riga"><p>'+esc(g.testo)+'</p><small>'+esc(new Date(g.scritta_il).toLocaleDateString("it-IT",{day:"numeric",month:"long"}))+
-              (sq&&nomiL[g.scritta_da]?' · '+esc(nomiL[g.scritta_da]):'')+(g.scritta_da===io.id?' · <button class="lb-togli" data-togli="'+g.id+'">togli</button>':'')+'</small>'+(sq?corrTasto(g):'')+commenti(g)+'</div>';}).join("")+'</div>'+
-          '<div class="lb-nuova" data-box="'+k.id+'"><button class="mini oro" data-riga="'+k.id+'">+ Aggiungi una riga</button></div></div></section>';}).join("")+
-      '<section class="lb-passo lb-apri">'+LB_CERCHI+'<div class="lb-corpo"><p class="lb-occ">'+(caps.length?'Capitolo '+(caps.length+1):'Il primo capitolo')+'</p>'+
-        '<div class="modulo"><label for="lb-tit">Titolo del capitolo</label><input type="text" id="lb-tit" maxlength="200">'+
-        '<div class="azioni"><button class="btn pieno" id="lb-apri">Apri il capitolo</button><span class="m" id="lb-esito"></span></div></div></div></section>'+
-    '</div>';
-    box.querySelectorAll("[data-vai-cap]").forEach(function(b){b.onclick=function(){var s=document.getElementById("cap-"+b.getAttribute("data-vai-cap"));if(s)s.scrollIntoView({behavior:"smooth"});};});
-    box.querySelectorAll("[data-riga]").forEach(function(b){b.onclick=function(){
-      var id=b.getAttribute("data-riga"),w=box.querySelector('[data-box="'+id+'"]');
-      w.innerHTML='<textarea aria-label="Nuova riga" maxlength="4000"></textarea><div class="azioni"><button class="btn pieno">Salva</button><button class="btn">Annulla</button></div>';
-      var t=w.querySelector("textarea"),bs=w.querySelectorAll("button");t.focus();
-      bs[1].onclick=function(){disegnaL(caps,righe,com,url);};
-      bs[0].onclick=function(){var s=t.value.trim();if(!s)return;bs[0].disabled=true;
-        db.from("cervello_righe").insert({capitolo_id:id,testo:s}).then(function(r){if(r&&r.error){bs[0].disabled=false;w.insertAdjacentHTML("beforeend",'<p class="nota">'+esc(errore(r.error))+'</p>');return;}carica();},function(){bs[0].disabled=false;});};};});
-    box.querySelectorAll("[data-togli-c]").forEach(function(b){b.onclick=function(){b.disabled=true;
-      db.from("cervello_commenti").delete().eq("id",b.getAttribute("data-togli-c")).then(function(){carica();},function(){b.disabled=false;});};});
-    box.querySelectorAll("[data-commenta]").forEach(function(b){b.onclick=function(){commentaBox(b.getAttribute("data-commenta"));};});
-    corrLega(box);
-    box.querySelectorAll("[data-togli]").forEach(function(b){b.onclick=function(){b.disabled=true;
-      db.from("cervello_righe").delete().eq("id",b.getAttribute("data-togli")).then(function(){carica();},function(){b.disabled=false;});};});
-    $("#lb-apri").onclick=function(){var b=this,t=$("#lb-tit").value.trim();if(!t){$("#lb-esito").textContent="Il titolo serve.";return;}b.disabled=true;
-      var riga={titolo:t,ordine:caps.length};riga[chi.campo]=chi.id;
-      db.from("cervello_capitoli").insert(riga).then(function(r){if(r&&r.error){b.disabled=false;$("#lb-esito").textContent=errore(r.error);return;}carica();},function(){b.disabled=false;});};
-  }
-  /* il commento: testo, audio registrato o file audio, o tutti e due. L'audio va nello spazio «cervello» (SQL 83), in una cartella col numero del commento. */
-  function commentaBox(rid){
-    var w=box.querySelector('[data-cbox="'+rid+'"]'),C={file:null,rec:null};
-    function disegna(){
-      w.innerHTML='<div class="lb-cnuovo"><textarea aria-label="Commento" maxlength="4000" placeholder="Il commento"></textarea>'+
-        '<div class="azioni"><button class="mini'+(C.rec?' oro':'')+'" data-a="reg">'+(C.rec?'■ Ferma la registrazione':'● Registra un audio')+'</button>'+
-        '<label class="mini">Scegli un file audio<input type="file" accept="audio/*" class="file"></label></div>'+
-        (C.file?'<p class="nota">Audio pronto: '+esc(C.file.name||"vocale")+' · <button class="lb-togli" data-a="via">togli</button></p>':'')+
-        '<div class="azioni"><button class="btn pieno" data-a="ok">Salva</button><button class="btn" data-a="no">Annulla</button><span class="m" data-a="esito"></span></div></div>';
-      var t=w.querySelector("textarea");if(C.testo)t.value=C.testo;t.oninput=function(){C.testo=t.value;};
-      w.querySelector('input[type=file]').onchange=function(){if(this.files[0]){C.file=this.files[0];disegna();}};
-      w.querySelector('[data-a="reg"]').onclick=registraC;
-      var via=w.querySelector('[data-a="via"]');if(via)via.onclick=function(){C.file=null;disegna();};
-      w.querySelector('[data-a="no"]').onclick=function(){if(C.rec)C.rec.stop();carica();};
-      w.querySelector('[data-a="ok"]').onclick=salvaC;
-    }
-    function registraC(){
-      if(C.rec){C.rec.stop();return;}
-      if(!navigator.mediaDevices||!window.MediaRecorder){w.querySelector('[data-a="esito"]').textContent="Il microfono qui non si apre: si può scegliere un file audio.";return;}
-      navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
-        var pezzi=[];C.rec=new MediaRecorder(st);
-        C.rec.ondataavailable=function(e){if(e.data.size)pezzi.push(e.data);};
-        C.rec.onstop=function(){var tipo=(C.rec.mimeType||"audio/webm").split(";")[0],est=/mp4/.test(tipo)?"m4a":/ogg/.test(tipo)?"ogg":"webm",n="vocale."+est;
-          try{C.file=new File(pezzi,n,{type:tipo});}catch(e){C.file=new Blob(pezzi,{type:tipo});C.file.name=n;}
-          st.getTracks().forEach(function(x){x.stop();});C.rec=null;disegna();};
-        C.rec.start();disegna();
-      }).catch(function(){w.querySelector('[data-a="esito"]').textContent="Il microfono qui non si apre: si può scegliere un file audio.";});
-    }
-    function salvaC(){
-      var b=w.querySelector('[data-a="ok"]'),e=w.querySelector('[data-a="esito"]'),t=(C.testo||"").trim();
-      if(!t&&!C.file){e.textContent="Scrivi qualcosa o aggiungi un audio.";return;}
-      if(C.file&&C.file.size>25*1024*1024){e.textContent="L'audio è troppo grande: al massimo 25 MB.";return;}
-      b.disabled=true;e.textContent="Un momento…";
-      var id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():null;
-      var nome=C.file?String(C.file.name||"vocale").replace(/[^\w.\-]+/g,"-"):null,riga={riga_id:rid,testo:t||null};
-      if(id)riga.id=id;if(C.file&&id)riga.audio=id+"/"+nome;
-      db.from("cervello_commenti").insert(riga).then(function(r){
-        if(r&&r.error){b.disabled=false;e.textContent=errore(r.error);return;}
-        if(!riga.audio){carica();return;}
-        db.storage.from("cervello").upload(riga.audio,C.file,{contentType:C.file.type||undefined}).then(function(u){
-          if(u&&u.error){db.from("cervello_commenti").update({audio:null}).eq("id",id).then(function(){},function(){});e.textContent="Il commento è salvato, l'audio no: "+errore(u.error);b.disabled=false;return;}
-          carica();},function(){b.disabled=false;e.textContent="L'audio non è partito.";});
-      },function(){b.disabled=false;e.textContent="Non è partito.";});
-    }
-    disegna();w.querySelector("textarea").focus();
-  }
-  box.innerHTML='<p class="nota">Un momento…</p>';
-  carica();
-}
-/* IL PERCORSO DEL TALENTO · Gab, 19/10: «non è il tuo spazio, è il percorso del talento». Lo legge solo chi lo scrive (SQL 81). */
-function vPercorso(){
-  var c=$("#corpo");
-  c.innerHTML='<div class="giro" style="margin-bottom:4px"><button class="btn" id="ce-indietro">← Torna al Cervello</button></div><div id="lb"></div>';
-  $("#ce-indietro").onclick=function(){vai("cervello");};
-  fondoIndietro(c);
-  libro($("#lb"),{campo:"persona_id",id:io.id,occ:"Il percorso del talento",titolo:io.nome||"Il percorso del talento",
-    apertura:'<blockquote class="lb-gab"><p>«il percorso del talento con il praticantato applicato alle cose che si desidera fare e si mettono assieme»</p><cite>Gabriele Dettori · 19 ottobre</cite></blockquote>'});
-}
-/* AZIENDA · aggiungere una persona del team (SQL 80): la aggiunge il referente o il nucleo, con la mail con cui è entrata */
-function aziendaAggiungi(az){
-  var box=$("#az-aggiungi");if(!box)return;
-  box.innerHTML='<label class="m" for="az-mail">Mail della persona (deve essere già entrata)</label><input type="email" id="az-mail">'+
-    '<label class="m" for="az-ruolo" style="margin-top:6px">Ruolo</label><select id="az-ruolo"><option value="team">team</option><option value="referente">referente</option></select>'+
-    '<div class="azioni" style="margin-top:8px"><button class="btn pieno" id="az-agg">Aggiungi</button><span class="m" id="az-agg-esito"></span></div>';
-  $("#az-agg").onclick=function(){var b=this,m=$("#az-mail").value.trim();if(!m)return;b.disabled=true;
-    db.rpc("fm_azienda_aggiungi",{p_azienda:az,p_mail:m,p_ruolo:$("#az-ruolo").value}).then(function(r){b.disabled=false;
-      if(r&&r.error){$("#az-agg-esito").textContent=errore(r.error);return;}
-      if(r.data!=="ok"){$("#az-agg-esito").textContent=r.data;return;}
-      vCerchio();},function(){b.disabled=false;});};
-}
-/* GRUPPO · aggiungere una persona (SQL 83): la aggiunge il nucleo o il capofila, con la mail con cui è entrata; «capofila» può aggiungere altri */
-function gruppoAggiungi(sq){
-  var box=$("#gr-aggiungi");if(!box)return;
-  box.innerHTML='<label class="m" for="gr-mail">Mail della persona (deve essere già entrata)</label><input type="email" id="gr-mail">'+
-    '<label class="m" style="margin-top:8px;display:flex;flex-direction:row;gap:8px;align-items:center;text-align:left"><input type="checkbox" id="gr-capo" style="width:18px;height:18px;flex:none;display:inline-block;margin:0">Capofila: può aggiungere altre persone</label>'+
-    '<div class="azioni" style="margin-top:8px"><button class="btn pieno" id="gr-agg">Aggiungi</button><span class="m" id="gr-agg-esito"></span></div>';
-  $("#gr-agg").onclick=function(){var b=this,m=$("#gr-mail").value.trim();if(!m)return;b.disabled=true;
-    db.rpc("fm_squadra_aggiungi",{p_squadra:sq,p_mail:m,p_responsabile:$("#gr-capo").checked}).then(function(r){b.disabled=false;
-      if(r&&r.error){$("#gr-agg-esito").textContent=/fm_squadra_aggiungi|function/i.test(r.error.message||"")?"Si apre con l'SQL 83.":errore(r.error);return;}
-      if(r.data!=="ok"){$("#gr-agg-esito").textContent=r.data;return;}
-      vCerchio();},function(){b.disabled=false;});};
-}
-function chipRuolo(x){var p=x.split(":");return '<span class="chip f-'+esc(p[0])+'">'+esc(nomeRuolo(p[0],p[1]))+'</span>';}
-function vCerchio(){
-  var c=$("#corpo"),x=cerchiCache&&cerchiCache[cerchio];
-  if(!x){vai("cervello");return;}
-  var testa='<div class="giro" style="margin-bottom:4px"><button class="btn" id="ce-indietro">← Torna al Cervello</button></div><p class="et">'+({villaggio:"Il villaggio",vicinato:"Il vicinato",gruppo:"Il gruppo",azienda:"L'azienda",io:"Solo per te"})[x.tipo]+'</p><h3>'+esc(x.nome)+'</h3>'+(x.territorio?'<p class="nota">'+esc(x.territorio)+'</p>':'');
-  if(x.tipo==="villaggio"){
-    /* Gab, 19/10 20:18, verbatim (refuso corretto): «villaggio è un team operativo organizzato in vicinati, con l intento di portare avanti i progetti logistici e tecnologici legati a felicitas» */
-    var vv=Object.keys(cerchiCache).map(function(k){return cerchiCache[k];}).filter(function(y){return y.tipo==="vicinato";});
-    var inLog=io.coordina||(io.ruoli||[]).some(function(r){return r.funzione==="logistica";});
-    c.innerHTML=testa+'<div class="card" style="margin-top:8px"><span class="t">Un team operativo organizzato in vicinati, con l\'intento di portare avanti i progetti logistici e tecnologici legati a Felicitas.</span></div>'+videoHTML("villaggi")+
-      '<div id="ce-banco" style="margin-top:12px"></div><div id="ce-voci"></div>'+
-      (inLog?'<div id="lg"></div>':'')+
-      (vv.length?'<p class="et" style="margin-top:12px">I vicinati</p><div class="cerchi">'+vv.map(function(y){return '<button class="cerchio-b" data-cerchio="'+esc(y.id)+'"><span><b>'+esc(y.nome)+'</b><small>'+(y.territorio?esc(y.territorio)+' · ':'')+(+y.persone===1?'1 persona':(+y.persone)+' persone')+'</small></span><span>›</span></button>';}).join("")+'</div>':'')+
-      (io.coordina?'<div id="o-ruoli"></div>':'');
-    $("#ce-indietro").onclick=function(){vai("cervello");};
-    legaCerchi(c);
-    if(io.coordina)vRuoli();
-    if(inLog)vLogistica();
-    vBanco($("#ce-banco"),VILLAGGIO);vVociRegistro($("#ce-voci"),VILLAGGIO);
-    fondoIndietro(c);
-    return;
-  }
-  if(x.tipo==="io"){vPercorso();return;}
-  var vic=x.tipo==="vicinato";
-  if(vic&&!x.dentro&&!x.guido&&!io.coordina){
-    /* dal cervello, «Entrare in un vicinato» (approvato 18/10 11:48) */
-    c.innerHTML=testa+'<div class="card" style="margin-top:8px"><b>Come si entra</b><span class="t">Il vicinato si apre con quattro passi:</span><ol class="passi"><li>conosciuto di persona, a un incontro;</li><li>un garante: qualcuno già nel vicinato dice «lo conosco»;</li><li>il sì di chi coordina il vicinato, mai automatico;</li><li>la dichiarazione d\'ingresso firmata.</li></ol></div>';
-    $("#ce-indietro").onclick=function(){vai("cervello");};fondoIndietro(c);return;
-  }
-  var conLibro=x.tipo!=="azienda"&&(x.dentro||x.guido);
-  var conSpazio=x.dentro||x.guido||io.nucleo;
-  c.innerHTML=(conLibro?'<div class="giro" style="margin-bottom:4px"><button class="btn" id="ce-indietro">← Torna al Cervello</button></div>'+(conSpazio?'<div id="ce-spazio"></div>':'')+'<div id="lb"></div>':testa+(conSpazio?'<div id="ce-spazio"></div>':''))+
-    '<p class="et" style="margin-top:12px">Chi c\'è</p><div class="card" id="ce-persone"><p class="nota">Un momento…</p></div>'+
-    (vic&&(x.guido||io.coordina)?'<p class="et" style="margin-top:12px">Dai un ruolo · per chi guida</p><div class="card modulo" id="ce-ruoli"></div>':'')+
-    (x.tipo==="azienda"&&(x.guido||io.nucleo)?'<p class="et" style="margin-top:12px">Aggiungi una persona · per il referente</p><div class="card modulo" id="az-aggiungi"></div>':'')+
-    (x.tipo==="gruppo"&&(x.guido||io.nucleo)?'<p class="et" style="margin-top:12px">Aggiungi una persona · per il capofila</p><div class="card modulo" id="gr-aggiungi"></div>':'')+
-    '<div id="ce-banco" style="margin-top:12px"></div><div id="ce-voci"></div>'+
-    (x.tipo!=="azienda"?'<p class="et" style="margin-top:12px">Il giornale del '+(vic?'vicinato':'gruppo')+'</p><div class="foglio-g" id="ce-giornale"><p class="nota">Un momento…</p></div>':'');
-  if(x.tipo==="azienda"&&(x.guido||io.nucleo))aziendaAggiungi(cerchio);
-  if(x.tipo==="gruppo"&&(x.guido||io.nucleo))gruppoAggiungi(cerchio);
-  if(conLibro)libro($("#lb"),{campo:vic?"vicinato_id":"squadra_id",id:cerchio,occ:(vic?"Il cervello del vicinato":"Il cervello del gruppo")+(x.territorio?" · "+x.territorio:""),titolo:x.nome});
-  fondoIndietro(c);
-  $("#ce-indietro").onclick=function(){vai("cervello");};
-  vBanco($("#ce-banco"),cerchio);vVociRegistro($("#ce-voci"),cerchio);
-  if(conSpazio)vSpazio($("#ce-spazio"),cerchio,x);
-  var questo=cerchio;
-  db.rpc("fm_cerchio_persone",{p_vicinato:questo}).then(function(r){
-    var e=$("#ce-persone");if(!e||cerchio!==questo)return;var l=(r&&!r.error&&r.data)||[];
-    e.innerHTML=l.length?l.map(function(p){return '<div class="persona"><div><b>'+esc(p.nome||"—")+'</b><small>'+(vic?(p.posto==="guida"?"guida il vicinato":"nel vicinato"):esc(p.posto||(x.tipo==="azienda"?"team":"nel gruppo")))+'</small></div><div class="fine" style="margin:0;justify-content:flex-end">'+(p.ruoli||[]).map(chipRuolo).join("")+'</div></div>';}).join(""):'<p class="nota">'+(vic?'Ancora nessuno è entrato con i quattro passi.':'Ancora nessuno.')+'</p>';
-    if(vic&&(x.guido||io.coordina))ruoliCerchio(questo,l);
-  },function(){});
-  var A=new Date(Date.now()-60*864e5).toISOString();
-  if(x.tipo==="azienda")return;
-  db.from("orme").select(CAMPI).eq(vic?"vicinato_id":"squadra_id",questo).in("tipo",TIPI_G).gte("momento",A).order("momento",{ascending:false}).limit(30).then(function(r){
-    var g=$("#ce-giornale");if(!g||cerchio!==questo)return;var l=(r&&!r.error&&r.data)||[];
-    if(!l.length){g.innerHTML=(vic?'<p class="nota" style="padding:10px 0;text-align:center">Ancora niente per questo vicinato. Si scrive dal megafono, scegliendo «il vicinato».</p>':'<p class="nota" style="padding:10px 0;text-align:center">Ancora niente per questo gruppo.</p>');return;}
-    var files=[];l.forEach(function(o){(o.orma_file||[]).forEach(function(f){files.push(f);});});
-    Promise.all([leggiNomi(l.map(function(o){return o.persona_id;})),firmaURL(files)]).then(function(w){
-      if(cerchio!==questo)return;
-      g.innerHTML=l.map(function(o){return voce({o:o,t:new Date(o.inizio_il||o.momento).getTime()},w[1]);}).join("");
-      g.querySelectorAll("[data-art]").forEach(function(b){b.onclick=function(){apriA[b.getAttribute("data-art")]=!apriA[b.getAttribute("data-art")];vCerchio();};});
-      legaVis(g);
-    });
-  },function(){});
-}
+
 /* ═══ LA LOGISTICA DEL VILLAGGIO ═══
    20 ott 12:16, Gab: «io non posso vendere fuori qualcosa che non faccio dentro […] cosa stiamo proponendo fuori lo dobbiamo avere dentro, al massimo del livello» · 12:21 «Ok».
    20 ott 07:11, Gab: il Cervello è il gestionale: «chi c'è, chi sta facendo cosa, quanti sono i prodotti in uscita, quanti sono i prodotti in entrata, chi è stato pagato».
    Solo SQL già lanciati: 74 (merce_lotti, logistica_compiti, fm_compito_*, fm_giacenze, fm_rendiconto) e 75 (fm_luoghi_del_villaggio).
    Chi vede cosa lo decidono le regole del 74: ognuno i compiti del suo ruolo, chi coordina tutto; il rendiconto a chi coordina, all'Emporio e ai Produttori. */
-var RUOLI_LOG=[["emporio","Emporio"],["magazzino","Magazzino"],["produttori","Produttori"],["eventi","Eventi"]];
-var MOVIMENTI=[["arrivo","Arrivo dal produttore"],["vendita","Vendita"],["consegna","Consegna a una persona"],["reso_persona","Reso di una persona"],["riconsegna_produttore","Riconsegna al produttore"],["uscita_verso_punto","Uscita verso un altro punto"],["entrata_da_punto","Entrata da un altro punto"],["scarto","Scarto"]];
-var lgFiltro="tutti";
-function lgData(t){return t?new Date(t).toLocaleDateString("it-IT",{day:"numeric",month:"short"}):"";}
+
+
+
+
 function lgNum(n){n=+n||0;return (Math.round(n*1000)/1000).toLocaleString("it-IT");}
 function lgEuro(n){return (+n||0).toLocaleString("it-IT",{style:"currency",currency:"EUR"});}
-function vLogistica(){
-  var box=$("#lg");if(!box)return;
-  var questo=cerchio;
-  box.innerHTML='<p class="et" style="margin-top:12px">La logistica · per chi ci lavora</p><p class="nota">Un momento…</p>';
-  var dal=new Date(Date.now()-30*864e5).toISOString();
-  function ok(r){return r&&!r.error?(r.data||[]):[];}
-  function no(){return [];}
-  Promise.all([
-    db.from("logistica_compiti").select("id,punto_id,ruolo,titolo,nota,entro_il,movimento,lotto_id,quantita,preso_da,preso_il,fatto_da,fatto_il,annullato_il,creato_il").is("annullato_il",null).order("creato_il",{ascending:false}).limit(300).then(ok,no),
-    db.from("merce_lotti").select("id,partner_id,nome,unita,prezzo_vendita,prezzo_produttore,lotto,scade_il,chiuso_il").order("creato_il",{ascending:false}).then(ok,no),
-    db.rpc("fm_luoghi_del_villaggio",{p_villaggio:VILLAGGIO}).then(ok,no),
-    db.rpc("fm_giacenze").then(ok,no),
-    db.rpc("fm_rendiconto").then(ok,no),
-    db.from("partner").select("id,nome").order("nome").then(ok,no),
-    db.from("orme").select("id,titolo").eq("id",FEST_ID).then(ok,no)
-  ]).then(function(v){
-    if(cerchio!==questo||!$("#lg"))return;
-    var comp=v[0].filter(function(c){return !c.fatto_il||c.fatto_il>=dal;}),lotti=v[1],luoghi=v[2],gia=v[3],ren=v[4],partner=v[5],feste=v[6];
-    var punti={},lot={};
-    luoghi.forEach(function(l){punti[l.id]=l.titolo;});feste.forEach(function(f){punti[f.id]=f.titolo;});
-    lotti.forEach(function(l){lot[l.id]=l;});
-    var ids=[];comp.forEach(function(c){ids.push(c.preso_da,c.fatto_da);});
-    leggiNomi(ids).then(function(){
-      if(cerchio!==questo||!$("#lg"))return;
-      var aperti=comp.filter(function(c){return !c.preso_da&&!c.fatto_il;}),presi=comp.filter(function(c){return c.preso_da&&!c.fatto_il;}),fatti=comp.filter(function(c){return c.fatto_il;});
-      var nei=gia.filter(function(g){return +g.giacenza>0;});
-      function filtra(l){return lgFiltro==="tutti"?l:l.filter(function(c){return c.ruolo===lgFiltro;});}
-      function scheda(c){
-        var l=lot[c.lotto_id],q=c.movimento?(c.quantita!=null?lgNum(c.quantita)+" "+((l&&l.unita)||"")+" · ":"")+((l&&l.nome)||"merce"):"";
-        var mov=c.movimento?(MOVIMENTI.filter(function(m){return m[0]===c.movimento;})[0]||[0,c.movimento])[1]:"";
-        var chi=c.fatto_il?"fatto da "+(nomi[c.fatto_da]||"—")+" · "+lgData(c.fatto_il):c.preso_da?"preso da "+(c.preso_da===io.id?"te":(nomi[c.preso_da]||"—"))+" · "+lgData(c.preso_il):"";
-        var mio=(io.ruoli||[]).some(function(r){return r.funzione==="logistica"&&r.ruolo===c.ruolo;})||io.coordina;
-        return '<div class="card"><span class="t">'+esc(c.titolo)+'</span>'+
-          '<span class="m">'+esc(nomeRuolo("logistica",c.ruolo))+' · '+esc(punti[c.punto_id]||"un punto")+(c.entro_il&&!c.fatto_il?' · entro il '+esc(lgData(c.entro_il)):'')+'</span>'+
-          (q?'<span class="m">'+esc(mov)+' · '+esc(q)+'</span>':'')+
-          (c.nota?'<span class="m">'+esc(c.nota)+'</span>':'')+
-          (chi?'<span class="m">'+esc(chi)+'</span>':'')+
-          (!c.fatto_il&&mio?'<div class="fine">'+(!c.preso_da?'<button class="mini oro" data-lprendo="'+esc(c.id)+'">Lo prendo</button>':'')+
-            '<button class="mini" data-lfatto="'+esc(c.id)+'"'+(c.movimento?' data-q="'+esc(c.quantita==null?"":c.quantita)+'"':'')+'>Fatto</button>'+
-            (io.coordina?'<button class="mini" data-lannullo="'+esc(c.id)+'">Annulla</button>':'')+'</div>':'')+
-          '</div>';}
-      function colonna(tit,l,vuoto){return '<div class="lg-col"><p class="et">'+tit+' · '+l.length+'</p>'+(l.length?l.map(scheda).join(""):'<div class="vuoto">'+vuoto+'</div>')+'</div>';}
-      /* giacenze per punto */
-      var perPunto={};nei.forEach(function(g){(perPunto[g.punto]=perPunto[g.punto]||[]).push(g);});
-      var giaH=Object.keys(perPunto).length?Object.keys(perPunto).map(function(p){return '<div class="card"><b>'+esc(p)+'</b><div class="lg-scroll"><table class="lg-tab"><thead><tr><th>Merce</th><th>Produttore</th><th class="n">C\'è</th><th class="n">Scade</th></tr></thead><tbody>'+
-        perPunto[p].map(function(g){return '<tr><td>'+esc(g.merce)+'</td><td>'+esc(g.produttore||"")+'</td><td class="n">'+lgNum(g.giacenza)+' '+esc(g.unita||"")+'</td><td class="n">'+esc(g.scade_il?lgData(g.scade_il):"")+'</td></tr>';}).join("")+'</tbody></table></div></div>';}).join("")
-        :'<div class="vuoto">Nei punti non c\'è merce. Si riempie quando un compito con la merce è fatto.</div>';
-      /* rendiconto per produttore */
-      var perProd={};ren.forEach(function(r){(perProd[r.produttore]=perProd[r.produttore]||[]).push(r);});
-      var renH=Object.keys(perProd).length?Object.keys(perProd).map(function(p){var tot=0;perProd[p].forEach(function(r){if(!r.chiuso_il)tot+=+r.da_pagare||0;});
-        return '<div class="card"><div class="riga-m"><b>'+esc(p)+'</b><span class="m">da pagare '+lgEuro(tot)+'</span></div><div class="lg-scroll"><table class="lg-tab"><thead><tr><th>Merce</th><th class="n">Arrivato</th><th class="n">Venduto</th><th class="n lg-meno">Tornato</th><th class="n">Nei punti</th><th class="n">Da pagare</th></tr></thead><tbody>'+
-          perProd[p].map(function(r){return '<tr><td>'+esc(r.merce)+(r.chiuso_il?' <span class="m">· chiuso il '+esc(lgData(r.chiuso_il))+'</span>':'')+'</td><td class="n">'+lgNum(r.arrivato)+' '+esc(r.unita||"")+'</td><td class="n">'+lgNum(r.venduto)+'</td><td class="n lg-meno">'+lgNum(r.tornato)+'</td><td class="n">'+lgNum(r.nei_punti)+'</td><td class="n">'+lgEuro(r.da_pagare)+'</td></tr>';}).join("")+'</tbody></table></div></div>';}).join("")
-        :'<div class="vuoto">Ancora nessun produttore con merce in conto vendita.</div>';
-      var puoLotto=io.coordina||(io.ruoli||[]).some(function(r){return r.funzione==="logistica"&&(r.ruolo==="emporio"||r.ruolo==="produttori");});
-      var luoghiOpt=luoghi.map(function(l){return '<option value="'+esc(l.id)+'">'+esc(l.titolo)+'</option>';}).join("")+feste.map(function(f){return '<option value="'+esc(f.id)+'">'+esc(f.titolo)+'</option>';}).join("");
-      var lottiAperti=lotti.filter(function(l){return !l.chiuso_il;});
-      $("#lg").innerHTML='<p class="et" style="margin-top:12px">La logistica · per chi ci lavora</p>'+
-        '<div class="lg-conta"><div><b>'+aperti.length+'</b><small>da prendere</small></div><div><b>'+presi.length+'</b><small>in corso</small></div><div><b>'+fatti.length+'</b><small>fatti in 30 giorni</small></div><div><b>'+nei.length+'</b><small>merci nei punti</small></div></div>'+
-        '<p class="et">Il banco dei compiti</p>'+
-        '<div class="lg-filtri">'+[["tutti","Tutti"]].concat(RUOLI_LOG).map(function(r){return '<button class="chip'+(lgFiltro===r[0]?' on':'')+'" data-lgf="'+r[0]+'" aria-pressed="'+(lgFiltro===r[0])+'">'+r[1]+'</button>';}).join("")+'</div>'+
-        '<div class="lg-banco">'+colonna("Da prendere",filtra(aperti),"Niente da prendere.")+colonna("In corso",filtra(presi),"Nessuno ci sta lavorando.")+colonna("Fatti",filtra(fatti),"Ancora niente di fatto negli ultimi 30 giorni.")+'</div>'+
-        (luoghi.length||feste.length?'<details class="lg-nuovo"><summary>Nuovo compito</summary><div class="modulo">'+
-          '<label>Cosa c\'è da fare<input type="text" id="lg-tit" maxlength="140" autocomplete="off"></label>'+
-          '<div class="due"><label>Dove<select id="lg-punto">'+luoghiOpt+'</select></label><label>Per quale ruolo<select id="lg-ruolo">'+RUOLI_LOG.map(function(r){return '<option value="'+r[0]+'">'+r[1]+'</option>';}).join("")+'</select></label></div>'+
-          '<div class="due"><label>Entro il<input type="date" id="lg-entro"></label><label>Muove la merce?<select id="lg-mov"><option value="">no</option>'+MOVIMENTI.map(function(m){return '<option value="'+m[0]+'">'+m[1]+'</option>';}).join("")+'</select></label></div>'+
-          '<div class="due" id="lg-merce" hidden><label>Quale merce<select id="lg-lotto">'+lottiAperti.map(function(l){return '<option value="'+esc(l.id)+'">'+esc(l.nome)+(l.lotto?' · '+esc(l.lotto):'')+'</option>';}).join("")+'</select></label><label>Quanta<input type="number" id="lg-q" min="0" step="any"></label></div>'+
-          '<label>Una nota<textarea id="lg-nota" maxlength="600"></textarea></label>'+
-          '<p class="nota">Gli indirizzi delle case non si scrivono qui.</p>'+
-          '<div class="azioni"><button class="btn pieno" id="lg-crea">Crea il compito</button></div><div class="toast" id="lg-ok" hidden></div></div></details>'
-          :'<p class="nota" style="margin-top:8px">Per creare compiti serve almeno un luogo con una funzione (punto di ritiro, magazzino, mensa, produzione).</p>')+
-        '<p class="et" style="margin-top:14px">La merce nei punti</p>'+giaH+
-        (ren.length||puoLotto?'<p class="et" style="margin-top:14px">Il rendiconto dei produttori</p>'+renH:'')+
-        (puoLotto?'<details class="lg-nuovo"><summary>Nuova merce in conto vendita</summary><div class="modulo">'+
-          (partner.length?'<label>Produttore<select id="ll-p">'+partner.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.nome)+'</option>';}).join("")+'</select></label>'+
-          '<div class="due"><label>Cosa<input type="text" id="ll-nome" maxlength="120" autocomplete="off"></label><label>Unità<select id="ll-u"><option>kg</option><option>g</option><option>l</option><option>pz</option><option>conf</option></select></label></div>'+
-          '<div class="due"><label>Prezzo a chi compra, per unità (€)<input type="number" id="ll-pv" min="0" step="0.01"></label><label>Al produttore, per unità (€)<input type="number" id="ll-pp" min="0" step="0.01"></label></div>'+
-          '<div class="due"><label>Lotto<input type="text" id="ll-lotto" maxlength="60" autocomplete="off"></label><label>Scade il<input type="date" id="ll-scade"></label></div>'+
-          '<p class="nota">La merce entra nei punti quando il compito «Arrivo dal produttore» è fatto.</p>'+
-          '<div class="azioni"><button class="btn pieno" id="ll-crea">Aggiungi la merce</button></div><div class="toast" id="ll-ok" hidden></div>'
-          :'<p class="nota">Prima il produttore va aggiunto tra i partner.</p>')+'</div></details>':'');
-      var e=$("#lg");
-      function dopo(x){if(x&&x.error)alert(errore(x.error));vLogistica();}
-      e.querySelectorAll("[data-lgf]").forEach(function(b){b.onclick=function(){lgFiltro=b.getAttribute("data-lgf");vLogistica();};});
-      e.querySelectorAll("[data-lprendo]").forEach(function(b){b.onclick=function(){b.disabled=true;db.rpc("fm_compito_prendo",{p_compito:b.getAttribute("data-lprendo")}).then(dopo,dopo);};});
-      e.querySelectorAll("[data-lannullo]").forEach(function(b){b.onclick=function(){if(!confirm("Annullare questo compito?"))return;b.disabled=true;db.rpc("fm_compito_annullo",{p_compito:b.getAttribute("data-lannullo")}).then(dopo,dopo);};});
-      e.querySelectorAll("[data-lfatto]").forEach(function(b){b.onclick=function(){var a={p_compito:b.getAttribute("data-lfatto")};
-        if(b.hasAttribute("data-q")){var x=prompt("Quanta merce, davvero?",b.getAttribute("data-q"));if(x===null)return;x=parseFloat(String(x).replace(",","."));if(x>0)a.p_quantita=x;}
-        b.disabled=true;db.rpc("fm_compito_fatto",a).then(dopo,dopo);};});
-      var mv=$("#lg-mov");if(mv)mv.onchange=function(){$("#lg-merce").hidden=!mv.value;};
-      var cr=$("#lg-crea");if(cr)cr.onclick=function(){
-        var t=$("#lg-tit").value.trim(),m=$("#lg-mov").value,a={p_punto:$("#lg-punto").value,p_ruolo:$("#lg-ruolo").value,p_titolo:t};
-        if(!t)return mostra("#lg-ok","Scrivi cosa c'è da fare.",true);
-        if($("#lg-entro").value)a.p_entro=new Date($("#lg-entro").value+"T18:00:00").toISOString();
-        if($("#lg-nota").value.trim())a.p_nota=$("#lg-nota").value.trim();
-        if(m){var qq=parseFloat(String($("#lg-q").value).replace(",","."));if(!$("#lg-lotto").value)return mostra("#lg-ok","Prima va aggiunta la merce, qui sotto.",true);if(!(qq>0))return mostra("#lg-ok","Scrivi quanta merce.",true);a.p_movimento=m;a.p_lotto=$("#lg-lotto").value;a.p_quantita=qq;}
-        cr.disabled=true;db.rpc("fm_logistica_compito",a).then(function(x){cr.disabled=false;if(x&&x.error)return mostra("#lg-ok",errore(x.error),true);vLogistica();},function(){cr.disabled=false;});};
-      var lc=$("#ll-crea");if(lc)lc.onclick=function(){
-        var n=$("#ll-nome").value.trim();if(!n)return mostra("#ll-ok","Scrivi cosa arriva.",true);
-        var r={partner_id:$("#ll-p").value,nome:n,unita:$("#ll-u").value,villaggio_id:VILLAGGIO};
-        var pv=parseFloat($("#ll-pv").value),pp=parseFloat($("#ll-pp").value);if(pv>=0)r.prezzo_vendita=pv;if(pp>=0)r.prezzo_produttore=pp;
-        if($("#ll-lotto").value.trim())r.lotto=$("#ll-lotto").value.trim();if($("#ll-scade").value)r.scade_il=$("#ll-scade").value;
-        lc.disabled=true;db.from("merce_lotti").insert(r).then(function(x){lc.disabled=false;if(x&&x.error)return mostra("#ll-ok",errore(x.error),true);vLogistica();},function(){lc.disabled=false;});};
-    });
-  });
-}
+
 /* ═══ LA CASSA · SQL 136, 30/10/2026 (thread «Chat interna dei team in Azione») ═══
    Gab 30/10 05:33: «a me serve un apparecchio che riconosca che è uscito un libro, e che tenga il conto di cosa c è e cosa è stato dato / Poi faccio ricevite fiscali».
    05:38: le ricevute sono di carta, le scrive chi ha timbro e registro contabile. 11:23: «non useremo sumup»: la carta passa dal POS, qui si segna solo «carta».
@@ -5269,22 +4461,7 @@ function csGiorno(){
   },function(){});
 }
 /* i ruoli di un vicinato · li dà chi guida il vicinato, chi coordina, il nucleo (SQL 79) */
-function ruoliCerchio(vic,persone){
-  var box=$("#ce-ruoli");if(!box)return;
-  db.from("ruoli").select("id,persona_id,funzione,ruolo").eq("vicinato_id",vic).is("fino_al",null).then(function(r){
-    var rr=(r&&!r.error&&r.data)||[],nome={};persone.forEach(function(p){nome[p.persona_id]=p.nome;});
-    box.innerHTML=(rr.length?rr.map(function(x){return '<div class="persona"><div><b>'+esc(nome[x.persona_id]||"—")+'</b><small>'+esc(FUNZIONI[x.funzione]||x.funzione)+' · '+esc(nomeRuolo(x.funzione,x.ruolo))+'</small></div><button class="mini" data-chiudi-cr="'+esc(x.id)+'">Chiudi</button></div>';}).join(""):'')+
-      (persone.length?'<label>Persona<select id="cr-p">'+persone.map(function(p){return '<option value="'+esc(p.persona_id)+'">'+esc(p.nome||"—")+'</option>';}).join("")+'</select></label>'+
-      '<div class="due"><label>Funzione<select id="cr-f">'+Object.keys(FUNZIONI).map(function(f){return '<option value="'+f+'">'+FUNZIONI[f]+'</option>';}).join("")+'</select></label><label>Ruolo<select id="cr-r"></select></label></div>'+
-      '<div class="azioni"><button class="btn pieno" id="cr-dai">Dai il ruolo</button></div>':'<p class="nota">I ruoli si danno a chi è già nel vicinato.</p>')+'<div class="toast" id="cr-ok" hidden></div>';
-    function ruoliDi(f){var s=$("#cr-r");if(s)s.innerHTML=RUOLI[f].map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>';}).join("");}
-    if($("#cr-f")){ruoliDi("tecnologica");$("#cr-f").onchange=function(e){ruoliDi(e.target.value);};}
-    box.querySelectorAll("[data-chiudi-cr]").forEach(function(b){b.onclick=function(){b.disabled=true;db.from("ruoli").update({fino_al:oggiISO()}).eq("id",b.getAttribute("data-chiudi-cr")).then(function(x){if(x.error){mostra("#cr-ok",errore(x.error),true);b.disabled=false;return;}vCerchio();});};});
-    var d=$("#cr-dai");if(d)d.onclick=function(){d.disabled=true;
-      db.from("ruoli").insert({persona_id:$("#cr-p").value,funzione:$("#cr-f").value,ruolo:$("#cr-r").value,vicinato_id:vic,dato_da:io.id}).then(function(x){
-        d.disabled=false;if(x.error)return mostra("#cr-ok",/duplicate|unique/i.test(x.error.message||"")?"Questa persona ha già questo ruolo nel vicinato.":errore(x.error),true);vCerchio();});};
-  },function(){box.innerHTML="";});
-}
+
 
 /* MEGAFONO: tutti sono editori */
 var M={tipo:"karma_yoga",vis:"pubblico",el:"",file:[],audio:null,rec:null,msg:""};
@@ -5548,7 +4725,7 @@ function vObiettivi(){
         '<span class="tm-dx">'+(t.non_letti?'<em aria-label="'+t.non_letti+' da leggere">'+t.non_letti+'</em>':'')+'</span></button>';}).join("")+'</div>';
     e.querySelectorAll("[data-team]").forEach(function(b){b.onclick=function(){team.id=b.getAttribute("data-team");vai("team");};});});
 }
-function oggiSemplice(){vista="obiettivi";vObiettivi();}
+
 /* 29/11/2026 · Gab: «l autore dovrebbe anche poter aggiungere foto e documenti» · «vanno subito online perche l autore ha un ruolo» · «un bottone?» → «ok».
    In Abitare › I miei contenuti: le pagine del Cervello scritte da me, ognuna col bottone «Aggiungi foto o documento».
    I file vanno in vetrina/autori/<io>/ (cartella pubblica, SQL 331); nella pagina restano solo i percorsi: foto fino a 5, un PDF. */
@@ -5987,7 +5164,7 @@ function plApprovazioni(){
     var l=(r&&!r.error&&r.data)||[];
     if(!l.length){box.innerHTML='<p class="nota">Niente in attesa.</p>';return;}
     box.innerHTML=l.map(function(a){return '<div class="pl-riga"'+(a.tipo==="cervello"?' data-sel="'+esc(a.id)+'"':'')+'><div><b>'+esc(PL_TIPI[a.tipo]||a.tipo)+'</b> · '+esc(a.titolo||"")+'<small>'+esc(a.chi||"—")+' · '+esc(plQuando(a.quando))+' · si decide '+esc(PL_DOVE[a.dove]||a.dove||"")+'</small></div>'+
-      (a.tipo==="ruolo"?'<button class="mini oro" data-vai="staff">Apri</button>':a.tipo==="cervello"?'<button class="mini" data-vai="cervello">Apri</button>':'')+'</div>';}).join("");
+      (a.tipo==="ruolo"?'<button class="mini oro" data-vai="staff">Apri</button>':a.tipo==="cervello"?'<button class="mini" data-vai="coscienza">Apri</button>':'')+'</div>';}).join("");
     legaVai(box);
     /* SQL 359: le card del Cervello si scelgono e si chiudono in blocco; ruoli, karma yoga e passi restano coi loro tasti */
     selezioneInBlocco(box,{conferma:false,dopo:plApprovazioni});
@@ -6035,18 +5212,7 @@ function ruoliTesto(x){
   return (x.da_confermare?"proposto: ":"")+[[x.funzione,x.ruolo]].concat((x.altri_ruoli||[]).map(function(a){return [a.funzione,a.ruolo];})).map(function(a){return (FUNZIONI[a[0]]||a[0])+' · '+nomeRuolo(a[0],a[1]);}).join(", ");
 }
 /* in Oggi: «Hai aggiunto …» per le persone aggiunte oggi, e chi è entrato oggi dal link */
-function vOggiStaff(){
-  var box=$("#o-staff");if(!box||!io.nucleo)return;
-  var da=new Date();da.setHours(0,0,0,0);var d=da.toISOString();
-  db.from("inviti_staff").select("nome,funzione,ruolo,altri_ruoli,creato_il,usato_il").is("annullato_il",null).or("creato_il.gte."+d+",usato_il.gte."+d).order("creato_il",{ascending:false}).limit(50).then(function(r){
-    if(vista!=="oggi"||!$("#o-staff"))return;
-    var l=(r&&!r.error&&r.data)||[];
-    box.innerHTML=l.length?'<p class="et" style="margin:4px 0 6px">Persone aggiunte</p><div class="card">'+l.map(function(x){
-      return '<div class="persona"><div><b>Hai aggiunto '+esc(x.nome)+'</b><small>'+esc(ruoliTesto(x))+' · '+(x.usato_il?'è entrato':'link da mandare o non ancora usato')+'</small></div></div>';}).join("")+
-      '<div class="fine"><button class="mini" data-vai="staff">Apri</button></div></div>':'';
-    legaVai(box);
-  },function(){});
-}
+
 /* STAFF DEL FESTIVAL: solo il nucleo (SQL 116). 23 ott 13:54, Gab: «Ho bisogno della pagina per inserire le persone del festival e parlarne domenica».
    22 ott 21:54: un link d'invito per persona, col ruolo già dato. Il link vale una volta e solo con la mail scritta qui. */
 function vStaff(box){

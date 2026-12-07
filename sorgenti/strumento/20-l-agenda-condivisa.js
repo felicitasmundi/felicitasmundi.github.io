@@ -28,26 +28,7 @@ function agLegaAnnulla(box,dopo){
     if(!confirm("Annullare questo incontro? Nella chat del team arriva l'avviso."))return;b.disabled=true;
     db.rpc("fm_agenda_annulla",{p_incontro:b.getAttribute("data-ag-annulla")}).then(function(r){if(r&&!r.error&&r.data!=="ok")alert(r.data);if(r&&r.error)alert(errore(r.error));dopo();},function(e){alert(errore(e));dopo();});};});
 }
-function agendaOggi(){
-  if(!io.id||!$("#o-agenda"))return;
-  Promise.all([agLeggi(),agTeam()]).then(function(v){
-    var box=$("#o-agenda");if(!box||(vista!=="oggi"&&vista!=="obiettivi"))return;
-    if(v[0]===null){box.innerHTML="";return;}
-    ag.dati=v[0];var tl=v[1]||[];
-    if(ag.filtro&&!tl.some(function(t){return t.team_id===ag.filtro;}))ag.filtro="";
-    box.innerHTML='<p class="et" style="margin:4px 0 6px">Prossimi 7 giorni</p>'+
-      (tl.length>1?'<div class="ag-filtri">'+[["","Tutti"]].concat(tl.map(function(t){return [t.team_id,t.nome];})).map(function(t){
-        return '<button type="button" data-ag-f="'+esc(t[0])+'" aria-pressed="'+(ag.filtro===t[0])+'">'+esc(t[1])+'</button>';}).join("")+'</div>':'')+
-      '<div id="ag-lista"></div><div class="fine" style="margin:0 0 12px">'+'<button class="mini oro" id="ag-fissa">Fissa un incontro</button>'+'<button class="mini" id="ag-cal">Aggiungi al calendario</button></div>';
-    function disegna(){var e=$("#ag-lista");if(!e)return;
-      e.innerHTML=agElenco(ag.filtro?ag.dati.filter(function(x){return x.cerchio_id===ag.filtro;}):ag.dati);agLegaAnnulla(e,agendaOggi);}
-    disegna();
-    box.querySelectorAll("[data-ag-f]").forEach(function(b){b.onclick=function(){ag.filtro=b.getAttribute("data-ag-f");
-      box.querySelectorAll("[data-ag-f]").forEach(function(x){x.setAttribute("aria-pressed",String(x===b));});disegna();};});
-    var bf=$("#ag-fissa");if(bf)bf.onclick=function(){agFissa(ag.filtro||null,agendaOggi);};
-    var bc=$("#ag-cal");if(bc)bc.onclick=agCalendario;
-  });
-}
+
 /* 7 nov 09:52, Gab: «in che modo posso vederlo nel calendario del mio telefono?» (modello del 7/11, punto 5: link personale, solo in lettura). SQL 195 + funzione agenda-calendario. */
 function agCalendario(){
   var w=document.createElement("div");w.className="ag-foglio-w";document.body.appendChild(w);
@@ -125,22 +106,5 @@ function agFissa(cerchio,dopo){
 }
 /* 18 ott 23:05, Gab: «alla fine le task sono legate al sistema logistico» (thread «Gestionale della logistica», SQL 74).
    I compiti del mio ruolo logistico, in Oggi. Finché il 74 non c'è, o se non ho compiti, non compare niente. */
-function logisticaOggi(){
-  db.rpc("fm_logistica_oggi").then(function(r){
-    var e=$("#o-logistica");if(!e||vista!=="oggi")return;
-    var l=(r&&!r.error&&r.data)||[];if(!l.length){e.innerHTML="";return;}
-    e.innerHTML='<p class="et" style="margin-top:6px">Compiti della logistica</p>'+l.map(function(c){
-      var q=c.merce?(c.quantita!=null?c.quantita+" "+(c.unita||"")+" · ":"")+c.merce:"";
-      return '<div class="card"><span class="t">'+esc(c.titolo)+'</span><span class="m" style="display:block;margin-top:4px">'+esc(c.punto||"")+(q?" · "+esc(q):"")+
-        (c.entro_il?" · entro il "+esc(new Date(c.entro_il).toLocaleDateString("it-IT",{day:"numeric",month:"long"})):"")+(c.per_me?" · per te":"")+'</span>'+
-        (c.nota?'<span class="m" style="display:block">'+esc(c.nota)+'</span>':'')+
-        '<div class="fine">'+(c.preso_da_me?'<span class="pill s-in_avanzamento">Preso da te</span>':'<button class="mini oro" data-cprendo="'+esc(c.id)+'">Lo prendo</button>')+
-        '<button class="mini" data-cfatto="'+esc(c.id)+'"'+(c.merce?' data-q="'+esc(c.quantita==null?"":c.quantita)+'"':'')+'>Fatto</button></div></div>';}).join("");
-    function dopo(x){if(x&&x.error)alert(errore(x.error));logisticaOggi();}
-    e.querySelectorAll("[data-cprendo]").forEach(function(b){b.onclick=function(){b.disabled=true;db.rpc("fm_compito_prendo",{p_compito:b.getAttribute("data-cprendo")}).then(dopo,dopo);};});
-    e.querySelectorAll("[data-cfatto]").forEach(function(b){b.onclick=function(){var a={p_compito:b.getAttribute("data-cfatto")};
-      if(b.hasAttribute("data-q")){var v=prompt("Quanta merce, davvero?",b.getAttribute("data-q"));if(v===null)return;v=parseFloat(String(v).replace(",","."));if(v>0)a.p_quantita=v;}
-      b.disabled=true;db.rpc("fm_compito_fatto",a).then(dopo,dopo);};});
-  },function(){});
-}
+
 
