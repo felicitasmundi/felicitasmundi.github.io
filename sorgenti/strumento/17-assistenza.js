@@ -41,7 +41,7 @@ function vAssistenza(inEsp){
   if(fuori&&!inEsp){location.replace("accesso.html?torna="+encodeURIComponent("strumento.html?v=assistenza"+(qm0?"&motivo="+qm0:"")));return;}
   /* 15/11 Gab: una finestra per ogni voce, con le altre scelte sotto. Righe verbatim da Piani e accoglienza. */
   var RIGHE={karma_yoga:"Dai il tuo tempo alla comunità: ricevi ospitalità, formazione e una rete di persone.",
-    praticantato:"Riconosci il tuo talento e trasformalo in un progetto che la comunità può accogliere. Percorso online ogni lunedì alle 19 con Gabriele Dettori.",
+    praticantato:"Riconosci il tuo talento e trasformalo in un progetto che la comunità può accogliere. Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20.",
     coscienza_tecnologia:"Prima di scegliere uno strumento, capire chi lo usa e perché.",
     azienda:"Il tuo gestionale, collegato a FelicitasMundi.",
     vicinati:"Aderisci col vicinato in cui vivi, oppure proponiti per entrare in un vicinato."};

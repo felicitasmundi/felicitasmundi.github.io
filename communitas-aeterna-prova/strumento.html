@@ -1602,7 +1602,7 @@ function mieiTeam(){
         var pr=l.filter(function(t){return t.quadrante==="praticantato";}),fm=l.filter(function(t){return t.quadrante==="felicitasmundi";}),sp=l.filter(function(t){return t.quadrante!=="praticantato"&&t.quadrante!=="felicitasmundi";});
         box.innerHTML='<div class="tm-giro">'+pr.map(function(t){return '<button type="button" class="tm-pr" data-team="'+esc(t.team_id)+'"><b>'+esc(t.nome)+'</b>'+
             /* 16/11/2026, Gab: «in espandi non serve avere tutta la presentazione di cosa sia praticantato.. bastano 2 frasi» (frasi di praticantato.html) */
-            '<span class="tm-def">Riconosci il tuo talento e trasformalo in un progetto che la comunità può accogliere.</span><span class="tm-def">Percorso online ogni lunedì alle 19 con Gabriele Dettori.</span>'+
+            '<span class="tm-def">Riconosci il tuo talento e trasformalo in un progetto che la comunità può accogliere.</span><span class="tm-def">Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20.</span>'+
             '<span class="tm-ul">'+esc(ulT(t))+(t.non_letti?' · <em aria-label="'+t.non_letti+' da leggere">'+t.non_letti+'</em>':'')+'</span><span class="tm-entra">Entra nel Praticantato ›</span></button>';}).join("")+
           fm.map(riga).join("")+sp.map(riga).join("")+'</div>';
       }
@@ -1895,35 +1895,32 @@ var PRAT_CSS =
 '.pr-paga{display:block;text-align:center;text-decoration:none;margin:18px 0 0;padding:16px;border-radius:28px;background:#D4AF6A;color:#0a1430;font-weight:700;font-size:19px}';
 
 var PRAT_TASTO = '<div class="tc-prat2"><button type="button" class="tc-prat" id="tc-prat">Come funziona</button>'+
-  '<a class="tc-live" id="tc-live" role="button"><span><span class="pt" aria-hidden="true"></span>In diretta</span><small>lunedì alle 19</small></a></div>';
+  '<a class="tc-live" id="tc-live" role="button"><span><span class="pt" aria-hidden="true"></span>In diretta</span><small>dal lunedì al venerdì</small></a></div>';
 
-/* quanto manca alla prossima lezione: lunedì alle 19, ora di Roma */
-function prossimaLezionePrat(){
-  var r=new Date(new Date().toLocaleString("en-US",{timeZone:"Europe/Rome"})),g=(8-r.getDay())%7;
-  if(g===0&&r.getHours()>=19)g=7;
-  return g===0?"oggi alle 19":g===1?"domani alle 19":"lunedì alle 19";
-}
+/* 6/12/2026: la lezione si prenota dal lunedì al venerdì, 18-19 oppure 19-20 (Gab 5/12, pagina Praticantato) */
+function prossimaLezionePrat(){return "dal lunedì al venerdì";}
 function tastiPrat(){
   $("#tc-prat").onclick=comeFunzionaPrat;
   var b=$("#tc-live");b.querySelector("small").textContent=prossimaLezionePrat();
-  b.onclick=function(){foglioTeam('<h2>La lezione del lunedì</h2><p>Lunedì alle 19 · con Gabriele Dettori</p>'+
-    '<p>Quando la lezione parte, il tasto «In diretta» si accende: toccalo ed entri nella sala.</p>');};
+  b.onclick=function(){foglioTeam('<h2>La lezione</h2><p>Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20.</p>'+
+    '<p>Quando la lezione parte, il tasto «In diretta» si accende: toccalo ed entri nella sala.</p>'+
+    '<a class="pr-paga" href="praticantato.html?prenota=1">Prenota una lezione ›</a>');};
   dirette().then(function(d){if(!d||!d.length||!$("#tc-live"))return;
     b.classList.add("on");b.querySelector("small").textContent="ora · entra ›";
     b.href="diretta-bozza.html?puntata="+encodeURIComponent(d[0].id);b.onclick=null;});
 }
 
-var LINK_PRAT = 'https://buy.stripe.com/5kQdRaffm7gCdsW2MN5EY0c'; /* link Stripe dell'abbonamento: lo dà Gab. Ritorno: strumento.html?v=azione&pagato=praticantato */
+var LINK_PRAT = 'praticantato.html?prenota=1'; /* 6/12/2026: niente più abbonamento da 80 € al mese; si prenota la lezione da 20 € (calendario e Stripe nella pagina Praticantato) */
 
 function comeFunzionaPrat(){
   foglioTeam(
     '<h2>Praticantato Antaḥkaraṇa</h2>'+
     '<p class="pr-def">Il praticantato FelicitasMundi, definito Antaḥkaraṇa, è un progetto che punta alla valorizzazione del talento intrinseco di ogni individuo in ogni fascia d\'età, in modo che possa valorizzare, riconoscere e portare a terra la propria capacità intrinseca, la propria creatività, riconoscere i propri bisogni per poter poi sviluppare il proprio sogno, il proprio progetto senso. E trovare attraverso la comunità, attraverso gli strumenti di FelicitasMundi, la strada per poter poi rendere distribuibile, vendibile o proponibile alla comunità ciò che porta.</p>'+
     '<p class="pr-fir">Gabriele Dettori · 27 ottobre</p>'+
-    '<div class="pr-passo"><span class="pr-n">1</span><div><b>La lezione del lunedì alle 19</b><span>In diretta qui, nella chat del team: quando parte, il tasto «In diretta» in alto si accende.</span></div></div>'+
+    '<div class="pr-passo"><span class="pr-n">1</span><div><b>La lezione</b><span>Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20. In diretta qui, nella chat del team: quando parte, il tasto «In diretta» in alto si accende.</span></div></div>'+
     '<div class="pr-passo"><span class="pr-n">2</span><div><b>Karma yoga</b><span>Per chi fa karma yoga la lezione è compresa. «inizia il karma yoga e poi segue lo studentato»</span></div></div>'+
-    '<div class="pr-passo"><span class="pr-n">3</span><div><b>Il praticantato · 80 € al mese</b><span>«il praticantato che unisce sia l\'aspetto introspettivo che l\'utilizzo dell\'applicazione»</span></div></div>'+
-    (LINK_PRAT?'<a class="pr-paga" href="'+LINK_PRAT+'">Inizia il praticantato · 80 € al mese</a>':'')+
+    '<div class="pr-passo"><span class="pr-n">3</span><div><b>Praticantato · 20 €</b><span>Una lezione di un\'ora: il percorso tra coscienza e tecnologia.</span></div></div>'+
+    (LINK_PRAT?'<a class="pr-paga" href="'+LINK_PRAT+'">Prenota una lezione ›</a>':'')+
     '<div id="pr-karma"></div>'
   );
   karmaPrat();
@@ -1937,7 +1934,7 @@ function apriPrat(){leggiTeam().then(function(l){var t=(l||[]).filter(function(x
 (function(){if(!/[?&]pagato=praticantato(&|$)/.test(location.search))return;var n=0,t=setInterval(function(){n++;
   var c=document.getElementById("corpo");if(n>40){clearInterval(t);return;}
   if(!c||typeof vista==="undefined"||vista!=="azione"||!c.firstElementChild||document.getElementById("fm-pagato"))return;
-  clearInterval(t);c.insertAdjacentHTML("afterbegin",'<div class="card" id="fm-pagato" style="border:1px solid #D4AF6A;background:#1a2148;text-align:center;padding:18px;border-radius:20px;margin-bottom:14px"><b style="font-size:20px;color:#D4AF6A">Pagamento ricevuto</b><span class="t" style="display:block;font-size:18px;color:#F5F0E6">Praticantato · 80 € al mese</span></div>');},250);})();
+  clearInterval(t);c.insertAdjacentHTML("afterbegin",'<div class="card" id="fm-pagato" style="border:1px solid #D4AF6A;background:#1a2148;text-align:center;padding:18px;border-radius:20px;margin-bottom:14px"><b style="font-size:20px;color:#D4AF6A">Pagamento ricevuto</b><span class="t" style="display:block;font-size:18px;color:#F5F0E6">Praticantato · 20 €</span></div>');},250);})();
 
 /* 31/10/2026 · thread «Il Praticantato», Gab 21:07 «esatto era quello che avrei voluto» · SQL 140 lanciato: obiettivi nella chat dei team */
 /* ═══ Obiettivi nella chat dei team · per il Tour (strumento.html online, MD5 b828228e…) · thread «Il Praticantato», 31/10/2026 ═══
@@ -2907,7 +2904,7 @@ function vAssistenza(inEsp){
   if(fuori&&!inEsp){location.replace("accesso.html?torna="+encodeURIComponent("strumento.html?v=assistenza"+(qm0?"&motivo="+qm0:"")));return;}
   /* 15/11 Gab: una finestra per ogni voce, con le altre scelte sotto. Righe verbatim da Piani e accoglienza. */
   var RIGHE={karma_yoga:"Dai il tuo tempo alla comunità: ricevi ospitalità, formazione e una rete di persone.",
-    praticantato:"Riconosci il tuo talento e trasformalo in un progetto che la comunità può accogliere. Percorso online ogni lunedì alle 19 con Gabriele Dettori.",
+    praticantato:"Riconosci il tuo talento e trasformalo in un progetto che la comunità può accogliere. Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20.",
     coscienza_tecnologia:"Prima di scegliere uno strumento, capire chi lo usa e perché.",
     azienda:"Il tuo gestionale, collegato a FelicitasMundi.",
     vicinati:"Aderisci col vicinato in cui vivi, oppure proponiti per entrare in un vicinato."};
@@ -3175,9 +3172,11 @@ var EP_RISERVA={
 /* dove porta ogni riga: v = vista dell'app · h = pagina · m = richiesta d'assistenza con la voce · niente = richiesta d'assistenza col tema scritto */
 var EP_VA={
  coscienza:{1:{h:"praticantato.html"},3:{h:"praticantato.html"}},
- educazione:{2:{m:"coscienza_tecnologia"}},
+ /* 6/12/2026 Gab «aggiustare espandi»: i due «Leggi» portano a un testo, non alla richiesta.
+    Educazione › Leggi: il riquadro dei Ponti in cima ad Abitare. Salute › Leggi: la riga della vecchia home (accoglienza, fino al 6/12). */
+ educazione:{1:{v:"obiettivi"},2:{m:"coscienza_tecnologia"}},
  alimentazione:{1:{v:"emporio"},2:{v:"emporio"},3:{h:"attiva-un-vicinato.html#serve"},4:{m:"produttore"}},
- salute:{4:{m:"operatore"}},
+ salute:{1:{t:"Assistenza comunitaria integrata: spiritualità, assistenza terapeutica, dialogo, scambio e dono."},4:{m:"operatore"}},
  conoscenza:{1:{v:"cervello"},2:{v:"cervello"},3:{v:"cervello"}},
  edizione:{1:{v:"emporio"},2:{v:"emporio"},3:{v:"giornale"},4:{m:"interviste"}}};
 var ep={porta:null,righe:null,carico:false};
@@ -3211,6 +3210,7 @@ function epVai(p,n){
   var a=(x.link?{h:x.link}:(EP_VA[p]||{})[n])||{};
   if(a.v){vai(a.v);return;}
   if(a.h){pagApri(a.h);return;}
+  if(a.t){$("#ep-chiedi").innerHTML='<p class="ep-leggi">'+esc(a.t)+'</p>';return;}
   if(!io.id){location.href="accesso.html?torna="+encodeURIComponent("strumento.html?v=azione&porta="+p+"&riga="+n);return;}
   var e=$("#ep-chiedi"),tema=EP_NOME[p]+" · "+x.etichetta;
   e.innerHTML='<label class="az-l" for="ep-t">'+esc(tema)+': scrivi di cosa hai bisogno</label><textarea id="ep-t" maxlength="1900" style="min-height:120px"></textarea>'+
@@ -3242,7 +3242,7 @@ function vEspandiPorte(){
     try{history.replaceState(history.state,"",location.pathname+"?v=azione");}catch(er){}}
   else if(ep.porta){var p=ep.porta;ep.porta=null;epPorta(p);}
 }
-document.head.insertAdjacentHTML("beforeend","<style>.ep-frase{font-size:19px;color:#D4AF6A;margin:-8px 0 16px}.ep-porte{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}@media(min-width:720px){.ep-porte{grid-template-columns:repeat(6,minmax(0,1fr))}}@media(max-width:420px){.ep-p{font-size:15px;padding:12px 2px}}.ep-p{display:flex;flex-direction:column;align-items:center;gap:8px;background:#1a2148;border:1px solid rgba(212,175,106,.35);border-radius:18px;padding:14px 6px;color:#F5F0E6;font:inherit;font-size:17px;cursor:pointer;min-height:96px}.ep-p svg{width:44px;height:44px;fill:none;stroke:#D4AF6A;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.ep-p.on{border-color:#D4AF6A;background:#232c5c}.ep-p:focus-visible,.ep-r:focus-visible{outline:2px solid #D4AF6A;outline-offset:2px}.ep-box{background:#1a2148;border:1px solid rgba(212,175,106,.5);border-radius:18px;padding:14px;margin:0 0 22px;display:grid;gap:8px}.ep-box h2{font-family:Georgia,serif;font-weight:500;font-size:24px;margin:2px 4px 4px;color:#F5F0E6}.ep-avv{margin:0 4px;font-size:16px;color:#E07A55}.ep-r{display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:10px;text-align:left;background:#232c5c;border:0;border-radius:14px;padding:13px 14px;color:#F5F0E6;font:inherit;font-size:18px;cursor:pointer}.ep-r b{color:#D4AF6A;font-weight:600;font-size:16px;letter-spacing:.04em;text-transform:uppercase}.ep-r span{line-height:1.35}.ep-r i{font-style:normal;color:#D4AF6A}.ep-r.chiusa{opacity:.45;cursor:default}.ep-r em{font-style:normal;font-size:15px;color:#c9c3d6}@media(max-width:420px){.ep-r{grid-template-columns:1fr auto}.ep-r b{grid-column:1/-1}}</style>");
+document.head.insertAdjacentHTML("beforeend","<style>.ep-leggi{margin:14px 0 0;font-size:19px;line-height:1.5;color:#F5F0E6;border-left:3px solid #D4AF6A;padding-left:14px}.ep-frase{font-size:19px;color:#D4AF6A;margin:-8px 0 16px}.ep-porte{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}@media(min-width:720px){.ep-porte{grid-template-columns:repeat(6,minmax(0,1fr))}}@media(max-width:420px){.ep-p{font-size:15px;padding:12px 2px}}.ep-p{display:flex;flex-direction:column;align-items:center;gap:8px;background:#1a2148;border:1px solid rgba(212,175,106,.35);border-radius:18px;padding:14px 6px;color:#F5F0E6;font:inherit;font-size:17px;cursor:pointer;min-height:96px}.ep-p svg{width:44px;height:44px;fill:none;stroke:#D4AF6A;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.ep-p.on{border-color:#D4AF6A;background:#232c5c}.ep-p:focus-visible,.ep-r:focus-visible{outline:2px solid #D4AF6A;outline-offset:2px}.ep-box{background:#1a2148;border:1px solid rgba(212,175,106,.5);border-radius:18px;padding:14px;margin:0 0 22px;display:grid;gap:8px}.ep-box h2{font-family:Georgia,serif;font-weight:500;font-size:24px;margin:2px 4px 4px;color:#F5F0E6}.ep-avv{margin:0 4px;font-size:16px;color:#E07A55}.ep-r{display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:10px;text-align:left;background:#232c5c;border:0;border-radius:14px;padding:13px 14px;color:#F5F0E6;font:inherit;font-size:18px;cursor:pointer}.ep-r b{color:#D4AF6A;font-weight:600;font-size:16px;letter-spacing:.04em;text-transform:uppercase}.ep-r span{line-height:1.35}.ep-r i{font-style:normal;color:#D4AF6A}.ep-r.chiusa{opacity:.45;cursor:default}.ep-r em{font-style:normal;font-size:15px;color:#c9c3d6}@media(max-width:420px){.ep-r{grid-template-columns:1fr auto}.ep-r b{grid-column:1/-1}}</style>");
 
 /* 5/12 Gab 22:47 «quando schiaccio praticantato entro dentro una pagina esterna, sparisce il menu dei 5 simboli, e non posso tornare indietro»
    → le pagine del sito si aprono dentro l'app, tra la testata e il menu, con «‹ Torna». Come l'Emporio (07-le-due-animazioni.js). */
@@ -4330,7 +4330,7 @@ function vGiornale(){
   var data=g.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
   /* 25/11 · Gab: «questi due quadranti potrebbero essere molto piu piccoli, un remind va piu che bene» */
   /* 30/11 · Gab: «nulla deve essere visibile prima del titolo del giornale» · i promemoria vanno in fondo al foglio */
-  c.innerHTML=g4Testa(g)+'<div id="g4-fissi"><a class="gr" href="praticantato.html"><span class="et">Praticantato</span><span class="tx">Percorso online ogni lunedì alle 19&nbsp;&gt;</span></a><a class="gr-s" href="strumento.html?v=assistenza&amp;motivo=karma_yoga">Oppure mettiti al servizio col Karma Yoga&nbsp;&gt;</a><a class="gr" href="attiva-un-vicinato.html#serve"><span class="et">Attiva un vicinato</span><span class="tx">Aderisci col vicinato in cui vivi&nbsp;&gt;</span></a></div>'+'<p class="g4-occ" style="margin:8px 6px 0">La giornata</p><div class="foglio-g"><div class="testata"><h4>GIORNALE FELICITAS</h4><p>'+(nome?esc(nome)+" · ":"")+esc(data)+'</p></div><div id="g-corpo"><p class="nota" style="padding:14px 0;text-align:center">Un momento…</p></div></div>'+
+  c.innerHTML=g4Testa(g)+'<div id="g4-fissi"><a class="gr" href="praticantato.html"><span class="et">Praticantato</span><span class="tx">Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20&nbsp;&gt;</span></a><a class="gr-s" href="strumento.html?v=assistenza&amp;motivo=karma_yoga">Oppure mettiti al servizio col Karma Yoga&nbsp;&gt;</a><a class="gr" href="attiva-un-vicinato.html#serve"><span class="et">Attiva un vicinato</span><span class="tx">Aderisci col vicinato in cui vivi&nbsp;&gt;</span></a></div>'+'<p class="g4-occ" style="margin:8px 6px 0">La giornata</p><div class="foglio-g"><div class="testata"><h4>GIORNALE FELICITAS</h4><p>'+(nome?esc(nome)+" · ":"")+esc(data)+'</p></div><div id="g-corpo"><p class="nota" style="padding:14px 0;text-align:center">Un momento…</p></div></div>'+
     (io.id?'':'<div class="chiuso">Il nexus apre la piazza: qui si legge quello che è per tutti. Le notizie dei vicinati si aprono dopo l\'ingresso nel vicinato.</div>')+
     '<div class="giro"><button class="btn" data-giorno="-1">← Giorno prima</button>'+(giorno!==0?'<button class="mini" data-giorno="0">Oggi</button>':'')+'<button class="btn" data-giorno="1" '+(giorno>=14?"disabled":"")+'>Giorno dopo →</button></div>'+
     '<div class="g4-vid" style="margin-top:18px">'+videoHTML("villaggi")+videoHTML("cervello")+'</div>';
@@ -6195,7 +6195,7 @@ function benvenutoKarma(){
     f0.remove();
     var f=document.createElement("div");f.id="tc-foglio";document.body.appendChild(f);
     if(!document.getElementById("bk-css")){var st=document.createElement("style");st.id="bk-css";st.textContent='.bk{list-style:none;margin:18px 0 22px;padding:0}.bk li{display:flex;gap:14px;align-items:flex-start;margin:0 0 16px}.bk svg{flex:0 0 34px;width:34px;height:34px;stroke:#D4AF6A;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.bk b{display:block;font-size:19px;color:#F5F0E6;font-weight:600}.bk span{display:block;font-size:18px;color:rgba(245,240,230,.72)}.bk-sotto{font-size:18px;color:rgba(245,240,230,.72);margin:0 0 14px}.bk a.bk-va{display:flex;gap:14px;align-items:flex-start;color:inherit;text-decoration:none;width:100%}';document.head.appendChild(st);}
-    f.innerHTML='<div class="tc-velo" data-chiudi-f></div><div class="tc-foglio" role="dialog" aria-modal="true"><div class="tc-presa"></div><h2>Benvenuto in FelicitasMundi</h2><ul class="bk"><li><a class="bk-va" href="praticantato.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg><div><b>Praticantato</b><span>Dirette ogni lunedì alle 19</span></div></a></li><li><a class="bk-va" href="strumento.html?v=giornale"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 12h7M7 15h4"/></svg><div><b>Giornale</b><span>Gli aggiornamenti</span></div></a></li><li><a class="bk-va" href="cervello-digitale-evoluto.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="6" r="1.6"/><circle cx="5" cy="18" r="1.6"/><circle cx="19" cy="18" r="1.6"/><path d="M6.3 7l4 3.6M17.7 7l-4 3.6M6.3 17l4-3.6M17.7 17l-4-3.6"/></svg><div><b>Cervello Digitale Evoluto</b><span>Partecipa all\'espansione</span></div></a></li></ul>'+(karma?'<p class="bk-sotto">Segui gli obiettivi attivamente.</p>':'')+'<button type="button" class="tc-btn" data-chiudi-f>Continua</button></div>';
+    f.innerHTML='<div class="tc-velo" data-chiudi-f></div><div class="tc-foglio" role="dialog" aria-modal="true"><div class="tc-presa"></div><h2>Benvenuto in FelicitasMundi</h2><ul class="bk"><li><a class="bk-va" href="praticantato.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg><div><b>Praticantato</b><span>Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20</span></div></a></li><li><a class="bk-va" href="strumento.html?v=giornale"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 12h7M7 15h4"/></svg><div><b>Giornale</b><span>Gli aggiornamenti</span></div></a></li><li><a class="bk-va" href="cervello-digitale-evoluto.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="6" r="1.6"/><circle cx="5" cy="18" r="1.6"/><circle cx="19" cy="18" r="1.6"/><path d="M6.3 7l4 3.6M17.7 7l-4 3.6M6.3 17l4-3.6M17.7 17l-4-3.6"/></svg><div><b>Cervello Digitale Evoluto</b><span>Partecipa all\'espansione</span></div></a></li></ul>'+(karma?'<p class="bk-sotto">Segui gli obiettivi attivamente.</p>':'')+'<button type="button" class="tc-btn" data-chiudi-f>Continua</button></div>';
     f.querySelectorAll("[data-chiudi-f]").forEach(function(b){b.onclick=function(){f.remove();};});
   },function(){});
 }
@@ -6210,8 +6210,9 @@ function finestraPraticantato(){
   if(!document.getElementById("fp-css")){var st=document.createElement("style");st.id="fp-css";st.textContent='#fp-velo{position:fixed;inset:0;z-index:9999;background:rgba(5,10,30,.72);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;overflow-y:auto}#fp-velo *{box-sizing:border-box}.fp{width:100%;max-width:420px;background:#1a2148;border:1px solid rgba(212,175,106,.7);border-radius:22px;padding:28px 22px 24px;color:#F5F0E6;margin:auto}.fp .et{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#D4AF6A;margin:0 0 12px}.fp h2{font-family:Georgia,serif;font-size:26px;line-height:1.2;font-weight:600;margin:0 0 16px;color:#F5F0E6}.fp p{font-size:18px;line-height:1.5;margin:0 0 12px}.fp a.t{display:block;text-align:center;margin-top:20px;padding:15px;border-radius:999px;background:#D4AF6A;color:#0a1430;font-weight:700;font-size:18px;text-decoration:none}.fp button{display:block;width:100%;margin-top:12px;padding:14px;border-radius:999px;background:transparent;border:1px solid rgba(245,240,230,.35);color:#F5F0E6;font-size:18px;font-family:inherit;cursor:pointer}';document.head.appendChild(st);}
   var v=document.createElement("div");v.id="fp-velo";
   v.innerHTML='<div class="fp" role="dialog" aria-modal="true" aria-labelledby="fp-tit"><p class="et">Praticantato</p>'+
-    (prima?'<h2 id="fp-tit">Lunedì parte il Praticantato</h2><p>Lunedì 16 novembre, ore 19, in diretta: fare assieme gli intenti del ciclo lunare legato ai 5 elementi.</p>':'<h2 id="fp-tit">Il praticantato ogni lunedì in diretta, ore 19</h2>')+
-    '<p>Percorso online ogni lunedì alle 19 con Gabriele Dettori.</p><a class="t" href="praticantato.html#partecipa">Partecipa lunedì &gt;</a><button type="button" id="fp-chiudi">Chiudi</button></div>';
+    /* 6/12/2026: frasi della pagina Praticantato (lezione da 20 €, dal lunedì al venerdì) */
+    '<h2 id="fp-tit">Praticantato · 20 €</h2><p>Una lezione di un\'ora: il percorso tra coscienza e tecnologia.</p>'+
+    '<p>Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20.</p><a class="t" href="praticantato.html?prenota=1">Prenota una lezione ›</a><button type="button" id="fp-chiudi">Chiudi</button></div>';
   var segna=function(){try{localStorage.setItem(k,"1");}catch(e){}};
   var esc1=function(e){if(e.key==="Escape")chiudi();};
   var chiudi=function(){segna();v.remove();document.removeEventListener("keydown",esc1);};

@@ -134,35 +134,32 @@ var PRAT_CSS =
 '.pr-paga{display:block;text-align:center;text-decoration:none;margin:18px 0 0;padding:16px;border-radius:28px;background:#D4AF6A;color:#0a1430;font-weight:700;font-size:19px}';
 
 var PRAT_TASTO = '<div class="tc-prat2"><button type="button" class="tc-prat" id="tc-prat">Come funziona</button>'+
-  '<a class="tc-live" id="tc-live" role="button"><span><span class="pt" aria-hidden="true"></span>In diretta</span><small>lunedì alle 19</small></a></div>';
+  '<a class="tc-live" id="tc-live" role="button"><span><span class="pt" aria-hidden="true"></span>In diretta</span><small>dal lunedì al venerdì</small></a></div>';
 
-/* quanto manca alla prossima lezione: lunedì alle 19, ora di Roma */
-function prossimaLezionePrat(){
-  var r=new Date(new Date().toLocaleString("en-US",{timeZone:"Europe/Rome"})),g=(8-r.getDay())%7;
-  if(g===0&&r.getHours()>=19)g=7;
-  return g===0?"oggi alle 19":g===1?"domani alle 19":"lunedì alle 19";
-}
+/* 6/12/2026: la lezione si prenota dal lunedì al venerdì, 18-19 oppure 19-20 (Gab 5/12, pagina Praticantato) */
+function prossimaLezionePrat(){return "dal lunedì al venerdì";}
 function tastiPrat(){
   $("#tc-prat").onclick=comeFunzionaPrat;
   var b=$("#tc-live");b.querySelector("small").textContent=prossimaLezionePrat();
-  b.onclick=function(){foglioTeam('<h2>La lezione del lunedì</h2><p>Lunedì alle 19 · con Gabriele Dettori</p>'+
-    '<p>Quando la lezione parte, il tasto «In diretta» si accende: toccalo ed entri nella sala.</p>');};
+  b.onclick=function(){foglioTeam('<h2>La lezione</h2><p>Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20.</p>'+
+    '<p>Quando la lezione parte, il tasto «In diretta» si accende: toccalo ed entri nella sala.</p>'+
+    '<a class="pr-paga" href="praticantato.html?prenota=1">Prenota una lezione ›</a>');};
   dirette().then(function(d){if(!d||!d.length||!$("#tc-live"))return;
     b.classList.add("on");b.querySelector("small").textContent="ora · entra ›";
     b.href="diretta-bozza.html?puntata="+encodeURIComponent(d[0].id);b.onclick=null;});
 }
 
-var LINK_PRAT = 'https://buy.stripe.com/5kQdRaffm7gCdsW2MN5EY0c'; /* link Stripe dell'abbonamento: lo dà Gab. Ritorno: strumento.html?v=azione&pagato=praticantato */
+var LINK_PRAT = 'praticantato.html?prenota=1'; /* 6/12/2026: niente più abbonamento da 80 € al mese; si prenota la lezione da 20 € (calendario e Stripe nella pagina Praticantato) */
 
 function comeFunzionaPrat(){
   foglioTeam(
     '<h2>Praticantato Antaḥkaraṇa</h2>'+
     '<p class="pr-def">Il praticantato FelicitasMundi, definito Antaḥkaraṇa, è un progetto che punta alla valorizzazione del talento intrinseco di ogni individuo in ogni fascia d\'età, in modo che possa valorizzare, riconoscere e portare a terra la propria capacità intrinseca, la propria creatività, riconoscere i propri bisogni per poter poi sviluppare il proprio sogno, il proprio progetto senso. E trovare attraverso la comunità, attraverso gli strumenti di FelicitasMundi, la strada per poter poi rendere distribuibile, vendibile o proponibile alla comunità ciò che porta.</p>'+
     '<p class="pr-fir">Gabriele Dettori · 27 ottobre</p>'+
-    '<div class="pr-passo"><span class="pr-n">1</span><div><b>La lezione del lunedì alle 19</b><span>In diretta qui, nella chat del team: quando parte, il tasto «In diretta» in alto si accende.</span></div></div>'+
+    '<div class="pr-passo"><span class="pr-n">1</span><div><b>La lezione</b><span>Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20. In diretta qui, nella chat del team: quando parte, il tasto «In diretta» in alto si accende.</span></div></div>'+
     '<div class="pr-passo"><span class="pr-n">2</span><div><b>Karma yoga</b><span>Per chi fa karma yoga la lezione è compresa. «inizia il karma yoga e poi segue lo studentato»</span></div></div>'+
-    '<div class="pr-passo"><span class="pr-n">3</span><div><b>Il praticantato · 80 € al mese</b><span>«il praticantato che unisce sia l\'aspetto introspettivo che l\'utilizzo dell\'applicazione»</span></div></div>'+
-    (LINK_PRAT?'<a class="pr-paga" href="'+LINK_PRAT+'">Inizia il praticantato · 80 € al mese</a>':'')+
+    '<div class="pr-passo"><span class="pr-n">3</span><div><b>Praticantato · 20 €</b><span>Una lezione di un\'ora: il percorso tra coscienza e tecnologia.</span></div></div>'+
+    (LINK_PRAT?'<a class="pr-paga" href="'+LINK_PRAT+'">Prenota una lezione ›</a>':'')+
     '<div id="pr-karma"></div>'
   );
   karmaPrat();
@@ -176,7 +173,7 @@ function apriPrat(){leggiTeam().then(function(l){var t=(l||[]).filter(function(x
 (function(){if(!/[?&]pagato=praticantato(&|$)/.test(location.search))return;var n=0,t=setInterval(function(){n++;
   var c=document.getElementById("corpo");if(n>40){clearInterval(t);return;}
   if(!c||typeof vista==="undefined"||vista!=="azione"||!c.firstElementChild||document.getElementById("fm-pagato"))return;
-  clearInterval(t);c.insertAdjacentHTML("afterbegin",'<div class="card" id="fm-pagato" style="border:1px solid #D4AF6A;background:#1a2148;text-align:center;padding:18px;border-radius:20px;margin-bottom:14px"><b style="font-size:20px;color:#D4AF6A">Pagamento ricevuto</b><span class="t" style="display:block;font-size:18px;color:#F5F0E6">Praticantato · 80 € al mese</span></div>');},250);})();
+  clearInterval(t);c.insertAdjacentHTML("afterbegin",'<div class="card" id="fm-pagato" style="border:1px solid #D4AF6A;background:#1a2148;text-align:center;padding:18px;border-radius:20px;margin-bottom:14px"><b style="font-size:20px;color:#D4AF6A">Pagamento ricevuto</b><span class="t" style="display:block;font-size:18px;color:#F5F0E6">Praticantato · 20 €</span></div>');},250);})();
 
 /* 31/10/2026 · thread «Il Praticantato», Gab 21:07 «esatto era quello che avrei voluto» · SQL 140 lanciato: obiettivi nella chat dei team */
 /* ═══ Obiettivi nella chat dei team · per il Tour (strumento.html online, MD5 b828228e…) · thread «Il Praticantato», 31/10/2026 ═══
