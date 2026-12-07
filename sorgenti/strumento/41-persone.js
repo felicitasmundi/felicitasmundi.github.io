@@ -176,7 +176,7 @@ function plApprovazioni(){
     var l=(r&&!r.error&&r.data)||[];
     if(!l.length){box.innerHTML='<p class="nota">Niente in attesa.</p>';return;}
     box.innerHTML=l.map(function(a){return '<div class="pl-riga"'+(a.tipo==="cervello"?' data-sel="'+esc(a.id)+'"':'')+'><div><b>'+esc(PL_TIPI[a.tipo]||a.tipo)+'</b> · '+esc(a.titolo||"")+'<small>'+esc(a.chi||"—")+' · '+esc(plQuando(a.quando))+' · si decide '+esc(PL_DOVE[a.dove]||a.dove||"")+'</small></div>'+
-      (a.tipo==="ruolo"?'<button class="mini oro" data-vai="staff">Apri</button>':a.tipo==="cervello"?'<button class="mini" data-vai="cervello">Apri</button>':'')+'</div>';}).join("");
+      (a.tipo==="ruolo"?'<button class="mini oro" data-vai="staff">Apri</button>':a.tipo==="cervello"?'<button class="mini" data-vai="coscienza">Apri</button>':'')+'</div>';}).join("");
     legaVai(box);
     /* SQL 359: le card del Cervello si scelgono e si chiudono in blocco; ruoli, karma yoga e passi restano coi loro tasti */
     selezioneInBlocco(box,{conferma:false,dopo:plApprovazioni});
@@ -224,15 +224,4 @@ function ruoliTesto(x){
   return (x.da_confermare?"proposto: ":"")+[[x.funzione,x.ruolo]].concat((x.altri_ruoli||[]).map(function(a){return [a.funzione,a.ruolo];})).map(function(a){return (FUNZIONI[a[0]]||a[0])+' · '+nomeRuolo(a[0],a[1]);}).join(", ");
 }
 /* in Oggi: «Hai aggiunto …» per le persone aggiunte oggi, e chi è entrato oggi dal link */
-function vOggiStaff(){
-  var box=$("#o-staff");if(!box||!io.nucleo)return;
-  var da=new Date();da.setHours(0,0,0,0);var d=da.toISOString();
-  db.from("inviti_staff").select("nome,funzione,ruolo,altri_ruoli,creato_il,usato_il").is("annullato_il",null).or("creato_il.gte."+d+",usato_il.gte."+d).order("creato_il",{ascending:false}).limit(50).then(function(r){
-    if(vista!=="oggi"||!$("#o-staff"))return;
-    var l=(r&&!r.error&&r.data)||[];
-    box.innerHTML=l.length?'<p class="et" style="margin:4px 0 6px">Persone aggiunte</p><div class="card">'+l.map(function(x){
-      return '<div class="persona"><div><b>Hai aggiunto '+esc(x.nome)+'</b><small>'+esc(ruoliTesto(x))+' · '+(x.usato_il?'è entrato':'link da mandare o non ancora usato')+'</small></div></div>';}).join("")+
-      '<div class="fine"><button class="mini" data-vai="staff">Apri</button></div></div>':'';
-    legaVai(box);
-  },function(){});
-}
+

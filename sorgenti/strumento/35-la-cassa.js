@@ -237,20 +237,5 @@ function csGiorno(){
   },function(){});
 }
 /* i ruoli di un vicinato · li dà chi guida il vicinato, chi coordina, il nucleo (SQL 79) */
-function ruoliCerchio(vic,persone){
-  var box=$("#ce-ruoli");if(!box)return;
-  db.from("ruoli").select("id,persona_id,funzione,ruolo").eq("vicinato_id",vic).is("fino_al",null).then(function(r){
-    var rr=(r&&!r.error&&r.data)||[],nome={};persone.forEach(function(p){nome[p.persona_id]=p.nome;});
-    box.innerHTML=(rr.length?rr.map(function(x){return '<div class="persona"><div><b>'+esc(nome[x.persona_id]||"—")+'</b><small>'+esc(FUNZIONI[x.funzione]||x.funzione)+' · '+esc(nomeRuolo(x.funzione,x.ruolo))+'</small></div><button class="mini" data-chiudi-cr="'+esc(x.id)+'">Chiudi</button></div>';}).join(""):'')+
-      (persone.length?'<label>Persona<select id="cr-p">'+persone.map(function(p){return '<option value="'+esc(p.persona_id)+'">'+esc(p.nome||"—")+'</option>';}).join("")+'</select></label>'+
-      '<div class="due"><label>Funzione<select id="cr-f">'+Object.keys(FUNZIONI).map(function(f){return '<option value="'+f+'">'+FUNZIONI[f]+'</option>';}).join("")+'</select></label><label>Ruolo<select id="cr-r"></select></label></div>'+
-      '<div class="azioni"><button class="btn pieno" id="cr-dai">Dai il ruolo</button></div>':'<p class="nota">I ruoli si danno a chi è già nel vicinato.</p>')+'<div class="toast" id="cr-ok" hidden></div>';
-    function ruoliDi(f){var s=$("#cr-r");if(s)s.innerHTML=RUOLI[f].map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>';}).join("");}
-    if($("#cr-f")){ruoliDi("tecnologica");$("#cr-f").onchange=function(e){ruoliDi(e.target.value);};}
-    box.querySelectorAll("[data-chiudi-cr]").forEach(function(b){b.onclick=function(){b.disabled=true;db.from("ruoli").update({fino_al:oggiISO()}).eq("id",b.getAttribute("data-chiudi-cr")).then(function(x){if(x.error){mostra("#cr-ok",errore(x.error),true);b.disabled=false;return;}vCerchio();});};});
-    var d=$("#cr-dai");if(d)d.onclick=function(){d.disabled=true;
-      db.from("ruoli").insert({persona_id:$("#cr-p").value,funzione:$("#cr-f").value,ruolo:$("#cr-r").value,vicinato_id:vic,dato_da:io.id}).then(function(x){
-        d.disabled=false;if(x.error)return mostra("#cr-ok",/duplicate|unique/i.test(x.error.message||"")?"Questa persona ha già questo ruolo nel vicinato.":errore(x.error),true);vCerchio();});};
-  },function(){box.innerHTML="";});
-}
+
 
