@@ -72,8 +72,10 @@ function vObiettivi(){
     parte("ab-mc",'I miei contenuti','<div id="ab-mc-l"><p class="nota">Un momento…</p></div>')+
     (guido?parte("ab-rn",'Ruolo e nucleo','<p class="et" style="margin:4px 0 6px">Persone</p><div id="sett-pers"><p class="nota">Un momento…</p></div>'+
       (io.nucleo?'<div class="fine"><button class="mini oro" data-vai="persone">Persone</button><button class="mini oro" data-vai="staff">Aggiungi una persona</button><button class="mini" data-vai="createam">Crea un team</button><button class="mini" data-vai="plancia">Chi vede cosa</button></div>':'')):'')+
+    '<div id="ab-ct"></div>'+ /* 8/12 Contatti (38a-contatti.js, SQL 370) */
     '</div><div class="fine" style="margin-top:12px"><button class="mini" data-vai="strumenti">Chat e strumenti ›</button></div>';
   legaVai(c);
+  if(typeof abContatti==="function")abContatti();
   if(typeof abitareOperativo==="function")abitareOperativo();
   (function(){var p=$("#ab-mc");if(p)p.hidden=true;var b=$("#ab-mc-l");if(b)mcCarica(b);})();
   $("#sett-fissa").onclick=function(){agFissa(null,vObiettivi);};
