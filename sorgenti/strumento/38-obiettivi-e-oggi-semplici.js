@@ -75,6 +75,7 @@ function vObiettivi(){
     '<div id="ab-ct"></div>'+ /* 8/12 Contatti (38a-contatti.js, SQL 370) */
     '</div><div class="fine" style="margin-top:12px"><button class="mini" data-vai="strumenti">Chat e strumenti ›</button></div>';
   legaVai(c);
+  if(typeof abAgenda==="function")abAgenda(); /* 8/12 agenda della settimana (38b-agenda-abitare.js, SQL 372) */
   if(typeof abContatti==="function")abContatti();
   if(typeof abitareOperativo==="function")abitareOperativo();
   (function(){var p=$("#ab-mc");if(p)p.hidden=true;var b=$("#ab-mc-l");if(b)mcCarica(b);})();
@@ -155,7 +156,7 @@ function vObiettiviTutti(){
   invitoPrat=false;
   var obi=$("#ob-indietro");if(obi)obi.onclick=function(){window.fmObTutti=false;vObiettivi();window.scrollTo(0,0);};if(io.id)treOggi();
   /* 5 nov 15:47, Gab conferma: il banco dei compiti si fonde nella bacheca di Oggi */
-  legaVai(c);if(!io.id&&typeof abitareOperativo==="function")abitareOperativo();
+  legaVai(c);if(!io.id&&typeof abAgenda==="function")abAgenda();if(!io.id&&typeof abitareOperativo==="function")abitareOperativo();
   /* 5 nov, Gab: «allora crea sql nuova, è importante dare autonomia a chi ha un ruolo e lavora in questo» (SQL 173 fm_crea_obiettivo) */
   if($("#cr-ob"))(function(){
     var f=$("#cr-form"),ap=$("#cr-apri"),es=$("#cr-esito");
