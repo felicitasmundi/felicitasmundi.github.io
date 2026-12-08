@@ -17,20 +17,23 @@ function apriIngresso(){
   f.querySelectorAll("[data-in-v]").forEach(function(b){b.onclick=function(){chiudi();formIngresso({voce:b.getAttribute("data-in-v")});};});
   db.rpc("fm_miei_ingressi").then(function(r){var box=f.querySelector("#in-miei");if(!box||!r||r.error)return;var l=r.data||[];if(!l.length)return;
     var st={proposto:"Ricevuta",confermato:"Confermata",da_correggere:"Da correggere"};
-    box.innerHTML=l.map(function(x,i){return '<div class="tm-ric pd-c"><b>'+esc(x.nome_voce)+'</b><span class="m">'+esc(st[x.stato]||x.stato)+'</span>'+
-      (x.nota?'<p class="pd-nota">'+esc(x.nota)+'</p>':'')+(x.stato!=="confermato"?'<button type="button" class="tc-btn sec" data-in-m="'+i+'">Correggi</button>':'')+'</div>';}).join("");
+    box.innerHTML=l.map(function(x,i){return '<div class="tm-ric pd-c"><b>'+esc(x.nome_voce)+(x.titolo?' · '+esc(x.titolo):'')+'</b><span class="m">'+esc(st[x.stato]||x.stato)+'</span>'+
+      (x.nota?'<p class="pd-nota">'+esc(x.nota)+'</p>':'')+'<button type="button" class="tc-btn sec" data-in-m="'+i+'">Correggi</button>'+'</div>';}).join("");
     box.querySelectorAll("[data-in-m]").forEach(function(b){b.onclick=function(){chiudi();formIngresso(l[b.getAttribute("data-in-m")]);};});
   },function(){});
 }
 function formIngresso(p){
   p=p||{};var v=p.voce,f=document.createElement("div");f.id="tc-foglio";document.body.appendChild(f);
-  var foto=p.foto||null,blob=null;function chiudi(){f.remove();}
+  /* 8/12 Gab: più cose per voce, «tutta una serie di foto», «anche inserire degli audio» (SQL 371) */
+  var fotoL=String(p.foto||"").split(/\s+/).filter(Boolean).map(function(u){return {url:u};}),audio=p.audio?{url:p.audio}:null;function chiudi(){f.remove();}
   var campo=function(id,et,val){return '<label for="'+id+'">'+et+'</label><textarea class="pd-t" id="'+id+'" maxlength="4000">'+esc(val||"")+'</textarea>';};
   f.innerHTML='<div class="tc-velo" data-chiudi-f></div><div class="tc-foglio" role="dialog" aria-modal="true"><div class="tc-presa"></div>'+
     '<p class="m">Cassette 2027</p><h2>'+esc(inNomeVoce(v))+'</h2>'+(p.nota?'<p class="pd-nota">'+esc(p.nota)+'</p>':'')+
+    '<label for="in-tit">Nome</label><input type="text" id="in-tit" maxlength="200" value="'+esc(p.titolo||"")+'">'+
     (p.id?'':'<div class="pd-due"><button type="button" class="tc-btn sec" id="in-pdf-b">Carica un PDF</button><button type="button" class="tc-btn sec" id="in-txt-b">Incolla il testo</button></div>'+
       '<input type="file" id="in-pdf" accept="application/pdf" hidden><div id="in-txt-box"></div><p class="tc-nota" id="in-ai" aria-live="polite"></p>')+
-    '<label>Foto</label>'+(v==="produttore"?'<p style="margin:-2px 0 10px;font-size:18px;color:rgba(245,240,230,.8)">Fotografie dei prodotti unicamente naturali</p>':'')+'<div class="pd-foto" id="in-foto">'+(foto?'<img src="'+esc(foto)+'" alt="">':'+ Aggiungi foto')+'</div><input type="file" id="in-file" accept="image/*" hidden>'+
+    '<label>Foto</label>'+(v==="produttore"?'<p style="margin:-2px 0 10px;font-size:18px;color:rgba(245,240,230,.8)">Fotografie dei prodotti unicamente naturali</p>':'')+'<div id="in-foto-l" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px"></div><div class="pd-foto" id="in-foto">+ Aggiungi foto</div><input type="file" id="in-file" accept="image/*" multiple hidden>'+
+    '<label>Audio</label><div id="in-audio-l"></div><div class="pd-foto" id="in-audio">+ Aggiungi un audio</div><input type="file" id="in-audio-f" accept="audio/*" hidden>'+
     (v==="magazzini"||v==="punti_di_ritiro"?'<label for="in-dove">Dove si trova</label><input type="text" id="in-dove" maxlength="300" value="'+esc(p.dove||"")+'">':'')+
     campo("in-desc","Descrizione",p.descrizione)+campo("in-storia","La storia del tuo percorso",p.storia)+
     (v==="produttore"?campo("in-lav","Processi di lavorazione",p.lavorazione):'')+
@@ -57,18 +60,37 @@ function formIngresso(p){
       var r=new FileReader();r.onload=function(){leggi({pdf:String(r.result)});};r.readAsDataURL(x);};
     $("#in-txt-b").onclick=function(){var b=$("#in-txt-box");b.innerHTML='<textarea class="pd-t" id="in-txt" maxlength="60000" aria-label="Il tuo testo"></textarea><button type="button" class="tc-btn" id="in-txt-ok">Leggi</button>';
       $("#in-txt").focus();$("#in-txt-ok").onclick=function(){leggi({testo:$("#in-txt").value});};};}
+  function disegnaFoto(){var l=$("#in-foto-l");if(!l)return;
+    l.innerHTML=fotoL.map(function(x,i){return '<div style="position:relative"><img src="'+esc(x.url||URL.createObjectURL(x.blob))+'" alt="" style="display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px">'+
+      '<button type="button" data-in-via="'+i+'" aria-label="Togli" style="position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:16px;border:0;background:rgba(10,20,48,.8);color:#F5F0E6;font-size:18px;cursor:pointer">×</button></div>';}).join("");
+    l.querySelectorAll("[data-in-via]").forEach(function(b){b.onclick=function(){fotoL.splice(+b.getAttribute("data-in-via"),1);disegnaFoto();};});
+    $("#in-foto").style.display=fotoL.length>=6?"none":"";}
+  disegnaFoto();
   $("#in-foto").onclick=function(){$("#in-file").click();};
-  $("#in-file").onchange=function(){var x=this.files&&this.files[0];if(!x)return;
-    riduciFoto(x).then(function(b){blob=b;$("#in-foto").innerHTML='<img src="'+URL.createObjectURL(b)+'" alt="">';});};
+  $("#in-file").onchange=function(){var xs=[].slice.call(this.files||[]).slice(0,6-fotoL.length);this.value="";
+    xs.reduce(function(pr,x){return pr.then(function(){return riduciFoto(x).then(function(b){fotoL.push({blob:b});});});},Promise.resolve()).then(disegnaFoto);};
+  function disegnaAudio(){var l=$("#in-audio-l");if(!l)return;
+    l.innerHTML=audio?'<audio controls preload="none" src="'+esc(audio.url||URL.createObjectURL(audio.file))+'" style="width:100%"></audio><button type="button" class="tc-btn sec" id="in-audio-via">Togli</button>':'';
+    if(audio)$("#in-audio-via").onclick=function(){audio=null;disegnaAudio();};
+    $("#in-audio").style.display=audio?"none":"";}
+  disegnaAudio();
+  $("#in-audio").onclick=function(){$("#in-audio-f").click();};
+  $("#in-audio-f").onchange=function(){var x=this.files&&this.files[0];this.value="";if(!x)return;
+    if(x.size>20*1024*1024){$("#in-esito").textContent="L'audio è troppo grande (massimo 20 MB).";return;}
+    audio={file:x};disegnaAudio();};
   var val=function(id){var e=$("#"+id);return e?e.value:"";};
   $("#in-invia").onclick=function(){var b=this,e=$("#in-esito"),fotoPersa=false;b.disabled=true;e.textContent="Un momento…";
-    var su=blob?db.storage.from("vetrina").upload("ingressi/"+io.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg",blob,{contentType:blob.type||"image/jpeg",upsert:false}).then(function(u){
-        /* 3/12: se la foto non si carica, l'iscrizione parte lo stesso senza foto (la foto non deve bloccare) */
-        if(u&&u.error){fotoPersa=true;return foto||null;}
-        return db.storage.from("vetrina").getPublicUrl(u.data.path).data.publicUrl;},function(){fotoPersa=true;return foto||null;}):Promise.resolve(foto);
-    su.then(function(url){foto=url;blob=null;
-      return db.rpc("fm_ingresso_invia",{p:{id:p.id||null,voce:v,descrizione:val("in-desc"),storia:val("in-storia"),lavorazione:val("in-lav"),
-        dove:val("in-dove"),abilitazione:val("in-abil"),foto:url,consenso:$("#in-cons").checked}});
+    var nome=function(est){return io.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+est;};
+    /* 3/12: se una foto non si carica, l'iscrizione parte lo stesso senza quella foto (la foto non deve bloccare) */
+    var su=Promise.all(fotoL.map(function(x){if(x.url)return Promise.resolve(x);
+      return db.storage.from("vetrina").upload("ingressi/"+nome("jpg"),x.blob,{contentType:x.blob.type||"image/jpeg",upsert:false}).then(function(u){
+        if(u&&u.error){fotoPersa=true;return null;}x.url=db.storage.from("vetrina").getPublicUrl(u.data.path).data.publicUrl;delete x.blob;return x;},function(){fotoPersa=true;return null;});}));
+    var est=function(x){var e=String(x.name||"").split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"");return e&&e.length<=4?e:"m4a";};
+    var sa=audio&&audio.file?db.storage.from("pubblico").upload(io.id+"/ingressi-"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+est(audio.file),audio.file,{contentType:audio.file.type||"audio/mpeg",upsert:false}).then(function(u){
+        if(u&&u.error){fotoPersa=true;return null;}audio={url:db.storage.from("pubblico").getPublicUrl(u.data.path).data.publicUrl};return audio.url;},function(){fotoPersa=true;return null;}):Promise.resolve(audio&&audio.url||null);
+    Promise.all([su,sa]).then(function(x){fotoL=x[0].filter(Boolean);
+      return db.rpc("fm_ingresso_invia",{p:{id:p.id||null,voce:v,titolo:val("in-tit"),descrizione:val("in-desc"),storia:val("in-storia"),lavorazione:val("in-lav"),
+        dove:val("in-dove"),abilitazione:val("in-abil"),foto:fotoL.map(function(q){return q.url;}).join(" "),audio:x[1],consenso:$("#in-cons").checked}});
     }).then(function(r){b.disabled=false;
       if(r&&r.error){e.textContent=errore(r.error);return;}
       if(r.data!=="ok"){e.textContent=r.data;return;}
@@ -95,6 +117,7 @@ function ingressiDaConfermare(){
         '<span class="m">'+esc(x.chi||"")+(x.luogo?' · '+esc(x.luogo):'')+(x.il?' · '+esc(assQuando(x.il)):'')+'</span>'+
         (x.dove?'<p class="m">'+esc(x.dove)+'</p>':'')+'<p>'+esc(x.descrizione||"")+'</p><p>'+esc(x.storia||"")+'</p>'+
         (x.lavorazione?'<p>'+esc(x.lavorazione)+'</p>':'')+(x.abilitazione?'<p class="m">'+esc(x.abilitazione)+'</p>':'')+
+        (x.audio&&/^https:/.test(x.audio)?'<audio controls preload="none" src="'+esc(x.audio)+'" style="width:100%"></audio>':'')+
         '<div class="pd-due"><button type="button" class="tc-btn" data-in-ok="'+i+'">Conferma</button><button type="button" class="tc-btn sec" data-in-no="'+i+'">Da correggere</button></div>'+
         '<div data-in-box="'+i+'"></div><p class="tc-nota" data-in-es="'+i+'" aria-live="polite"></p></div>';}).join("");
     box.querySelectorAll("[data-in-ok]").forEach(function(b){b.onclick=function(){var i=b.getAttribute("data-in-ok"),es=box.querySelector('[data-in-es="'+i+'"]');
