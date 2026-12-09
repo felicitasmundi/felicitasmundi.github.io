@@ -68,9 +68,9 @@ function dtInvita(id,d,b){
   var q=d.inizio_il?new Date(d.inizio_il).toLocaleString("it-IT",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):"adesso";
   var ld=new URL("diretta-bozza.html?puntata="+encodeURIComponent(d.id),location.href).href;
   db.rpc("fm_link_team",{p_squadra:id,p_funzione:null,p_ruolo:null,p_karma:true}).then(function(r){b.disabled=false;
-    var lt=(r&&!r.error&&r.data)?new URL("../communitas-aeterna/invito-ruolo.html?c="+encodeURIComponent(r.data),location.href).href:"";
+    var lt=(r&&!r.error&&r.data)?new URL("../communitas-aeterna/invito-ruolo.html?c="+encodeURIComponent(r.data)+"&d="+encodeURIComponent(d.id),location.href).href:"";
     var msg=(d.titolo||"")+(d.sottotitolo?"\n"+d.sottotitolo:"")+"\n"+q+" · diretta nel team "+nome+
-      (lt?"\n\nEntra nel team: "+lt:"")+"\n"+(lt?"Poi entra nella diretta: ":"Entra nella diretta: ")+ld;
+      "\n\n"+(lt?"Entra nel team e nella diretta: "+lt:"Entra nella diretta: "+ld);
     w.innerHTML='<label for="dt-inv-t">Il messaggio</label><textarea id="dt-inv-t" rows="7" style="font:inherit;font-size:17px;width:100%;box-sizing:border-box;border-radius:10px;padding:10px;background:#0a1430;color:#F5F0E6;border:1px solid rgba(212,175,106,.35);resize:vertical"></textarea>'+
       '<div style="display:flex;gap:10px;flex-wrap:wrap">'+(navigator.share?'<button type="button" class="dt-b" id="dt-inv-c">Condividi</button>':'')+'<button type="button" class="dt-b" id="dt-inv-w">WhatsApp</button><button type="button" class="dt-b" id="dt-inv-k">Copia</button></div>'+
       (lt?'<p class="dt-e" style="color:#c9cbe3">Il link del team vale per chiunque lo riceva: entra come karma yoga.</p>':'<p class="dt-e">'+esc(r&&r.error?dtErr(r.error):"")+'</p>');

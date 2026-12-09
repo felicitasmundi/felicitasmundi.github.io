@@ -70,10 +70,12 @@ var RUOLI={attivazione:["Installazione e attivazione del Cervello Digitale Evolu
   assistenza:["Assistenza comunitaria integrata","trattamenti e rigenerazione: centri, laboratori di rimedi, studi professionali"],
   edizione:["Edizione e programmazione","il giornale quotidiano, le mail delle 9 e delle 22, il Settimanale, radio e puntate audio"]};
 var q=new URLSearchParams(location.search),C=(q.get("c")||"").toLowerCase(),FATTO=q.get("fatto")==="1",CHIAVE="fm_invito_"+C;
+/* 9/12/2026 18:07, Gab: «basta che io condivida un link di una diretta del team per far entrare come nel team la persona» → con &d=<diretta> dopo l'ingresso nel team si atterra nella diretta */
+var D=(q.get("d")||"").toLowerCase();if(!/^[0-9a-f-]{36}$/.test(D))D="";var DQ=D?"&d="+D:"";
 var w=document.getElementById("w");
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function ferma(t){document.getElementById("attesa").textContent=t;}
-function app(sid){return "../communitas-aeterna-prova/strumento.html"+(sid?"?v=azione&team="+encodeURIComponent(sid):"");}
+function app(sid){if(D)return "../communitas-aeterna-prova/diretta-bozza.html?puntata="+D;return "../communitas-aeterna-prova/strumento.html"+(sid?"?v=azione&team="+encodeURIComponent(sid):"");}
 if(!/^[0-9a-f]{32}$/.test(C)){ferma("Questo link non è completo: chiedi a chi te l'ha mandato di rimandarlo.");return;}
 if(!db){ferma("La pagina non si è caricata del tutto: riprova tra poco.");return;}
 
@@ -81,7 +83,7 @@ if(!db){ferma("La pagina non si è caricata del tutto: riprova tra poco.");retur
 if(FATTO){
   var sc=null;try{sc=JSON.parse(localStorage.getItem(CHIAVE)||"null");}catch(e){}
   db.auth.getSession().then(function(s){
-    if(!(s&&s.data&&s.data.session)){location.replace("invito-ruolo.html?c="+C);return;}
+    if(!(s&&s.data&&s.data.session)){location.replace("invito-ruolo.html?c="+C+DQ);return;}
     var fine=function(){try{localStorage.removeItem(CHIAVE);}catch(e){}location.replace(app(sc&&sc.sid));};
     if(!sc){fine();return;}
     db.rpc("fm_invito_consensi",{p_codice:C,p_ruolo:!!sc.ruolo,p_privacy:!!sc.privacy,p_mail:!!sc.mail,p_immagini:!!sc.immagini,p_versione:VERSIONE}).then(fine,fine);
@@ -114,7 +116,7 @@ db.rpc("fm_invito_vedi",{p_codice:C}).then(function(r){
   b.onclick=function(){
     var v={ruolo:conRuolo,privacy:true,mail:document.getElementById("s-mail").checked,immagini:document.getElementById("s-immagini").checked,sid:d.squadra_id||null};
     try{localStorage.setItem(CHIAVE,JSON.stringify(v));}catch(e){}
-    location.href="../communitas-aeterna-prova/accesso.html?staff="+C+"&torna="+encodeURIComponent("../communitas-aeterna/invito-ruolo.html?c="+C+"&fatto=1");
+    location.href="../communitas-aeterna-prova/accesso.html?staff="+C+"&torna="+encodeURIComponent("../communitas-aeterna/invito-ruolo.html?c="+C+DQ+"&fatto=1");
   };
 },function(){ferma("La pagina non si è caricata del tutto: riprova tra poco.");});
 })();
