@@ -69,7 +69,11 @@
   }
 
   /* spegnere */
-  function spegni(t) {
+  /* 10/12: anche fuori dalla sala, finché la diretta ti segue lo schermo resta acceso */
+  var sveglia = null;
+  function tieniAcceso() { try { if (!stanza || sveglia || !navigator.wakeLock || document.visibilityState !== "visible") return; navigator.wakeLock.request("screen").then(function (w) { sveglia = w; w.addEventListener("release", function () { sveglia = null; }); }).catch(function () { }); } catch (e) { } }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") tieniAcceso(); });
+  function spegni(t) { try { if (sveglia) sveglia.release(); } catch (e) { } sveglia = null;
     try { localStorage.removeItem(CH); } catch (e) { }
     lasciando = true; if (stanza) { try { stanza.disconnect(); } catch (e) { } } stanza = null;
     try { if (navigator.mediaSession) navigator.mediaSession.playbackState = "none"; } catch (e) { }
@@ -150,7 +154,7 @@
           if (tentativi++ < 3) { dice("Rientro…"); setTimeout(entra, 2500); } else dice("La sala non risponde.");
         });
         return sala.connect(d.dove, d.gettone).then(function () {
-          tentativi = 0; dice(""); lettore(); mostraPausa();
+          tentativi = 0; dice(""); lettore(); mostraPausa(); tieniAcceso();
           return sala.startAudio().then(function () { if ($("suono")) $("suono").hidden = true; }).catch(function () { if ($("suono")) $("suono").hidden = false; });
         }).then(function () {
           micStato();
