@@ -55,6 +55,9 @@ h2{margin:8px 0 0;font-family:'Cormorant Garamond',serif;font-size:34px;line-hei
 <body>
 <header class="testa"><a href="accoglienza.html">‹ FelicitasMundi</a></header>
 <main>
+  <!-- 8/12/2026 Gab: «Su praticantato manca il tasto grande in alto dove uno può condividere», «Ok praticantato».
+       Come il «Condividi» degli articoli per tutti del Giornale: navigator.share, altrimenti WhatsApp. -->
+  <button type="button" class="tasto vuoto" id="prat-cond" style="margin-top:0">Condividi</button>
   <p class="occhio">Praticantato FelicitasMundi · Antaḥkaraṇa</p>
   <h1>Praticantato</h1>
   <p class="motto">Dal progetto senso alla cooperazione per una civiltà evoluta.</p>
@@ -154,6 +157,14 @@ h2{margin:8px 0 0;font-family:'Cormorant Garamond',serif;font-size:34px;line-hei
       calendario(s.user&&s.user.email||"");},function(){location.href=STRIPE;});}
   document.querySelectorAll("[data-prenota]").forEach(function(b){b.onclick=inizia;});
   try{if(new URLSearchParams(location.search).get("prenota")==="1")inizia();}catch(e){}
+})();
+</script>
+<script>
+(function(){var b=document.getElementById("prat-cond");if(!b)return;
+  var U="https://app.felicitasmundi.com/communitas-aeterna-prova/praticantato.html",T="Praticantato Antaḥkaraṇa · FelicitasMundi";
+  b.onclick=function(){
+    if(navigator.share){navigator.share({title:T,url:U}).catch(function(){});return;}
+    window.open("https://wa.me/?text="+encodeURIComponent(T+" "+U),"_blank","noopener");};
 })();
 </script>
 <script src="comune/fm-assistenza.js?v=11051200"></script>
