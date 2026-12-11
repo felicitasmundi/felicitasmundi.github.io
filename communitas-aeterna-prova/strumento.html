@@ -685,8 +685,6 @@ body.notte .corpo{--carta:#1a2148;--carta2:#232b5e;--foglio:#1a2148;--linea:#2f3
 #corpo.gz-solo>.gz>:not(#g4-art){display:none!important}
 #corpo.gz-solo #g4-art>article:not(.gz-solo-art){display:none!important}
 #corpo.gz-solo #g4-art{display:flex;flex-direction:column;gap:12px}
-.gz-torna{display:none}
-#corpo.gz-solo .gz-torna{display:inline-flex;align-self:flex-start;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(212,175,106,.5);background:transparent;color:var(--oro);font:600 16px var(--sans);cursor:pointer}
 </style>
 <style id="riordino-15-11">
 .esp-scorri,.tm-giro,.esp-riga{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:6px;scrollbar-width:none}
@@ -4094,9 +4092,12 @@ function g4Programmati(){
 var FASCE=[["Mattina",0,13],["Pomeriggio",13,19],["Sera",19,24]];
 var apriF={},apriA={};
 /* 11/12 · link condiviso di un articolo (giornale/<id>.html → ?v=giornale&articolo=<id>): si apre l'articolo da solo, in alto,
-   dentro l'app col menu; «‹ Torna al Giornale» riporta all'edizione intera. Con #prenota si va al modulo delle prenotazioni. */
+   dentro l'app col menu; il tasto Giornale del menu riporta all'edizione intera. Con #prenota si va al modulo delle prenotazioni. */
 var GZ_DEEP=null;try{GZ_DEEP=new URLSearchParams(location.search).get("articolo");if(!/^[0-9a-f-]{36}$/i.test(GZ_DEEP||""))GZ_DEEP=null;}catch(e){GZ_DEEP=null;}
-if(GZ_DEEP){apriA["gz"+GZ_DEEP]=true;(function(){
+if(GZ_DEEP){apriA["gz"+GZ_DEEP]=true;
+  document.addEventListener("click",function(ev){if(GZ_DEEP&&ev.target.closest&&ev.target.closest("#nav button")){GZ_DEEP=null;var c=document.getElementById("corpo");if(c)c.classList.remove("gz-solo");
+    try{history.replaceState(history.state,"",location.pathname+"?v=giornale");}catch(e){}scrollTo(0,0);}},true);
+  (function(){
   var toccato=false,fino=Date.now()+6000;
   ["touchstart","wheel","keydown","mousedown"].forEach(function(e){addEventListener(e,function(){toccato=true;},{once:true,passive:true});});
   var k=setInterval(function(){
@@ -4105,10 +4106,6 @@ if(GZ_DEEP){apriA["gz"+GZ_DEEP]=true;(function(){
     var b=document.querySelector('[data-gz-apri="'+GZ_DEEP+'"]'),art=b&&b.closest("article");if(!art)return;
     corpo.classList.add("gz-solo");art.classList.add("gz-solo-art");
     if(!art.classList.contains("aperta"))b.click();
-    var box=document.getElementById("g4-art");
-    if(box&&!box.querySelector(".gz-torna")){var t=document.createElement("button");t.type="button";t.className="gz-torna";t.textContent="‹ Torna al Giornale";
-      t.onclick=function(){GZ_DEEP=null;corpo.classList.remove("gz-solo");t.remove();try{history.replaceState(history.state,"",location.pathname+"?v=giornale");}catch(e){}scrollTo(0,0);};
-      box.insertBefore(t,box.firstChild);}
     /* per i primi secondi (finché la persona non tocca) l'app può ancora ridisegnare e scorrere: si rimette la posizione */
     if(!toccato&&Date.now()<fino){var pr=location.hash==="#prenota"?document.getElementById("prenota"):null;
       if(pr){var y=pr.getBoundingClientRect().top;if(y<0||y>160)pr.scrollIntoView({block:"start"});}
