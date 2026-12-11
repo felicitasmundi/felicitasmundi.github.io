@@ -653,6 +653,8 @@ body.notte .corpo{--carta:#1a2148;--carta2:#232b5e;--foglio:#1a2148;--linea:#2f3
 .in-amb{background:#1a2148;border-radius:16px;padding:12px 14px;margin:0 0 12px;border-left:4px solid var(--c)}.in-amb b{display:block;font-size:19px;color:var(--c);margin-bottom:6px}.in-v{display:block;width:100%;text-align:left;background:#0a1430;color:#F5F0E6;border:0;border-radius:12px;padding:14px 12px;margin:6px 0;font:400 18px 'DM Sans',system-ui,sans-serif;cursor:pointer}
 /* 3/12 margine a quadranti */
 .pd-quadranti{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 14px}.pd-q{min-height:48px;border:1px solid rgba(212,175,106,.6);border-radius:12px;background:transparent;color:#F5F0E6;font-size:18px;font-weight:600;cursor:pointer}.pd-q[aria-pressed="true"]{background:#D4AF6A;color:#0a1430;border-color:#D4AF6A}.pd-q[disabled]{opacity:.3;cursor:default}
+/* 11/12 tipologie dello stesso prodotto (SQL 389) */
+.pd-tip-t{font-size:20px;font-weight:600;margin:18px 0 6px;color:#D4AF6A}.pd-tipo{position:relative;border:1px solid rgba(245,240,230,.18);border-radius:14px;padding:10px 12px 4px;margin:0 0 10px;background:rgba(10,20,48,.35)}.pd-tipo-x{position:absolute;top:6px;right:8px;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#F5F0E6;font-size:24px;cursor:pointer}.pd-tipo .ag-due:first-child{padding-right:36px}.pd-tipo-piu{display:block;width:100%;min-height:48px;border:1px dashed rgba(212,175,106,.6);border-radius:12px;background:transparent;color:#D4AF6A;font:inherit;font-size:18px;margin:0 0 14px;cursor:pointer}.pd-tipo-piu[hidden]{display:none}.pd-tipi{list-style:none;margin:8px 0;padding:0}.pd-tipi li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid rgba(245,240,230,.12);font-size:18px}.pd-tipi li b{font-weight:600;white-space:nowrap}.mp-tipo{border-top:1px solid rgba(245,240,230,.12);margin-top:10px;padding-top:8px}.mp-tipo>b{display:block;font-size:18px}
 
 /* 3/12: articolo aperto, «Condividi» anche in alto */
 .gz-card .gz-su{display:flex;justify-content:flex-end;margin:0 0 10px}.gz-card .gz-su .mini{margin-top:0!important}
@@ -1128,7 +1130,7 @@ function empMisura(){var b=$("#emporio-box");if(!b||b.style.display==="none")ret
 function vEmporio(){
   var c=$("#corpo");c.innerHTML="";c.style.display="none";
   var b=$("#emporio-box");
-  if(!b){b=document.createElement("div");b.id="emporio-box";b.innerHTML='<iframe class="emp-in" src="emporio.html?c=10182300" title="Emporio"></iframe>';document.body.appendChild(b);window.addEventListener("resize",empMisura);}
+  if(!b){b=document.createElement("div");b.id="emporio-box";b.innerHTML='<iframe class="emp-in" src="emporio.html?c=12111700" title="Emporio"></iframe>';document.body.appendChild(b);window.addEventListener("resize",empMisura);}
   b.style.display="";empMisura();
 }
 /* i link dell'app che portavano alla pagina emporio.html ora aprono l'Emporio dentro l'app */
@@ -1472,11 +1474,29 @@ function contaProposte(){
     var b=$("[data-esp-conf]");if(!b)return;if(!n){b.style.display="none";return;}
     b.style.display="";var e=$("#esp-conf-n");if(e)e.innerHTML='<em class="esp-nl">'+n+'</em>';});
 }
+/* 11/12 Gab: «produttore miele deve inserire quantià miele, tipologia miele, confezioni […] varie tipologhie e vari costi» · scheda: «Tipologie dentro il prodotto»
+   (SQL 389) → foto, nome, descrizione, categoria, processo e margine una volta; sotto, una riga per tipologia con confezione, prezzo e quantità.
+   p.aggiunte: il prodotto è già nell'Emporio, si aggiungono (o si correggono) solo tipologie. */
+var PD_TIP_MAX=12;
+function pdTipo(t){return [t&&t.tipologia,t&&t.confezione].filter(Boolean).join(" · ");}
+function pdRigaTipo(t,i,n){
+  return '<div class="pd-tipo" data-tr="'+i+'">'+(n>1?'<button type="button" class="pd-tipo-x" data-tx="'+i+'" aria-label="Togli questa tipologia">×</button>':'')+
+    '<div class="ag-due"><div><label for="pd-tt'+i+'">Tipologia</label><input type="text" id="pd-tt'+i+'" data-tt maxlength="120" value="'+esc(t.tipologia||"")+'"></div>'+
+    '<div><label for="pd-tc'+i+'">Confezione</label><input type="text" id="pd-tc'+i+'" data-tc maxlength="120" value="'+esc(t.confezione||"")+'"></div></div>'+
+    '<div class="ag-due"><div><label for="pd-tp'+i+'">Prezzo €</label><input type="number" id="pd-tp'+i+'" data-tp min="0" step="0.01" inputmode="decimal" value="'+(t.prezzo!=null?esc(String(t.prezzo)):'')+'"></div>'+
+    '<div><label for="pd-tq'+i+'">Quantità</label><div class="ag-due"><input type="number" id="pd-tq'+i+'" data-tq min="0" step="1" inputmode="numeric" value="'+(t.quantita!=null?esc(String(t.quantita)):'')+'">'+
+    '<select data-tu aria-label="Unità">'+["pz","kg","g","l","conf"].map(function(u){return '<option'+(t.unita===u?' selected':'')+'>'+u+'</option>';}).join("")+'</select></div></div></div></div>';
+}
 function formProdotto(p){
   p=p||{};var f=document.createElement("div");f.id="tc-foglio";document.body.appendChild(f);
   function chiudi(){f.remove();}
-  var marg=p.margine!=null?+p.margine:pdMin(p.categoria||"alimenti"),foto=p.foto||"",blob=null;
+  var marg=p.margine!=null?+p.margine:pdMin(p.categoria||"alimenti"),foto=p.foto||"",blob=null,solo=!!p.aggiunte;
+  var tipi=(p.tipologie&&p.tipologie.length?p.tipologie:(p.id?[{id:p.id,tipologia:p.tipologia,confezione:p.confezione,prezzo:p.prezzo,quantita:p.quantita,unita:p.unita}]:[{}]))
+    .map(function(t){return {id:t.id||null,tipologia:t.tipologia||"",confezione:t.confezione||"",prezzo:t.prezzo,quantita:t.quantita,unita:t.unita||"pz"};});
   f.innerHTML='<div class="tc-velo" data-chiudi-f></div><div class="tc-foglio" role="dialog" aria-modal="true"><div class="tc-presa"></div>'+
+    (solo?'<h2>'+esc(p.nome||"")+'</h2>'+(p.nota?'<p class="pd-nota">'+esc(p.nota)+'</p>':'')+'<div id="pd-tip"></div>'+
+      '<button type="button" class="pd-tipo-piu" id="pd-tip-piu">+ Aggiungi tipologia</button>'+
+      '<button type="button" class="tc-btn" id="pd-invia">Proponi</button><p class="tc-nota" id="pd-esito" aria-live="polite"></p></div>':
     '<h2>'+(p.id?'Correggi il prodotto':'Aggiungi un prodotto')+'</h2>'+(p.id?'':'<p><button type="button" class="pd-cond" id="pd-cond">Condividi ›</button></p>')+(p.nota?'<p class="pd-nota">'+esc(p.nota)+'</p>':'')+
     /* 4/12 Gab: «fotografie dei prodotti unicamente naturali», non «sfondo bianco stile Amazon» · «foto naturale, vai» */
     '<label>Foto</label>'+'<p style="margin:-2px 0 10px;font-size:18px;color:rgba(245,240,230,.8)">Fotografie dei prodotti unicamente naturali</p>'+'<div class="pd-foto" id="pd-foto">'+(foto?'<img src="'+esc(foto)+'" alt="">':'+ Aggiungi foto')+'</div><input type="file" id="pd-file" accept="image/*" hidden>'+
@@ -1484,22 +1504,42 @@ function formProdotto(p){
     '<label for="pd-desc">Descrizione</label><textarea class="pd-t" id="pd-desc" maxlength="4000">'+esc(p.descrizione||"")+'</textarea>'+
     '<label for="pd-cat">Categoria</label><select id="pd-cat">'+PD_CAT.map(function(k){return '<option value="'+k[0]+'"'+((p.categoria||"alimenti")===k[0]?' selected':'')+'>'+k[1]+'</option>';}).join("")+'</select>'+
     '<label for="pd-proc">Processo di produzione</label><textarea class="pd-t" id="pd-proc" maxlength="4000">'+esc(p.processo||"")+'</textarea>'+
-    '<div class="ag-due"><div><label for="pd-prezzo">Prezzo €</label><input type="number" id="pd-prezzo" min="0" step="0.01" inputmode="decimal" value="'+(p.prezzo!=null?esc(String(p.prezzo)):'')+'"></div>'+
-    '<div><label for="pd-q">Quantità</label><div class="ag-due"><input type="number" id="pd-q" min="0" step="1" inputmode="numeric" value="'+(p.quantita!=null?esc(String(p.quantita)):'')+'">'+
-    '<select id="pd-u" aria-label="Unità">'+["pz","kg","g","l","conf"].map(function(u){return '<option'+(p.unita===u?' selected':'')+'>'+u+'</option>';}).join("")+'</select></div></div></div>'+
+    '<h3 class="pd-tip-t">Tipologie</h3><div id="pd-tip"></div><button type="button" class="pd-tipo-piu" id="pd-tip-piu">+ Aggiungi tipologia</button>'+
     '<label>Margine riconosciuto a Felicitas</label><div class="pd-quadranti" id="pd-m" role="group" aria-label="Margine riconosciuto a Felicitas"></div>'+
     '<label class="pd-dir"><input type="checkbox" id="pd-dir"><span>Dichiaro di avere il diritto di pubblicare questa immagine, comprese le persone che vi compaiono.</span></label>'+
-    '<button type="button" class="tc-btn" id="pd-invia">Proponi</button><p class="tc-nota" id="pd-esito" aria-live="polite"></p></div>';
+    '<button type="button" class="tc-btn" id="pd-invia">Proponi</button><p class="tc-nota" id="pd-esito" aria-live="polite"></p></div>');
   f.querySelector("[data-chiudi-f]").onclick=chiudi;
   if($("#pd-cond"))$("#pd-cond").onclick=function(){pdCondividi(this);};
+  function leggiTipi(){f.querySelectorAll("[data-tr]").forEach(function(r){var t=tipi[+r.getAttribute("data-tr")];if(!t)return;
+    t.tipologia=r.querySelector("[data-tt]").value;t.confezione=r.querySelector("[data-tc]").value;t.prezzo=r.querySelector("[data-tp]").value;
+    t.quantita=r.querySelector("[data-tq]").value;t.unita=r.querySelector("[data-tu]").value;});}
+  function disegnaTipi(){var b=$("#pd-tip");b.innerHTML=tipi.map(function(t,i){return pdRigaTipo(t,i,tipi.length);}).join("");
+    $("#pd-tip-piu").hidden=tipi.length>=PD_TIP_MAX;
+    b.querySelectorAll("[data-tx]").forEach(function(x){x.onclick=function(){leggiTipi();tipi.splice(+x.getAttribute("data-tx"),1);disegnaTipi();};});}
+  $("#pd-tip-piu").onclick=function(){leggiTipi();var u=tipi[tipi.length-1];tipi.push({id:null,tipologia:"",confezione:"",unita:(u&&u.unita)||"pz"});disegnaTipi();
+    var r=f.querySelectorAll("[data-tt]");if(r.length)r[r.length-1].focus();};
+  disegnaTipi();
+  function inviaTipi(){
+    leggiTipi();var e=$("#pd-esito");
+    if((tipi.length>1||solo)&&tipi.some(function(t){return !t.tipologia.trim()&&!t.confezione.trim();})){e.textContent="Ogni tipologia ha bisogno di un nome o di una confezione.";return null;}
+    if(tipi.some(function(t){return t.prezzo===""||t.prezzo==null;})){e.textContent="Manca: prezzo.";return null;}
+    if(tipi.some(function(t){return t.quantita===""||t.quantita==null;})){e.textContent="Manca: quantità.";return null;}
+    return tipi.map(function(t){return {id:t.id,tipologia:t.tipologia,confezione:t.confezione,prezzo:t.prezzo,quantita:t.quantita,unita:t.unita};});
+  }
+  if(solo){$("#pd-invia").onclick=function(){var b=this,e=$("#pd-esito"),tt=inviaTipi();if(!tt)return;
+    b.disabled=true;e.textContent="Un momento…";
+    db.rpc("fm_prodotto_proponi",{p:{id:p.id||null,gruppo:p.gruppo||null,tipologie:tt}}).then(function(r){b.disabled=false;
+      if(r&&r.error){e.textContent=errore(r.error);return;}if(r.data!=="ok"){e.textContent=r.data;return;}
+      chiudi();contaProposte();mieiProdotti();},function(x){b.disabled=false;e.textContent=errore(x);});};return;}
   function mostra(){var m=pdMin($("#pd-cat").value);marg=pdSu(Math.max(marg,m));$("#pd-m").innerHTML=pdQuadranti(marg,m);
     $("#pd-m").querySelectorAll("[data-marg]").forEach(function(b){b.onclick=function(){marg=+b.getAttribute("data-marg");mostra();};});}
   $("#pd-cat").onchange=function(){marg=pdMin(this.value);mostra();};mostra();
   $("#pd-foto").onclick=function(){$("#pd-file").click();};
   $("#pd-file").onchange=function(){var x=this.files&&this.files[0];if(!x)return;
     riduciFoto(x).then(function(b){blob=b;$("#pd-foto").innerHTML='<img src="'+URL.createObjectURL(b)+'" alt="">';});};
-  $("#pd-invia").onclick=function(){var b=this,e=$("#pd-esito");
+  $("#pd-invia").onclick=function(){var b=this,e=$("#pd-esito"),tt;
     if(!foto&&!blob){e.textContent="Manca: foto.";return;}
+    if(!(tt=inviaTipi()))return;
     if(!$("#pd-dir").checked){e.textContent="Manca: dichiarazione sulla foto.";return;}
     b.disabled=true;e.textContent="Un momento…";
     var su=blob?db.storage.from("vetrina").upload("proposte/"+io.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg",blob,{contentType:blob.type||"image/jpeg",upsert:false}).then(function(u){
@@ -1507,7 +1547,7 @@ function formProdotto(p){
         return db.storage.from("vetrina").getPublicUrl(u.data.path).data.publicUrl;}):Promise.resolve(foto);
     su.then(function(url){foto=url;blob=null;
       return db.rpc("fm_prodotto_proponi",{p:{id:p.id||null,nome:$("#pd-nome").value,descrizione:$("#pd-desc").value,foto:url,categoria:$("#pd-cat").value,
-        processo:$("#pd-proc").value,prezzo:$("#pd-prezzo").value,quantita:$("#pd-q").value,unita:$("#pd-u").value,margine:marg,diritti:$("#pd-dir").checked}});
+        processo:$("#pd-proc").value,margine:marg,diritti:$("#pd-dir").checked,tipologie:tt}});
     }).then(function(r){b.disabled=false;
       if(r&&r.error){e.textContent=errore(r.error);return;}
       if(r.data!=="ok"){e.textContent=r.data;return;}
@@ -1527,7 +1567,8 @@ function prodottiDaConfermare(){
       var l=r.data||[];if(!l.length){box.innerHTML=$("#in-lista")&&$("#in-lista").children.length?'':'<p>Niente da confermare.</p>';return;}
       box.innerHTML=l.map(function(p,i){
         return '<div class="tm-ric pd-c">'+(p.foto?'<img src="'+esc(/^https?:/.test(p.foto)?p.foto:"../communitas-aeterna/"+p.foto)+'" alt="" loading="lazy">':'')+'<b>'+esc(p.nome)+'</b>'+
-          '<span class="m">'+esc(p.produttore)+(p.luogo?' · '+esc(p.luogo):'')+(p.il?' · '+esc(assQuando(p.il)):'')+' · '+esc(String(p.prezzo))+' € · '+esc(String(p.quantita))+' '+esc(p.unita||"")+'</span>'+
+          '<span class="m">'+esc(p.produttore)+(p.luogo?' · '+esc(p.luogo):'')+(p.il?' · '+esc(assQuando(p.il)):'')+(p.aggiunte?' · tipologie nuove di un prodotto già nell\'Emporio':'')+'</span>'+
+          '<ul class="pd-tipi">'+(p.tipologie||[p]).map(function(t){return '<li><span>'+esc(pdTipo(t)||p.nome)+'</span><b>'+esc(String(t.prezzo))+' € · '+esc(String(t.quantita))+' '+esc(t.unita||"")+'</b></li>';}).join("")+'</ul>'+
           '<p>'+esc(p.descrizione||"")+'</p><p class="m">'+esc(pdNomeCat(p.categoria))+' · margine a Felicitas '+esc(String(p.margine))+'%</p>'+
           '<p>'+esc(p.processo||"")+'</p>'+(p.nota?'<p class="pd-nota">'+esc(p.nota)+'</p>':'')+
           (p.conferma?'<label class="pd-sw">Nell\'Emporio<input type="checkbox" data-pd-e="'+i+'" checked></label>'+
@@ -1542,8 +1583,12 @@ function prodottiDaConfermare(){
         b.disabled=true;es.textContent=em?"Creo il pagamento su Stripe…":"Un momento…";
         var fine=function(t){b.disabled=false;if(t)es.textContent=t;else disegna();};
         var cerv=function(){return ce?db.rpc("fm_prodotto_conferma",{p_id:p.id,p_emporio:false,p_cervello:true}).then(function(x){if(x&&x.error)return errore(x.error);return x.data==="ok"?"":x.data;}):Promise.resolve("");};
-        (em?db.functions.invoke("fm-prodotto-stripe",{body:{azione:"conferma",id:p.id}}).then(function(x){var d=x&&x.data;
-            if(!d||!d.ok)return (d&&d.msg)||"Stripe non risponde. Riprova tra poco.";return cerv();}):cerv()).then(fine,function(){fine("Riprova tra poco.");});};});
+        /* SQL 389: ogni tipologia ha il suo link Stripe, una dopo l'altra; se una non passa ci si ferma e le altre restano qui */
+        var ids=(p.tipologie||[p]).map(function(t){return t.id;}),k=b._k||0;
+        var stripe=function(){if(k>=ids.length)return cerv();if(ids.length>1)es.textContent="Creo il pagamento su Stripe… "+(k+1)+" di "+ids.length;
+          return db.functions.invoke("fm-prodotto-stripe",{body:{azione:"conferma",id:ids[k]}}).then(function(x){var d=x&&x.data;
+            if(!d||!d.ok)return (d&&d.msg)||"Stripe non risponde. Riprova tra poco.";b._k=++k;return stripe();});};
+        (em?stripe():cerv()).then(fine,function(){fine("Riprova tra poco.");});};});
       box.querySelectorAll("[data-pd-no]").forEach(function(b){b.onclick=function(){var i=b.getAttribute("data-pd-no"),p=l[i],c=box.querySelector('[data-pd-box="'+i+'"]');
         c.innerHTML='<textarea class="pd-t" maxlength="1000" aria-label="Cosa va corretto"></textarea><button type="button" class="tc-btn">Invia</button>';
         var t=c.querySelector("textarea"),bi=c.querySelector("button"),es=box.querySelector('[data-pd-es="'+i+'"]');t.focus();
@@ -1569,13 +1614,22 @@ function mieiProdotti(){
       if(!r||r.error){box.innerHTML='<p>'+esc(errore(r&&r.error))+'</p>';return;}
       var l=r.data||[];
       if(!l.length){box.innerHTML='<p>Ancora nessun prodotto</p>';return;}
-      box.innerHTML=l.map(function(p){var st=esc(PROD_STATI[p.stato]||p.stato||"");
-        if(p.tipo==="card")return '<div class="tm-ric"><b>'+esc(p.nome)+'</b><span class="m">'+st+'</span></div>';
-        return '<div class="tm-ric"><b>'+esc(p.nome)+'</b><span class="m">'+st+(p.prezzo!=null?' · '+esc(String(p.prezzo))+' €':'')+'</span>'+
+      /* SQL 389: le tipologie dello stesso prodotto in una card; «+ Aggiungi tipologia» le propone (passano da «Da confermare») */
+      var gruppi=[],per={};
+      l.forEach(function(p){if(p.tipo==="card"){gruppi.push({card:p});return;}var k=String(p.gruppo||p.id);
+        if(!per[k]){per[k]={nome:p.nome,gruppo:k,tip:[]};gruppi.push(per[k]);}per[k].tip.push(p);});
+      gruppi.forEach(function(g){if(g.tip)g.tip.sort(function(a,b){return String(a.quando).localeCompare(String(b.quando));});});
+      box.innerHTML=gruppi.map(function(g){
+        if(g.card)return '<div class="tm-ric"><b>'+esc(g.card.nome)+'</b><span class="m">'+esc(PROD_STATI[g.card.stato]||g.card.stato||"")+'</span></div>';
+        return '<div class="tm-ric"><b>'+esc(g.nome)+'</b>'+g.tip.map(function(p){var st=esc(PROD_STATI[p.stato]||p.stato||"");
+          return '<div class="mp-tipo">'+(pdTipo(p)?'<b>'+esc(pdTipo(p))+'</b>':'')+'<span class="m">'+st+(p.prezzo!=null?' · '+esc(String(p.prezzo))+' €':'')+'</span>'+
           '<div class="ag-due" style="margin-top:8px"><input type="number" min="0" step="1" inputmode="numeric" data-mp-q="'+esc(p.id)+'" value="'+(p.quantita!=null?esc(String(p.quantita)):'')+'" aria-label="Quantità">'+
           '<select data-mp-u="'+esc(p.id)+'" aria-label="Unità">'+["kg","g","l","pz","conf"].map(function(u){return '<option'+(p.unita===u?' selected':'')+'>'+u+'</option>';}).join("")+'</select></div>'+
           '<div class="tc-az" style="margin:8px 0 0"><button type="button" class="cerv" data-mp-salva="'+esc(p.id)+'">Salva</button>'+
-          '</div></div>';}).join("");
+          '</div></div>';}).join("")+
+          (g.tip.length<PD_TIP_MAX?'<button type="button" class="pd-tipo-piu" data-mp-tipo="'+esc(g.gruppo)+'">+ Aggiungi tipologia</button>':'')+'</div>';}).join("");
+      box.querySelectorAll("[data-mp-tipo]").forEach(function(b){b.onclick=function(){var g=per[b.getAttribute("data-mp-tipo")];if(!g)return;
+        chiudi();formProdotto({aggiunte:true,gruppo:g.gruppo,nome:g.nome});};});
       box.querySelectorAll("[data-mp-salva]").forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-mp-salva"),
           q=box.querySelector('[data-mp-q="'+id+'"]'),u=box.querySelector('[data-mp-u="'+id+'"]'),e=$("#mp-esito");
         b.disabled=true;db.rpc("fm_mia_quantita",{p_prodotto:id,p_quantita:q.value===""?null:parseInt(q.value,10),p_unita:u.value}).then(function(x){b.disabled=false;
