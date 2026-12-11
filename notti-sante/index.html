@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le 13 notti sante · FelicitasMundi</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a1430;color:#F5F0E6;font:18px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:center;padding:16px}
+a{color:#D4AF6A}
+</style>
+</head>
+<body>
+<p id="m">Apro «Le 13 notti sante»…<br><a id="l" href="/communitas-aeterna-prova/strumento.html?v=giornale">Apri il Giornale</a></p>
+<script>
+/* QR delle locandine: porta alla pagina pubblica dell'articolo; se non c'è ancora, al Giornale dell'app */
+(function(){
+  var riserva="/communitas-aeterna-prova/strumento.html?v=giornale",fatto=false;
+  function vai(u){if(fatto)return;fatto=true;location.replace(u);}
+  setTimeout(function(){vai(riserva);},4000);
+  fetch("https://gfnveesogkfvkrdudpfg.supabase.co/rest/v1/rpc/fm_giornale_articoli_pubblici",{method:"POST",headers:{"apikey":"sb_publishable_4_kJlYwWuqsahMBw7Um2mg_lsYH9ogU","Content-Type":"application/json"},body:"{}"})
+  .then(function(r){return r.json();})
+  .then(function(a){
+    var o=(Array.isArray(a)?a:[]).filter(function(x){return /13\s*notti\s*sante/i.test(x.titolo||"");})[0];
+    if(!o)return vai(riserva);
+    var p="/giornale/"+o.id+".html";
+    fetch(p,{method:"HEAD"}).then(function(r){vai(r.ok?p:riserva);},function(){vai(riserva);});
+  },function(){vai(riserva);});
+})();
+</script>
+</body>
+</html>
