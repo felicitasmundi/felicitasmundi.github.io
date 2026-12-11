@@ -11,6 +11,7 @@ function benvenutoKarma(){
   if(!io.id||io.nucleo||(io.ruoli||[]).length)return;
   /* 3/12: chi arriva dal link del modulo (?prodotto=1) vede prima il modulo; il benvenuto esce alla prossima apertura */
   try{if(new URLSearchParams(location.search).get("prodotto")==="1")return;}catch(e){}
+  if(typeof GZ_DEEP!=="undefined"&&GZ_DEEP)return;/* chi arriva dal link di un articolo vede prima l'articolo */
   var k="fm_benvenuto_karma_"+io.id;try{if(localStorage.getItem(k))return;}catch(e){return;}
   try{localStorage.setItem(k,"1");}catch(e){}
   var f0=document.createElement("div");f0.id="tc-foglio";document.body.appendChild(f0);
@@ -26,6 +27,8 @@ function benvenutoKarma(){
 /* 15/11 · finestra del Praticantato all'accesso, una volta per persona (Gab 15/11 00:30Z) */
 function finestraPraticantato(){
   if(!io.id||document.getElementById("fp-velo"))return;
+  /* chi arriva da un link a un articolo vede prima l'articolo: la finestra aspetta la prossima apertura */
+  if(typeof GZ_DEEP!=="undefined"&&GZ_DEEP)return;
   var k="fm-praticantato-finestra-1";try{if(localStorage.getItem(k))return;}catch(e){return;}
   if(document.getElementById("tc-foglio")){setTimeout(finestraPraticantato,1500);return;}
   var oggi="";try{oggi=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}catch(e){}

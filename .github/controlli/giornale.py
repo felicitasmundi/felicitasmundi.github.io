@@ -250,7 +250,7 @@ main{{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:22px 18p
 .marchio{{display:flex;align-items:center;gap:10px;color:var(--oro2);text-decoration:none;font:600 22px "Cormorant Garamond",Georgia,serif;letter-spacing:.02em}}
 .marchio img{{width:34px;height:34px;border-radius:9px}}
 .cop{{border-radius:26px;overflow:hidden;border:1px solid var(--bordo);background:#0d1636;box-shadow:0 24px 50px rgba(0,0,0,.35)}}
-.cop img{{display:block;width:100%;height:auto;max-height:72vh;object-fit:cover}}
+.cop img{{display:block;width:100%;height:auto}}
 .video{{position:relative;padding-top:56.25%;border-radius:26px;overflow:hidden;background:#000;border:1px solid var(--bordo)}}
 .video iframe{{position:absolute;inset:0;width:100%;height:100%;border:0}}
 .tag{{display:flex;flex-wrap:wrap;gap:8px;font-size:14px}}
