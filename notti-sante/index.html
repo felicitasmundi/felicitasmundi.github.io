@@ -29,7 +29,16 @@ a{color:#D4AF6A}
 <p id="m">Apro «Le 13 notti sante»…<br><a id="l" href="/communitas-aeterna-prova/strumento.html?v=giornale">Apri il Giornale</a></p>
 <script>
 /* QR delle locandine: porta alla pagina pubblica dell'articolo; se non c'è ancora, al Giornale dell'app */
-(function(){
+/* link «Togli la prenotazione» delle mail (SQL 384): toglie e lo dice, senza portare altrove */
+var togli=(location.search.match(/[?&]togli=([0-9a-f-]{36})/i)||[])[1];
+if(togli){
+  document.getElementById("m").textContent="Tolgo la prenotazione…";
+  fetch("https://gfnveesogkfvkrdudpfg.supabase.co/rest/v1/rpc/fm_disdici_diretta",{method:"POST",headers:{"apikey":"sb_publishable_4_kJlYwWuqsahMBw7Um2mg_lsYH9ogU","Content-Type":"application/json"},body:JSON.stringify({p_codice:togli})})
+  .then(function(r){return r.json();})
+  .then(function(t){document.getElementById("m").textContent=(t==="ok")?"Prenotazione tolta. Non riceverai più gli avvisi delle 13 notti sante.":"Link non valido.";},
+        function(){document.getElementById("m").textContent="Non è andata, riprova tra poco.";});
+}
+if(!togli)(function(){
   var riserva="/communitas-aeterna-prova/strumento.html?v=giornale",fatto=false;
   function vai(u){if(fatto)return;fatto=true;location.replace(u);}
   setTimeout(function(){vai(riserva);},4000);

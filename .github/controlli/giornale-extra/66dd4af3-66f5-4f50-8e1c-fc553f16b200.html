@@ -27,7 +27,46 @@
 .righe div:last-child{border-bottom:0}
 .righe b{flex:none;width:96px;color:var(--oro2);font-weight:600}
 .piccolo{font-size:14px!important;color:var(--tenue)}
-.cop img{max-height:none}</style>
+.cop img{max-height:none}.pren{scroll-margin-top:16px;background:linear-gradient(160deg,var(--vetro2),var(--vetro));border:1px solid rgba(212,175,106,.45);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.pren h3{margin:0;font:600 28px/1.08 "Cormorant Garamond",Georgia,serif;color:var(--oro2)}
+.pren p{margin:0;font-size:17px;line-height:1.5}
+.pren input[type=text],.pren input[type=email]{width:100%;box-sizing:border-box;font:inherit;font-size:18px;padding:12px 14px;border-radius:14px;border:1px solid var(--bordo);background:rgba(0,0,0,.25);color:var(--testo)}
+.pren label.sp{display:flex;gap:10px;align-items:flex-start;font-size:17px;line-height:1.45}
+.pren label.sp input{width:22px;height:22px;margin-top:2px;flex:0 0 auto;accent-color:#D4AF6A}
+.pren button{align-self:flex-start;font:inherit;font-size:18px;font-weight:700;padding:14px 26px;border-radius:999px;border:0;background:var(--oro);color:#0a1430;cursor:pointer}
+.pren button:disabled{opacity:.6}
+.pren .es{font-size:17px;color:var(--oro2)}
+</style>
+<section class="pren" id="prenota">
+<span class="sez-t" style="margin:0">Dal 24 dicembre al 5 gennaio · ore 9:00</span>
+<h3>Prenotati alle dirette</h3>
+<p>Ogni mattina alle 8:30 ti arriva l’avviso, per mail e nell’app se hai un account.</p>
+<form id="pren-f" novalidate style="display:flex;flex-direction:column;gap:10px">
+<input type="text" id="pren-n" autocomplete="given-name" placeholder="Nome" maxlength="80" aria-label="Nome">
+<input type="email" id="pren-m" autocomplete="email" placeholder="Mail" maxlength="200" aria-label="Mail">
+<label class="sp"><input type="checkbox" id="pren-s"><span>Sì, avvisami per mail e nell’app a ogni puntata delle 13 notti sante.</span></label>
+<button type="submit" id="pren-b">Prenota</button>
+<p class="es" id="pren-e" role="status" aria-live="polite"></p>
+</form>
+</section>
+<script>
+(function(){
+  var f=document.getElementById("pren-f"),b=document.getElementById("pren-b"),e=document.getElementById("pren-e");
+  f.addEventListener("submit",function(ev){
+    ev.preventDefault();
+    var n=document.getElementById("pren-n").value.trim(),m=document.getElementById("pren-m").value.trim(),s=document.getElementById("pren-s").checked;
+    if(!s){e.textContent="Serve la spunta per ricevere gli avvisi.";return;}
+    b.disabled=true;e.textContent="";
+    fetch("https://gfnveesogkfvkrdudpfg.supabase.co/rest/v1/rpc/fm_prenota_diretta",{method:"POST",headers:{"apikey":"sb_publishable_4_kJlYwWuqsahMBw7Um2mg_lsYH9ogU","Content-Type":"application/json"},
+      body:JSON.stringify({p_evento:"13-notti-sante-2026",p_nome:n,p_mail:m,p_consenso:s})})
+    .then(function(r){return r.json();})
+    .then(function(t){
+      if(t==="ok"){f.innerHTML='<p class="es">Prenotazione fatta. Tra poco ti arriva la mail di conferma.</p>';}
+      else{e.textContent=(typeof t==="string")?t:"Non è andata, riprova tra poco.";b.disabled=false;}
+    },function(){e.textContent="Non è andata, riprova tra poco.";b.disabled=false;});
+  });
+})();
+</script>
 
 <p class="sez-t">Le foto</p>
 <div class="giro"><img src="/communitas-aeterna-prova/documenti/notti-sante-1.jpg" alt="Le 13 notti sante, foto 1 di 6" loading="lazy"><img src="/communitas-aeterna-prova/documenti/notti-sante-2.jpg" alt="Le 13 notti sante, foto 2 di 6" loading="lazy"><img src="/communitas-aeterna-prova/documenti/notti-sante-3.jpg" alt="Le 13 notti sante, foto 3 di 6" loading="lazy"><img src="/communitas-aeterna-prova/documenti/notti-sante-4.jpg" alt="Le 13 notti sante, foto 4 di 6" loading="lazy"><img src="/communitas-aeterna-prova/documenti/notti-sante-5.jpg" alt="Le 13 notti sante, foto 5 di 6" loading="lazy"><img src="/communitas-aeterna-prova/documenti/notti-sante-6.jpg" alt="Le 13 notti sante, foto 6 di 6" loading="lazy"></div>
