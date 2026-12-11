@@ -50,22 +50,26 @@ function gzArticolo(x,firme,apre){
   var par=testo.split(/\n\s*\n/).map(function(p){return p.trim();}).filter(Boolean);
   if(par.length<2)par=testo.split(/\n/).map(function(p){return p.trim();}).filter(Boolean);
   var el=GZ_EL[o.elemento]?o.elemento:"";
-  var occ=(el?el.charAt(0).toUpperCase()+el.slice(1)+" · ":"")+(o.orma_madre_id===FEST_ID?"Felicitas Festival · ":"")+(o.visibilita==="pubblico"?"🌐 Per tutti":"🏡 Solo per i vicinati");
+  /* 11/12 · stile della piattaforma (esempio 04-articolo): etichette a pastiglia, titolo in Cormorant, autore col cerchio, capolettera, tasti dorati.
+     Gab 11/12: «questa modalità di design deve essere sviluppata in ogni contenuto, anche in quelli passati» */
+  var occ=(el?'<span class="gz-tg gz-tg-el">'+esc(el.charAt(0).toUpperCase()+el.slice(1))+'</span>':'')+(o.orma_madre_id===FEST_ID?'<span class="gz-tg">Felicitas Festival</span>':'')+'<span class="gz-tg">'+(o.visibilita==="pubblico"?"🌐 Per tutti":"🏡 Solo per i vicinati")+'</span>';
   var imm=o.immagine_url&&/^(https:\/\/|giornale\/img\/)[^\s"'<>]+$/.test(o.immagine_url)?'<img class="gz-img" src="'+esc(o.immagine_url)+'" alt="'+esc(o.immagine_alt||"")+'" decoding="async">':'';
   var usate={};var t=par.map(function(p){return '<p class="gz-t">'+gzParole(esc(p).replace(/«([^«»]{1,800})»/g,"<strong>«$1»</strong>"),usate)+'</p>';}).join("");
   /* 3/12 · Gab: «quando apro nn ho il tasto in alto per condividere / Va inserito in ogni apertura di ogni articolo» → «Condividi» in alto su ogni card, chiusa o aperta (3/12 17:16 «Condividi lo voglio come tasto in alto») */
   /* 30/11 · Gab: «ogni articolo non deve essere completo.. ma deve avere una foto, titolo e descrizione di 3/5 righe e poi approfondisci» */
   var aperto=!!apriA["gz"+o.id];if(!imm)imm='<div class="gz-img gz-img-vuota" aria-hidden="true"></div>';
-  return '<article class="gz-lastra gz-card'+(aperto?' aperta':'')+'"'+(el?' style="--el:'+GZ_EL[el]+'"':'')+'>'+(o.visibilita==="pubblico"?'<div class="gz-su">'+gzCondividiB(o)+'</div>':'')+imm+'<p class="gz-occ"><i></i>'+esc(occ)+'</p>'+(o.titolo?(apre?'<h2>':'<h3>')+esc(o.titolo)+(apre?'</h2>':'</h3>'):'')+(o.autore?'<p class="gz-aut">'+esc(o.autore)+'</p>':'')+
+  return '<article class="gz-lastra gz-card gz-nuovo'+(aperto?' aperta':'')+'"'+(el?' style="--el:'+GZ_EL[el]+'"':'')+'>'+'<div class="gz-su">'+gzCondividiB(o)+'</div>'+imm+'<p class="gz-tags">'+occ+'</p>'+(o.titolo?(apre?'<h2>':'<h3>')+esc(o.titolo)+(apre?'</h2>':'</h3>'):'')+(o.autore?'<p class="gz-aut"><i></i>'+esc(o.autore)+'</p>':'')+
     '<div class="gz-corpo">'+t+'</div><div class="gz-piu">'+linkHTML(link)+mediaHTML(o,firme)+apriCerv(o)+(o.autore?'<div class="gz-altri" data-gz-altri="'+esc(o.id)+'" data-gz-aut="'+esc(o.autore)+'"></div>':'')+'</div>'+
-    '<button type="button" class="mini gz-apri" data-gz-apri="'+esc(o.id)+'">'+(aperto?'Chiudi':'Approfondisci')+'</button> '+visHTML(o)+'</article>';
+    '<div class="gz-tasti"><button type="button" class="gz-cta" data-gz-cond="'+esc(o.id)+'" data-gz-cond-t="'+esc(o.titolo||"")+'" data-gz-cond-v="'+esc(o.visibilita||"")+'">Condividi</button><button type="button" class="gz-cta vuoto gz-apri" data-gz-apri="'+esc(o.id)+'">'+(aperto?'Chiudi':'Approfondisci')+'</button></div> '+visHTML(o)+'</article>';
 }
 /* 14/11 · «Condividi» solo sugli articoli per tutti: la pagina giornale/<id>.html (SQL 260, si rigenera ogni mezz'ora) */
-function gzCondividiB(o){return o&&o.id&&o.visibilita==="pubblico"?'<button type="button" class="mini" data-gz-cond="'+esc(o.id)+'" data-gz-cond-t="'+esc(o.titolo||"")+'" style="margin-top:8px">Condividi</button>':'';}
-function gzCondividi(id,tit){var u="https://app.felicitasmundi.com/giornale/"+encodeURIComponent(id)+".html";
+/* 11/12 · Gab: «è obbligatorio il tasto condividi in alto, in ogni pagina e articolo di tutta la piattaforma / a seconda poi del grado di visibilità»:
+   per tutti = la pagina pubblica; riservato = il link porta nel Giornale dell'app, che lo apre solo a chi può vederlo */
+function gzCondividiB(o){return o&&o.id?'<button type="button" class="gz-cta gz-cta-su" data-gz-cond="'+esc(o.id)+'" data-gz-cond-t="'+esc(o.titolo||"")+'" data-gz-cond-v="'+esc(o.visibilita||"")+'">Condividi</button>':'';}
+function gzCondividi(id,tit,vis){var u=vis&&vis!=="pubblico"?"https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=giornale":"https://app.felicitasmundi.com/giornale/"+encodeURIComponent(id)+".html";
   if(navigator.share){navigator.share({title:tit||"FelicitasMundi",url:u}).catch(function(){});return;}
   window.open("https://wa.me/?text="+encodeURIComponent((tit?tit+" ":"")+u),"_blank","noopener");}
-document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-gz-cond]");if(!b)return;gzCondividi(b.getAttribute("data-gz-cond"),b.getAttribute("data-gz-cond-t"));});
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-gz-cond]");if(!b)return;gzCondividi(b.getAttribute("data-gz-cond"),b.getAttribute("data-gz-cond-t"),b.getAttribute("data-gz-cond-v"));});
 /* elemento e Festival si leggono a parte: se lo SQL 163 non c'è ancora, restano oro */
 /* 6/12/2026 · matrice degli articoli (SQL 367). Gab 15:43 «non ci sono parole chiave in grassetto, cioè parole culturali, che danno enfasi,
    che specificano aspetti ed argomenti fondamentali o che mettano in risalto modelli di vita coerente con felicitas»;
