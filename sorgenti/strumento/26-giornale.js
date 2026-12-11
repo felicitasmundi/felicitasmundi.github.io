@@ -133,11 +133,18 @@ function gzExtra(art,id){
     if(d.querySelector("#prenota")){var tt=art.querySelector(".gz-tasti");if(tt&&!tt.querySelector(".gz-pren")){var a=document.createElement("a");a.className="gz-cta gz-pren";a.href="#prenota";a.textContent="Prenotati alle dirette";
       a.onclick=function(ev){ev.preventDefault();var p=document.getElementById("prenota");if(p)p.scrollIntoView({behavior:"smooth",block:"start"});};
       tt.insertBefore(a,tt.firstChild);}}
+    var pz=d.querySelector("[data-gz-poster]"),cim=art.querySelector("img.gz-img");
+    if(pz&&cim&&!cim.getAttribute("data-poster")){cim.setAttribute("data-poster","1");cim.style.cursor="zoom-in";cim.onclick=function(){gzPoster(pz.getAttribute("href"),cim.alt);};}
   };
   if(GZ_EXTRA[id]!==undefined){metti(GZ_EXTRA[id]);return;}
   fetch("/giornale/extra/"+id+".html",{cache:"no-cache"}).then(function(r){return r.ok?r.text():"";},function(){return "";})
     .then(function(h){h=/^\s*<!doctype|<html/i.test(h||"")?"":(h||"");GZ_EXTRA[id]=h;metti(h);});
 }
+/* poster completo a tutto schermo, toccando la copertina dell'articolo aperto */
+function gzPoster(src,alt){if(!/^\/communitas-aeterna-prova\/documenti\/[\w.-]+\.jpg$/.test(src||""))return;
+  var o=document.createElement("div");o.className="gz-poster";o.setAttribute("role","dialog");o.setAttribute("aria-label",alt||"Poster");
+  o.innerHTML='<button type="button" class="gz-poster-x">Chiudi</button><img src="'+esc(src)+'" alt="'+esc(alt||"")+'">';
+  o.onclick=function(){o.remove();};document.body.appendChild(o);}
 function gzMetti(tutti,firme){
   var A=$("#g4-art");if(!A)return;
   A.innerHTML=tutti.map(function(x,i){return gzArticolo(x,firme,i===0);}).join("");
