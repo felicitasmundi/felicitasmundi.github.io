@@ -204,6 +204,8 @@ def pagina(a, tutti=()):
             altro = f.read()
     tasto_link = f'<a class="tasto entra" href="{E(link)}" rel="noopener" target="_blank">{E(etichetta_link(link))}</a>' if link and not youtube_id(link) and not dono else ""
     tasto_dono = f'<a class="tasto entra" href="{E(dono)}" rel="noopener" target="_blank">Donazione consapevole</a>' if dono else ""
+    # 11/12 · Gab: «manca il tasto per prenotarsi alla diretta» · «dovrebbe essere di fianco a donazione» (modulo in giornale-extra, SQL 384)
+    tasto_pren = '<a class="tasto condividi" href="#prenota">Prenotati alle dirette</a>' if 'id="prenota"' in altro else ""
     return f"""<!doctype html>
 <html lang="it"><head>
 <meta charset="utf-8">
@@ -277,7 +279,7 @@ a.par{{color:inherit;font-weight:700;text-decoration:underline;text-decoration-c
 <button class="tasto condividi su-cond" type="button" data-condividi>Condividi</button></div>
 <article style="display:flex;flex-direction:column;gap:16px">
 {video}
-{f'<div class="tasti">{tasto_dono}</div>' if dono else ""}
+{f'<div class="tasti">{tasto_pren}{tasto_dono}</div>' if (dono or tasto_pren) else ""}
 <div class="tag">{f'<span class="el">{E(EL_NOME[el])}</span>' if el else ""}<span>🌐 Per tutti</span></div>
 <h1>{E(titolo)}</h1>
 {f'<p class="chi"><i></i>{E(a["autore"].strip())}</p>' if (a.get("autore") or "").strip() else ""}
@@ -289,6 +291,7 @@ a.par{{color:inherit;font-weight:700;text-decoration:underline;text-decoration-c
 {altro}
 <div class="tasti">
 <button class="tasto condividi" type="button" data-condividi>Condividi</button>
+{tasto_pren}
 {tasto_dono}
 {tasto_link}
 <a class="tasto entra" href="{ENTRA}">Entra su FelicitasMundi ›</a>
