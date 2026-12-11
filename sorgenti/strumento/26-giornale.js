@@ -49,6 +49,8 @@ function gzArticolo(x,firme,apre){
   var o=x.o,link=o.link||primoLink(o.contenuto),testo=String(o.contenuto||"");if(!o.link&&link)testo=testo.replace(link,"").trim();
   /* 11/12 · link Stripe dal vivo = tasto «Donazione consapevole» accanto a Condividi (13 notti sante) */
   var dono=/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+$/.test(link||"")?link:"";if(dono)link="";
+  /* 11/12 · Gab: il link nudo non va bene → un link che non è un video diventa un tasto accanto a Condividi */
+  var tLink=link&&/^https:\/\//.test(link)&&!ytId(link)?link:"";if(tLink)link="";
   var par=testo.split(/\n\s*\n/).map(function(p){return p.trim();}).filter(Boolean);
   if(par.length<2)par=testo.split(/\n/).map(function(p){return p.trim();}).filter(Boolean);
   var el=GZ_EL[o.elemento]?o.elemento:"";
@@ -62,7 +64,7 @@ function gzArticolo(x,firme,apre){
   var aperto=!!apriA["gz"+o.id];if(!imm)imm='<div class="gz-img gz-img-vuota" aria-hidden="true"></div>';
   return '<article class="gz-lastra gz-card gz-nuovo'+(x.ev?' gz-ev':'')+(aperto?' aperta':'')+'"'+(el?' style="--el:'+GZ_EL[el]+'"':'')+'>'+'<div class="gz-su">'+gzCondividiB(o)+'</div>'+imm+'<p class="gz-tags">'+occ+'</p>'+(o.titolo?(apre?'<h2>':'<h3>')+esc(o.titolo)+(apre?'</h2>':'</h3>'):'')+(o.autore?'<p class="gz-aut"><i></i>'+esc(o.autore)+'</p>':'')+
     '<div class="gz-corpo">'+t+'</div><div class="gz-piu">'+linkHTML(link)+mediaHTML(o,firme)+apriCerv(o)+(o.autore?'<div class="gz-altri" data-gz-altri="'+esc(o.id)+'" data-gz-aut="'+esc(o.autore)+'"></div>':'')+'</div>'+
-    '<div class="gz-tasti"><button type="button" class="gz-cta" data-gz-cond="'+esc(o.id)+'" data-gz-cond-t="'+esc(o.titolo||"")+'" data-gz-cond-v="'+esc(o.visibilita||"")+'">Condividi</button>'+(dono?'<a class="gz-cta vuoto" href="'+esc(dono)+'" target="_blank" rel="noopener">Donazione consapevole</a>':'')+'<button type="button" class="gz-cta vuoto gz-apri" data-gz-apri="'+esc(o.id)+'">'+(aperto?'Chiudi':'Approfondisci')+'</button></div> '+visHTML(o)+'</article>';
+    '<div class="gz-tasti"><button type="button" class="gz-cta" data-gz-cond="'+esc(o.id)+'" data-gz-cond-t="'+esc(o.titolo||"")+'" data-gz-cond-v="'+esc(o.visibilita||"")+'">Condividi</button>'+(dono?'<a class="gz-cta vuoto" href="'+esc(dono)+'" target="_blank" rel="noopener">Donazione consapevole</a>':'')+(tLink?'<a class="gz-cta vuoto" href="'+esc(tLink)+'" target="_blank" rel="noopener">'+(/fliphtml5\.com\/gqdh\//.test(tLink)?"Leggi su prospettive ›":"Apri il link ›")+'</a>':'')+'<button type="button" class="gz-cta vuoto gz-apri" data-gz-apri="'+esc(o.id)+'">'+(aperto?'Chiudi':'Approfondisci')+'</button></div> '+visHTML(o)+'</article>';
 }
 /* 14/11 · «Condividi» solo sugli articoli per tutti: la pagina giornale/<id>.html (SQL 260, si rigenera ogni mezz'ora) */
 /* 11/12 · Gab: «è obbligatorio il tasto condividi in alto, in ogni pagina e articolo di tutta la piattaforma / a seconda poi del grado di visibilità»:
