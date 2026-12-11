@@ -13,7 +13,7 @@ function g4Testa(g){
   var giorni=Math.max(0,Math.ceil((new Date("2026-11-21T00:00:00").getTime()-new Date().setHours(0,0,0,0))/864e5));
   var ico=function(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true">'+d+'</svg>';};
   var s1=function(x){return ' g4-sale';};
-  return '<div class="gz"><div class="gz-riga"><span>'+esc(g.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric"}))+'</span><span>Edizione delle 9</span></div>'+
+  return '<div class="gz"><div class="gz-riga"><span>'+esc(g.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric"}))+'</span><span>Edizione delle 9</span></div><p class="gz-cielo" id="g4-cielo" hidden></p>'+
       '<p class="gz-occ0">Giornale</p><p class="gz-nome">FelicitasMundi</p><div class="gz-doppio"></div><div id="g4-oggi" style="margin-top:16px"></div><p class="gz-quanti" id="gz-quanti" hidden></p>'+
       '<div id="g4-art"></div><div id="g4-arg" hidden></div><div class="gz-doppio"></div></div>'+
     '<div class="g4-apre"><p class="grande" id="g4-mosse" hidden></p></div>'+
@@ -139,4 +139,20 @@ function g4Articoli(arti,firme){
   [A,V].forEach(function(c){if(!c)return;
     c.querySelectorAll("[data-art]").forEach(function(b){b.onclick=function(){apriA[b.getAttribute("data-art")]=!apriA[b.getAttribute("data-art")];vGiornale();};});legaVis(c);});
   g4Sale();  g4Lavora();
+}
+
+/* 11/12/2026 · Gab: «Puoi inserire le info delle lune e altri momenti dell anno anche come sql in modo che escano nel giornale insieme. e ai santi?»
+   Sotto la data: luna, eventi del cielo (Agenda Cosmica 2027) e santo del giorno, da fm_giornale_cielo_del_giorno (SQL 385). Senza la funzione la riga non compare. */
+function g4Cielo(){
+  var B=$("#g4-cielo");if(!B||!db)return;
+  db.rpc("fm_giornale_cielo_del_giorno",{}).then(function(r){
+    var B=$("#g4-cielo");if(!B||!r||r.error||!(r.data||[]).length)return;
+    var ora=function(m){return m?new Date(m).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Rome"}):"";};
+    var fino=function(f){return f?new Date(f+"T12:00:00").toLocaleDateString("it-IT",{day:"numeric",month:"long"}):"";};
+    B.innerHTML=r.data.map(function(x){
+      var t=x.tipo==="luna"?"☾ ":x.tipo==="santo"?"":"✦ ";
+      var p=[esc(x.nome)];if(x.momento)p.push("ore "+ora(x.momento));if(x.fine)p.push("fino al "+fino(x.fine));
+      return '<span class="gz-c-'+esc(x.tipo)+'">'+t+p.join(" · ")+'</span>';}).join("");
+    B.hidden=false;
+  },function(){});
 }
