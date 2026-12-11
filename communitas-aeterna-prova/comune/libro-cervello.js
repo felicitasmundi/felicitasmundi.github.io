@@ -38,8 +38,18 @@ window.libroCervello=function(box,fonte){
       var n=x.parentNode.querySelector(".lc-sp-n");if(n)n.textContent=i>=0?String(i+1):"";});}
 
   fonte.indice().then(function(r){righe=(r||[]).slice().sort(function(a,b){return a.ordine-b.ordine;});
-    righe.forEach(function(x){var p=x.padre_id||"_"+x.sezione;(figli[p]=figli[p]||[]).push(x);});pienoDi={};righe.forEach(function(x){if(+x.card>0||coll(x).length){var r=x;while(r){pienoDi[r.id]=1;var pid=r.padre_id;r=pid?righe.filter(function(y){return y.id===pid;})[0]:null;}}});disegnaIndice();},
+    righe.forEach(function(x){var p=x.padre_id||"_"+x.sezione;(figli[p]=figli[p]||[]).push(x);});pienoDi={};righe.forEach(function(x){if(+x.card>0||coll(x).length){var r=x;while(r){pienoDi[r.id]=1;var pid=r.padre_id;r=pid?righe.filter(function(y){return y.id===pid;})[0]:null;}}});disegnaIndice();if(fonte.voceIniziale)apriVoce(fonte.voceIniziale);},
     function(){ind.innerHTML='<p class="lc-vuoto">L\'indice non si legge adesso.</p>';});
+  /* 11/12/2026 · Gab: «voglio poter mandare ai ragazzi la voce del pmo» → il link di una voce apre il libro su quella voce.
+     L'indice dà solo le voci che chi apre può leggere: se la voce non c'è, la decide fonte.voceMancante (accesso o avviso). */
+  function apriVoce(id){
+    var r=righe.filter(function(x){return x.id===id;})[0];
+    if(!r){if(fonte.voceMancante)fonte.voceMancante();return;}
+    var cat=[];while(r){cat.unshift(r.id);var pid=r.padre_id;r=pid?righe.filter(function(y){return y.id===pid;})[0]:null;}
+    var d=null;cat.forEach(function(vid){d=ind.querySelector('.lc-voce[data-voce="'+vid+'"]');if(!d)return;var b=d.querySelector(".lc-riga");
+      if(b&&!b.disabled&&b.getAttribute("aria-expanded")!=="true")b.click();});
+    if(d)setTimeout(function(){d.scrollIntoView({block:"start",behavior:"smooth"});},60);
+  }
 
   function disegnaIndice(){
     var sez=[],vis={};righe.forEach(function(r){if(!vis[r.sezione]){vis[r.sezione]=1;sez.push(r);}});
@@ -68,8 +78,10 @@ window.libroCervello=function(box,fonte){
   }
   function riempi(id,dentro){
     var v=righe.filter(function(r){return r.id===id;})[0]||{},sub=figli[id]||[];
-    dentro.innerHTML=(v.descrizione?'<p class="lc-desc">'+esc(v.descrizione)+'</p>':'')+collH(v)+sub.map(voceH).join("")+'<div class="lc-carte"><p class="lc-vuoto">Un momento…</p></div>';
+    /* 11/12/2026 · Gab: «è obbligatorio il tasto condividi in alto, in ogni pagina e articolo» → Condividi in cima a ogni voce aperta */
+    dentro.innerHTML=(fonte.condividi?'<div class="lc-cond-r"><button type="button" class="mini oro lc-cond">Condividi</button></div>':'')+(v.descrizione?'<p class="lc-desc">'+esc(v.descrizione)+'</p>':'')+collH(v)+sub.map(voceH).join("")+'<div class="lc-carte"><p class="lc-vuoto">Un momento…</p></div>';
     legaVoci(dentro);
+    var cb=dentro.querySelector(".lc-cond");if(cb&&cb.parentNode.parentNode===dentro)cb.onclick=function(){fonte.condividi(v,cb);};
     dentro.querySelectorAll("[data-link]").forEach(function(a){a.onclick=function(ev){var k=coll(v)[+a.getAttribute("data-link")];if(!k||!fonte.apri)return;ev.preventDefault();fonte.apri(k);};});
     var box=dentro.querySelector(".lc-carte");
     carte(id).then(function(l){
