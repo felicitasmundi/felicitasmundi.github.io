@@ -78,6 +78,7 @@ h1{font-family:'Cinzel',serif;font-weight:500;font-size:34px;margin:2px 0 4px}
 .chip{border:1px solid rgba(212,175,106,.5);border-radius:999px;padding:10px 18px;font:500 17px 'DM Sans',sans-serif;background:transparent;color:var(--testo);min-height:46px}
 .chip[aria-pressed="true"]{background:var(--oro);color:#0a1430;border-color:var(--oro)}
 /* 11/12 Gab: più tipologie dello stesso prodotto (SQL 389) → una card, si sceglie la tipologia prima di «Acquista» */
+.sped{display:block;font:400 15px 'DM Sans',sans-serif;color:rgba(245,240,230,.8)}
 .tipi{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.tipo{border:1px solid rgba(212,175,106,.5);border-radius:12px;padding:8px 10px;font:500 15px 'DM Sans',sans-serif;background:transparent;color:var(--testo);min-height:40px;text-align:left;cursor:pointer}.tipo[aria-pressed="true"]{background:var(--oro);color:#0a1430;border-color:var(--oro)}
 .vuoto{font-size:17px;color:var(--tenue)}
 .velo{position:fixed;inset:0;background:rgba(10,20,48,.72);z-index:20}
@@ -195,8 +196,13 @@ function tipi(p){
   if(!p.tip||p.tip.length<2)return p.tip&&p.tip[0]&&nomeTipo(p.tip[0])?'<span class="chi">'+esc(nomeTipo(p.tip[0]))+'</span>':'';
   return '<div class="tipi" role="group" aria-label="Tipologia">'+p.tip.map(function(t,i){return '<button type="button" class="tipo" data-tipo="'+esc(p.id)+'" data-i="'+i+'" aria-pressed="'+((p.sel||0)===i)+'">'+esc(nomeTipo(t)||p.nome)+'</button>';}).join("")+'</div>';
 }
+/* 11/12 Gab: «Spedizione aggiunta e richiesta indirizzo» · «per me è un danno se uno acquista e gli devo pagare la consegna» (SQL 391)
+   → «Acquista» solo se il link Stripe chiede spedizione e indirizzo (con_spedizione); gli altri restano «Presto in vendita» finché non si rifà il link */
+function spedizione(p){p=scelta(p);if(p.spedizione==null||!p.con_spedizione)return "";
+  return '<span class="sped">'+(+p.spedizione>0?'+ spedizione '+esc(euro(p.spedizione)):'spedizione gratuita')+'</span>';}
 function tastoCompra(p){
   p=scelta(p);
+  if(!p.con_spedizione)return '<span class="compra presto">Presto in vendita</span>';
   return p.link_pagamento?'<a class="compra" href="'+esc(p.link_pagamento)+'" target="_blank" rel="noopener">Acquista</a>'
                          :'<span class="compra presto">Presto in vendita</span>';
 }
@@ -204,7 +210,7 @@ function carta(p){
   var f=foto(p);
   return '<div class="prod">'+(f?'<img src="'+esc(f)+'" alt="" loading="lazy"'+(p.scaffale==="libri e stampati"?' class="libro"':'')+'>':'')+
     '<div class="dentro"><b>'+esc(p.nome)+'</b>'+(p.autore?'<span class="chi">'+esc(p.autore)+'</span>':'')+tipi(p)+
-    '<span class="prezzo">'+euro(scelta(p).prezzo)+'</span>'+tastoCompra(p)+
+    '<span class="prezzo">'+euro(scelta(p).prezzo)+'</span>'+spedizione(p)+tastoCompra(p)+
     (stato.gestisce?'<div class="gest"><button type="button" class="g-btn" data-mod="'+esc(scelta(p).id)+'">Modifica</button><button type="button" class="g-btn no" data-canc="'+esc(scelta(p).id)+'">Cancella</button></div>':'')+'</div></div>';
 }
 function cartaInvita(titolo,frase,corta){
@@ -217,7 +223,7 @@ function disegna(){
   if(cons.length){
     var p=cons[0],f=foto(p);
     h+='<div class="hero">'+(f?'<img src="'+esc(f)+'" alt="">':'')+'<div class="dentro"><small>Consigliato dal Praticantato</small><h2>'+esc(p.nome)+'</h2>'+
-       (p.autore?'<span class="chi">'+esc(p.autore)+'</span>':'')+tipi(p)+'<div class="giu"><span class="prezzo">'+euro(scelta(p).prezzo)+'</span>'+tastoCompra(p)+'</div></div></div>';
+       (p.autore?'<span class="chi">'+esc(p.autore)+'</span>':'')+tipi(p)+'<div class="giu"><span class="prezzo">'+euro(scelta(p).prezzo)+spedizione(p)+'</span>'+tastoCompra(p)+'</div></div></div>';
     if(cons.length>1)h+='<div class="testa"><p class="et">Consigliati dal Praticantato</p></div><div class="fila">'+cons.slice(1).map(carta).join("")+'</div>';
   }
   /* vicino a te: del tuo vicinato · da più lontano: tutto il resto */
@@ -335,6 +341,7 @@ function modifica(p){
     '<label class="g-l" for="g-desc">Descrizione</label><textarea class="g-i" id="g-desc" maxlength="4000"></textarea>'+
     ((p.tipologia||p.confezione)?'<label class="g-l" for="g-tipo">Tipologia</label><input class="g-i" id="g-tipo" maxlength="120" value="'+esc(p.tipologia||"")+'">'+
       '<label class="g-l" for="g-conf">Confezione</label><input class="g-i" id="g-conf" maxlength="120" value="'+esc(p.confezione||"")+'">':'')+
+    '<label class="g-l" for="g-sped">Spedizione in euro</label><input class="g-i" id="g-sped" inputmode="decimal" value="'+(p.spedizione!=null?esc(String(p.spedizione).replace(".",",")):'')+'">'+
     '<label class="g-l" for="g-prezzo">Prezzo in euro</label><input class="g-i" id="g-prezzo" inputmode="decimal" value="'+esc(String(p.prezzo).replace(".",","))+'">'+
     '<label class="g-l" for="g-cat">Categoria</label><select class="g-i" id="g-cat">'+SCAFFALI.map(function(s){return '<option value="'+esc(s)+'"'+(s===p.scaffale?' selected':'')+'>'+esc(maiuscola(s))+'</option>';}).join("")+'</select>'+
     '<button type="button" class="compra" style="width:100%;margin-top:14px" id="g-salva">Salva</button>');
@@ -350,7 +357,7 @@ function modifica(p){
     var su=blob?db.storage.from("vetrina").upload("proposte/"+stato.uid+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg",blob,{contentType:"image/jpeg",upsert:false}).then(function(u){
         if(u&&u.error)throw {m:"La foto non è stata caricata. Riprova."};return db.storage.from("vetrina").getPublicUrl(u.data.path).data.publicUrl;}):Promise.resolve("");
     su.then(function(url){return (cambia?spegniLink(p):Promise.resolve("")).then(function(err){if(err)throw {m:err};
-        return db.rpc("fm_prodotto_modifica",{p_id:p.id,p:{nome:$("#g-nome").value,descrizione:$("#g-desc").value,prezzo:prezzo,categoria:$("#g-cat").value,foto:url,tipologia:tt?tt.value:undefined,confezione:tc?tc.value:undefined}});});
+        return db.rpc("fm_prodotto_modifica",{p_id:p.id,p:{nome:$("#g-nome").value,descrizione:$("#g-desc").value,prezzo:prezzo,categoria:$("#g-cat").value,foto:url,spedizione:String($("#g-sped").value||"").trim().replace(",",".")||undefined,tipologia:tt?tt.value:undefined,confezione:tc?tc.value:undefined}});});
     }).then(function(x){
       if(x&&x.error)throw {m:"Non riesco a salvarlo. Riprova tra poco."};
       if(x.data==="torna"){e.textContent="Prezzo o tipologia cambiati: torna in Espandi › Da confermare per il nuovo link Stripe.";setTimeout(function(){chiudiFoglio();ricarica();},2500);return;}
@@ -363,7 +370,7 @@ function leggiProdotti(conLink){
   var campi="id,nome,autore,prezzo,foto,scaffale,praticantato,vicinato_id,creato_il"+(conLink?",link_pagamento":"");
   /* con le tipologie (SQL 389); se il database non le ha ancora, come prima */
   var q=function(c){return db.from("prodotti").select(c).eq("stato","pubblico").eq("si_compra",true).not("prezzo","is",null).order("creato_il",{ascending:false});};
-  return q(campi+",gruppo_id,tipologia,confezione").then(function(x){return x&&x.error?q(campi):x;});
+  return q(campi+",gruppo_id,tipologia,confezione,spedizione,con_spedizione").then(function(x){return x&&x.error?q(campi+",gruppo_id,tipologia,confezione"):x;}).then(function(x){return x&&x.error?q(campi):x;});
 }
 if(!db){$("#corpo").innerHTML='<p class="nota">La pagina non riesce a collegarsi. Controlla la connessione e ricarica.</p>';return;}
 db.auth.getSession().then(function(r){
