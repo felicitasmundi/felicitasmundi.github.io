@@ -234,7 +234,7 @@ def pagina(a, tutti=()):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;500;600&display=swap">
 <style>
-/* 11/12/2026 · stile della piattaforma (abitare-card/stile-piattaforma, esempio 04-articolo): cielo, vetro, luci. Gab 11/12: «questa modalità di design deve essere sviluppata in ogni contenuto, anche in quelli passati» */
+/* 11/12/2026 · stile della piattaforma (abitare-card/stile-piattaforma, esempio 04-articolo): cielo, vetro, luci. */
 :root{{color-scheme:dark;--c0:#050b1f;--c1:#1d2f66;--c2:#122050;--oro:#D4AF6A;--oro2:#f3dca6;--testo:#F5F0E6;--tenue:rgba(245,240,230,.72);--vetro:rgba(255,255,255,.055);--vetro2:rgba(255,255,255,.11);--bordo:rgba(255,255,255,.13);--fine:rgba(245,240,230,.08);--k1:{k1};--k2:{k2}}}
 *{{box-sizing:border-box;min-width:0}}
 html{{background:radial-gradient(150% 60% at 50% -8%,var(--c1),var(--c2) 45%,var(--c0) 92%) no-repeat,var(--c0);background-color:var(--c0)}}
@@ -293,7 +293,6 @@ a.par{{color:inherit;font-weight:700;text-decoration:underline;text-decoration-c
 {sotto}
 {altro}
 <div class="tasti">
-<button class="tasto condividi" type="button" data-condividi>Condividi</button>
 {tasto_pren}
 {tasto_dono}
 {tasto_link}
@@ -302,10 +301,9 @@ a.par{{color:inherit;font-weight:700;text-decoration:underline;text-decoration-c
 </article>
 </main>
 <script>
-/* 11/12/2026, Gab: «è gia tutto app» · «ogni cosa deve essere con il menu»: chi apre il link entra nell'app, sull'articolo,
-   con i 5 tasti. La pagina resta per l'anteprima di WhatsApp (copertina) e per chi non ha JavaScript. */
+/* chi apre il link entra nell'app, sull'articolo, con il menu; la pagina resta per l'anteprima dei link e per chi non ha JavaScript */
 location.replace("/communitas-aeterna-prova/strumento.html?v=giornale&articolo={aid}"+(location.hash==="#prenota"?"#prenota":""));
-/* 3/12/2026, Gab: «quando apro nn ho il tasto in alto per condividere / Va inserito in ogni apertura di ogni articolo» */
+/* Condividi in alto */
 document.querySelectorAll("[data-condividi]").forEach(function(b){{b.onclick=function(){{
   var d={{title:{js(titolo)},url:{js(indirizzo)}}};
   if(navigator.share){{navigator.share(d).catch(function(){{}});return;}}

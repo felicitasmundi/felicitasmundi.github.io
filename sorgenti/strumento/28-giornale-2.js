@@ -1,15 +1,27 @@
 /* GIORNALE: l'edizione del giorno, a tre fasce, che finisce */
 var FASCE=[["Mattina",0,13],["Pomeriggio",13,19],["Sera",19,24]];
 var apriF={},apriA={};
-/* 11/12 · Gab: «è già tutto app» · «ogni cosa deve essere con il menu»: un link condiviso (giornale/<id>.html) apre l'app
-   sul Giornale, con l'articolo aperto (?v=giornale&articolo=<id>); con #prenota va al modulo delle prenotazioni */
+/* 11/12 · link condiviso di un articolo (giornale/<id>.html → ?v=giornale&articolo=<id>): si apre l'articolo da solo, in alto,
+   dentro l'app col menu; «‹ Torna al Giornale» riporta all'edizione intera. Con #prenota si va al modulo delle prenotazioni. */
 var GZ_DEEP=null;try{GZ_DEEP=new URLSearchParams(location.search).get("articolo");if(!/^[0-9a-f-]{36}$/i.test(GZ_DEEP||""))GZ_DEEP=null;}catch(e){GZ_DEEP=null;}
-if(GZ_DEEP){apriA["gz"+GZ_DEEP]=true;(function(){var n=0,t=setInterval(function(){n++;
-  var b=document.querySelector('[data-gz-apri="'+GZ_DEEP+'"]'),art=b&&b.closest("article");
-  if(art){var pr=location.hash==="#prenota"?document.getElementById("prenota"):null;
-    if(location.hash==="#prenota"&&!pr&&n<60)return;
-    clearInterval(t);(pr||art).scrollIntoView({block:"start"});}
-  else if(n>60)clearInterval(t);},250);})();}
+if(GZ_DEEP){apriA["gz"+GZ_DEEP]=true;(function(){
+  var toccato=false,fino=Date.now()+6000;
+  ["touchstart","wheel","keydown","mousedown"].forEach(function(e){addEventListener(e,function(){toccato=true;},{once:true,passive:true});});
+  var k=setInterval(function(){
+    var corpo=document.getElementById("corpo");if(!corpo)return;
+    if(!GZ_DEEP||(typeof vista!=="undefined"&&vista!=="giornale")){GZ_DEEP=null;corpo.classList.remove("gz-solo");clearInterval(k);return;}
+    var b=document.querySelector('[data-gz-apri="'+GZ_DEEP+'"]'),art=b&&b.closest("article");if(!art)return;
+    corpo.classList.add("gz-solo");art.classList.add("gz-solo-art");
+    if(!art.classList.contains("aperta"))b.click();
+    var box=document.getElementById("g4-art");
+    if(box&&!box.querySelector(".gz-torna")){var t=document.createElement("button");t.type="button";t.className="gz-torna";t.textContent="‹ Torna al Giornale";
+      t.onclick=function(){GZ_DEEP=null;corpo.classList.remove("gz-solo");t.remove();try{history.replaceState(history.state,"",location.pathname+"?v=giornale");}catch(e){}scrollTo(0,0);};
+      box.insertBefore(t,box.firstChild);}
+    /* per i primi secondi (finché la persona non tocca) l'app può ancora ridisegnare e scorrere: si rimette la posizione */
+    if(!toccato&&Date.now()<fino){var pr=location.hash==="#prenota"?document.getElementById("prenota"):null;
+      if(pr){var y=pr.getBoundingClientRect().top;if(y<0||y>160)pr.scrollIntoView({block:"start"});}
+      else if(location.hash!=="#prenota"&&scrollY>0)scrollTo(0,0);}
+  },250);})();}
 function vGiornale(){
   var c=$("#corpo"),g=new Date();g.setHours(0,0,0,0);g.setDate(g.getDate()+giorno);
   var da=g.getTime(),a=da+864e5;

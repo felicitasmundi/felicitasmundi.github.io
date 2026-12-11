@@ -64,7 +64,8 @@ function gzArticolo(x,firme,apre){
   var aperto=!!apriA["gz"+o.id];if(!imm)imm='<div class="gz-img gz-img-vuota" aria-hidden="true"></div>';
   return '<article class="gz-lastra gz-card gz-nuovo'+(x.ev?' gz-ev':'')+(aperto?' aperta':'')+'"'+(el?' style="--el:'+GZ_EL[el]+'"':'')+'>'+'<div class="gz-su">'+gzCondividiB(o)+'</div>'+imm+'<p class="gz-tags">'+occ+'</p>'+(o.titolo?(apre?'<h2>':'<h3>')+esc(o.titolo)+(apre?'</h2>':'</h3>'):'')+(o.autore?'<p class="gz-aut"><i></i>'+esc(o.autore)+'</p>':'')+
     '<div class="gz-corpo">'+t+'</div><div class="gz-piu">'+linkHTML(link)+mediaHTML(o,firme)+apriCerv(o)+(o.autore?'<div class="gz-altri" data-gz-altri="'+esc(o.id)+'" data-gz-aut="'+esc(o.autore)+'"></div>':'')+'</div>'+
-    '<div class="gz-tasti"><button type="button" class="gz-cta" data-gz-cond="'+esc(o.id)+'" data-gz-cond-t="'+esc(o.titolo||"")+'" data-gz-cond-v="'+esc(o.visibilita||"")+'">Condividi</button>'+(dono?'<a class="gz-cta vuoto" href="'+esc(dono)+'" target="_blank" rel="noopener">Donazione consapevole</a>':'')+(tLink?'<a class="gz-cta vuoto" href="'+esc(tLink)+'" target="_blank" rel="noopener">'+(/fliphtml5\.com\/gqdh\//.test(tLink)?"Leggi su prospettive ›":"Apri il link ›")+'</a>':'')+'<button type="button" class="gz-cta vuoto gz-apri" data-gz-apri="'+esc(o.id)+'">'+(aperto?'Chiudi':'Approfondisci')+'</button></div> '+visHTML(o)+'</article>';
+    /* 11/12 · Condividi solo in alto (gz-su) */
+    '<div class="gz-tasti">'+(dono?'<a class="gz-cta vuoto" href="'+esc(dono)+'" target="_blank" rel="noopener">Donazione consapevole</a>':'')+(tLink?'<a class="gz-cta vuoto" href="'+esc(tLink)+'" target="_blank" rel="noopener">'+(/fliphtml5\.com\/gqdh\//.test(tLink)?"Leggi su prospettive ›":"Apri il link ›")+'</a>':'')+'<button type="button" class="gz-cta vuoto gz-apri" data-gz-apri="'+esc(o.id)+'">'+(aperto?'Chiudi':'Approfondisci')+'</button></div> '+visHTML(o)+'</article>';
 }
 /* 14/11 · «Condividi» solo sugli articoli per tutti: la pagina giornale/<id>.html (SQL 260, si rigenera ogni mezz'ora) */
 /* 11/12 · Gab: «è obbligatorio il tasto condividi in alto, in ogni pagina e articolo di tutta la piattaforma / a seconda poi del grado di visibilità»:
@@ -118,7 +119,7 @@ function gzDettagli(tutti,firme){
     if(cambia&&vista==="giornale"){gzMetti(tutti,firme);g4Lavora();}
   },function(){});
 }
-/* 11/12 · «è già tutto app»: il contenuto in più di un articolo (foto, percorso, «Prenotati alle dirette») sta in /giornale/extra/<id>.html,
+/* 11/12 · il contenuto in più di un articolo (foto, percorso, modulo di prenotazione) sta in /giornale/extra/<id>.html,
    scritto dal generatore delle pagine; qui entra nell'articolo aperto, con lo stile chiuso dentro .gz-extra */
 var GZ_EXTRA={};
 function gzExtra(art,id){
@@ -131,7 +132,7 @@ function gzExtra(art,id){
     var piu=art.querySelector(".gz-piu");if(!piu)return;piu.insertBefore(d,piu.firstChild);
     if(d.querySelector("#prenota")){var tt=art.querySelector(".gz-tasti");if(tt&&!tt.querySelector(".gz-pren")){var a=document.createElement("a");a.className="gz-cta gz-pren";a.href="#prenota";a.textContent="Prenotati alle dirette";
       a.onclick=function(ev){ev.preventDefault();var p=document.getElementById("prenota");if(p)p.scrollIntoView({behavior:"smooth",block:"start"});};
-      var c=tt.querySelector("[data-gz-cond]");tt.insertBefore(a,c?c.nextSibling:tt.firstChild);}}
+      tt.insertBefore(a,tt.firstChild);}}
   };
   if(GZ_EXTRA[id]!==undefined){metti(GZ_EXTRA[id]);return;}
   fetch("/giornale/extra/"+id+".html",{cache:"no-cache"}).then(function(r){return r.ok?r.text():"";},function(){return "";})
