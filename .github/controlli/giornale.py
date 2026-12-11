@@ -20,6 +20,9 @@ ENTRA = "/communitas-aeterna-prova/accesso.html?torna=strumento.html%3Fv%3Dgiorn
 MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
         "agosto", "settembre", "ottobre", "novembre", "dicembre"]
 ID_OK = re.compile(r"^[0-9a-fA-F-]{8,64}$")
+# colori degli elementi (stile della piattaforma)
+EL_COL = {"terra": "#C9A15A", "acqua": "#6FA8D6", "fuoco": "#E07A55", "aria": "#8DBF5E", "etere": "#B08AE0"}
+EL_NOME = {"terra": "Terra", "acqua": "Acqua", "fuoco": "Fuoco", "aria": "Aria", "etere": "Etere"}
 
 
 def leggi_articoli():
@@ -102,11 +105,14 @@ def paragrafi(t):
     e = lambda x: html.escape(x)
     blocchi = [b.strip() for b in re.split(r"\n\s*\n", t or "") if b.strip()]
     out, usate = [], set()
-    for b in blocchi:
+    for n, b in enumerate(blocchi):
+        # stile della piattaforma (04-articolo): una frase breve da sola, in mezzo al testo, diventa citazione
+        citazione = 0 < n < len(blocchi) - 1 and len(b) <= 110 and "\n" not in b and "http" not in b \
+            and re.search(r"[.!?…»]$", b) and len(re.findall(r"[.!?…](\s|$)", b)) <= 1
         b = e(b).replace("\n", "<br>")
         b = re.sub(r"(https?://[^\s<]+)", r'<a href="\1" rel="noopener" target="_blank">\1</a>', b)
         b = grassetto(b, usate)
-        out.append(f"<p>{b}</p>")
+        out.append(f'<p class="citazione">{b}</p>' if citazione else f"<p>{b}</p>")
     return "\n".join(out)
 
 
@@ -144,7 +150,10 @@ def pagina(a, tutti=()):
     foto_art = (a.get("immagine_url") or "").strip().startswith("https://")
     # 6/12 Gab: «hai tolto la foto della rosa canina.. c e solo come copertina» · «il link che mette come consiglio rendilo visibile sotto l articolo»
     # foto dell'articolo in alto; il video in alto se non c'è foto, altrimenti sotto il testo
-    foto = f'<img class="foto" src="{E(img)}" alt="{E(alt)}">' if foto_art else ""
+    foto = f'<div class="cop"><img src="{E(img)}" alt="{E(alt)}"></div>' if foto_art else ""
+    el = (a.get("elemento") or "").strip().lower()
+    el = el if el in EL_COL else ""
+    k1, k2 = (EL_COL[el], "#B08AE0" if el != "etere" else "#6FA8D6") if el else ("#B08AE0", "#6FA8D6")
     iframe = (f'<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{yt}" title="{E(titolo)}" '
               f'allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" loading="lazy"></iframe></div>') if yt else ""
     video = foto if foto_art else iframe
@@ -168,50 +177,71 @@ def pagina(a, tutti=()):
 <meta property="og:image:alt" content="{E(alt)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/communitas-aeterna-prova/favicon-felicitas-48.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;500;600&display=swap">
 <style>
-:root{{--fondo:#122050;--carta:#1a2148;--oro:#D4AF6A;--testo:#F5F0E6}}
-*{{box-sizing:border-box}}
-body{{margin:0;background:linear-gradient(#1d2f66,#122050 40%,#0a1430);background-color:var(--fondo);color:var(--testo);
-font:24px/1.55 Georgia,"Times New Roman",serif;min-height:100vh}}
-main{{max-width:760px;margin:0 auto;padding:28px 16px 48px}}
-.marchio{{display:flex;align-items:center;gap:10px;color:var(--oro);text-decoration:none;font:600 20px system-ui,sans-serif;letter-spacing:.04em}}
-.marchio img{{width:36px;height:36px;border-radius:8px}}
-article{{background:var(--carta);border:1px solid rgba(212,175,106,.35);border-radius:16px;padding:22px 20px;margin-top:22px}}
-h1{{font-size:34px;line-height:1.2;margin:0 0 6px}}
-.data{{color:var(--oro);font:18px system-ui,sans-serif;margin:0 0 16px}}
-.video{{position:relative;padding-top:56.25%;margin:0 0 18px;border-radius:12px;overflow:hidden;background:#000}}
-.video iframe{{position:absolute;inset:0;width:100%;height:100%;border:0}}
-.foto{{width:100%;border-radius:12px;margin:0 0 18px;display:block}}
-a{{color:var(--oro);word-break:break-word}}
-.tasti{{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}}
-.tasto{{font:600 19px system-ui,sans-serif;border-radius:999px;padding:13px 22px;text-decoration:none;border:0;cursor:pointer}}
-.entra{{background:var(--oro);color:#0a1430}}
-.condividi{{background:transparent;color:var(--oro);border:1px solid var(--oro)}}
+/* 11/12/2026 · stile della piattaforma (abitare-card/stile-piattaforma, esempio 04-articolo): cielo, vetro, luci. Gab 11/12: «questa modalità di design deve essere sviluppata in ogni contenuto, anche in quelli passati» */
+:root{{color-scheme:dark;--c0:#050b1f;--c1:#1d2f66;--c2:#122050;--oro:#D4AF6A;--oro2:#f3dca6;--testo:#F5F0E6;--tenue:rgba(245,240,230,.72);--vetro:rgba(255,255,255,.055);--vetro2:rgba(255,255,255,.11);--bordo:rgba(255,255,255,.13);--fine:rgba(245,240,230,.08);--k1:{k1};--k2:{k2}}}
+*{{box-sizing:border-box;min-width:0}}
+html{{background:radial-gradient(150% 60% at 50% -8%,var(--c1),var(--c2) 45%,var(--c0) 92%) no-repeat,var(--c0);background-color:var(--c0)}}
+body{{margin:0;color:var(--testo);font:18px/1.45 "DM Sans",system-ui,-apple-system,sans-serif;position:relative;overflow-x:clip;min-height:100vh}}
+.cielo{{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}}
+.stelle{{position:absolute;inset:0;background-image:radial-gradient(1px 1px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 120px 80px,rgba(255,255,255,.8),transparent),radial-gradient(1.6px 1.6px at 200px 160px,#f3dca6,transparent),radial-gradient(1px 1px at 60px 210px,rgba(255,255,255,.6),transparent),radial-gradient(1px 1px at 260px 40px,rgba(255,255,255,.7),transparent),radial-gradient(1.4px 1.4px at 330px 230px,#fff,transparent);background-size:360px 280px;opacity:.6}}
+.aurora{{position:absolute;border-radius:50%;filter:blur(70px)}}
+.a1{{background:var(--k1);width:420px;height:420px;top:-220px;right:-160px;opacity:.36}}
+.a2{{background:var(--k2);width:460px;height:460px;top:560px;left:-300px;opacity:.16}}
+.a3{{background:var(--oro);width:260px;height:260px;top:320px;right:-130px;opacity:.10}}
+main{{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:22px 18px 48px;display:flex;flex-direction:column;gap:16px}}
 .su{{display:flex;align-items:center;justify-content:space-between;gap:12px}}
-.su-cond{{padding:9px 18px;font-size:17px}}
-.autore{{margin:0 0 4px;font-style:italic;color:var(--oro);font-size:19px}}
+.marchio{{display:flex;align-items:center;gap:10px;color:var(--oro2);text-decoration:none;font:600 22px "Cormorant Garamond",Georgia,serif;letter-spacing:.02em}}
+.marchio img{{width:34px;height:34px;border-radius:9px}}
+.cop{{border-radius:26px;overflow:hidden;border:1px solid var(--bordo);background:#0d1636;box-shadow:0 24px 50px rgba(0,0,0,.35)}}
+.cop img{{display:block;width:100%;height:auto;max-height:72vh;object-fit:cover}}
+.video{{position:relative;padding-top:56.25%;border-radius:26px;overflow:hidden;background:#000;border:1px solid var(--bordo)}}
+.video iframe{{position:absolute;inset:0;width:100%;height:100%;border:0}}
+.tag{{display:flex;flex-wrap:wrap;gap:8px;font-size:14px}}
+.tag span{{padding:4px 12px;border-radius:99px;border:1px solid var(--bordo);color:var(--tenue)}}
+.tag span.el{{border-color:color-mix(in srgb,var(--k1) 60%,transparent);color:var(--k1)}}
+h1{{margin:0;font:600 clamp(36px,9vw,48px)/1.04 "Cormorant Garamond",Georgia,serif;color:var(--testo)}}
+.chi{{display:flex;align-items:center;gap:10px;font-size:17px;color:var(--oro2);margin:0}}
+.chi i{{flex:none;width:36px;height:36px;border-radius:50%;background:conic-gradient(from 200deg,#E07A55,var(--oro),#B08AE0,#E07A55)}}
+.data{{margin:-6px 0 0;font-size:15px;color:var(--tenue)}}
+.testo p{{margin:0 0 14px;font-size:19px;line-height:1.6;overflow-wrap:anywhere}}
+.testo p:first-child::first-letter{{float:left;font:600 64px/.85 "Cormorant Garamond",Georgia,serif;color:var(--oro2);padding:6px 8px 0 0}}
+.testo p.citazione{{margin:6px 0 20px;padding:16px 18px;border-left:3px solid var(--oro);font:italic 500 25px/1.25 "Cormorant Garamond",Georgia,serif;color:var(--oro2);background:linear-gradient(90deg,rgba(212,175,106,.12),transparent);border-radius:0 18px 18px 0}}
+a{{color:var(--oro2);word-break:break-word}}
 a.par{{color:inherit;font-weight:700;text-decoration:underline;text-decoration-color:rgba(212,175,106,.6);text-underline-offset:3px}}
-.altri{{margin:26px 0 0;border-top:1px solid rgba(212,175,106,.35);padding-top:14px}}
-.altri-t{{margin:0 0 8px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--oro)}}
-.altro{{display:flex;flex-direction:column;gap:2px;padding:9px 0;color:var(--testo);text-decoration:none;font-size:18px}}
-.altro span{{font-size:15px;opacity:.7}}
+.link{{margin:0;font-size:17px}}
+.tasti{{display:flex;flex-wrap:wrap;gap:10px}}
+.tasto{{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 22px;border-radius:16px;font:600 17px "DM Sans",system-ui,sans-serif;text-decoration:none;border:0;cursor:pointer}}
+.condividi{{background:linear-gradient(135deg,var(--oro2),var(--oro));color:#0a1430;box-shadow:0 10px 26px rgba(212,175,106,.35)}}
+.entra{{background:var(--vetro);color:var(--oro2);border:1px solid rgba(212,175,106,.5)}}
+.su-cond{{min-height:42px;padding:0 18px;font-size:16px}}
+.altri{{background:linear-gradient(160deg,var(--vetro2),var(--vetro));border:1px solid var(--bordo);border-radius:26px;padding:16px;box-shadow:0 24px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.09);display:flex;flex-direction:column;gap:8px}}
+.altri-t{{margin:0 4px 2px;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--oro)}}
+.altro{{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid var(--fine);color:var(--testo);text-decoration:none;font-size:17px}}
+.altro span{{font-size:14px;color:var(--tenue)}}
 </style>
-</head><body><main>
+</head><body><div class="cielo" aria-hidden="true"><div class="stelle"></div><div class="aurora a1"></div><div class="aurora a2"></div><div class="aurora a3"></div></div>
+<main>
 <div class="su"><a class="marchio" href="/communitas-aeterna-prova/accoglienza.html"><img src="/communitas-aeterna-prova/icona-felicitas-192.png" alt="">FelicitasMundi</a>
 <button class="tasto condividi su-cond" type="button" data-condividi>Condividi</button></div>
-<article>
-<h1>{E(titolo)}</h1>
-{f'<p class="autore">{E(a["autore"].strip())}</p>' if (a.get("autore") or "").strip() else ""}
-<p class="data">{E(data_it(a.get("momento")))}</p>
+<article style="display:flex;flex-direction:column;gap:16px">
 {video}
+<div class="tag">{f'<span class="el">{E(EL_NOME[el])}</span>' if el else ""}<span>🌐 Per tutti</span></div>
+<h1>{E(titolo)}</h1>
+{f'<p class="chi"><i></i>{E(a["autore"].strip())}</p>' if (a.get("autore") or "").strip() else ""}
+<p class="data">{E(data_it(a.get("momento")))}</p>
+<div class="testo">
 {paragrafi(testo)}
+</div>
 {sotto}
 {altro}
-{altri_html(a, tutti)}
 <div class="tasti">
-<a class="tasto entra" href="{ENTRA}">Entra su FelicitasMundi ›</a>
 <button class="tasto condividi" type="button" data-condividi>Condividi</button>
+<a class="tasto entra" href="{ENTRA}">Entra su FelicitasMundi ›</a>
 </div>
+{altri_html(a, tutti)}
 </article>
 </main>
 <script>
@@ -241,6 +271,14 @@ def main():
     for a in articoli:
         if autori.get(a["id"]):
             a["autore"] = autori[a["id"]]
+    try:
+        ids = ",".join(a["id"] for a in articoli)
+        elementi = {str(x.get("id")): x.get("elemento") for x in chiedi(f"orme?select=id,elemento&id=in.({ids})") if isinstance(x, dict)}
+    except Exception:
+        elementi = {}
+    for a in articoli:
+        if elementi.get(a["id"]):
+            a["elemento"] = elementi[a["id"]]
     for a in articoli:
         with open(os.path.join(cartella, a["id"] + ".html"), "w", encoding="utf-8") as f:
             f.write(pagina(a, articoli))
