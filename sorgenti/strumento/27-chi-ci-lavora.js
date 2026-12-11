@@ -156,7 +156,8 @@ function g4VidCard(v){return '<div class="gz-lastra g4-vcard"><p class="gz-occ">
 function g4Alterna(){
   var A=$("#g4-art");if(!A||!G4VID)return;
   A.querySelectorAll(".g4-vcard").forEach(function(x){x.remove();});
-  var altri=G4VID.slice(1),arts=A.querySelectorAll("article.gz-lastra");
+  /* 11/12 · i video fra gli articoli solo dopo quelli fissati in cima (SQL 381) */
+  var altri=G4VID.slice(1),arts=A.querySelectorAll("article.gz-lastra:not(.gz-ev)");
   altri.forEach(function(v,i){if(arts[i])arts[i].insertAdjacentHTML("afterend",g4VidCard(v));else A.insertAdjacentHTML("beforeend",g4VidCard(v));});
 }
 /* 8/11 · Dal Cervello al Giornale (SQL 213): una card scelta va in cima o tra gli articoli di oggi, per i vicinati o per tutti */
