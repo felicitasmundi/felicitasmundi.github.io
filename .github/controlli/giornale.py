@@ -153,6 +153,8 @@ def js(x):
 
 
 def altri_html(a, tutti):
+    # 11/12 · Gab, sulla pagina pubblica: «io non ho mai autorizzato di far vedere cosi»: niente elenco di altri articoli
+    return ""
     aut = (a.get("autore") or "").strip()
     if not aut:
         return ""
@@ -202,7 +204,8 @@ def pagina(a, tutti=()):
     if re.fullmatch(r"[0-9a-f-]{36}", aid) and os.path.isfile(extra_f):
         with open(extra_f, encoding="utf-8") as f:
             altro = f.read()
-    tasto_link = f'<a class="tasto entra" href="{E(link)}" rel="noopener" target="_blank">{E(etichetta_link(link))}</a>' if link and not youtube_id(link) and not dono else ""
+    # 11/12 · Gab: «non ha senso che fai il collegamento con prospettiva / è la che deve leggersi l articolo»: niente tasto verso la rivista
+    tasto_link = f'<a class="tasto entra" href="{E(link)}" rel="noopener" target="_blank">{E(etichetta_link(link))}</a>' if link and not youtube_id(link) and not dono and "fliphtml5.com" not in link else ""
     tasto_dono = f'<a class="tasto entra" href="{E(dono)}" rel="noopener" target="_blank">Donazione consapevole</a>' if dono else ""
     # 11/12 · Gab: «manca il tasto per prenotarsi alla diretta» · «dovrebbe essere di fianco a donazione» (modulo in giornale-extra, SQL 384)
     tasto_pren = '<a class="tasto condividi" href="#prenota">Prenotati alle dirette</a>' if 'id="prenota"' in altro else ""
