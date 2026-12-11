@@ -678,6 +678,8 @@ body.notte .corpo{--carta:#1a2148;--carta2:#232b5e;--foglio:#1a2148;--linea:#2f3
 .gz-cta.vuoto{background:transparent;color:var(--oro);border:1px solid rgba(212,175,106,.6);box-shadow:none}
 .gz-cta-su{min-height:40px;padding:0 16px;font-size:16px}
 .gz-nuovo .gz-apri{margin-top:0}
+/* 11/12 · contenuto in più degli articoli (giornale/extra/<id>.html) dentro l'app: le variabili della pagina dell'articolo */
+.gz-extra{--oro2:#f3dca6;--testo:#F5F0E6;--tenue:rgba(245,240,230,.72);--vetro:rgba(255,255,255,.055);--vetro2:rgba(255,255,255,.11);--bordo:rgba(255,255,255,.13);--fine:rgba(245,240,230,.08);display:flex;flex-direction:column;gap:14px;margin:0 0 16px;color:var(--testo)}
 </style>
 <style id="riordino-15-11">
 .esp-scorri,.tm-giro,.esp-riga{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:6px;scrollbar-width:none}
@@ -3781,11 +3783,31 @@ function gzDettagli(tutti,firme){
     if(cambia&&vista==="giornale"){gzMetti(tutti,firme);g4Lavora();}
   },function(){});
 }
+/* 11/12 · «è già tutto app»: il contenuto in più di un articolo (foto, percorso, «Prenotati alle dirette») sta in /giornale/extra/<id>.html,
+   scritto dal generatore delle pagine; qui entra nell'articolo aperto, con lo stile chiuso dentro .gz-extra */
+var GZ_EXTRA={};
+function gzExtra(art,id){
+  if(!art||!/^[0-9a-f-]{36}$/i.test(id||"")||art.querySelector(".gz-extra"))return;
+  var metti=function(h){
+    if(!h||!art.isConnected||art.querySelector(".gz-extra"))return;
+    var d=document.createElement("div");d.className="gz-extra";d.innerHTML=h;
+    d.querySelectorAll("style").forEach(function(st){st.textContent=st.textContent.replace(/(^|\})\s*([^{}@]+)\{/g,function(m,a,sel){return a+sel.split(",").map(function(x){return ".gz-extra "+x.trim();}).join(",")+"{";});});
+    d.querySelectorAll("script").forEach(function(sc){var n=document.createElement("script");n.textContent=sc.textContent;sc.parentNode.replaceChild(n,sc);});
+    var piu=art.querySelector(".gz-piu");if(!piu)return;piu.insertBefore(d,piu.firstChild);
+    if(d.querySelector("#prenota")){var tt=art.querySelector(".gz-tasti");if(tt&&!tt.querySelector(".gz-pren")){var a=document.createElement("a");a.className="gz-cta gz-pren";a.href="#prenota";a.textContent="Prenotati alle dirette";
+      a.onclick=function(ev){ev.preventDefault();var p=document.getElementById("prenota");if(p)p.scrollIntoView({behavior:"smooth",block:"start"});};
+      var c=tt.querySelector("[data-gz-cond]");tt.insertBefore(a,c?c.nextSibling:tt.firstChild);}}
+  };
+  if(GZ_EXTRA[id]!==undefined){metti(GZ_EXTRA[id]);return;}
+  fetch("/giornale/extra/"+id+".html",{cache:"no-cache"}).then(function(r){return r.ok?r.text():"";},function(){return "";})
+    .then(function(h){h=/^\s*<!doctype|<html/i.test(h||"")?"":(h||"");GZ_EXTRA[id]=h;metti(h);});
+}
 function gzMetti(tutti,firme){
   var A=$("#g4-art");if(!A)return;
   A.innerHTML=tutti.map(function(x,i){return gzArticolo(x,firme,i===0);}).join("");
-  A.querySelectorAll("[data-gz-apri]").forEach(function(b){b.onclick=function(){var k="gz"+b.getAttribute("data-gz-apri"),art=b.closest("article");apriA[k]=!apriA[k];art.classList.toggle("aperta",apriA[k]);b.textContent=apriA[k]?"Chiudi":"Approfondisci";if(apriA[k])gzAltri(art.querySelector("[data-gz-altri]"));};});
+  A.querySelectorAll("[data-gz-apri]").forEach(function(b){b.onclick=function(){var k="gz"+b.getAttribute("data-gz-apri"),art=b.closest("article");apriA[k]=!apriA[k];art.classList.toggle("aperta",apriA[k]);b.textContent=apriA[k]?"Chiudi":"Approfondisci";if(apriA[k]){gzAltri(art.querySelector("[data-gz-altri]"));gzExtra(art,b.getAttribute("data-gz-apri"));}};});
   A.querySelectorAll(".gz-card.aperta [data-gz-altri]").forEach(gzAltri);
+  A.querySelectorAll(".gz-card.aperta [data-gz-apri]").forEach(function(b){gzExtra(b.closest("article"),b.getAttribute("data-gz-apri"));});
   g4Alterna();
   A.querySelectorAll("[data-art]").forEach(function(b){b.onclick=function(){apriA[b.getAttribute("data-art")]=!apriA[b.getAttribute("data-art")];vGiornale();};});legaVis(A);
 }
@@ -4063,6 +4085,15 @@ function g4Programmati(){
 /* GIORNALE: l'edizione del giorno, a tre fasce, che finisce */
 var FASCE=[["Mattina",0,13],["Pomeriggio",13,19],["Sera",19,24]];
 var apriF={},apriA={};
+/* 11/12 · Gab: «è già tutto app» · «ogni cosa deve essere con il menu»: un link condiviso (giornale/<id>.html) apre l'app
+   sul Giornale, con l'articolo aperto (?v=giornale&articolo=<id>); con #prenota va al modulo delle prenotazioni */
+var GZ_DEEP=null;try{GZ_DEEP=new URLSearchParams(location.search).get("articolo");if(!/^[0-9a-f-]{36}$/i.test(GZ_DEEP||""))GZ_DEEP=null;}catch(e){GZ_DEEP=null;}
+if(GZ_DEEP){apriA["gz"+GZ_DEEP]=true;(function(){var n=0,t=setInterval(function(){n++;
+  var b=document.querySelector('[data-gz-apri="'+GZ_DEEP+'"]'),art=b&&b.closest("article");
+  if(art){var pr=location.hash==="#prenota"?document.getElementById("prenota"):null;
+    if(location.hash==="#prenota"&&!pr&&n<60)return;
+    clearInterval(t);(pr||art).scrollIntoView({block:"start"});}
+  else if(n>60)clearInterval(t);},250);})();}
 function vGiornale(){
   var c=$("#corpo"),g=new Date();g.setHours(0,0,0,0);g.setDate(g.getDate()+giorno);
   var da=g.getTime(),a=da+864e5;

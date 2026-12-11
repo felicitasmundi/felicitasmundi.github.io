@@ -1,6 +1,15 @@
 /* GIORNALE: l'edizione del giorno, a tre fasce, che finisce */
 var FASCE=[["Mattina",0,13],["Pomeriggio",13,19],["Sera",19,24]];
 var apriF={},apriA={};
+/* 11/12 · Gab: «è già tutto app» · «ogni cosa deve essere con il menu»: un link condiviso (giornale/<id>.html) apre l'app
+   sul Giornale, con l'articolo aperto (?v=giornale&articolo=<id>); con #prenota va al modulo delle prenotazioni */
+var GZ_DEEP=null;try{GZ_DEEP=new URLSearchParams(location.search).get("articolo");if(!/^[0-9a-f-]{36}$/i.test(GZ_DEEP||""))GZ_DEEP=null;}catch(e){GZ_DEEP=null;}
+if(GZ_DEEP){apriA["gz"+GZ_DEEP]=true;(function(){var n=0,t=setInterval(function(){n++;
+  var b=document.querySelector('[data-gz-apri="'+GZ_DEEP+'"]'),art=b&&b.closest("article");
+  if(art){var pr=location.hash==="#prenota"?document.getElementById("prenota"):null;
+    if(location.hash==="#prenota"&&!pr&&n<60)return;
+    clearInterval(t);(pr||art).scrollIntoView({block:"start"});}
+  else if(n>60)clearInterval(t);},250);})();}
 function vGiornale(){
   var c=$("#corpo"),g=new Date();g.setHours(0,0,0,0);g.setDate(g.getDate()+giorno);
   var da=g.getTime(),a=da+864e5;

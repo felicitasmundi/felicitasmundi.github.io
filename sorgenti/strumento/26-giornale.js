@@ -118,11 +118,31 @@ function gzDettagli(tutti,firme){
     if(cambia&&vista==="giornale"){gzMetti(tutti,firme);g4Lavora();}
   },function(){});
 }
+/* 11/12 · «è già tutto app»: il contenuto in più di un articolo (foto, percorso, «Prenotati alle dirette») sta in /giornale/extra/<id>.html,
+   scritto dal generatore delle pagine; qui entra nell'articolo aperto, con lo stile chiuso dentro .gz-extra */
+var GZ_EXTRA={};
+function gzExtra(art,id){
+  if(!art||!/^[0-9a-f-]{36}$/i.test(id||"")||art.querySelector(".gz-extra"))return;
+  var metti=function(h){
+    if(!h||!art.isConnected||art.querySelector(".gz-extra"))return;
+    var d=document.createElement("div");d.className="gz-extra";d.innerHTML=h;
+    d.querySelectorAll("style").forEach(function(st){st.textContent=st.textContent.replace(/(^|\})\s*([^{}@]+)\{/g,function(m,a,sel){return a+sel.split(",").map(function(x){return ".gz-extra "+x.trim();}).join(",")+"{";});});
+    d.querySelectorAll("script").forEach(function(sc){var n=document.createElement("script");n.textContent=sc.textContent;sc.parentNode.replaceChild(n,sc);});
+    var piu=art.querySelector(".gz-piu");if(!piu)return;piu.insertBefore(d,piu.firstChild);
+    if(d.querySelector("#prenota")){var tt=art.querySelector(".gz-tasti");if(tt&&!tt.querySelector(".gz-pren")){var a=document.createElement("a");a.className="gz-cta gz-pren";a.href="#prenota";a.textContent="Prenotati alle dirette";
+      a.onclick=function(ev){ev.preventDefault();var p=document.getElementById("prenota");if(p)p.scrollIntoView({behavior:"smooth",block:"start"});};
+      var c=tt.querySelector("[data-gz-cond]");tt.insertBefore(a,c?c.nextSibling:tt.firstChild);}}
+  };
+  if(GZ_EXTRA[id]!==undefined){metti(GZ_EXTRA[id]);return;}
+  fetch("/giornale/extra/"+id+".html",{cache:"no-cache"}).then(function(r){return r.ok?r.text():"";},function(){return "";})
+    .then(function(h){h=/^\s*<!doctype|<html/i.test(h||"")?"":(h||"");GZ_EXTRA[id]=h;metti(h);});
+}
 function gzMetti(tutti,firme){
   var A=$("#g4-art");if(!A)return;
   A.innerHTML=tutti.map(function(x,i){return gzArticolo(x,firme,i===0);}).join("");
-  A.querySelectorAll("[data-gz-apri]").forEach(function(b){b.onclick=function(){var k="gz"+b.getAttribute("data-gz-apri"),art=b.closest("article");apriA[k]=!apriA[k];art.classList.toggle("aperta",apriA[k]);b.textContent=apriA[k]?"Chiudi":"Approfondisci";if(apriA[k])gzAltri(art.querySelector("[data-gz-altri]"));};});
+  A.querySelectorAll("[data-gz-apri]").forEach(function(b){b.onclick=function(){var k="gz"+b.getAttribute("data-gz-apri"),art=b.closest("article");apriA[k]=!apriA[k];art.classList.toggle("aperta",apriA[k]);b.textContent=apriA[k]?"Chiudi":"Approfondisci";if(apriA[k]){gzAltri(art.querySelector("[data-gz-altri]"));gzExtra(art,b.getAttribute("data-gz-apri"));}};});
   A.querySelectorAll(".gz-card.aperta [data-gz-altri]").forEach(gzAltri);
+  A.querySelectorAll(".gz-card.aperta [data-gz-apri]").forEach(function(b){gzExtra(b.closest("article"),b.getAttribute("data-gz-apri"));});
   g4Alterna();
   A.querySelectorAll("[data-art]").forEach(function(b){b.onclick=function(){apriA[b.getAttribute("data-art")]=!apriA[b.getAttribute("data-art")];vGiornale();};});legaVis(A);
 }
