@@ -169,6 +169,11 @@ def pagina(a, tutti=()):
     dono = link if re.match(r"^https://buy\.stripe\.com/[A-Za-z0-9]+$", link) else ""
     # 11/12 · Gab: il link nudo non va bene → il link dell'articolo è un tasto
     altro = ""
+    # 11/12 · Gab «Bello pubblica»: contenuto in più di un articolo (foto, card) da giornale-extra/<id>.html, se c'è
+    extra_f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "giornale-extra", aid + ".html")
+    if re.fullmatch(r"[0-9a-f-]{36}", aid) and os.path.isfile(extra_f):
+        with open(extra_f, encoding="utf-8") as f:
+            altro = f.read()
     tasto_link = f'<a class="tasto entra" href="{E(link)}" rel="noopener" target="_blank">{E(etichetta_link(link))}</a>' if link and not youtube_id(link) and not dono else ""
     tasto_dono = f'<a class="tasto entra" href="{E(dono)}" rel="noopener" target="_blank">Donazione consapevole</a>' if dono else ""
     return f"""<!doctype html>
@@ -240,6 +245,7 @@ a.par{{color:inherit;font-weight:700;text-decoration:underline;text-decoration-c
 <button class="tasto condividi su-cond" type="button" data-condividi>Condividi</button></div>
 <article style="display:flex;flex-direction:column;gap:16px">
 {video}
+{f'<div class="tasti">{tasto_dono}</div>' if dono else ""}
 <div class="tag">{f'<span class="el">{E(EL_NOME[el])}</span>' if el else ""}<span>🌐 Per tutti</span></div>
 <h1>{E(titolo)}</h1>
 {f'<p class="chi"><i></i>{E(a["autore"].strip())}</p>' if (a.get("autore") or "").strip() else ""}
