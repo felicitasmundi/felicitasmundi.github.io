@@ -297,12 +297,14 @@ a.par{{color:inherit;font-weight:700;text-decoration:underline;text-decoration-c
 {tasto_pren}
 {tasto_dono}
 {tasto_link}
-<a class="tasto entra" href="{ENTRA}">Entra su FelicitasMundi ›</a>
 </div>
 {altri_html(a, tutti)}
 </article>
 </main>
 <script>
+/* 11/12/2026, Gab: «è gia tutto app» · «ogni cosa deve essere con il menu»: chi apre il link entra nell'app, sull'articolo,
+   con i 5 tasti. La pagina resta per l'anteprima di WhatsApp (copertina) e per chi non ha JavaScript. */
+location.replace("/communitas-aeterna-prova/strumento.html?v=giornale&articolo={aid}"+(location.hash==="#prenota"?"#prenota":""));
 /* 3/12/2026, Gab: «quando apro nn ho il tasto in alto per condividere / Va inserito in ogni apertura di ogni articolo» */
 document.querySelectorAll("[data-condividi]").forEach(function(b){{b.onclick=function(){{
   var d={{title:{js(titolo)},url:{js(indirizzo)}}};
@@ -340,6 +342,15 @@ def main():
     for a in articoli:
         with open(os.path.join(cartella, a["id"] + ".html"), "w", encoding="utf-8") as f:
             f.write(pagina(a, articoli))
+    # 11/12 · «è già tutto app»: il contenuto in più (giornale-extra/<id>.html) lo legge anche l'app, da giornale/extra/<id>.html
+    cart_extra = os.path.join(cartella, "extra")
+    os.makedirs(cart_extra, exist_ok=True)
+    cart_src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "giornale-extra")
+    pubblici = {a["id"] for a in articoli}
+    for nome in (os.listdir(cart_src) if os.path.isdir(cart_src) else []):
+        if nome.endswith(".html") and nome[:-5] in pubblici:
+            with open(os.path.join(cart_src, nome), encoding="utf-8") as f, open(os.path.join(cart_extra, nome), "w", encoding="utf-8") as g:
+                g.write(f.read())
     # impronta: cambia solo se cambia un articolo pubblico (serve a non ripubblicare per niente)
     dati = json.dumps(sorted(articoli, key=lambda x: x["id"]), ensure_ascii=False, sort_keys=True)
     with open(os.path.join(cartella, "elenco.json"), "w", encoding="utf-8") as f:
