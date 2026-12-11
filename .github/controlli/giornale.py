@@ -177,6 +177,9 @@ def pagina(a, tutti=()):
     if not img.startswith("https://"):
         img = f"https://i.ytimg.com/vi/{yt}/hqdefault.jpg" if yt else IMMAGINE_BASE
     alt = (a.get("immagine_alt") or "").strip() or titolo
+    # 11/12 · anteprima del link fatta apposta (1200x630), se c'è: documenti/anteprima-<id>.jpg; la foto in pagina resta la copertina
+    anteprima_f = os.path.join(RADICE, "communitas-aeterna-prova", "documenti", f"anteprima-{aid}.jpg")
+    img_link = f"{SITO}/communitas-aeterna-prova/documenti/anteprima-{aid}.jpg" if re.fullmatch(r"[0-9a-f-]{36}", aid) and os.path.isfile(anteprima_f) else img
     indirizzo = f"{SITO}/giornale/{aid}.html"
     E = html.escape
     foto_art = (a.get("immagine_url") or "").strip().startswith("https://")
@@ -215,12 +218,12 @@ def pagina(a, tutti=()):
 <meta property="og:title" content="{E(titolo)}">
 <meta property="og:description" content="{E(descr)}">
 <meta property="og:url" content="{indirizzo}">
-<meta property="og:image" content="{E(img)}">
-<meta property="og:image:secure_url" content="{E(img)}">
-<meta property="og:image:type" content="{"image/png" if img.lower().split("?")[0].endswith(".png") else "image/jpeg"}">
-{(lambda m: f'<meta property="og:image:width" content="{m[0]}">\n<meta property="og:image:height" content="{m[1]}">' if m else "")(misura(img))}
+<meta property="og:image" content="{E(img_link)}">
+<meta property="og:image:secure_url" content="{E(img_link)}">
+<meta property="og:image:type" content="{"image/png" if img_link.lower().split("?")[0].endswith(".png") else "image/jpeg"}">
+{(lambda m: f'<meta property="og:image:width" content="{m[0]}">\n<meta property="og:image:height" content="{m[1]}">' if m else "")(misura(img_link))}
 <meta property="og:image:alt" content="{E(alt)}">
-<meta name="twitter:image" content="{E(img)}">
+<meta name="twitter:image" content="{E(img_link)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/communitas-aeterna-prova/favicon-felicitas-48.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
