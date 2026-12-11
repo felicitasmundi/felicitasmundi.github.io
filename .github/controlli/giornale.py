@@ -293,7 +293,6 @@ a.par{{color:inherit;font-weight:700;text-decoration:underline;text-decoration-c
 {sotto}
 {altro}
 <div class="tasti">
-<button class="tasto condividi" type="button" data-condividi>Condividi</button>
 {tasto_pren}
 {tasto_dono}
 {tasto_link}
