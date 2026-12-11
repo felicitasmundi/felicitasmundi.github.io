@@ -194,6 +194,7 @@ body.ospite #b-mano,body.ospite #b-file,body:not(.coordina) #b-rec{display:none!
 /* ═══ 3/11 · i tasti nuovi della sala (regole fisse 3-6) ═══ */
 #suono{display:none!important}
 #ospite-dati{display:none!important}
+body.ascolto #ospite-dati:not([hidden]){display:flex!important}
 .plancia button .ic svg{width:22px;height:22px;display:block}
 .plancia button .ic{position:relative}
 .plancia #b-mic .ic{background:#3a3f55;border-color:#5b6078;color:#e9e4d8}
@@ -371,7 +372,10 @@ body.ospite #b-mano,body.ospite #b-file,body:not(.coordina) #b-rec{display:none!
   function ospiteDati(){ var n=$('osp-nome').value.trim().slice(0,40), d=$('osp-da').value.trim().slice(0,40); try{ localStorage.setItem(OSP, JSON.stringify({nome:n, da:d})); }catch(e){} return {nome:n, da:d}; }
   /* regola fissa 1 (3/11): si entra solo con l'accesso */
   function vaiAccesso(){ location.href='/communitas-aeterna-prova/accesso.html?torna='+encodeURIComponent(location.pathname+location.search); }
-  db.auth.getSession().then(function(r){ entrato=!!(r.data&&r.data.session); if(!entrato){ $('entra').textContent='Accedi per entrare'; $('entra').setAttribute('data-s','accedi per entrare'); dice('Per entrare nella diretta serve il tuo accesso.'); } }).catch(function(){});
+  /* 11/12/2026 17:17, Gab (13 notti sante): chi arriva dalla locandina entra senza accesso · «si entra muto».
+     Solo col segno «ascolto» nel link (&ascolto=1): nome e luogo, entra muto, parla quando chi conduce gli dà la parola. Senza il segno vale la regola fissa 1. */
+  var ASCOLTO=/[?&]ascolto=1(&|$)/.test(location.search);
+  db.auth.getSession().then(function(r){ entrato=!!(r.data&&r.data.session); if(!entrato&&ASCOLTO){ document.body.classList.add('ospite','ascolto'); $('ospite-dati').hidden=false; try{ var o=JSON.parse(localStorage.getItem(OSP)||'{}')||{}; if(o.nome) $('osp-nome').value=o.nome; if(o.da) $('osp-da').value=o.da; }catch(e){} dice('Scrivi come ti chiami e da dove parli, poi tocca «Entra».'); return; } if(!entrato){ $('entra').textContent='Accedi per entrare'; $('entra').setAttribute('data-s','accedi per entrare'); dice('Per entrare nella diretta serve il tuo accesso.'); } }).catch(function(){});
 
   function dice(t,m){ var e=$('esito'); e.style.color=m?'var(--manca)':'var(--grigio)'; e.textContent=t||''; }
   function meta(p){ try{ return JSON.parse(p.metadata||'{}'); }catch(e){ return {}; } }
@@ -410,7 +414,7 @@ body.ospite #b-mano,body.ospite #b-file,body:not(.coordina) #b-rec{display:none!
   }
 
   /* 8 nov (SQL 221): una sala per ogni diretta — l'id della diretta viaggia verso sala-gettone e sala-regia; le puntate col nome restano nella sala unica */
-  function dirCorpo(c){ if(/^[0-9a-f-]{36}$/i.test(CHIAVE_PUNTATA)) c.diretta=CHIAVE_PUNTATA; return c; }
+  function dirCorpo(c){ if(/^[0-9a-f-]{36}$/i.test(CHIAVE_PUNTATA)) c.diretta=CHIAVE_PUNTATA; if(entrato===false&&ASCOLTO){ var od=ospiteDati(); c.nome=od.nome; c.da=od.da; } return c; }
   /* la regia: passa dal server */
   function regia(az, chi, b, si){
     if(!io.coordina) return; if(b) b.disabled=true;
@@ -447,7 +451,8 @@ body.ospite #b-mano,body.ospite #b-file,body:not(.coordina) #b-rec{display:none!
     try{ if(window.top!==window&&window.top.FM_CORNICE&&window.top.FM_DIRETTA) window.top.FM_DIRETTA.ferma(); }catch(e){}   /* 19 ott: nella cornice la striscia si fa da parte, la sala entra qui */
     if(typeof LivekitClient==='undefined'){ dice('Un momento…'); var lk=document.createElement('script'); lk.src='/communitas-aeterna-prova/comune/lib/livekit-client-2.22.0.js'; lk.onload=entra; lk.onerror=function(){ dice('La sala non si è caricata. Ricarica la pagina.',true); }; document.head.appendChild(lk); return; }
     /* 15 ott 09:15, Gab: «un utente non registrato per entrare deve scrivere per forza nome e dove si trova» */
-    if(entrato===false){ vaiAccesso(); return; }
+    if(entrato===false&&!ASCOLTO){ vaiAccesso(); return; }
+    if(entrato===false){ var od=ospiteDati(); if(!od.nome||!od.da){ dice('Scrivi come ti chiami e da dove parli.',true); return; } }
     dice('Un momento…'); $('entra').disabled=true;
     /* 27/11: la sala nasce nel tocco su «Entra» e sblocca subito l'audio (iPhone: dopo, senza tocco, gli altri non si sentono) */
     /* 30/11 19:13, Gab in onda: «salta spesso mia voce quando parlo» → niente taglio dei silenzi (dtx), che a voce bassa mangia le sillabe; pacchetti doppi (red) contro le perdite di rete */ var salaNuova=new LivekitClient.Room({adaptiveStream:true, publishDefaults:{dtx:false, red:true}, audioCaptureDefaults:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}}); try{ salaNuova.startAudio().catch(function(){}); }catch(e){}
@@ -464,7 +469,7 @@ body.ospite #b-mano,body.ospite #b-file,body:not(.coordina) #b-rec{display:none!
       stanza.on(E.Disconnected,function(perche){ if(lasciando) return; cancellaSegno(); var R=LivekitClient.DisconnectReason||{}; fuori(perche===R.ROOM_DELETED?'La diretta è chiusa.':(perche===R.DUPLICATE_IDENTITY?'Sei entrato da un\'altra pagina o da un altro telefono: qui sei uscito.':'Sei fuori dalla sala.')); });
       return stanza.connect(d.dove,d.gettone).then(function(){ tieniAcceso(); return stanza.startAudio().catch(function(){}); }).then(function(){ segna();
         $('onda').classList.remove('fuori'); $('pausa').hidden=false; pausaSala(false); lettore(); $('live-t').textContent='IN ONDA'; document.body.classList.remove('soglia'); $('live').style.color='#ff6b6b'; var i=$('live').querySelector('i'); i.style.background='#ff4d4d'; i.style.animation='';
-        $('entra').hidden=true; $('esci').hidden=false; $('ospite-dati').hidden=true; var puo=!!d.parla||!!(stanza.localParticipant.permissions&&stanza.localParticipant.permissions.canPublish); parlaPrima=puo; $('b-mic').disabled=!puo; $('b-mano').disabled=!d.entrato; $('b-rec').disabled=!d.coordina; $('b-file').disabled=!d.entrato;
+        $('entra').hidden=true; $('esci').hidden=false; $('ospite-dati').hidden=true; var puo=d.entrato===false?false:(!!d.parla||!!(stanza.localParticipant.permissions&&stanza.localParticipant.permissions.canPublish)); /* 11/12: l'ospite entra muto, parla quando gli danno la parola */ parlaPrima=puo; $('b-mic').disabled=!puo; $('b-mano').disabled=!d.entrato; $('b-rec').disabled=!d.coordina; $('b-file').disabled=!d.entrato;
         if(d.coordina){ document.getElementById('app').classList.add('coordina'); document.body.classList.add('coordina'); $('chiudi').hidden=false; }
         dice(!puo?'Sei in ascolto: chi coordina ti dà la parola.':'Sei entrato muto. Tocca «Muto» quando vuoi parlare.'); $('imp-nome').textContent=(d.nome||'—')+(d.comune?' · '+d.comune:''); t1=inizioSala(); giorno.inizio='iniziata alle '+new Date(t1).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}); scriviGiorno(); $('tempo').title='da quando è iniziata la diretta';
         orologio2=setInterval(function(){ var s=Math.max(0,Math.floor((Date.now()-t1)/1000)), h=Math.floor(s/3600); $('tempo').textContent=(h?h+':':'')+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); },1000);
