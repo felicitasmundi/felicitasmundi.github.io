@@ -158,7 +158,10 @@ def pagina(a, tutti=()):
               f'allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" loading="lazy"></iframe></div>') if yt else ""
     video = foto if foto_art else iframe
     sotto = iframe if foto_art else ""
-    altro = f'<p class="link"><a href="{E(link)}" rel="noopener" target="_blank">{E(link)}</a></p>' if link and not youtube_id(link) else ""
+    # 11/12 · link Stripe dal vivo = tasto «Donazione consapevole» (13 notti sante, Gab 10/12 «tasto donazione consapevole da inserire»)
+    dono = link if re.match(r"^https://buy\.stripe\.com/[A-Za-z0-9]+$", link) else ""
+    altro = f'<p class="link"><a href="{E(link)}" rel="noopener" target="_blank">{E(link)}</a></p>' if link and not youtube_id(link) and not dono else ""
+    tasto_dono = f'<a class="tasto entra" href="{E(dono)}" rel="noopener" target="_blank">Donazione consapevole</a>' if dono else ""
     return f"""<!doctype html>
 <html lang="it"><head>
 <meta charset="utf-8">
@@ -239,6 +242,7 @@ a.par{{color:inherit;font-weight:700;text-decoration:underline;text-decoration-c
 {altro}
 <div class="tasti">
 <button class="tasto condividi" type="button" data-condividi>Condividi</button>
+{tasto_dono}
 <a class="tasto entra" href="{ENTRA}">Entra su FelicitasMundi ›</a>
 </div>
 {altri_html(a, tutti)}
