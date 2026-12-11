@@ -262,8 +262,18 @@ function vCoscienza(){
     $("#lc-mappa-torna").onclick=vCoscienza;});
   function righeCap(id){return db.from("cervello_righe").select("id,testo,scritta_il").eq("capitolo_id",id).order("scritta_il").then(function(q){
     return ((q&&!q.error&&q.data)||[]).map(function(g){return {id:g.id,titolo:String(g.testo||"").trim().split("\n")[0],scritta_il:g.scritta_il};});});}
+  /* 11/12/2026 · Gab: «voglio poter mandare ai ragazzi la voce del pmo» → Condividi su ogni voce; il link apre il libro su quella voce
+     e solo a chi può leggerla (l'indice dà a ognuno le sue voci); chi non è entrato passa dall'accesso e torna lì */
+  var voce0=window.fmVoceIniziale||null;window.fmVoceIniziale=null;
   libroCervello($("#lc-box"),{
-    avviso:false, /* 25/11: l'avviso dell'autunno è superato (indice e ricerca sono online) */
+    avviso:false,
+    voceIniziale:voce0,
+    voceMancante:function(){
+      if(!io.id){location.href="accesso.html?torna="+encodeURIComponent("strumento.html?voce="+voce0);return;}
+      var b=$("#lc-box");if(b)b.insertAdjacentHTML("afterbegin",'<p class="nota" style="text-align:center;margin:10px 0">Questa voce si apre a chi fa parte del gruppo che la cura.</p>');},
+    condividi:function(v){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?voce="+encodeURIComponent(v.id),t=v.titolo||"Cervello";
+      if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
+      window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");}, /* 25/11: l'avviso dell'autunno è superato (indice e ricerca sono online) */
     indice:function(){return db.rpc("fm_cervello_indice").then(function(r){return (r&&!r.error&&r.data)||[];});},
     carte:function(id){return db.rpc("fm_capitolo_indice",{p_capitolo:id}).then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return righeCap(id);},function(){return righeCap(id);});},
     extra:function(sz){return /base filosofica/i.test(sz.sezione_nome||"")?'<div class="lc-mappa"><a class="lc-riga" data-mappa="1" href="coscienza.html?in=app" style="color:inherit;text-decoration:none"><span class="lc-tit">La mappa della Coscienza</span><span class="lc-punti"></span><span class="lc-freccia">›</span></a></div>':"";},
