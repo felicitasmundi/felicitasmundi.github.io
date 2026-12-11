@@ -54,47 +54,7 @@ function settRiga(x,conta){
 function settApriTutti(crea){window.fmObTutti=true;vObiettiviTutti();window.scrollTo(0,0);if(crea)setTimeout(function(){var b=$("#cr-apri");if(b)b.click();},50);}
 /* 25/11/2026, Gab: «vorrei inoltre che ci fosse una dashboard dove dentro uno abbia gli obiettivi (quindi togliere oggi) e al posto di quello mettere emporio» · «esatto quindi carica questo».
    Obiettivi per chi è entrato: appuntamenti di oggi, Questa settimana, i tuoi team; chi guida vede anche le persone. */
-function vObiettivi(){
-  if(!io.id||window.fmObTutti){vObiettiviTutti();return;}
-  /* 27/11/2026 · Gab 15:25 «allora il tasto lo chiamiamo Abitare» · 15:30 «si» all'anteprima: la settimana da lunedì a domenica,
-     le parti a righe che si aprono, le Persone nella parte per ruolo e nucleo. Tolti «Prossimi 7 giorni» e gli appuntamenti di oggi a parte. */
-  var c=$("#corpo"),guido=settGuido(),fmt={timeZone:"Europe/Rome"},oggi=new Date().toLocaleDateString("sv-SE",fmt);
-  var d0=new Date(oggi+"T12:00"),lun=new Date(d0);lun.setDate(d0.getDate()-((d0.getDay()+6)%7));var dom=new Date(lun);dom.setDate(lun.getDate()+6);
-  var domS=dom.toLocaleDateString("sv-SE"),gm={day:"numeric",month:"long"};
-  function parte(id,tit,dentro,aperta){return '<details class="st-r ab-p" id="'+id+'"'+(aperta?' open':'')+'><summary><b>'+tit+'</b><span aria-hidden="true">›</span></summary><div class="st-in">'+dentro+'</div></details>';}
-  c.innerHTML='<p class="et">Abitare</p><h3>Settimana dal '+esc(lun.toLocaleDateString("it-IT",gm))+' al '+esc(dom.toLocaleDateString("it-IT",gm))+'</h3>'+
-    /* 5/12 Gab «abbiamo detto che queste le spostavamo»: diretta, Da confermare, Voci dell'indice e richieste vengono da ESPANDI (17a-espandi-porte.js) */
-    '<div id="ab-op"></div>'+
-    '<div class="st-el" style="padding:0;margin:0;width:100%;max-width:none;box-sizing:border-box">'+
-    parte("ab-ob",'I miei obiettivi','<div id="sett-mie"><p class="nota">Un momento…</p></div><div id="sett-app"></div>'+
-      '<div class="fine" style="margin-top:8px"><button class="mini oro" id="sett-fissa">Fissa un incontro</button>'+(guido?'<button class="mini oro" id="sett-crea">Crea un obiettivo</button>':'')+'<button class="mini" id="sett-tutti">Storico ›</button></div>',true)+
-    parte("ab-tm",'Il mio team','<div id="sett-tm"><p class="nota">Un momento…</p></div>')+
-    parte("ab-mc",'I miei contenuti','<div id="ab-mc-l"><p class="nota">Un momento…</p></div>')+
-    (guido?parte("ab-rn",'Ruolo e nucleo','<p class="et" style="margin:4px 0 6px">Persone</p><div id="sett-pers"><p class="nota">Un momento…</p></div>'+
-      (io.nucleo?'<div class="fine"><button class="mini oro" data-vai="persone">Persone</button><button class="mini oro" data-vai="staff">Aggiungi una persona</button><button class="mini" data-vai="createam">Crea un team</button><button class="mini" data-vai="plancia">Chi vede cosa</button></div>':'')):'')+
-    '<div id="ab-ct"></div>'+ /* 8/12 Contatti (38a-contatti.js, SQL 370) */
-    '</div><div class="fine" style="margin-top:12px"><button class="mini" data-vai="strumenti">Chat e strumenti ›</button></div>';
-  legaVai(c);
-  if(typeof abContatti==="function")abContatti();
-  if(typeof abitareOperativo==="function")abitareOperativo();
-  (function(){var p=$("#ab-mc");if(p)p.hidden=true;var b=$("#ab-mc-l");if(b)mcCarica(b);})();
-  $("#sett-fissa").onclick=function(){agFissa(null,vObiettivi);};
-  $("#sett-tutti").onclick=function(){settApriTutti(false);};
-  if(guido)$("#sett-crea").onclick=function(){settApriTutti(true);};
-  agLeggi().then(function(l){var e=$("#sett-app");if(!e||vista!=="obiettivi"||!l)return;var q=l.filter(function(x){return x.giorno>=oggi&&x.giorno<=domS;});
-    e.innerHTML=q.length?'<p class="et" style="margin:12px 0 6px">Incontri della settimana</p>'+agElenco(q):'';agLegaAnnulla(e,vObiettivi);});
-  settMie().then(function(l){var e=$("#sett-mie");if(!e||vista!=="obiettivi")return;
-    l=l.filter(function(x){return !x.entro_il||String(x.entro_il).slice(0,10)<=domS;});
-    l.sort(function(a,b){return (settScaduta(b)?1:0)-(settScaduta(a)?1:0);});settLista(e,l,false);});
-  if(guido)settPersone().then(function(v){var e=$("#sett-pers");if(!e||vista!=="obiettivi")return;
-    e.innerHTML=v.l.length?v.l.map(function(x){return settRiga(x,v.conta);}).join(""):'<div class="card"><span class="m">Niente qui.</span></div>';});
-  if(db)leggiTeam().then(function(l){var e=$("#sett-tm");if(!e||vista!=="obiettivi")return;
-    if(!l||!l.length){e.innerHTML='<p class="nota">Nessun team, per ora.</p>';return;}
-    e.innerHTML='<div class="tm-lista">'+l.map(function(t){
-      return '<button type="button" class="tm-ch" data-team="'+esc(t.team_id)+'"><span class="tm-seg" aria-hidden="true">'+esc(iniziale(t.nome))+'</span><span class="tm-mezzo"><b>'+esc(t.nome)+'</b></span>'+
-        '<span class="tm-dx">'+(t.non_letti?'<em aria-label="'+t.non_letti+' da leggere">'+t.non_letti+'</em>':'')+'</span></button>';}).join("")+'</div>';
-    e.querySelectorAll("[data-team]").forEach(function(b){b.onclick=function(){team.id=b.getAttribute("data-team");vai("team");};});});
-}
+/* vObiettivi (Abitare) dall'11/12 sta in 38b-abitare-card.js */
 
 /* 29/11/2026 · Gab: «l autore dovrebbe anche poter aggiungere foto e documenti» · «vanno subito online perche l autore ha un ruolo» · «un bottone?» → «ok».
    In Abitare › I miei contenuti: le pagine del Cervello scritte da me, ognuna col bottone «Aggiungi foto o documento».
