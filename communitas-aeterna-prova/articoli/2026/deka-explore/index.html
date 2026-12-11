@@ -6,7 +6,7 @@
 :root{color-scheme:dark;--c0:#050b1f;--c1:#1d2f66;--c2:#122050;--c3:#0a1430;--carta:#1a2148;--oro:#D4AF6A;--oro2:#f3dca6;--testo:#F5F0E6;--tenue:rgba(245,240,230,.72);--vetro:rgba(255,255,255,.055);--vetro2:rgba(255,255,255,.11);--bordo:rgba(255,255,255,.13);--fine:rgba(245,240,230,.08);--etere:#B08AE0;--acqua:#6FA8D6;--terra:#C9A15A;--fuoco:#E07A55;--aria:#8DBF5E}
 *{box-sizing:border-box;min-width:0}
 html{background:radial-gradient(150% 60% at 50% -8%,var(--c1),var(--c2) 45%,var(--c0) 92%) no-repeat,var(--c0)}
-body{margin:0 auto;max-width:520px;color:var(--testo);font:18px/1.45 "DM Sans",system-ui,sans-serif;position:relative;overflow:hidden}
+body{margin:0 auto;max-width:520px;color:var(--testo);font:18px/1.45 "DM Sans",system-ui,sans-serif;position:relative;overflow-x:clip}
 .cielo{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
 .stelle{position:absolute;inset:0;background-image:radial-gradient(1px 1px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 120px 80px,rgba(255,255,255,.8),transparent),radial-gradient(1.6px 1.6px at 200px 160px,#f3dca6,transparent),radial-gradient(1px 1px at 60px 210px,rgba(255,255,255,.6),transparent),radial-gradient(1px 1px at 260px 40px,rgba(255,255,255,.7),transparent),radial-gradient(1.4px 1.4px at 330px 230px,#fff,transparent);background-size:360px 280px;opacity:.6}
 .aurora{position:absolute;border-radius:50%;filter:blur(70px)}
@@ -38,7 +38,7 @@ button.cta{font-family:inherit;cursor:pointer;border:0}.cta.vuoto{background:var
 .barra span i{width:22px;height:22px;border-radius:7px;border:1.6px solid currentColor;opacity:.75}
 .barra span.qui{color:var(--oro2)}
 .barra span.qui i{background:var(--oro);border-color:var(--oro);box-shadow:0 0 14px var(--oro);opacity:1}
-.alone{position:relative;overflow:hidden}
+.alone{position:relative;overflow-x:clip}
 .alone::before{content:"";position:absolute;width:150px;height:150px;border-radius:50%;right:-55px;top:-65px;background:var(--k);filter:blur(42px);opacity:.4;pointer-events:none}
 .ic{width:32px;height:32px;stroke:var(--k);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--k) 70%,transparent));position:relative}
 
@@ -85,12 +85,13 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--oro2);outline-offs
 .divisore h1{font-size:38px;line-height:1.05}
 .firma{font:italic 500 19px "Cormorant Garamond",serif;color:var(--oro2);text-align:center;margin:10px 0 0}
 @media (prefers-reduced-motion:reduce){.piu{transition:none}}
+.cop iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 </style></head>
 <body style="--k1:var(--etere);--k2:var(--acqua)"><div class="cielo"><div class="stelle"></div><div class="aurora a1"></div><div class="aurora a2"></div><div class="aurora a3"></div></div>
 <main class="pag">
 <span class="sopra">Cervello Digitale Evoluto · Tecnologia</span>
-<a class="cop" href="https://www.youtube.com/watch?v=_Ke9hsopVNM" target="_blank" rel="noopener" aria-label="Guarda il video su YouTube">
-<img src="fotogrammi/copertina.jpg" alt="Fotogramma iniziale del video"><span class="play"></span><small>Guarda su YouTube</small></a>
+<a class="cop" id="video" href="https://www.youtube.com/watch?v=_Ke9hsopVNM" target="_blank" rel="noopener" aria-label="Guarda il video">
+<img src="fotogrammi/copertina.jpg" alt="Fotogramma iniziale del video"><span class="play"></span><small>Guarda il video</small></a>
 <div class="tag"><span>Tecnologia</span><span>AI per le aziende</span><span style="border-color:var(--bordo);color:var(--tenue)">Per tutti</span></div>
 <h1 class="titolo">Anthropic ha appena lanciato l'App Store di Claude (e l'Italia è fuori)</h1>
 <div class="chi"><i><b>D</b></i>Deka · agenzia di software, Manchester</div>
@@ -135,4 +136,4 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--oro2);outline-offs
 <div class="tappa" style="--k:var(--fuoco)"><div class="mese">Giugno<small>2027</small></div><div><b>Workshop al Felicitas Festival</b><p>A Olbia, nel parco.</p></div></div>
 </div>
 <p class="firma">Gabriele Dettori · fondatore FelicitasMundi</p>
-</main><script>{const b=document.getElementById("condividi");b.addEventListener("click",async()=>{const u=location.href.split("#")[0];try{if(navigator.share){await navigator.share({title:document.title,url:u});return}await navigator.clipboard.writeText(u);b.textContent="Link copiato"}catch(e){}})}</script></body></html>
+</main><script>{const b=document.getElementById("condividi");b.addEventListener("click",async()=>{const u=location.href.split("#")[0];try{if(navigator.share){await navigator.share({title:document.title,url:u});return}await navigator.clipboard.writeText(u);b.textContent="Link copiato"}catch(e){}})}</script><script>{const v=document.getElementById("video");v.addEventListener("click",e=>{e.preventDefault();const f=document.createElement("iframe");f.src="https://www.youtube-nocookie.com/embed/_Ke9hsopVNM?autoplay=1&playsinline=1&rel=0";f.title="Video di Deka";f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";f.allowFullscreen=true;v.replaceChildren(f);v.removeAttribute("href")},{once:true})}</script></body></html>
