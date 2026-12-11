@@ -195,8 +195,12 @@ function tipi(p){
   if(!p.tip||p.tip.length<2)return p.tip&&p.tip[0]&&nomeTipo(p.tip[0])?'<span class="chi">'+esc(nomeTipo(p.tip[0]))+'</span>':'';
   return '<div class="tipi" role="group" aria-label="Tipologia">'+p.tip.map(function(t,i){return '<button type="button" class="tipo" data-tipo="'+esc(p.id)+'" data-i="'+i+'" aria-pressed="'+((p.sel||0)===i)+'">'+esc(nomeTipo(t)||p.nome)+'</button>';}).join("")+'</div>';
 }
+/* 11/12 Gab: «per me è un danno se uno acquista e gli devo pagare la consegna» → acquisti fermi finché il pagamento non chiede spedizione e indirizzo.
+   Il link Stripe resta com'è; qui il tasto mostra «Presto in vendita». Per riaprire: ACQUISTI_FERMI=false. */
+var ACQUISTI_FERMI=true;
 function tastoCompra(p){
   p=scelta(p);
+  if(ACQUISTI_FERMI)return '<span class="compra presto">Presto in vendita</span>';
   return p.link_pagamento?'<a class="compra" href="'+esc(p.link_pagamento)+'" target="_blank" rel="noopener">Acquista</a>'
                          :'<span class="compra presto">Presto in vendita</span>';
 }
