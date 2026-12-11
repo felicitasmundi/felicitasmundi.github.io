@@ -5,7 +5,7 @@ var apriF={},apriA={};
    dentro l'app col menu; il tasto Giornale del menu riporta all'edizione intera. Con #prenota si va al modulo delle prenotazioni. */
 var GZ_DEEP=null;try{GZ_DEEP=new URLSearchParams(location.search).get("articolo");if(!/^[0-9a-f-]{36}$/i.test(GZ_DEEP||""))GZ_DEEP=null;}catch(e){GZ_DEEP=null;}
 if(GZ_DEEP){apriA["gz"+GZ_DEEP]=true;
-  document.addEventListener("click",function(ev){if(GZ_DEEP&&ev.target.closest&&ev.target.closest("#nav button")){GZ_DEEP=null;var c=document.getElementById("corpo");if(c)c.classList.remove("gz-solo");
+  document.addEventListener("click",function(ev){if(GZ_DEEP&&ev.target.closest&&ev.target.closest("#nav button")){apriA["gz"+GZ_DEEP]=false;document.querySelectorAll(".gz-solo-art").forEach(function(x){x.classList.remove("gz-solo-art","aperta");var bb=x.querySelector("[data-gz-apri]");if(bb)bb.textContent="Approfondisci";});GZ_DEEP=null;var c=document.getElementById("corpo");if(c)c.classList.remove("gz-solo");
     try{history.replaceState(history.state,"",location.pathname+"?v=giornale");}catch(e){}scrollTo(0,0);}},true);
   (function(){
   var toccato=false,fino=Date.now()+6000;
