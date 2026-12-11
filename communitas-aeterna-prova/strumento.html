@@ -4102,7 +4102,9 @@ if(GZ_DEEP){apriA["gz"+GZ_DEEP]=true;
   ["touchstart","wheel","keydown","mousedown"].forEach(function(e){addEventListener(e,function(){toccato=true;},{once:true,passive:true});});
   var k=setInterval(function(){
     var corpo=document.getElementById("corpo");if(!corpo)return;
-    if(!GZ_DEEP||(typeof vista!=="undefined"&&vista!=="giornale")){GZ_DEEP=null;corpo.classList.remove("gz-solo");clearInterval(k);return;}
+    /* per chi è entrato l'app parte su un'altra parte e passa al Giornale solo dopo aver letto chi è: si aspetta, senza perdere l'articolo */
+    if(!GZ_DEEP){corpo.classList.remove("gz-solo");clearInterval(k);return;}
+    if(typeof vista!=="undefined"&&vista!=="giornale"){corpo.classList.remove("gz-solo");return;}
     var b=document.querySelector('[data-gz-apri="'+GZ_DEEP+'"]'),art=b&&b.closest("article");if(!art)return;
     corpo.classList.add("gz-solo");art.classList.add("gz-solo-art");
     if(!art.classList.contains("aperta"))b.click();
