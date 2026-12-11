@@ -1130,7 +1130,7 @@ function testa(){
    di prima; dalla prima pagina aperta esce come prima. L'app Android usa già canGoBack/goBack della pagina. */
 var fmIndietro=false;
 window.addEventListener("popstate",function(e){var v=e.state&&e.state.fmv;if(!v)return;fmIndietro=true;try{vai(v);}finally{fmIndietro=false;}});
-function vai(v){if(!fmIndietro&&v!==vista){try{if(!(history.state&&history.state.fmv))history.replaceState({fmv:vista},"",location.href);history.pushState({fmv:v},"",location.href);}catch(e){}}window.fmObTutti=false;window.fmCapDa=v==="coscienza"?"coscienza":"cervello";if(typeof spazioFerma==="function")spazioFerma();if(typeof cassaFerma==="function")cassaFerma();if(typeof teamFerma==="function")teamFerma();vista=v;if(v!=="cerchio")cerchio=null;if(v==="giornale")giorno=0;disegna();window.scrollTo(0,0);}
+function vai(v){if(!fmIndietro&&v!==vista){try{if(!(history.state&&history.state.fmv))history.replaceState({fmv:vista},"",location.href);history.pushState({fmv:v},"",location.href);}catch(e){}}window.fmObTutti=false;window.fmCapDa=v==="coscienza"?"coscienza":"cervello";if(typeof spazioFerma==="function")spazioFerma();if(typeof cassaFerma==="function")cassaFerma();if(typeof teamFerma==="function")teamFerma();if(typeof abxChiudi==="function")abxChiudi();vista=v;if(v!=="cerchio")cerchio=null;if(v==="giornale")giorno=0;disegna();window.scrollTo(0,0);}
 /* 25/10, Gab: «coscienza non ha l'impostazione visiva su cui avevamo lavorato» → il menu Coscienza apre la pagina della Coscienza; il suo tasto porta al Cervello */
 document.querySelectorAll("#nav button").forEach(function(b){b.onclick=function(){var v=b.getAttribute("data-v");vai(v==="cervello"?"coscienza":v);};});
 /* 31/10, Gab: «coscienza è una pagina che esce fuori» → Coscienza si apre dentro l'app, con la barra in basso che resta */
@@ -5074,6 +5074,7 @@ function abxFoglio(tit,dentro,el){
   f.addEventListener("click",function(ev){if(ev.target===f)abxChiudi();});
   return f.querySelector(".abx-fo-c");}
 function abxChiudi(){var f=$("#abx-foglio");if(f)f.remove();document.body.classList.remove("abx-aperto");}
+document.addEventListener("keydown",function(ev){if(ev.key==="Escape"&&$("#abx-foglio"))abxChiudi();});
 document.addEventListener("click",function(ev){if(ev.target.closest&&ev.target.closest("#nav button"))abxChiudi();},true);
 function abxCondividi(){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=obiettivi";
   if(navigator.share){navigator.share({title:"Abitare · FelicitasMundi",url:u}).catch(function(){});return;}
@@ -5241,8 +5242,8 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".abx-az button{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:0;font-size:14px;line-height:1.15;color:rgba(245,240,230,.75)}"+
 ".abx-az i{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;font-style:normal;font-size:23px;color:#f3dca6;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.16),rgba(255,255,255,.04));border:1px solid rgba(212,175,106,.35);box-shadow:0 0 20px rgba(212,175,106,.15)}"+
 ".abx-piede{margin:4px 0 0;text-align:center}.abx-link{background:none;border:0;color:#D4AF6A;font-size:16px}"+
-"#abx-foglio{position:fixed;inset:0;z-index:7;background:rgba(5,11,31,.72);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center}"+
-"#abx-foglio .abx-fo-in{width:100%;max-width:640px;max-height:88vh;overflow-y:auto;border-radius:28px 28px 0 0;padding:16px 18px calc(24px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,#1a2148,#0f1a40);border-color:color-mix(in srgb,var(--k) 45%,transparent);color:#F5F0E6;font-family:'DM Sans',system-ui,sans-serif}"+
+"#abx-foglio{position:fixed;top:0;left:0;right:0;bottom:0;z-index:9;background:rgba(5,11,31,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:8vh;box-sizing:border-box}"+
+"#abx-foglio .abx-fo-in{width:100%;max-width:640px;margin-top:auto;flex:none;box-sizing:border-box;border-radius:28px 28px 0 0;padding:16px 18px calc(24px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,#1a2148,#0f1a40);border-color:color-mix(in srgb,var(--k) 45%,transparent);color:#F5F0E6;font-family:'DM Sans',system-ui,sans-serif}"+
 "#abx-foglio h2{margin:8px 0 12px;font:600 32px/1.05 'Cormorant Garamond',serif;color:var(--k)}"+
 ".abx-torna{background:none;border:0;color:#f3dca6;font:inherit;font-size:17px;cursor:pointer;padding:6px 0}"+
 ".abx-t{font-size:18px;line-height:1.45;margin:0 0 10px}"+
