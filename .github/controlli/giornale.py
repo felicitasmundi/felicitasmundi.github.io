@@ -15,7 +15,32 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 SITO = "https://app.felicitasmundi.com"
-IMMAGINE_BASE = SITO + "/communitas-aeterna-prova/icona-felicitas-512.png"
+# 11/12 · Gab: «mai senza copertina» · «non possono uscire articoli che su whatapp non aprono almeno una foto caricata dentro, o una di default (il nexus)»
+IMMAGINE_BASE = SITO + "/communitas-aeterna-prova/anteprima-nexus.jpg"
+RADICE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+
+
+def misura(url):
+    """Larghezza e altezza di un'immagine del sito (jpg o png nel repo), per l'anteprima di WhatsApp; None se non si sa."""
+    if not url.startswith(SITO + "/"):
+        return None
+    p = os.path.join(RADICE, url[len(SITO) + 1:].split("?")[0])
+    try:
+        with open(p, "rb") as f:
+            b = f.read(512 * 1024)
+    except OSError:
+        return None
+    if b[:8] == b"\x89PNG\r\n\x1a\n":
+        return int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")
+    i = 2
+    while b[:2] == b"\xff\xd8" and i + 9 < len(b):
+        if b[i] != 0xFF:
+            return None
+        m, n = b[i + 1], int.from_bytes(b[i + 2:i + 4], "big")
+        if m in (0xC0, 0xC1, 0xC2):
+            return int.from_bytes(b[i + 7:i + 9], "big"), int.from_bytes(b[i + 5:i + 7], "big")
+        i += 2 + n
+    return None
 ENTRA = "/communitas-aeterna-prova/accesso.html?torna=strumento.html%3Fv%3Dgiornale"
 MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
         "agosto", "settembre", "ottobre", "novembre", "dicembre"]
@@ -191,7 +216,11 @@ def pagina(a, tutti=()):
 <meta property="og:description" content="{E(descr)}">
 <meta property="og:url" content="{indirizzo}">
 <meta property="og:image" content="{E(img)}">
+<meta property="og:image:secure_url" content="{E(img)}">
+<meta property="og:image:type" content="{"image/png" if img.lower().split("?")[0].endswith(".png") else "image/jpeg"}">
+{(lambda m: f'<meta property="og:image:width" content="{m[0]}">\n<meta property="og:image:height" content="{m[1]}">' if m else "")(misura(img))}
 <meta property="og:image:alt" content="{E(alt)}">
+<meta name="twitter:image" content="{E(img)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/communitas-aeterna-prova/favicon-felicitas-48.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
