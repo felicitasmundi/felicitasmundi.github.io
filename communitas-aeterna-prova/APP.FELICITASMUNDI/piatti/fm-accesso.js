@@ -143,9 +143,10 @@
   /* ⭐ perché il codice non torna: le ragioni sono diverse, e si dicono */
   function percheCodice(err) {
     var m = String((err && (err.message || err.error_description)) || "").toLowerCase();
-    if (m.indexOf("expired") >= 0)
-      return "Quel codice \u00e8 scaduto. Tocca \u00abmandane un altro\u00bb qui sopra.";
-    if (m.indexOf("invalid") >= 0 || m.indexOf("not found") >= 0)
+    /* ⭐ 12/12/2026 (diretta del 9/12, «codice già scaduto»): Supabase risponde «Token has expired or is invalid»
+       sia per un codice scaduto sia per una cifra sbagliata o un codice sostituito da uno nuovo.
+       Prima si diceva sempre «scaduto»; ora si dice la frase che vale in tutti e tre i casi. */
+    if (m.indexOf("expired") >= 0 || m.indexOf("invalid") >= 0 || m.indexOf("not found") >= 0)
       return "Quel codice non vale pi\u00f9: vale solo l\u2019ultimo arrivato. " +
              "Tocca \u00abmandane un altro\u00bb qui sopra e usa quello nuovo.";
     if (m.indexOf("rate") >= 0 || (err && err.status === 429))
@@ -290,6 +291,8 @@
 
       b.disabled = true;
       var era = b.textContent; b.textContent = "un momento\u2026";
+      /* ⭐ 12/12/2026: prima, alla fine, «era» riportava il tasto a «Manda il codice» e chi lo ritoccava
+         riceveva un secondo codice che spegneva il primo. Ora, a codice partito, resta «mandane un altro». */
       try {
         var r = await db.auth.signInWithOtp({
           email: email,
@@ -307,7 +310,7 @@
         P.stato(R, "codice-mandato", true);
         spuntaServe(email);
         /* ⭐ il tasto resta, e cambia parola: da qui si chiede un altro codice */
-        b.textContent = "mandane un altro";
+        era = "mandane un altro";
         var c = R.querySelector('[data-c="accesso.codice"]');
         if (c) { c.value = ""; if (c.focus) c.focus(); }
         errore(R, "");
