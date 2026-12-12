@@ -427,7 +427,12 @@ async function giroAccesso(browser, larg) {
     const tasti = (await f.locator('button:visible').allInnerTexts()).map(x => x.trim());
     if (tasti.some(t => /^Manda il codice$/i.test(t))) rotto(dove, 'dopo l\'invio il tasto resta «Manda il codice» (chi lo ritocca fa scadere il primo codice)');
     await code.fill('123456');
-    const cb = f.locator('input[type=checkbox]:visible').first(); if (await cb.count()) await cb.check().catch(() => {});
+    // 12/12 (Gab «correggi»): due caselle, condizioni e privacy obbligatoria, mail della comunità facoltativa e non già spuntata
+    const cons = f.locator('#ak-consenso'), mail = f.locator('#ak-mail');
+    if (!await cons.count()) rotto(dove, 'manca la casella delle condizioni e della privacy');
+    if (!await mail.count()) rotto(dove, 'manca la casella separata per le mail della comunità');
+    else if (await mail.isChecked()) rotto(dove, 'la casella delle mail della comunità è già spuntata');
+    if (await cons.count()) await cons.evaluate(c => { if (!c.checked) c.click(); });
     const entra = f.locator('button:visible', { hasText: /^\s*Entra\s*$/ }).first();
     if (await entra.count()) await entra.evaluate(b => b.click()); else rotto(dove, 'manca il tasto Entra');
     await sleep(2500);
@@ -441,13 +446,40 @@ async function giroAccesso(browser, larg) {
   await ctx.close();
 }
 
+// 12/12 (Gab: «il non funzionamento delle dirette audio»): l'ospite che tocca «Entra» di una diretta (link con il suo id)
+// deve trovare il tasto per entrare, senza accesso (#110). L'audio vero tra due persone si prova solo col database di prova.
+async function giroDiretta(browser, larg) {
+  const dove = `diretta da ospite (${larg})`;
+  const { ctx, page } = await apri(browser, larg, dove);
+  try {
+    await page.goto(BASE + '/communitas-aeterna-prova/diretta-bozza.html?puntata=00000000-0000-4000-8000-0000000000d1', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await sleep(4000);
+    let ok = false; const fine = Date.now() + 12000;
+    while (!ok && Date.now() < fine) { ok = await page.locator('#entra:visible').count() > 0; if (!ok) await sleep(700); }
+    const t = await page.locator('body').innerText();
+    if (/Accedi per entrare/i.test(t)) rotto(dove, 'dal link della diretta l\'ospite trova «Accedi per entrare» invece di Entra');
+    else if (!ok) rotto(dove, 'manca il tasto per entrare nella diretta');
+    const m = await misuraMenu(page); const d = confrontaMenu(m, larg, null); if (d.length) avviso(dove, 'menu in basso: ' + d.join('; '));
+    await foto(page, `diretta-ospite-${larg}`);
+    fatti.push(dove);
+  } catch (e) { rotto(dove, 'percorso interrotto: ' + String(e.message).split('\n')[0].slice(0, 160)); }
+  await ctx.close();
+}
+
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const lar = Object.keys(LARGHEZZE);
+  if (process.env.SOLO) { // prova veloce di alcuni percorsi: SOLO=accesso,diretta
+    const solo = process.env.SOLO.split(',');
+    if (solo.includes('accesso')) await Promise.all(lar.map(l => giroAccesso(browser, l)));
+    if (solo.includes('diretta')) await Promise.all(lar.map(l => giroDiretta(browser, l)));
+    if (solo.includes('acquista')) await giroAcquista(browser);
+  } else {
   const articoli = await Promise.all(lar.map(l => giroApp(browser, l)));
   await Promise.all(lar.map((l, i) => giroArticolo(browser, l, articoli[i] || articoli.find(Boolean))));
-  if (VISTA === 'ospite') { await Promise.all(lar.map(l => giroPagine(browser, l))); await giroAcquista(browser); await giroInstalla(browser); await Promise.all(lar.map(l => giroAccesso(browser, l))); }
+  if (VISTA === 'ospite') { await Promise.all(lar.map(l => giroPagine(browser, l))); await giroAcquista(browser); await giroInstalla(browser); await Promise.all(lar.map(l => giroAccesso(browser, l))); await Promise.all(lar.map(l => giroDiretta(browser, l))); }
   await giroLink(browser);
+  }
   await browser.close();
 
   const titolo = `Collaudo · ${VISTA}${VISTA === 'ospite' ? '' : ' (simulato)'} · ${SITO ? 'versione che sta per uscire' : 'versione online'}`;
