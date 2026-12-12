@@ -346,12 +346,14 @@ async function giroAcquista(browser) {
   let link = [];
   try {
     await page.goto(BASE + '/communitas-aeterna-prova/emporio.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
-    await sleep(6000);
-    link = [...new Set(await page.locator('a.compra[href]').evaluateAll(a => a.map(x => x.href)))];
+    await sleep(8000);
+    // dal 12/12 emporio.html aperta da sola porta nell'app e si vede dentro la sua cornice
+    const fr = page.frames().find(f => /emporio\.html/.test(f.url()) && f !== page.mainFrame()) || page.mainFrame();
+    link = [...new Set(await fr.locator('a.compra[href]').evaluateAll(a => a.map(x => x.href)))];
     // 12/12 carrello (SQL 392): «Aggiungi al carrello» sui prodotti con spedizione; il pagamento non si prova (scriverebbe)
-    const carr = await page.locator('button.compra[data-carr]').count();
+    const carr = await fr.locator('button.compra[data-carr]').count();
     if (carr) fatti.push(`${dove}: ${carr} prodotti col carrello`);
-    if (!link.length && !carr) avviso(dove, 'nessun prodotto in vendita (tutti «Presto in vendita»)');
+    if (!link.length && !carr) rotto(dove, `nessun prodotto si puo' comprare: ${await fr.locator('.compra.presto').count()} tasti «Presto in vendita» (spedizione mancante)`);
   } catch (e) { rotto(dove, 'l\'Emporio non si apre: ' + String(e.message).slice(0, 120)); }
   await ctx.close();
   for (const u of link) {
@@ -394,12 +396,49 @@ async function giroInstalla(browser) {
   await ctx.close();
 }
 
+// 12/12 (Gab: «la difficolta di accedere alla piattaforma»): l'accesso col codice, senza mandare mail vere.
+// La richiesta del codice e la verifica sono fermate qui e simulate (codice partito; codice non valido).
+async function giroAccesso(browser, larg) {
+  const dove = `accesso (${larg})`;
+  const { ctx, page } = await apri(browser, larg, dove);
+  await page.route(/\/auth\/v1\/(otp|verify)/, r => /otp/.test(r.request().url())
+    ? r.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
+    : r.fulfill({ status: 403, contentType: 'application/json', body: '{"code":403,"error_code":"otp_expired","msg":"Token has expired or is invalid"}' }));
+  try {
+    await page.goto(BASE + '/communitas-aeterna-prova/accesso.html?torna=strumento.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    let f = null; for (let i = 0; i < 20 && !f; i++) { await sleep(500); f = page.frames().find(x => /accesso-piatto/.test(x.url())) || (await page.locator('input').count() ? page.mainFrame() : null); }
+    if (!f) { rotto(dove, 'la pagina di accesso non mostra il modulo'); await ctx.close(); return; }
+    await f.locator('input:visible').first().waitFor({ timeout: 20000 });
+    const ii = await f.locator('input:visible').all();
+    await ii[0].fill('collaudo@example.invalid'); if (ii[1]) await ii[1].fill('Collaudo'); if (ii[2]) await ii[2].fill('Prova');
+    // la pagina di accesso a computer è ingrandita con «zoom» dentro la cornice: il tocco si fa sul tasto stesso
+    if (!await f.locator('button:visible', { hasText: /manda/i }).count()) throw new Error('manca il tasto «Manda il codice»');
+    await f.locator('button:visible', { hasText: /manda/i }).first().evaluate(b => b.click()); await sleep(2500);
+    const code = f.locator('input[inputmode=numeric]:visible, input[maxlength="6"]:visible, input[autocomplete=one-time-code]:visible').first();
+    if (!await code.count()) { rotto(dove, 'dopo «Manda il codice» non compare la casella del codice'); await foto(page, `accesso-${larg}`); await ctx.close(); return; }
+    const tasti = (await f.locator('button:visible').allInnerTexts()).map(x => x.trim());
+    if (tasti.some(t => /^Manda il codice$/i.test(t))) rotto(dove, 'dopo l\'invio il tasto resta «Manda il codice» (chi lo ritocca fa scadere il primo codice)');
+    await code.fill('123456');
+    const cb = f.locator('input[type=checkbox]:visible').first(); if (await cb.count()) await cb.check().catch(() => {});
+    const entra = f.locator('button:visible', { hasText: /^\s*Entra\s*$/ }).first();
+    if (await entra.count()) await entra.evaluate(b => b.click()); else rotto(dove, 'manca il tasto Entra');
+    await sleep(2500);
+    const t = await f.locator('body').innerText();
+    const tasti2 = (await f.locator('button:visible').allInnerTexts()).map(x => x.trim().toLowerCase());
+    if (/mandane un altro/i.test(t) && !tasti2.some(x => x.includes('mandane un altro'))) rotto(dove, 'il messaggio dice «tocca mandane un altro» ma quel tasto non c\'e\'');
+    if (/codice è scaduto/i.test(t)) avviso(dove, 'un codice sbagliato viene chiamato «scaduto»');
+    await foto(page, `accesso-${larg}`);
+    fatti.push(dove);
+  } catch (e) { rotto(dove, 'percorso interrotto: ' + String(e.message).split('\n')[0].slice(0, 160)); await foto(page, `accesso-${larg}-errore`); }
+  await ctx.close();
+}
+
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const lar = Object.keys(LARGHEZZE);
   const articoli = await Promise.all(lar.map(l => giroApp(browser, l)));
   await Promise.all(lar.map((l, i) => giroArticolo(browser, l, articoli[i] || articoli.find(Boolean))));
-  if (VISTA === 'ospite') { await Promise.all(lar.map(l => giroPagine(browser, l))); await giroAcquista(browser); await giroInstalla(browser); }
+  if (VISTA === 'ospite') { await Promise.all(lar.map(l => giroPagine(browser, l))); await giroAcquista(browser); await giroInstalla(browser); await Promise.all(lar.map(l => giroAccesso(browser, l))); }
   await giroLink(browser);
   await browser.close();
 
