@@ -32,7 +32,7 @@
 (function () {
   "use strict";
 
-  var INDIRIZZO = "APP.FELICITASMUNDI/piatti/accesso-piatto.html?v=11151400";
+  var INDIRIZZO = "APP.FELICITASMUNDI/piatti/accesso-piatto.html?v=12121300";
   var INVITO_P = "p_slug";              /* ⚠️ da confermare col database */
   /* ⭐ dopo l'ingresso, se non si torna da nessuna parte:
      chi non ha ancora un talento va alla SOGLIA, non alla home —
@@ -169,7 +169,12 @@
       return !!(d && d.condizioni_accettate && d.condizioni_versione === PATTO_VERSIONE);
     } catch (e) { return false; }
   }
-  async function accettaPatto() {
+  /* ⭐ 12/12/2026: la casella delle mail è a parte; vale quella dell'accesso o quella della schermata del patto */
+  function vuoleMail(R) {
+    var a = R && R.querySelector("#ak-mail"), b = R && R.querySelector("#ak-mail-patto");
+    return !!((a && a.checked) || (b && b.checked));
+  }
+  async function accettaPatto(mail) {
     var u = await db.auth.getUser();
     var id = u && u.data && u.data.user && u.data.user.id;
     if (!id) throw new Error("nessuna sessione");
@@ -182,7 +187,9 @@
       condizioni_versione: PATTO_VERSIONE,
       consenso_dati_il: adesso,
       consenso_uso_il: adesso,
-      consenso_versione: PATTO_VERSIONE
+      consenso_versione: PATTO_VERSIONE,
+      /* ⭐ 12/12/2026: le mail della comunità solo con la loro casella (le mail del Giornale e gli avvisi guardano avvisi_mail) */
+      avvisi_mail: !!mail
     }).eq("id", id);
     if (r.error) throw r.error;
   }
@@ -326,7 +333,7 @@
       errore(R, "");
       b.disabled = true;
       var era = b.textContent; b.textContent = "un momento\u2026";
-      try { await accettaPatto(); await dentro(R, torna); }
+      try { await accettaPatto(vuoleMail(R)); await dentro(R, torna); }
       catch (err) {
         errore(R, "Non \u00e8 stato possibile registrare l\u2019accettazione. Riprova.");
         b.textContent = era; b.disabled = false;
@@ -363,7 +370,7 @@
       if (attesaPatto) {
         if (spunta && !spunta.checked) return errore(R, "Per entrare la prima volta serve la spunta sulle condizioni d\u2019uso e sulla privacy.");
         b.disabled = true;
-        try { await accettaPatto(); ricorda(vale(R, "accesso.email")); await dentro(R, torna); }
+        try { await accettaPatto(vuoleMail(R)); ricorda(vale(R, "accesso.email")); await dentro(R, torna); }
         catch (ea) { errore(R, "Non \u00e8 stato possibile registrare l\u2019accettazione. Riprova."); b.disabled = false; }
         return;
       }
@@ -419,7 +426,7 @@
             return;
           }
           dico("registro il consenso \u2026");
-          try { await accettaPatto(); }
+          try { await accettaPatto(vuoleMail(R)); }
           catch (ea) { errore(R, "Non \u00e8 stato possibile registrare l\u2019accettazione. Riprova.");
                        b.textContent = era; b.disabled = false; return; }
         }
