@@ -1,0 +1,66 @@
+name: Collaudo dei percorsi
+
+# 12/12/2026 · Gab: «deve esserci un settaggio sulla sicurezza e deve essere di altissimo livello» → «si».
+# Apre l'app come una persona, in quattro viste (ospite vero; karma yoga, ruolo e nucleo simulati,
+# con avvio lento) e in tre larghezze (telefono, tablet, computer), e percorre: i 5 tasti, l'articolo
+# aperto da link e il ritorno al Giornale, le pagine pubbliche, i tasti Acquista dell'Emporio.
+# - prima di ogni uscita (lo chiama «Pubblica il sito»): prova la versione che sta per uscire;
+#   se un percorso si rompe l'uscita si ferma e arriva la mail «Run failed»;
+# - su ogni proposta di modifica (pull request): stessa prova, prima di chiedere «pubblica»;
+# - ogni 2 ore: prova la versione online (si rompe anche senza uscite: database, Stripe, articoli).
+# Non scrive nel database e non paga nulla. Problemi gia' noti: .github/collaudo/noti.txt.
+# Pagine gia' rifatte (dove le regole fermano l'uscita): .github/collaudo/pagine.txt.
+on:
+  workflow_call:
+    inputs:
+      prima_di_uscire:
+        type: boolean
+        default: true
+  pull_request:
+  schedule:
+    - cron: "45 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collauda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        vista: [ospite, karma_yoga, ruolo, nucleo]
+    env:
+      FM_SUPABASE_URL: https://gfnveesogkfvkrdudpfg.supabase.co
+      FM_SUPABASE_CHIAVE_FILE: communitas-aeterna-prova/comune/fm-statistiche.js
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepara il browser
+        working-directory: .github/collaudo
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Prepara la versione che sta per uscire
+        if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
+        run: |
+          mkdir -p _sito
+          git ls-files -z | grep -zvE '^(\.github|sorgenti)/' | xargs -0 cp --parents -t _sito
+          export FM_SUPABASE_CHIAVE=$(grep -oE 'sb_publishable_[A-Za-z0-9_-]+' "$FM_SUPABASE_CHIAVE_FILE" | head -1)
+          python3 .github/controlli/giornale.py _sito
+          python3 .github/controlli/voci.py _sito
+          echo "FM_SITO=--sito $GITHUB_WORKSPACE/_sito" >> "$GITHUB_ENV"
+      - name: Collaudo · ${{ matrix.vista }}
+        working-directory: .github/collaudo
+        run: node collaudo.mjs --vista ${{ matrix.vista }} --uscita "$GITHUB_WORKSPACE/esito" $FM_SITO
+      - name: Schermate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: schermate-${{ matrix.vista }}
+          path: esito
+          retention-days: 14
