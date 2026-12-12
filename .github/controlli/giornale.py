@@ -217,6 +217,7 @@ def pagina(a, tutti=()):
     return f"""<!doctype html>
 <html lang="it"><head>
 <meta charset="utf-8">
+<script>location.replace("/communitas-aeterna-prova/strumento.html?v=giornale&articolo={aid}"+(location.hash==="#prenota"?"#prenota":""));</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>{E(titolo)} · FelicitasMundi</title>
@@ -306,8 +307,7 @@ a.par{{color:inherit;font-weight:700;text-decoration:underline;text-decoration-c
 </article>
 </main>
 <script>
-/* chi apre il link entra nell'app, sull'articolo, con il menu; la pagina resta per l'anteprima dei link e per chi non ha JavaScript */
-location.replace("/communitas-aeterna-prova/strumento.html?v=giornale&articolo={aid}"+(location.hash==="#prenota"?"#prenota":""));
+/* chi apre il link entra subito nell'app, sull'articolo (rimando in testa alla pagina); la pagina resta per l'anteprima dei link e per chi non ha JavaScript */
 /* Condividi in alto */
 document.querySelectorAll("[data-condividi]").forEach(function(b){{b.onclick=function(){{
   var d={{title:{js(titolo)},url:{js(indirizzo)}}};
