@@ -396,6 +396,9 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   /* 11/12/2026 17:17, Gab (13 notti sante): chi arriva dalla locandina entra senza accesso · «si entra muto».
      Solo col segno «ascolto» nel link (&ascolto=1): nome e luogo, entra muto, parla quando chi conduce gli dà la parola. Senza il segno vale la regola fissa 1. */
   var ASCOLTO=/[?&]ascolto=1(&|$)/.test(location.search);
+  /* 12/12/2026 · ogni «Entra» di una diretta (con il suo id) fa entrare l'ospite senza accesso, come il link della mail;
+     se la diretta è del team o non è pubblica, sala-gettone chiede l'accesso e si va ad «Accedi» */
+  if(/^[0-9a-f-]{36}$/i.test(CHIAVE_PUNTATA)) ASCOLTO=true;
   db.auth.getSession().then(function(r){ entrato=!!(r.data&&r.data.session); if(!entrato&&ASCOLTO){ document.body.classList.add('ospite','ascolto'); $('ospite-dati').hidden=false; try{ var o=JSON.parse(localStorage.getItem(OSP)||'{}')||{}; if(o.nome) $('osp-nome').value=o.nome; if(o.da) $('osp-da').value=o.da; }catch(e){} dice('Scrivi come ti chiami e da dove parli, poi tocca «Entra».'); return; } if(!entrato){ $('entra').textContent='Accedi per entrare'; $('entra').setAttribute('data-s','accedi per entrare'); dice('Per entrare nella diretta serve il tuo accesso.'); } }).catch(function(){});
 
   function dice(t,m){ var e=$('esito'); e.style.color=m?'var(--manca)':'var(--grigio)'; e.textContent=t||''; }
@@ -498,7 +501,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
         /* regola fissa 3 (3/11): si entra muti, anche tornando dalle altre pagine */
         segna(false);
       });
-    }).catch(function(e){ $('entra').disabled=false; var t=e&&e.message?e.message:'—'; dice(/^Questa diretta/.test(t)?t+'.':'La sala non si apre: '+t,true); });
+    }).catch(function(e){ $('entra').disabled=false; var t=e&&e.message?e.message:'—'; if(entrato===false&&/serve il tuo accesso/.test(t)){ vaiAccesso(); return; } dice(/^Questa diretta/.test(t)?t+'.':'La sala non si apre: '+t,true); });
   }
   /* 10/12, Gab: «se dopo 2 minuti non tocchi lo schermo, ti si spegne lo schermo e non senti più nessuno» · «la diretta deve essere sempre attiva»
      → in onda lo schermo resta acceso (Wake Lock), e si richiede quando la pagina torna davanti */
