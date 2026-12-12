@@ -209,6 +209,14 @@ async function giroLink(browser) {
   await ctx.close();
 }
 
+// 12/12: le pagine arrivano a pezzi (letture, rimandi): invece di un'attesa fissa si riguarda la pagina
+// finché ciò che si cerca c'è, fino a 12 s. Un elemento che arriva tardi non è un guasto; uno che non arriva sì.
+async function statoQuando(page, ok, ms = 12000) {
+  const fine = Date.now() + ms; let s = await statoPagina(page);
+  while (!ok(s) && Date.now() < fine) { await sleep(700); s = await statoPagina(page).catch(() => s); }
+  return s;
+}
+
 async function foto(page, nome) { try { await page.screenshot({ path: path.join(USCITA, nome.replace(/[^a-z0-9_.-]/gi, '-') + '.png') }); } catch {} }
 
 async function giroApp(browser, larg) {
@@ -226,7 +234,7 @@ async function giroApp(browser, larg) {
       catch { rotto(dove, `il tasto «${nome}» non si tocca (qualcosa lo copre)`); await foto(page, `${VISTA}-${larg}-${nome}-coperto`); continue; }
       await sleep(v === 'emporio' ? 4500 : 3000);
       if (v === 'giornale') await scorri(page);
-      const s = await statoPagina(page);
+      const s = await statoQuando(page, x => x.tasti === 5 && !x.coperto && x.testo >= 40 && (v !== 'giornale' || (!x.aperti.length && !x.ritagli.length)), 8000);
       if (s.tasti !== 5) rotto(dove, `il menu ha ${s.tasti} tasti invece di 5`);
       const m = await misuraMenu(page);
       if (!MENU_APP[larg] && m) MENU_APP[larg] = m;
@@ -287,9 +295,10 @@ async function giroArticolo(browser, larg, id) {
   try {
     await page.goto(`${BASE}/giornale/${id}.html`, { waitUntil: 'domcontentloaded', timeout: 45000 });
     await page.waitForURL(/strumento\.html/, { timeout: 20000 });
-    await sleep(6500);
+    await sleep(3000);
+    await chiudiFinestre(page); // Benvenuto e Praticantato della prima entrata (una volta sola, voluti)
     await scorri(page);
-    let s = await statoPagina(page);
+    let s = await statoQuando(page, x => x.url.includes('articolo=' + id) && x.gzSolo && x.aperti.includes(id) && x.tasti === 5 && x.condividiAlto && !x.coperto);
     if (!s.url.includes('articolo=' + id)) rotto(dove, `il link non apre l'articolo (va su ${s.url})`);
     if (!s.gzSolo || !s.aperti.includes(id)) rotto(dove, 'il link apre il Giornale invece dell\'articolo da solo');
     if (s.tasti !== 5) rotto(dove, `il menu ha ${s.tasti} tasti invece di 5`);
@@ -299,8 +308,7 @@ async function giroArticolo(browser, larg, id) {
     await foto(page, `${VISTA}-${larg}-articolo`);
     await chiudiFinestre(page);
     await page.click('#nav button[data-v="giornale"]', { timeout: 8000 });
-    await sleep(3000);
-    s = await statoPagina(page);
+    s = await statoQuando(page, x => !x.gzSolo && !x.aperti.length, 8000);
     if (s.gzSolo || s.aperti.length) rotto(`${VISTA}/${larg} · articolo poi tasto Giornale`, 'l\'articolo resta aperto a tutta pagina nel Giornale');
     await foto(page, `${VISTA}-${larg}-articolo-poi-giornale`);
     fatti.push(dove);
@@ -316,9 +324,9 @@ async function giroPagine(browser, larg) {
       const r = await page.goto(BASE + p, { waitUntil: 'domcontentloaded', timeout: 45000 });
       if (!r || r.status() >= 400) { rotto(dove, `non si apre (${r ? r.status() : 'nessuna risposta'})`); await ctx.close(); continue; }
       const og = await page.evaluate(() => (document.querySelector('meta[property="og:image"]') || {}).content || null);
-      await sleep(4000);
+      await sleep(2000);
       await scorri(page);
-      const s = await statoPagina(page);
+      const s = await statoQuando(page, x => x.condividiAlto && !x.ritagli.length);
       const segna = rifatta ? rotto : avviso;
       if (!og) segna(dove, 'il link non ha la copertina (WhatsApp lo mostra senza foto)');
       else if (larg === 'telefono') {
