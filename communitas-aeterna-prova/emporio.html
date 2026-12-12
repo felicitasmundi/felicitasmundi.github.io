@@ -78,6 +78,10 @@ h1{font-family:'Cinzel',serif;font-weight:500;font-size:34px;margin:2px 0 4px}
 .chip{border:1px solid rgba(212,175,106,.5);border-radius:999px;padding:10px 18px;font:500 17px 'DM Sans',sans-serif;background:transparent;color:var(--testo);min-height:46px}
 .chip[aria-pressed="true"]{background:var(--oro);color:#0a1430;border-color:var(--oro)}
 /* 11/12 Gab: più tipologie dello stesso prodotto (SQL 389) → una card, si sceglie la tipologia prima di «Acquista» */
+.carr-pill{position:fixed;right:16px;bottom:calc(104px + env(safe-area-inset-bottom));z-index:19;min-height:52px;border-radius:999px;border:0;background:var(--oro);color:#0a1430;font:600 18px 'DM Sans',sans-serif;padding:0 22px;box-shadow:0 6px 24px rgba(0,0,0,.45);cursor:pointer}
+.carr-r{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--riga)}.carr-r .n{flex:1;font-size:17px;line-height:1.3}.carr-r .n small{display:block;color:rgba(245,240,230,.75);font-size:15px}
+.carr-q{display:flex;align-items:center;gap:6px}.carr-q button{width:40px;height:40px;border-radius:50%;border:1px solid var(--riga);background:transparent;color:var(--testo);font-size:20px;cursor:pointer}.carr-q b{min-width:22px;text-align:center}
+.carr-tot{display:flex;justify-content:space-between;font-size:18px;padding:8px 0}.carr-tot.gr{font-weight:600;font-size:20px}
 .sped{display:block;font:400 15px 'DM Sans',sans-serif;color:rgba(245,240,230,.8)}
 .tipi{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.tipo{border:1px solid rgba(212,175,106,.5);border-radius:12px;padding:8px 10px;font:500 15px 'DM Sans',sans-serif;background:transparent;color:var(--testo);min-height:40px;text-align:left;cursor:pointer}.tipo[aria-pressed="true"]{background:var(--oro);color:#0a1430;border-color:var(--oro)}
 .vuoto{font-size:17px;color:var(--tenue)}
@@ -198,10 +202,12 @@ function tipi(p){
 }
 /* 11/12 Gab: «Spedizione aggiunta e richiesta indirizzo» · «per me è un danno se uno acquista e gli devo pagare la consegna» (SQL 391)
    → «Acquista» solo se il link Stripe chiede spedizione e indirizzo (con_spedizione); gli altri restano «Presto in vendita» finché non si rifà il link */
-function spedizione(p){p=scelta(p);if(p.spedizione==null||!p.con_spedizione)return "";
+function spedizione(p){p=scelta(p);if(p.spedizione==null)return "";
   return '<span class="sped">'+(+p.spedizione>0?'+ spedizione '+esc(euro(p.spedizione)):'spedizione gratuita')+'</span>';}
+/* 12/12 Gab «carrello ok» (SQL 392): si aggiunge al carrello e si paga una volta; i prodotti senza spedizione restano «Presto in vendita» */
 function tastoCompra(p){
   p=scelta(p);
+  if(p.spedizione!=null&&+p.prezzo>0)return '<button type="button" class="compra" data-carr="'+esc(p.id)+'">Aggiungi al carrello</button>';
   if(!p.con_spedizione)return '<span class="compra presto">Presto in vendita</span>';
   return p.link_pagamento?'<a class="compra" href="'+esc(p.link_pagamento)+'" target="_blank" rel="noopener">Acquista</a>'
                          :'<span class="compra presto">Presto in vendita</span>';
@@ -249,6 +255,8 @@ function disegna(){
   document.querySelectorAll("[data-vic]").forEach(function(b){b.onclick=function(){stato.vicino=b.getAttribute("data-vic")==="1";disegna();};});
   document.querySelectorAll("[data-invita]").forEach(function(b){b.onclick=invita;});
   document.querySelectorAll("[data-tipo]").forEach(function(b){b.onclick=function(){var g=stato.prodotti.filter(function(p){return String(p.id)===b.getAttribute("data-tipo");})[0];if(g){g.sel=+b.getAttribute("data-i");disegna();}};});
+  document.querySelectorAll("[data-carr]").forEach(function(b){b.onclick=function(){FMCarrello.aggiungi(b.getAttribute("data-carr"));
+    var v=b.textContent;b.textContent="Nel carrello ✓";setTimeout(function(){b.textContent=v;},1600);};});
   document.querySelectorAll("[data-mod]").forEach(function(b){b.onclick=function(){modifica(trova(b.getAttribute("data-mod")));};});
   document.querySelectorAll("[data-canc]").forEach(function(b){b.onclick=function(){cancella(trova(b.getAttribute("data-canc")));};});
 }
@@ -292,6 +300,53 @@ $("#pan-chiudi").onclick=function(){if(location.hash)history.back();else chiudiF
 window.addEventListener("popstate",function(){var k=location.hash.slice(1),b=k&&document.querySelector('[data-fam="'+k+'"]');if(b)apriFamiglia(b,true);else chiudiFamiglia();});
 (function(){var k=location.hash.slice(1),b=k&&document.querySelector('[data-fam="'+k+'"]');if(b)apriFamiglia(b,true);})();
 
+
+/* ═══ CARRELLO (SQL 392 + funzione fm-carrello) · 12/12 Gab «carrello ok»
+   Le righe stanno in questo browser (id e quantità); prezzi e spedizioni li rilegge il database (fm_carrello_conto) e li rilegge
+   ancora fm-carrello prima di Stripe. Spedizione: una per produttore; nel pagamento si sceglie «Spedizione» o «Ritiro». ═══ */
+var FMCarrello=(function(){
+  var K="fm-carrello";
+  function leggi(){try{var x=JSON.parse(localStorage.getItem(K)||"[]");return Array.isArray(x)?x.filter(function(r){return r&&r.id;}):[];}catch(e){return [];}}
+  function scrivi(l){try{localStorage.setItem(K,JSON.stringify(l));}catch(e){}pillola();}
+  function quanti(){return leggi().reduce(function(a,r){return a+(+r.quantita||1);},0);}
+  function pillola(){var n=quanti(),b=document.getElementById("carr-pill");
+    if(!n){if(b)b.remove();return;}
+    if(!b){b=document.createElement("button");b.type="button";b.id="carr-pill";b.className="carr-pill";b.onclick=apri;document.body.appendChild(b);}
+    b.textContent="Carrello · "+n;}
+  function aggiungi(id){var l=leggi(),r=l.filter(function(x){return String(x.id)===String(id);})[0];
+    if(r)r.quantita=Math.min(99,(+r.quantita||1)+1);else l.push({id:String(id),quantita:1});scrivi(l);}
+  function cambia(id,d){var l=leggi();l.forEach(function(x){if(String(x.id)===String(id))x.quantita=(+x.quantita||1)+d;});
+    scrivi(l.filter(function(x){return x.quantita>0;}).map(function(x){x.quantita=Math.min(99,x.quantita);return x;}));}
+  function apri(){
+    var f=foglio('<h3>Carrello</h3><div id="carr-corpo"><p class="msg">Un momento…</p></div>');
+    var a=f.querySelector(".chiudi");if(a)a.textContent="Chiudi";
+    disegna();
+  }
+  function disegna(){var c=$("#carr-corpo"),e=$("#g-esito");if(!c)return;var l=leggi();
+    if(!l.length){c.innerHTML='<p class="msg">Il carrello è vuoto.</p>';return;}
+    db.rpc("fm_carrello_conto",{p_righe:l}).then(function(r){var d=r&&r.data;
+      if(!d||r.error){c.innerHTML='<p class="msg">Riprova tra poco.</p>';return;}
+      if(!d.ok){c.innerHTML='<p class="msg">'+esc(d.msg)+'</p>'+(d.via?'<button type="button" class="compra no" style="width:100%;margin-top:10px" id="carr-via">Togli dal carrello</button>':'');
+        var v=$("#carr-via");if(v)v.onclick=function(){scrivi(leggi().filter(function(x){return String(x.id)!==String(d.via);}));disegna();};return;}
+      c.innerHTML=d.righe.map(function(x){return '<div class="carr-r"><span class="n">'+esc(x.nome)+'<small>'+esc(euro(x.prezzo))+'</small></span>'+
+          '<span class="carr-q"><button type="button" data-cq="'+esc(x.id)+'" data-d="-1" aria-label="Uno in meno">−</button><b>'+x.quantita+'</b><button type="button" data-cq="'+esc(x.id)+'" data-d="1" aria-label="Uno in più">+</button></span></div>';}).join("")+
+        '<div class="carr-tot"><span>Prodotti</span><span>'+esc(euro(d.prodotti))+'</span></div>'+
+        '<div class="carr-tot"><span>Spedizione</span><span>'+esc(euro(d.spedizione))+'</span></div>'+
+        '<p class="msg" style="margin:0">Oppure Ritiro, gratis: si sceglie nel pagamento.</p>'+
+        '<div class="carr-tot gr"><span>Totale</span><span>'+esc(euro(+d.prodotti+(+d.spedizione)))+'</span></div>'+
+        '<button type="button" class="compra" style="width:100%;margin-top:10px" id="carr-paga">Paga</button>';
+      c.querySelectorAll("[data-cq]").forEach(function(b){b.onclick=function(){cambia(b.getAttribute("data-cq"),+b.getAttribute("data-d"));disegna();};});
+      $("#carr-paga").onclick=function(){var b=this;b.disabled=true;e.textContent="Apro il pagamento…";
+        db.functions.invoke("fm-carrello",{body:{azione:"paga",righe:leggi(),torna:location.origin+location.pathname}}).then(function(x){var k=x&&x.data;
+          if(!k||!k.ok||!k.url){b.disabled=false;e.textContent=(k&&k.msg)||"Il pagamento non si apre. Riprova tra poco.";return;}
+          try{window.top.location.href=k.url;}catch(z){location.href=k.url;}
+        },function(){b.disabled=false;e.textContent="Il pagamento non si apre. Riprova tra poco.";});};
+    },function(){c.innerHTML='<p class="msg">Riprova tra poco.</p>';});}
+  try{if(/[?&]pagato=/.test(location.search))localStorage.removeItem(K);}catch(e){}
+  setTimeout(pillola,0);
+  return {aggiungi:aggiungi,apri:apri,quanti:quanti};
+})();
+window.FMCarrello=FMCarrello;
 
 /* nucleo e ruoli Logistica: Modifica e Cancella */
 function trova(id){var r=null;stato.prodotti.forEach(function(p){(p.tip||[p]).forEach(function(t){if(String(t.id)===String(id))r=t;});});return r;}
