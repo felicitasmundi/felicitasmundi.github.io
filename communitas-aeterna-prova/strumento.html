@@ -681,6 +681,7 @@ body.notte .corpo{--carta:#1a2148;--carta2:#232b5e;--foglio:#1a2148;--linea:#2f3
 /* 11/12 · contenuto in più degli articoli (giornale/extra/<id>.html) dentro l'app: le variabili della pagina dell'articolo */
 .gz-extra{--oro2:#f3dca6;--testo:#F5F0E6;--tenue:rgba(245,240,230,.72);--vetro:rgba(255,255,255,.055);--vetro2:rgba(255,255,255,.11);--bordo:rgba(255,255,255,.13);--fine:rgba(245,240,230,.08);display:flex;flex-direction:column;gap:14px;margin:0 0 16px;color:var(--testo)}
 /* 11/12 · articolo aperto da un link condiviso: solo l'articolo, col menu */
+html.gz-attesa #corpo{visibility:hidden}
 #corpo.gz-solo>:not(.gz){display:none!important}
 #corpo.gz-solo>.gz>:not(#g4-art){display:none!important}
 #corpo.gz-solo #g4-art>article:not(.gz-solo-art){display:none!important}
@@ -4169,24 +4170,32 @@ var apriF={},apriA={};
    dentro l'app col menu; il tasto Giornale del menu riporta all'edizione intera. Con #prenota si va al modulo delle prenotazioni. */
 var GZ_DEEP=null;try{GZ_DEEP=new URLSearchParams(location.search).get("articolo");if(!/^[0-9a-f-]{36}$/i.test(GZ_DEEP||""))GZ_DEEP=null;}catch(e){GZ_DEEP=null;}
 if(GZ_DEEP){apriA["gz"+GZ_DEEP]=true;
-  document.addEventListener("click",function(ev){if(GZ_DEEP&&ev.target.closest&&ev.target.closest("#nav button")){apriA["gz"+GZ_DEEP]=false;document.querySelectorAll(".gz-solo-art").forEach(function(x){x.classList.remove("gz-solo-art","aperta");var bb=x.querySelector("[data-gz-apri]");if(bb)bb.textContent="Approfondisci";});GZ_DEEP=null;var c=document.getElementById("corpo");if(c)c.classList.remove("gz-solo");
+  /* finché l'articolo non è pronto la parte centrale resta vuota: niente Giornale né altre parti prima dell'articolo (al massimo 10 s) */
+  document.documentElement.classList.add("gz-attesa");
+  var gzPronto=function(){document.documentElement.classList.remove("gz-attesa");};setTimeout(gzPronto,10000);
+  document.addEventListener("click",function(ev){if(GZ_DEEP&&ev.target.closest&&ev.target.closest("#nav button")){apriA["gz"+GZ_DEEP]=false;document.querySelectorAll(".gz-solo-art").forEach(function(x){x.classList.remove("gz-solo-art","aperta");var bb=x.querySelector("[data-gz-apri]");if(bb)bb.textContent="Approfondisci";});GZ_DEEP=null;gzPronto();var c=document.getElementById("corpo");if(c)c.classList.remove("gz-solo");
     try{history.replaceState(history.state,"",location.pathname+"?v=giornale");}catch(e){}scrollTo(0,0);}},true);
   (function(){
   var toccato=false,fino=Date.now()+6000;
   ["touchstart","wheel","keydown","mousedown"].forEach(function(e){addEventListener(e,function(){toccato=true;},{once:true,passive:true});});
-  var k=setInterval(function(){
+  var k,mo,passo=function(){
     var corpo=document.getElementById("corpo");if(!corpo)return;
     /* per chi è entrato l'app parte su un'altra parte e passa al Giornale solo dopo aver letto chi è: si aspetta, senza perdere l'articolo */
-    if(!GZ_DEEP){corpo.classList.remove("gz-solo");clearInterval(k);return;}
+    if(!GZ_DEEP){corpo.classList.remove("gz-solo");gzPronto();clearInterval(k);if(mo)mo.disconnect();return;}
     if(typeof vista!=="undefined"&&vista!=="giornale"){corpo.classList.remove("gz-solo");return;}
     var b=document.querySelector('[data-gz-apri="'+GZ_DEEP+'"]'),art=b&&b.closest("article");if(!art)return;
     corpo.classList.add("gz-solo");art.classList.add("gz-solo-art");
     if(!art.classList.contains("aperta"))b.click();
+    gzPronto();
     /* per i primi secondi (finché la persona non tocca) l'app può ancora ridisegnare e scorrere: si rimette la posizione */
     if(!toccato&&Date.now()<fino){var pr=location.hash==="#prenota"?document.getElementById("prenota"):null;
       if(pr){var y=pr.getBoundingClientRect().top;if(y<0||y>160)pr.scrollIntoView({block:"start"});}
       else if(location.hash!=="#prenota"&&scrollY>0)scrollTo(0,0);}
-  },250);})();}
+  };
+  k=setInterval(passo,250);
+  /* se il Giornale si ridisegna mentre l'articolo è aperto, si rimette subito l'articolo da solo (senza un attimo vuoto) */
+  try{mo=new MutationObserver(passo);var oss=function(){var c=document.getElementById("corpo");if(c)mo.observe(c,{childList:true,subtree:true});else setTimeout(oss,100);};oss();}catch(e){}
+  })();}
 function vGiornale(){
   var c=$("#corpo"),g=new Date();g.setHours(0,0,0,0);g.setDate(g.getDate()+giorno);
   var da=g.getTime(),a=da+864e5;
