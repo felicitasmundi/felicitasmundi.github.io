@@ -7,8 +7,12 @@ function leggiObiettivi(){
         /* se il legame con orma_persone non si legge, gli obiettivi si vedono lo stesso */
         return db.from("orme").select("id,titolo,contenuto,stadio,entro_il,quanti_servono,persona_id,visibilita").eq("tipo","obiettivo").order("momento",{ascending:false}).limit(120)
           .then(function(q){return q&&!q.error?(q.data||[]):[];});},function(){return [];}),
-    db.from("bisogni").select("id,titolo,dettaglio,entro,quanti,presi").is("preso_da",null).order("entro").limit(20)
-      .then(function(r){return r&&!r.error?(r.data||[]):[];},function(){return [];})
+    db.from("bisogni").select("*").limit(40)
+      .then(function(r){var d=r&&!r.error?(r.data||[]):[];
+        /* solo le colonne che la tabella ha: aperti (nessuno li ha presi) e per scadenza, se ci sono */
+        d=d.filter(function(x){return !x.preso_da;});
+        d.sort(function(a,b){return String(a.entro||"9").localeCompare(String(b.entro||"9"));});
+        return d.slice(0,20);},function(){return [];})
   ]).then(function(v){cache.obiettivi=v[0];cache.bisogni=v[1];
     var ids=[];v[0].forEach(function(o){(o.orma_persone||[]).forEach(function(p){ids.push(p.persona_id);});});
     return leggiNomi(ids).then(function(){return cache.obiettivi;});});
