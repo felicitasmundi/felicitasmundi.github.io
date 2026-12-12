@@ -45,6 +45,7 @@ a{color:var(--oro);text-decoration:none}
 .ak-regole li::before{content:"";position:absolute;left:0;top:.5em;width:6px;height:6px;border-radius:50%;background:var(--oro)}
 .ak-consenso{display:flex;align-items:flex-start;gap:.6rem;font-size:.9rem;line-height:1.45;color:rgba(245,240,230,.85);cursor:pointer}
 .ak-consenso input{flex:none;width:1.2rem;height:1.2rem;margin-top:.1rem;accent-color:#D4AF6A;cursor:pointer}
+.ak-spunta{display:flex;align-items:flex-start;gap:.6rem;cursor:pointer}
 .ak-consenso a,.ak-piede a{color:var(--oro);text-decoration:underline;text-underline-offset:2px}
 .ak-nota{font-size:.9rem;color:rgba(245,240,230,.65)}
 .ak-errore{font-size:.92rem;color:#F0B4BB;border-left:2px solid rgba(201,112,122,.7);padding-left:.7rem}
@@ -99,7 +100,12 @@ a{color:var(--oro);text-decoration:none}
         <li>A seconda del tasto di visibilità che scegli, i contenuti rimangono pubblici, legati ai vicinati o personali.</li>
       </ul>
       <!-- ⭐ 29 settembre, Gab: il consenso sta qui, sotto il codice; niente più schermata a parte -->
-      <label class="ak-consenso" data-stato="codice-mandato" hidden><input type="checkbox" id="ak-consenso"><span>Accetto le <a data-c="patto.condizioni" href="#">condizioni d&rsquo;uso</a>, l&rsquo;<a data-c="patto.privacy" href="#">informativa sulla privacy</a> e di ricevere le mail della comunit&agrave; FelicitasMundi.</span></label>
+      <!-- ⭐ 12/12/2026, Gab «ok allora correggi»: due caselle. La prima (condizioni e privacy) serve per entrare;
+           la seconda (mail della comunità) è libera e scrive persone.avvisi_mail. Accettare la privacy non vale come consenso alle mail. -->
+      <div class="ak-consenso" data-stato="codice-mandato" hidden style="flex-direction:column;cursor:default">
+        <label class="ak-spunta"><input type="checkbox" id="ak-consenso"><span>Accetto le <a data-c="patto.condizioni" href="#">condizioni d&rsquo;uso</a> e l&rsquo;<a data-c="patto.privacy" href="#">informativa sulla privacy</a>.</span></label>
+        <label class="ak-spunta"><input type="checkbox" id="ak-mail"><span>Accetto di ricevere le mail della comunit&agrave; FelicitasMundi.</span></label>
+      </div>
       <div class="ak-errore" data-stato="errore" hidden>[ cosa non &egrave; andato ]</div>
       <button type="submit" class="ak-btn" data-g="entra" data-stato="codice-mandato" hidden disabled>Entra</button>
       <!-- ⭐ 29 settembre, Gab: sotto «entra» i riferimenti dell'azienda, privacy, cookie e condizioni -->
@@ -124,7 +130,8 @@ a{color:var(--oro);text-decoration:none}
         <li>Ciò che scrivi è registrato nel Cervello Digitale Evoluto.</li>
         <li>A seconda del tasto di visibilità che scegli, i contenuti rimangono pubblici, legati ai vicinati o personali.</li>
       </ul>
-      <div class="ak-nota">Entrando accetti le condizioni d&rsquo;uso, l&rsquo;informativa sulla privacy e di ricevere le mail della comunit&agrave; FelicitasMundi.</div>
+      <div class="ak-nota">Entrando accetti le condizioni d&rsquo;uso e l&rsquo;informativa sulla privacy.</div>
+      <label class="ak-spunta ak-consenso"><input type="checkbox" id="ak-mail-patto"><span>Accetto di ricevere le mail della comunit&agrave; FelicitasMundi.</span></label>
       <div class="ak-errore" data-stato="errore" hidden>[ cosa non &egrave; andato ]</div>
       <button type="button" class="ak-btn" data-g="accetto">Accetto</button>
     </div>
