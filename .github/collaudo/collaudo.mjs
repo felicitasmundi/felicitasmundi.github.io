@@ -118,7 +118,9 @@ async function chiudiFinestre(page) {
 const statoPagina = page => page.evaluate(() => {
   const vis = e => { if (!e) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
   const corpo = document.getElementById('corpo');
-  const ritagli = [...document.querySelectorAll('#corpo img, main img, article img')].filter(vis).filter(i => i.naturalWidth > 200).filter(i => {
+  const ritagli = [...document.querySelectorAll('#corpo img, main img, article img')].filter(vis).filter(i => i.naturalWidth > 200)
+    // le anteprime dei video di YouTube (hqdefault 4:3 con le bande nere) si adattano al 16:9 togliendo le bande: non e' un ritaglio della foto
+    .filter(i => !/ytimg\.com|youtube/.test(i.src)).filter(i => {
     const r = i.getBoundingClientRect(), an = i.naturalWidth / i.naturalHeight, ar = r.width / r.height;
     return getComputedStyle(i).objectFit === 'cover' && Math.abs(an - ar) / an > 0.04;
   }).map(i => i.src.split('/').pop().slice(0, 60));
@@ -142,6 +144,17 @@ const statoPagina = page => page.evaluate(() => {
   };
 });
 
+// le immagini «lazy» si caricano solo quando passano sullo schermo: si scorre la pagina fino in fondo e si torna su
+async function scorri(page) {
+  await page.evaluate(async () => {
+    const h = () => Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+    for (let y = 0; y < h() && y < 30000; y += Math.round(innerHeight * 0.8)) { scrollTo(0, y); await new Promise(r => setTimeout(r, 150)); }
+    await Promise.all([...document.images].filter(i => !i.complete).map(i => new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 4000); })));
+    scrollTo(0, 0);
+  }).catch(() => {});
+  await sleep(500);
+}
+
 async function foto(page, nome) { try { await page.screenshot({ path: path.join(USCITA, nome.replace(/[^a-z0-9_.-]/gi, '-') + '.png') }); } catch {} }
 
 async function giroApp(browser, larg) {
@@ -158,6 +171,7 @@ async function giroApp(browser, larg) {
       try { await page.click(`#nav button[data-v="${v}"]`, { timeout: 8000 }); }
       catch { rotto(dove, `il tasto «${nome}» non si tocca (qualcosa lo copre)`); await foto(page, `${VISTA}-${larg}-${nome}-coperto`); continue; }
       await sleep(v === 'emporio' ? 4500 : 3000);
+      if (v === 'giornale') await scorri(page);
       const s = await statoPagina(page);
       if (s.tasti !== 5) rotto(dove, `il menu ha ${s.tasti} tasti invece di 5`);
       if (v === 'emporio') {
@@ -189,6 +203,7 @@ async function giroArticolo(browser, larg, id) {
     await page.goto(`${BASE}/giornale/${id}.html`, { waitUntil: 'domcontentloaded', timeout: 45000 });
     await page.waitForURL(/strumento\.html/, { timeout: 20000 });
     await sleep(6500);
+    await scorri(page);
     let s = await statoPagina(page);
     if (!s.url.includes('articolo=' + id)) rotto(dove, `il link non apre l'articolo (va su ${s.url})`);
     if (!s.gzSolo || !s.aperti.includes(id)) rotto(dove, 'il link apre il Giornale invece dell\'articolo da solo');
@@ -217,6 +232,7 @@ async function giroPagine(browser, larg) {
       if (!r || r.status() >= 400) { rotto(dove, `non si apre (${r ? r.status() : 'nessuna risposta'})`); await ctx.close(); continue; }
       const og = await page.evaluate(() => (document.querySelector('meta[property="og:image"]') || {}).content || null);
       await sleep(4000);
+      await scorri(page);
       const s = await statoPagina(page);
       const segna = rifatta ? rotto : avviso;
       if (!og) segna(dove, 'il link non ha la copertina (WhatsApp lo mostra senza foto)');
