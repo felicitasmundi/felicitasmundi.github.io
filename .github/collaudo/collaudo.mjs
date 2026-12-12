@@ -1,0 +1,285 @@
+// Collaudo dei percorsi di FelicitasMundi (12/12/2026, Gab: «si» al collaudo fisso).
+//
+// Apre l'app come la apre una persona, in quattro viste (ospite vero; karma yoga, ruolo e nucleo
+// SIMULATI: chiSono() viene sostituito e risponde dopo 1,5 s, come l'avvio lento vero) e in tre
+// larghezze (telefono, tablet, computer). Percorre i 5 tasti, l'articolo aperto da link e il ritorno
+// al Giornale, le pagine pubbliche e i tasti Acquista dell'Emporio.
+//
+// Non scrive mai nel database: ogni chiamata che potrebbe scrivere viene bloccata qui dentro.
+// Non paga nulla: delle pagine di pagamento Stripe legge solo cosa chiedono.
+//
+// Uso:  node collaudo.mjs --vista ospite [--sito _sito] [--uscita esito]
+//   --sito <cartella>  prova la versione che sta per uscire (le richieste ad app.felicitasmundi.com
+//                      si servono da quella cartella); senza, prova la versione online.
+// Esce con 1 se un percorso si rompe (l'uscita si ferma); gli avvisi non fermano nulla.
+import { chromium } from 'playwright';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const QUI = path.dirname(fileURLToPath(import.meta.url));
+const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
+const VISTA = arg('vista', 'ospite');
+const SITO = arg('sito', null);
+const USCITA = arg('uscita', 'esito');
+const BASE = 'https://app.felicitasmundi.com';
+fs.mkdirSync(USCITA, { recursive: true });
+
+const LARGHEZZE = {
+  telefono: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  tablet: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true },
+  computer: { viewport: { width: 1366, height: 900 } },
+};
+const VISTE = {
+  ospite: null,
+  karma_yoga: { id: '00000000-0000-4000-8000-000000000001', grado: 'karma_yoga', nucleo: false, ruoli: [] },
+  ruolo: { id: '00000000-0000-4000-8000-000000000002', grado: 'karma_yoga', nucleo: false, ruoli: [{ funzione: 'giornale', ruolo: 'responsabile' }] },
+  nucleo: { id: '00000000-0000-4000-8000-000000000003', grado: 'karma_yoga', nucleo: true, ruoli: [{ funzione: 'logistica', ruolo: 'emporio' }] },
+};
+const TASTI = [['giornale', 'Giornale'], ['obiettivi', 'Abitare'], ['azione', 'Espandi'], ['emporio', 'Emporio'], ['cervello', 'Coscienza']];
+
+// letture del database permesse; tutto il resto (scritture, contatori, «segna letto») viene bloccato
+const RPC_LETTURA = /\/rpc\/fm_[a-z_]*(da_leggere|miei|mio|mia|indice|elenco|lista|leggi|vedi|posso|coordina|salute|cerca|giornale|emporio|prodott|voce|capitol|prossim|in_onda|mosse)/;
+const RPC_SCRIVE = /(segna|salva|crea|aggiungi|letti|letto|entra|conferma|invia|prenota|iscri|registra|visita|apri|cambia|togli|cancella|metti|scrivi|aggiorna|nuov)/;
+
+const righe = f => fs.readFileSync(path.join(QUI, f), 'utf8').split('\n').map(r => r.replace(/#.*/, '').trim()).filter(Boolean);
+const NOTI = righe('noti.txt');
+const PAGINE = righe('pagine.txt').map(r => { const [p, k] = r.split(/\s+/); return { p, rifatta: k === 'rifatta' }; });
+
+const rotti = [], avvisi = [], fatti = [];
+const rotto = (dove, cosa) => { const n = NOTI.find(x => cosa.includes(x)); if (n) avvisi.push(`${dove}: ${cosa} (gia' noto)`); else rotti.push(`${dove}: ${cosa}`); };
+const avviso = (dove, cosa) => avvisi.push(`${dove}: ${cosa}`);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function chiSonoFinto(v) {
+  if (!v) return 'function chiSono(){return new Promise(function(ok){setTimeout(ok,1500);}).then(function(){return chiSonoVero();});}\nfunction chiSonoVero(){';
+  return `function chiSono(){return new Promise(function(ok){setTimeout(ok,1500);}).then(function(){
+    io.id=${JSON.stringify(v.id)};io.nome="Prova";io.grado=${JSON.stringify(v.grado)};io.nucleo=${v.nucleo};io.ruoli=${JSON.stringify(v.ruoli)};
+    io.coordina=${v.nucleo};io.dirOk=true;io.luogoC=true;io.cognome="Prova";io.luogo="Prova";nomi[io.id]=io.nome;});}
+  function chiSonoVero(){`;
+}
+
+const TIPI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.ico': 'image/x-icon', '.txt': 'text/plain', '.xml': 'application/xml', '.webmanifest': 'application/manifest+json' };
+function fileDelSito(u) {
+  let p = decodeURIComponent(new URL(u).pathname);
+  let f = path.join(SITO, p);
+  if (!f.startsWith(path.resolve(SITO))) return null;
+  if (p.endsWith('/')) f = path.join(f, 'index.html');
+  else if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
+  return fs.existsSync(f) ? f : null;
+}
+
+async function apri(browser, larg, dove) {
+  const ctx = await browser.newContext({ ...LARGHEZZE[larg], locale: 'it-IT', timezoneId: 'Europe/Rome' });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => rotto(dove, 'errore di programma nella pagina: ' + String(e.message).slice(0, 200)));
+  page.on('response', async r => {
+    if (r.status() === 400 && r.url().includes('supabase.co')) {
+      let t = ''; try { t = (await r.text()).slice(0, 200); } catch {}
+      rotto(dove, 'il database rifiuta una lettura (400): ' + t);
+    }
+  });
+  await page.route('**/*', async route => {
+    const r = route.request(), u = r.url(), m = r.method();
+    if (u.includes('supabase.co')) {
+      const lettura = ['GET', 'HEAD', 'OPTIONS'].includes(m) || (m === 'POST' && ((RPC_LETTURA.test(u) && !RPC_SCRIVE.test(u.replace(/\?.*/, ''))) || /storage\/v1\/object\/sign/.test(u)));
+      if (!lettura) return route.fulfill({ status: 403, contentType: 'application/json', body: '{"message":"bloccato dal collaudo"}' });
+      return route.continue();
+    }
+    const nostro = u.startsWith(BASE + '/');
+    const app = nostro && /\/communitas-aeterna-prova\/strumento\.html/.test(u) && r.resourceType() === 'document';
+    if (nostro && SITO) {
+      const f = fileDelSito(u);
+      if (!f) return route.fulfill({ status: 404, body: 'non c\'e\'' });
+      let corpo = fs.readFileSync(f);
+      if (app) corpo = Buffer.from(corpo.toString('utf8').replace('function chiSono(){', chiSonoFinto(VISTE[VISTA])));
+      return route.fulfill({ status: 200, body: corpo, contentType: TIPI[path.extname(f).toLowerCase()] || 'application/octet-stream' });
+    }
+    if (app) {
+      const resp = await route.fetch(); const t = await resp.text();
+      if (!t.includes('function chiSono(){')) rotto(dove, 'il collaudo non trova chiSono() nella pagina dell\'app');
+      return route.fulfill({ response: resp, body: t.replace('function chiSono(){', chiSonoFinto(VISTE[VISTA])), headers: { ...resp.headers(), 'content-type': 'text/html; charset=utf-8' } });
+    }
+    return route.continue();
+  });
+  return { ctx, page };
+}
+
+// finestre che escono una volta sola alla prima entrata (Benvenuto, Praticantato): si chiudono come farebbe una persona
+async function chiudiFinestre(page) {
+  for (let i = 0; i < 3; i++) {
+    await sleep(800);
+    const c = page.locator('#fp-chiudi'), b = page.getByRole('button', { name: /^Continua$/ });
+    if (await c.count()) { await c.first().click().catch(() => {}); continue; }
+    if (await b.count()) { await b.first().click().catch(() => {}); continue; }
+  }
+}
+
+const statoPagina = page => page.evaluate(() => {
+  const vis = e => { if (!e) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  const corpo = document.getElementById('corpo');
+  const ritagli = [...document.querySelectorAll('#corpo img, main img, article img')].filter(vis).filter(i => i.naturalWidth > 200).filter(i => {
+    const r = i.getBoundingClientRect(), an = i.naturalWidth / i.naturalHeight, ar = r.width / r.height;
+    return getComputedStyle(i).objectFit === 'cover' && Math.abs(an - ar) / an > 0.04;
+  }).map(i => i.src.split('/').pop().slice(0, 60));
+  const el = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+  const coperto = el && el.closest && !el.closest('#corpo,#nav,header.top,#emporio-box') && corpo ? (el.id || String(el.className) || el.tagName).slice(0, 60) : null;
+  const cond = [...document.querySelectorAll('button,a')].filter(vis).filter(b => /condividi/i.test((b.textContent || '') + ' ' + (b.getAttribute('aria-label') || '')));
+  const attivo = [...document.querySelectorAll('#nav button')].find(b => /\bon\b|attiv|qui/.test(b.className) || b.getAttribute('aria-current'));
+  return {
+    url: location.pathname + location.search,
+    vista: typeof window.vista === 'string' ? window.vista : null,
+    tasti: [...document.querySelectorAll('#nav button')].filter(vis).length,
+    attivo: attivo ? attivo.textContent.trim() : null,
+    testo: corpo ? corpo.innerText.trim().length : document.body.innerText.trim().length,
+    gzSolo: !!(corpo && corpo.classList.contains('gz-solo')),
+    aperti: [...document.querySelectorAll('#corpo article.aperta')].map(a => (a.querySelector('[data-gz-apri]') || {}).getAttribute?.('data-gz-apri') || '?'),
+    primoArticolo: (document.querySelector('#corpo [data-gz-apri]') || { getAttribute: () => null }).getAttribute('data-gz-apri'),
+    ritagli, coperto, condividi: cond.length,
+    condividiAlto: cond.some(b => b.getBoundingClientRect().top + scrollY < 320),
+    largo: document.documentElement.scrollWidth > innerWidth + 2,
+    og: (document.querySelector('meta[property="og:image"]') || {}).content || null,
+  };
+});
+
+async function foto(page, nome) { try { await page.screenshot({ path: path.join(USCITA, nome.replace(/[^a-z0-9_.-]/gi, '-') + '.png') }); } catch {} }
+
+async function giroApp(browser, larg) {
+  const D = `${VISTA}/${larg}`;
+  const { ctx, page } = await apri(browser, larg, D + ' · app');
+  let articolo = null;
+  try {
+    await page.goto(BASE + '/communitas-aeterna-prova/strumento.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await page.locator('#nav button').first().waitFor({ timeout: 20000 });
+    await sleep(2500); await chiudiFinestre(page);
+    for (const [v, nome] of TASTI) {
+      const dove = `${D} · ${nome}`;
+      await chiudiFinestre(page);
+      try { await page.click(`#nav button[data-v="${v}"]`, { timeout: 8000 }); }
+      catch { rotto(dove, `il tasto «${nome}» non si tocca (qualcosa lo copre)`); await foto(page, `${VISTA}-${larg}-${nome}-coperto`); continue; }
+      await sleep(v === 'emporio' ? 4500 : 3000);
+      const s = await statoPagina(page);
+      if (s.tasti !== 5) rotto(dove, `il menu ha ${s.tasti} tasti invece di 5`);
+      if (v === 'emporio') {
+        const fr = page.frameLocator('#emporio-box iframe');
+        const t = await fr.locator('body').innerText({ timeout: 8000 }).catch(() => '');
+        if (t.trim().length < 40) rotto(dove, 'l\'Emporio si apre vuoto');
+      } else if (s.testo < 40) rotto(dove, 'la pagina si apre vuota');
+      if (s.coperto) rotto(dove, `qualcosa copre la pagina (${s.coperto})`);
+      if (s.largo) avviso(dove, 'la pagina e\' piu\' larga dello schermo');
+      if (v === 'giornale') {
+        if (s.aperti.length) rotto(dove, 'dal tasto Giornale un articolo e\' gia\' aperto a tutta pagina');
+        if (s.ritagli.length) rotto(dove, `immagini ritagliate nel Giornale: ${s.ritagli.slice(0, 3).join(', ')}`);
+        articolo = s.primoArticolo;
+      } else if (s.ritagli.length) avviso(dove, `immagini ritagliate: ${s.ritagli.slice(0, 3).join(', ')}`);
+      if (!s.condividiAlto && v !== 'giornale') avviso(dove, 'manca «Condividi» in alto');
+      await foto(page, `${VISTA}-${larg}-${nome}`);
+      fatti.push(dove);
+    }
+  } catch (e) { rotto(D + ' · app', 'l\'app non si apre: ' + String(e.message).split('\n')[0].slice(0, 160)); await foto(page, `${VISTA}-${larg}-app-non-si-apre`); }
+  await ctx.close();
+  return articolo;
+}
+
+async function giroArticolo(browser, larg, id) {
+  const dove = `${VISTA}/${larg} · articolo da link`;
+  if (!id) { avviso(dove, 'nessun articolo nel Giornale di oggi da provare'); return; }
+  const { ctx, page } = await apri(browser, larg, dove);
+  try {
+    await page.goto(`${BASE}/giornale/${id}.html`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await page.waitForURL(/strumento\.html/, { timeout: 20000 });
+    await sleep(6500);
+    let s = await statoPagina(page);
+    if (!s.url.includes('articolo=' + id)) rotto(dove, `il link non apre l'articolo (va su ${s.url})`);
+    if (!s.gzSolo || !s.aperti.includes(id)) rotto(dove, 'il link apre il Giornale invece dell\'articolo da solo');
+    if (s.tasti !== 5) rotto(dove, `il menu ha ${s.tasti} tasti invece di 5`);
+    if (!s.condividiAlto) rotto(dove, 'manca «Condividi» in alto');
+    if (s.coperto) rotto(dove, `una finestra copre l'articolo (${s.coperto})`);
+    if (s.ritagli.length) rotto(dove, `immagini ritagliate: ${s.ritagli.slice(0, 3).join(', ')}`);
+    await foto(page, `${VISTA}-${larg}-articolo`);
+    await chiudiFinestre(page);
+    await page.click('#nav button[data-v="giornale"]', { timeout: 8000 });
+    await sleep(3000);
+    s = await statoPagina(page);
+    if (s.gzSolo || s.aperti.length) rotto(`${VISTA}/${larg} · articolo poi tasto Giornale`, 'l\'articolo resta aperto a tutta pagina nel Giornale');
+    await foto(page, `${VISTA}-${larg}-articolo-poi-giornale`);
+    fatti.push(dove);
+  } catch (e) { rotto(dove, 'percorso interrotto: ' + String(e.message).split('\n')[0].slice(0, 160)); await foto(page, `${VISTA}-${larg}-articolo-errore`); }
+  await ctx.close();
+}
+
+async function giroPagine(browser, larg) {
+  for (const { p, rifatta } of PAGINE) {
+    const dove = `pagina ${p} (${larg})`;
+    const { ctx, page } = await apri(browser, larg, dove);
+    try {
+      const r = await page.goto(BASE + p, { waitUntil: 'domcontentloaded', timeout: 45000 });
+      if (!r || r.status() >= 400) { rotto(dove, `non si apre (${r ? r.status() : 'nessuna risposta'})`); await ctx.close(); continue; }
+      const og = await page.evaluate(() => (document.querySelector('meta[property="og:image"]') || {}).content || null);
+      await sleep(4000);
+      const s = await statoPagina(page);
+      const segna = rifatta ? rotto : avviso;
+      if (!og) segna(dove, 'il link non ha la copertina (WhatsApp lo mostra senza foto)');
+      else if (larg === 'telefono') {
+        const img = await page.request.get(og.startsWith(BASE) && SITO ? og : og).catch(() => null);
+        if (!SITO && (!img || !img.ok())) segna(dove, `la copertina del link non si apre (${og})`);
+      }
+      if (!s.condividiAlto) segna(dove, 'manca «Condividi» in alto');
+      if (s.tasti !== 5) segna(dove, 'mancano i 5 tasti del menu');
+      if (s.ritagli.length) segna(dove, `immagini ritagliate: ${s.ritagli.slice(0, 3).join(', ')}`);
+      if (s.largo) avviso(dove, 'la pagina e\' piu\' larga dello schermo');
+      await foto(page, `pagina-${p}-${larg}`);
+      fatti.push(dove);
+    } catch (e) { rotto(dove, 'non si apre: ' + String(e.message).split('\n')[0].slice(0, 160)); }
+    await ctx.close();
+  }
+}
+
+// ogni tasto Acquista deve portare a un pagamento che chiede indirizzo e spedizione (Gab 11/12 22:00)
+async function giroAcquista(browser) {
+  const dove = 'Emporio · Acquista';
+  const { ctx, page } = await apri(browser, 'telefono', dove);
+  let link = [];
+  try {
+    await page.goto(BASE + '/communitas-aeterna-prova/emporio.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await sleep(6000);
+    link = [...new Set(await page.locator('a.compra[href]').evaluateAll(a => a.map(x => x.href)))];
+  } catch (e) { rotto(dove, 'l\'Emporio non si apre: ' + String(e.message).slice(0, 120)); }
+  await ctx.close();
+  for (const u of link) {
+    if (!/^https:\/\/buy\.stripe\.com\//.test(u)) { rotto(dove, `un tasto Acquista porta fuori da Stripe: ${u}`); continue; }
+  }
+  for (const u of link.slice(0, 6)) {
+    const c = await browser.newContext({ locale: 'it-IT' }); const p = await c.newPage();
+    try {
+      await p.goto(u, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await p.getByText(/€|EUR/).first().waitFor({ timeout: 15000 });
+      const t = await p.locator('body').innerText();
+      if (/could not be found|non è stata trovata|wrong/i.test(t)) rotto(dove, `il pagamento non esiste piu': ${u}`);
+      else if (!/spedizion|shipping|indirizzo|address/i.test(t)) rotto(dove, `il pagamento non chiede indirizzo e spedizione: ${u}`);
+    } catch { avviso(dove, `pagina di pagamento non letta (Stripe lento o bloccato): ${u}`); }
+    await c.close();
+  }
+  if (!link.length) avviso(dove, 'nessun tasto Acquista attivo (tutti «Presto in vendita»)');
+  fatti.push(dove + ` (${link.length} link)`);
+}
+
+(async () => {
+  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  const lar = Object.keys(LARGHEZZE);
+  const articoli = await Promise.all(lar.map(l => giroApp(browser, l)));
+  await Promise.all(lar.map((l, i) => giroArticolo(browser, l, articoli[i] || articoli.find(Boolean))));
+  if (VISTA === 'ospite') { await Promise.all(lar.map(l => giroPagine(browser, l))); await giroAcquista(browser); }
+  await browser.close();
+
+  const titolo = `Collaudo · ${VISTA}${VISTA === 'ospite' ? '' : ' (simulato)'} · ${SITO ? 'versione che sta per uscire' : 'versione online'}`;
+  const md = [`### ${titolo}`, '', rotti.length ? `**${rotti.length} percorsi rotti: l'uscita si ferma.**` : 'Nessun percorso rotto.', '',
+    ...rotti.map(x => '- ❌ ' + x), ...(avvisi.length ? ['', `<details><summary>${avvisi.length} avvisi (non fermano l'uscita)</summary>`, '', ...[...new Set(avvisi)].map(x => '- ' + x), '', '</details>'] : []),
+    '', `Provati: ${fatti.length} passaggi. Schermate nell'allegato «schermate-${VISTA}».`, ''].join('\n');
+  fs.writeFileSync(path.join(USCITA, `esito-${VISTA}.md`), md);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+  console.log(md);
+  for (const x of rotti) console.log(`::error::${x}`);
+  for (const x of [...new Set(avvisi)]) console.log(`::warning::${x}`);
+  process.exit(rotti.length ? 1 : 0);
+})();
