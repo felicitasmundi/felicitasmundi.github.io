@@ -53,9 +53,18 @@ jobs:
           echo "Pages: $modo"
           echo "modo=$modo" >> "$GITHUB_OUTPUT"
 
-  pubblica:
+  # 12/12/2026 · collaudo dei percorsi sulla versione che sta per uscire: se uno si rompe, non si pubblica.
+  # Il giro della mezz'ora (solo articoli) non lo rifa': lo copre il collaudo ogni 2 ore sulla versione online.
+  collauda:
     needs: controlla
-    if: needs.controlla.outputs.modo == 'workflow'
+    if: github.event_name != 'schedule'
+    uses: ./.github/workflows/collaudo.yml
+    with:
+      prima_di_uscire: true
+
+  pubblica:
+    needs: [controlla, collauda]
+    if: always() && needs.controlla.result == 'success' && needs.controlla.outputs.modo == 'workflow' && (needs.collauda.result == 'success' || needs.collauda.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
