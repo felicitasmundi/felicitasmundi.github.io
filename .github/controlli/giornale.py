@@ -175,6 +175,11 @@ def pagina(a, tutti=()):
     testo = a.get("contenuto") or ""
     titolo = (a.get("titolo") or "").strip() or corto(testo, 70) or "FelicitasMundi"
     descr = corto(testo, 180) if testo.strip() else "FelicitasMundi"
+    # 12/12 · descrizione dell'anteprima del link fatta apposta, se c'è: giornale-extra/<id>.anteprima.txt (il testo dell'articolo non cambia)
+    descr_f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "giornale-extra", aid + ".anteprima.txt")
+    if re.fullmatch(r"[0-9a-f-]{36}", aid) and os.path.isfile(descr_f):
+        with open(descr_f, encoding="utf-8") as f:
+            descr = f.read().strip() or descr
     img = (a.get("immagine_url") or "").strip()
     if not img.startswith("https://"):
         img = f"https://i.ytimg.com/vi/{yt}/hqdefault.jpg" if yt else IMMAGINE_BASE
