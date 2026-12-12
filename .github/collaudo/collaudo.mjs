@@ -160,6 +160,55 @@ async function scorri(page) {
   await sleep(500);
 }
 
+// 12/12 (Gab: «il menu in basso ha ancora delle differenziazioni di grafica a seconda del tasto che schiacci»):
+// il menu in basso deve essere lo stesso ovunque. Si misura la barra fissa in fondo allo schermo e si confronta con quella dell'app.
+const ORDINE = 'Giornale|Abitare|Espandi|Emporio|Coscienza';
+const MENU_APP = {};
+const misuraMenu = page => page.evaluate(() => {
+  const vis = e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.display !== 'none'; };
+  const cand = [...document.querySelectorAll('nav,div,footer,ul')].filter(vis).filter(e => {
+    const c = getComputedStyle(e), r = e.getBoundingClientRect();
+    return (c.position === 'fixed' || c.position === 'sticky') && r.bottom >= innerHeight - 4 && r.height < 160 && [...e.querySelectorAll('a,button')].filter(vis).length >= 3;
+  }).sort((a, b) => a.getBoundingClientRect().height - b.getBoundingClientRect().height);
+  const b = cand[0]; if (!b) return null;
+  const t = [...b.querySelectorAll('a,button')].filter(vis);
+  const lab = t.map(x => x.textContent.replace(/[^A-Za-zÀ-ú]/g, ''));
+  const acceso = t.filter(x => getComputedStyle(x).color.replace(/\s/g, '') === 'rgb(212,175,106)').map(x => x.textContent.replace(/[^A-Za-zÀ-ú]/g, ''));
+  const f = t.find(x => !x.classList.contains('console')) || t[0];
+  return { etichette: lab.join('|'), fondo: getComputedStyle(b).backgroundColor, alto: Math.round(b.getBoundingClientRect().height),
+    scritta: getComputedStyle(f).fontSize + ' ' + getComputedStyle(f).fontWeight, spento: getComputedStyle(f).color, acceso };
+});
+function confrontaMenu(m, larg, nome) {
+  const r = MENU_APP[larg]; const diff = [];
+  if (!m) return ['manca il menu in basso'];
+  if (m.etichette !== ORDINE) diff.push(`tasti diversi (${m.etichette.replace(/\|/g, ' · ')})`);
+  if (r) {
+    if (m.fondo !== r.fondo) diff.push(`fondo diverso (${m.fondo} invece di ${r.fondo})`);
+    if (Math.abs(m.alto - r.alto) > 3) diff.push(`altezza diversa (${m.alto} px invece di ${r.alto})`);
+    if (m.scritta !== r.scritta) diff.push(`scritte diverse (${m.scritta} invece di ${r.scritta})`);
+  }
+  if (nome && !(m.acceso.length === 1 && m.acceso[0] === nome)) diff.push(`acceso «${m.acceso.join(', ') || 'nessuno'}» invece di «${nome}»`);
+  return diff;
+}
+
+// i link della pagina che portano dentro il sito: si raccolgono e alla fine si prova che si aprano
+const LINK = new Map();
+async function raccogliLink(page, dove, bloccante) {
+  const l = await page.evaluate(b => [...document.querySelectorAll('a[href]')].map(a => a.href).filter(h => h.startsWith(b + '/')).map(h => h.replace(/#.*/, '')), BASE).catch(() => []);
+  for (const h of new Set(l)) if (!LINK.has(h) || bloccante) LINK.set(h, { dove, bloccante: bloccante || (LINK.get(h) || {}).bloccante });
+}
+async function giroLink(browser) {
+  const ctx = await browser.newContext();
+  for (const [u, { dove, bloccante }] of LINK) {
+    let ok;
+    if (SITO) ok = !!fileDelSito(u);
+    else { const r = await ctx.request.get(u, { timeout: 20000, maxRedirects: 5 }).catch(() => null); ok = !r || r.status() < 400; }
+    if (!ok) (bloccante ? rotto : avviso)(dove, `link rotto: ${u.replace(BASE, '')}`);
+  }
+  fatti.push(`link interni provati: ${LINK.size}`);
+  await ctx.close();
+}
+
 async function foto(page, nome) { try { await page.screenshot({ path: path.join(USCITA, nome.replace(/[^a-z0-9_.-]/gi, '-') + '.png') }); } catch {} }
 
 async function giroApp(browser, larg) {
@@ -179,6 +228,21 @@ async function giroApp(browser, larg) {
       if (v === 'giornale') await scorri(page);
       const s = await statoPagina(page);
       if (s.tasti !== 5) rotto(dove, `il menu ha ${s.tasti} tasti invece di 5`);
+      const m = await misuraMenu(page);
+      if (!MENU_APP[larg] && m) MENU_APP[larg] = m;
+      for (const d of confrontaMenu(m, larg, nome)) rotto(dove, 'menu in basso: ' + d);
+      await raccogliLink(page, dove, true);
+      if (v === 'azione') { const t = await page.locator('#corpo').innerText().catch(() => '');
+        for (const porta of ['Coscienza', 'Educazione', 'Alimentazione', 'Salute', 'Conoscenza', 'Edizione']) if (!t.includes(porta)) rotto(dove, `manca la porta «${porta}»`);
+      }
+      if (v === 'giornale') { const t = await page.locator('#corpo').innerText().catch(() => '');
+        if (!/Praticantato/i.test(t)) avviso(dove, 'in cima al Giornale manca il Praticantato');
+        if (!/Attiva un vicinato/i.test(t)) avviso(dove, 'in cima al Giornale manca «Attiva un vicinato»'); }
+      if (v === 'cervello' && await page.locator('#cc-q').count()) {
+        await page.fill('#cc-q', 'Praticantato'); await page.locator('#cc-q').press('Enter'); await sleep(3000);
+        const t = await page.locator('#corpo').innerText().catch(() => '');
+        if (/nessun risultato|non ho trovato|nessuna card|non trovo/i.test(t)) rotto(dove, 'Cerca non trova «Praticantato»');
+      } else if (v === 'cervello') avviso(dove, 'nel Cervello manca la casella Cerca');
       if (v === 'emporio') {
         const fr = page.frameLocator('#emporio-box iframe');
         const t = await fr.locator('body').innerText({ timeout: 8000 }).catch(() => '');
@@ -190,10 +254,26 @@ async function giroApp(browser, larg) {
         if (s.aperti.length) rotto(dove, 'dal tasto Giornale un articolo e\' gia\' aperto a tutta pagina');
         if (s.ritagli.length) rotto(dove, `immagini ritagliate nel Giornale: ${s.ritagli.slice(0, 3).join(', ')}`);
         articolo = s.primoArticolo;
+        if (!articolo) { await sleep(4000); articolo = (await statoPagina(page)).primoArticolo; }
       } else if (s.ritagli.length) avviso(dove, `immagini ritagliate: ${s.ritagli.slice(0, 3).join(', ')}`);
       if (!s.condividiAlto && v !== 'giornale') avviso(dove, 'manca «Condividi» in alto');
       await foto(page, `${VISTA}-${larg}-${nome}`);
       fatti.push(dove);
+    }
+    // cerchio in alto: si apre e ha Invita e Piani
+    try {
+      await chiudiFinestre(page);
+      await page.click('#io-cerchio', { timeout: 5000 }); await sleep(800);
+      const t = await page.locator('#io-menu').innerText({ timeout: 3000 });
+      for (const x of ['Invita', 'Piani']) if (!t.includes(x)) rotto(`${D} · cerchio in alto`, `manca «${x}»`);
+      if (VISTA !== 'ospite' && !/Esci/.test(t)) rotto(`${D} · cerchio in alto`, 'manca «Esci»');
+      await page.click('#io-cerchio').catch(() => {});
+      fatti.push(`${D} · cerchio in alto`);
+    } catch { rotto(`${D} · cerchio in alto`, 'il cerchio in alto non si apre'); }
+    // le finestre della prima entrata escono una volta sola
+    if (VISTA !== 'ospite') {
+      await page.reload({ waitUntil: 'domcontentloaded' }); await sleep(6000);
+      if (await page.locator('#fp-velo:visible, #fp-chiudi:visible').count()) avviso(`${D} · seconda entrata`, 'la finestra del Praticantato torna anche dopo averla chiusa');
     }
   } catch (e) { rotto(D + ' · app', 'l\'app non si apre: ' + String(e.message).split('\n')[0].slice(0, 160)); await foto(page, `${VISTA}-${larg}-app-non-si-apre`); }
   await ctx.close();
@@ -246,7 +326,10 @@ async function giroPagine(browser, larg) {
         if (!SITO && (!img || !img.ok())) segna(dove, `la copertina del link non si apre (${og})`);
       }
       if (!s.condividiAlto) segna(dove, 'manca «Condividi» in alto');
-      if (s.tasti !== 5) segna(dove, 'mancano i 5 tasti del menu');
+      const m = await misuraMenu(page);
+      const d = confrontaMenu(m, larg, null);
+      if (d.length) segna(dove, 'menu in basso: ' + d.join('; '));
+      await raccogliLink(page, dove, rifatta);
       if (s.ritagli.length) segna(dove, `immagini ritagliate: ${s.ritagli.slice(0, 3).join(', ')}`);
       if (s.largo) avviso(dove, 'la pagina e\' piu\' larga dello schermo');
       await foto(page, `pagina-${p}-${larg}`);
@@ -265,12 +348,16 @@ async function giroAcquista(browser) {
     await page.goto(BASE + '/communitas-aeterna-prova/emporio.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
     await sleep(6000);
     link = [...new Set(await page.locator('a.compra[href]').evaluateAll(a => a.map(x => x.href)))];
+    // 12/12 carrello (SQL 392): «Aggiungi al carrello» sui prodotti con spedizione; il pagamento non si prova (scriverebbe)
+    const carr = await page.locator('button.compra[data-carr]').count();
+    if (carr) fatti.push(`${dove}: ${carr} prodotti col carrello`);
+    if (!link.length && !carr) avviso(dove, 'nessun prodotto in vendita (tutti «Presto in vendita»)');
   } catch (e) { rotto(dove, 'l\'Emporio non si apre: ' + String(e.message).slice(0, 120)); }
   await ctx.close();
   for (const u of link) {
     if (!/^https:\/\/buy\.stripe\.com\//.test(u)) { rotto(dove, `un tasto Acquista porta fuori da Stripe: ${u}`); continue; }
   }
-  for (const u of link.slice(0, 6)) {
+  for (const u of link) {
     const c = await browser.newContext({ locale: 'it-IT' }); const p = await c.newPage();
     try {
       await p.goto(u, { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -281,8 +368,30 @@ async function giroAcquista(browser) {
     } catch { avviso(dove, `pagina di pagamento non letta (Stripe lento o bloccato): ${u}`); }
     await c.close();
   }
-  if (!link.length) avviso(dove, 'nessun tasto Acquista attivo (tutti «Presto in vendita»)');
   fatti.push(dove + ` (${link.length} link)`);
+}
+
+// app installabile e indirizzo principale (solo versione online per l'indirizzo: Aruba non passa da qui)
+async function giroInstalla(browser) {
+  const ctx = await browser.newContext(); const page = await ctx.newPage();
+  const dove = 'app installabile';
+  try {
+    await page.goto(BASE + '/communitas-aeterna-prova/strumento.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    const man = await page.evaluate(() => (document.querySelector('link[rel="manifest"]') || {}).href || null);
+    if (!man) rotto(dove, 'manca il manifest');
+    else if (!SITO) {
+      const r = await ctx.request.get(man); if (!r.ok()) rotto(dove, `il manifest non si apre (${r.status()})`);
+      else { const j = await r.json().catch(() => ({})); for (const i of (j.icons || []).slice(0, 3)) { const q = await ctx.request.get(new URL(i.src, man).href); if (!q.ok()) rotto(dove, `icona dell'app mancante: ${i.src}`); } }
+    }
+    if (!SITO) {
+      const p2 = await ctx.newPage();
+      await p2.goto('https://felicitasmundi.com/', { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
+      await sleep(4000);
+      if (!p2.url().startsWith(BASE)) avviso('felicitasmundi.com', `non porta all'app (resta su ${p2.url()})`);
+    }
+    fatti.push(dove);
+  } catch (e) { avviso(dove, 'non provata: ' + String(e.message).slice(0, 100)); }
+  await ctx.close();
 }
 
 (async () => {
@@ -290,7 +399,8 @@ async function giroAcquista(browser) {
   const lar = Object.keys(LARGHEZZE);
   const articoli = await Promise.all(lar.map(l => giroApp(browser, l)));
   await Promise.all(lar.map((l, i) => giroArticolo(browser, l, articoli[i] || articoli.find(Boolean))));
-  if (VISTA === 'ospite') { await Promise.all(lar.map(l => giroPagine(browser, l))); await giroAcquista(browser); }
+  if (VISTA === 'ospite') { await Promise.all(lar.map(l => giroPagine(browser, l))); await giroAcquista(browser); await giroInstalla(browser); }
+  await giroLink(browser);
   await browser.close();
 
   const titolo = `Collaudo · ${VISTA}${VISTA === 'ospite' ? '' : ' (simulato)'} · ${SITO ? 'versione che sta per uscire' : 'versione online'}`;
