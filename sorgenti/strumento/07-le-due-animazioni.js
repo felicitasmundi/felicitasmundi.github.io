@@ -246,7 +246,7 @@ function empMisura(){var b=$("#emporio-box");if(!b||b.style.display==="none")ret
 function vEmporio(){
   var c=$("#corpo");c.innerHTML="";c.style.display="none";
   var b=$("#emporio-box");
-  if(!b){b=document.createElement("div");b.id="emporio-box";b.innerHTML='<iframe class="emp-in" src="emporio.html?c=12120800" title="Emporio"></iframe>';document.body.appendChild(b);window.addEventListener("resize",empMisura);}
+  if(!b){b=document.createElement("div");b.id="emporio-box";b.innerHTML='<iframe class="emp-in" src="emporio.html?c=12121045" title="Emporio"></iframe>';document.body.appendChild(b);window.addEventListener("resize",empMisura);}
   b.style.display="";empMisura();
 }
 /* i link dell'app che portavano alla pagina emporio.html ora aprono l'Emporio dentro l'app */
