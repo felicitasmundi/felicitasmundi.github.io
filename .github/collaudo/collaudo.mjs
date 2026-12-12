@@ -127,6 +127,11 @@ const statoPagina = page => page.evaluate(() => {
   const el = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
   const coperto = el && el.closest && !el.closest('#corpo,#nav,header.top,#emporio-box') && corpo ? (el.id || String(el.className) || el.tagName).slice(0, 60) : null;
   const cond = [...document.querySelectorAll('button,a')].filter(vis).filter(b => /condividi/i.test((b.textContent || '') + ' ' + (b.getAttribute('aria-label') || '')));
+  // 12/12: le pagine aperte nella cornice dell'app (Emporio) hanno Condividi dentro la cornice: si guarda anche lì, con lo spostamento della cornice
+  for (const f of document.querySelectorAll('iframe')) { try { const d = f.contentDocument, r = f.getBoundingClientRect(); if (!d || !vis(f)) continue;
+    for (const b of d.querySelectorAll('button,a')) { const q = b.getBoundingClientRect(), st = getComputedStyle(b);
+      if (q.width > 0 && q.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && /condividi/i.test((b.textContent || '') + ' ' + (b.getAttribute('aria-label') || '')))
+        cond.push({ getBoundingClientRect: () => ({ top: r.top + q.top }) }); } } catch (e) {} }
   const attivo = [...document.querySelectorAll('#nav button')].find(b => /\bon\b|attiv|qui/.test(b.className) || b.getAttribute('aria-current'));
   return {
     url: location.pathname + location.search,
