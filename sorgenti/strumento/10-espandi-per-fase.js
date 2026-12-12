@@ -28,8 +28,8 @@ function vStrumenti(){
   function g(t,attr,sotto){return '<button type="button" class="st-g" '+attr+'><b>'+esc(t)+'</b>'+(sotto||'')+'<span aria-hidden="true">›</span></button>';}
   function apri(id,tit,dentro,nascosta){return '<details class="st-r" id="'+id+'"'+(nascosta?' hidden':'')+'><summary><b>'+tit+'</b><span aria-hidden="true">›</span></summary><div class="st-in">'+dentro+'</div></details>';}
   var gesti=[].concat(ruolo?[g("Aggiungi una persona",'data-vai="staff"')]:[]).concat(io.nucleo?[g("Crea team",'data-vai="createam"')]:[])
-    /* 8/12 Gab «toglilo» (Nuova chat) · Fissa un incontro sta in Abitare */.concat([g("Scrivi un articolo",'data-mega="articolo"')])
-    .concat(io.coordina?[g("Crea diretta",'data-mega="diretta"')]:[]).concat(log?[g("Cassa",'data-vai="cassa"')]:[])
+    /* 8/12 Gab «toglilo» (Nuova chat) · Fissa un incontro sta in Abitare */.concat([g("Pubblica",'data-mega=""')])
+    /* 12/12 «Crea diretta» tolto: la diretta si apre da «Vai in diretta» in Abitare */.concat(log?[g("Cassa",'data-vai="cassa"')]:[])
     /* 8/11 Gab: «No I prodotti li metterei in espandi» (SQL 216) · 16/11 proposte di prodotti (SQL 282) */
     .concat([g("I miei prodotti",'data-esp-prod="1" style="display:none"'),g("Da confermare",'data-esp-conf="1" style="display:none"',' <span id="esp-conf-n"></span>')]);
   c.innerHTML='<p><button class="mini" data-vai="obiettivi">‹ Abitare</button></p><h1 class="esp-tit">Chat e strumenti</h1><div class="st-el" style="padding:0;margin:0;width:100%;max-width:none;box-sizing:border-box">'+
@@ -42,7 +42,7 @@ function vStrumenti(){
     (iscr?apri("st-iscr",'Iscritti Felicitas Festival','<div id="esp-iscr"><p class="nota">Un momento…</p></div><div id="esp-iscr-l"></div>'):'')+
     gesti.join("")+'</div>';
   legaVai(c);
-  c.querySelectorAll("[data-mega]").forEach(function(b){b.onclick=function(){M.tipo=b.getAttribute("data-mega");M.msg="";vai("megafono");};});
+  c.querySelectorAll("[data-mega]").forEach(function(b){b.onclick=function(){M.tipo="";M.fatto=null;M.msg="";vai("megafono");};});
   var bc=c.querySelector("[data-esp-chat]");if(bc)bc.onclick=function(){nuovaChat();};
   var bfi=c.querySelector("[data-esp-fissa]");if(bfi)bfi.onclick=function(){agFissa(null,null);};
   var bpr=c.querySelector("[data-esp-prod]");if(bpr)bpr.onclick=function(){mieiProdotti();};
