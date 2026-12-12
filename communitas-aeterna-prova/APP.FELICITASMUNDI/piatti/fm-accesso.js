@@ -32,7 +32,7 @@
 (function () {
   "use strict";
 
-  var INDIRIZZO = "APP.FELICITASMUNDI/piatti/accesso-piatto.html?v=11151400";
+  var INDIRIZZO = "APP.FELICITASMUNDI/piatti/accesso-piatto.html?v=12121300";
   var INVITO_P = "p_slug";              /* ⚠️ da confermare col database */
   /* ⭐ dopo l'ingresso, se non si torna da nessuna parte:
      chi non ha ancora un talento va alla SOGLIA, non alla home —
@@ -143,9 +143,10 @@
   /* ⭐ perché il codice non torna: le ragioni sono diverse, e si dicono */
   function percheCodice(err) {
     var m = String((err && (err.message || err.error_description)) || "").toLowerCase();
-    if (m.indexOf("expired") >= 0)
-      return "Quel codice \u00e8 scaduto. Tocca \u00abmandane un altro\u00bb qui sopra.";
-    if (m.indexOf("invalid") >= 0 || m.indexOf("not found") >= 0)
+    /* ⭐ 12/12/2026 (diretta del 9/12, «codice già scaduto»): Supabase risponde «Token has expired or is invalid»
+       sia per un codice scaduto sia per una cifra sbagliata o un codice sostituito da uno nuovo.
+       Prima si diceva sempre «scaduto»; ora si dice la frase che vale in tutti e tre i casi. */
+    if (m.indexOf("expired") >= 0 || m.indexOf("invalid") >= 0 || m.indexOf("not found") >= 0)
       return "Quel codice non vale pi\u00f9: vale solo l\u2019ultimo arrivato. " +
              "Tocca \u00abmandane un altro\u00bb qui sopra e usa quello nuovo.";
     if (m.indexOf("rate") >= 0 || (err && err.status === 429))
@@ -168,7 +169,12 @@
       return !!(d && d.condizioni_accettate && d.condizioni_versione === PATTO_VERSIONE);
     } catch (e) { return false; }
   }
-  async function accettaPatto() {
+  /* ⭐ 12/12/2026: la casella delle mail è a parte; vale quella dell'accesso o quella della schermata del patto */
+  function vuoleMail(R) {
+    var a = R && R.querySelector("#ak-mail"), b = R && R.querySelector("#ak-mail-patto");
+    return !!((a && a.checked) || (b && b.checked));
+  }
+  async function accettaPatto(mail) {
     var u = await db.auth.getUser();
     var id = u && u.data && u.data.user && u.data.user.id;
     if (!id) throw new Error("nessuna sessione");
@@ -181,7 +187,9 @@
       condizioni_versione: PATTO_VERSIONE,
       consenso_dati_il: adesso,
       consenso_uso_il: adesso,
-      consenso_versione: PATTO_VERSIONE
+      consenso_versione: PATTO_VERSIONE,
+      /* ⭐ 12/12/2026: le mail della comunità solo con la loro casella (le mail del Giornale e gli avvisi guardano avvisi_mail) */
+      avvisi_mail: !!mail
     }).eq("id", id);
     if (r.error) throw r.error;
   }
@@ -290,6 +298,8 @@
 
       b.disabled = true;
       var era = b.textContent; b.textContent = "un momento\u2026";
+      /* ⭐ 12/12/2026: prima, alla fine, «era» riportava il tasto a «Manda il codice» e chi lo ritoccava
+         riceveva un secondo codice che spegneva il primo. Ora, a codice partito, resta «mandane un altro». */
       try {
         var r = await db.auth.signInWithOtp({
           email: email,
@@ -307,7 +317,7 @@
         P.stato(R, "codice-mandato", true);
         spuntaServe(email);
         /* ⭐ il tasto resta, e cambia parola: da qui si chiede un altro codice */
-        b.textContent = "mandane un altro";
+        era = "mandane un altro";
         var c = R.querySelector('[data-c="accesso.codice"]');
         if (c) { c.value = ""; if (c.focus) c.focus(); }
         errore(R, "");
@@ -323,7 +333,7 @@
       errore(R, "");
       b.disabled = true;
       var era = b.textContent; b.textContent = "un momento\u2026";
-      try { await accettaPatto(); await dentro(R, torna); }
+      try { await accettaPatto(vuoleMail(R)); await dentro(R, torna); }
       catch (err) {
         errore(R, "Non \u00e8 stato possibile registrare l\u2019accettazione. Riprova.");
         b.textContent = era; b.disabled = false;
@@ -360,7 +370,7 @@
       if (attesaPatto) {
         if (spunta && !spunta.checked) return errore(R, "Per entrare la prima volta serve la spunta sulle condizioni d\u2019uso e sulla privacy.");
         b.disabled = true;
-        try { await accettaPatto(); ricorda(vale(R, "accesso.email")); await dentro(R, torna); }
+        try { await accettaPatto(vuoleMail(R)); ricorda(vale(R, "accesso.email")); await dentro(R, torna); }
         catch (ea) { errore(R, "Non \u00e8 stato possibile registrare l\u2019accettazione. Riprova."); b.disabled = false; }
         return;
       }
@@ -416,7 +426,7 @@
             return;
           }
           dico("registro il consenso \u2026");
-          try { await accettaPatto(); }
+          try { await accettaPatto(vuoleMail(R)); }
           catch (ea) { errore(R, "Non \u00e8 stato possibile registrare l\u2019accettazione. Riprova.");
                        b.textContent = era; b.disabled = false; return; }
         }
