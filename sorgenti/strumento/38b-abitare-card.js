@@ -46,13 +46,13 @@ function vObiettivi(){
     '<button type="button" class="abx-pn abx-v" data-abx="ponti"><span class="abx-ag-t"><b>Ponti per l\'autosufficienza</b><span aria-hidden="true">›</span></span><span class="abx-p15">'+
       ABX_PONTI.map(function(n,k){return '<span style="--k:var(--fm-'+ABX_PONTI_EL[k]+')"><i>'+(k+1)+'</i>'+esc(n)+'</span>';}).join("")+'</span></button>'+
     '<div class="abx-bento" id="abx-bento"></div>'+
-    '<div class="abx-az"><button type="button" id="abx-fissa"><i aria-hidden="true">◷</i>Fissa un incontro</button><button type="button" id="abx-art"><i aria-hidden="true">✎</i>Scrivi un articolo</button>'+
+    '<div class="abx-az"><button type="button" id="abx-fissa"><i aria-hidden="true">◷</i>Fissa un incontro</button><button type="button" id="abx-art"><i aria-hidden="true">✎</i>Pubblica</button>'+
       (guido?'<button type="button" id="abx-crea"><i aria-hidden="true">✦</i>Crea un obiettivo</button>':'')+'</div>'+
     '<p class="abx-piede"><button type="button" class="abx-link" data-vai="strumenti">Chat e strumenti ›</button></p></div>';
   legaVai(c);
   $("#abx-cond").onclick=abxCondividi;
   $("#abx-fissa").onclick=function(){agFissa(null,vObiettivi);};
-  $("#abx-art").onclick=function(){M.tipo="articolo";M.msg="";vai("megafono");};
+  $("#abx-art").onclick=function(){M.tipo="";M.fatto=null;M.msg="";vai("megafono");};
   if(guido)$("#abx-crea").onclick=function(){settApriTutti(true);};
   abxBento(guido,null);
   (guido?Promise.resolve(true):db.rpc("fm_karma_mio").then(function(r){return r&&!r.error&&r.data==="puoi";},function(){return false;})).then(function(puoi){
