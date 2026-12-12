@@ -46,7 +46,7 @@ jobs:
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
       - name: Prepara la versione che sta per uscire
-        if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
+        if: inputs.prima_di_uscire || github.event_name == 'pull_request'
         run: |
           mkdir -p _sito
           git ls-files -z | grep -zvE '^(\.github|sorgenti)/' | xargs -0 cp --parents -t _sito
