@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>if(!/[?&]togli=/.test(location.search))location.replace("/communitas-aeterna-prova/strumento.html?v=giornale&articolo=66dd4af3-66f5-4f50-8e1c-fc553f16b200"+location.hash);</script>
 <title>Le 13 notti sante · FelicitasMundi</title>
 <!-- 11/12 · Gab: «mai senza copertina»: anteprima del link con la copertina -->
 <meta name="description" content="Dal 24 dicembre al 5 gennaio · a cura di Monica Rav">
@@ -26,9 +27,9 @@ a{color:#D4AF6A}
 </style>
 </head>
 <body>
-<p id="m">Apro «Le 13 notti sante»…<br><a id="l" href="/communitas-aeterna-prova/strumento.html?v=giornale">Apri il Giornale</a></p>
+<p id="m"><a id="l" href="/communitas-aeterna-prova/strumento.html?v=giornale&amp;articolo=66dd4af3-66f5-4f50-8e1c-fc553f16b200">Le 13 notti sante</a></p>
 <script>
-/* QR delle locandine: porta alla pagina pubblica dell'articolo; se non c'è ancora, al Giornale dell'app */
+/* QR delle locandine: il rimando all'articolo nell'app è in testa alla pagina */
 /* link «Togli la prenotazione» delle mail (SQL 384): toglie e lo dice, senza portare altrove */
 var togli=(location.search.match(/[?&]togli=([0-9a-f-]{36})/i)||[])[1];
 if(togli){
@@ -38,19 +39,7 @@ if(togli){
   .then(function(t){document.getElementById("m").textContent=(t==="ok")?"Prenotazione tolta. Non riceverai più gli avvisi delle 13 notti sante.":"Link non valido.";},
         function(){document.getElementById("m").textContent="Non è andata, riprova tra poco.";});
 }
-if(!togli)(function(){
-  var riserva="/communitas-aeterna-prova/strumento.html?v=giornale",fatto=false;
-  function vai(u){if(fatto)return;fatto=true;location.replace(u);}
-  setTimeout(function(){vai(riserva);},4000);
-  fetch("https://gfnveesogkfvkrdudpfg.supabase.co/rest/v1/rpc/fm_giornale_articoli_pubblici",{method:"POST",headers:{"apikey":"sb_publishable_4_kJlYwWuqsahMBw7Um2mg_lsYH9ogU","Content-Type":"application/json"},body:"{}"})
-  .then(function(r){return r.json();})
-  .then(function(a){
-    var o=(Array.isArray(a)?a:[]).filter(function(x){return /13\s*notti\s*sante/i.test(x.titolo||"");})[0];
-    if(!o)return vai(riserva);
-    var p="/giornale/"+o.id+".html";
-    fetch(p,{method:"HEAD"}).then(function(r){vai(r.ok?p:riserva);},function(){vai(riserva);});
-  },function(){vai(riserva);});
-})();
+
 </script>
 </body>
 </html>
