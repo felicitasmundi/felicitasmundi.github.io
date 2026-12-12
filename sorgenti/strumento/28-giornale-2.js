@@ -75,7 +75,7 @@ function vGiornale(){
     });
   });
   g4Riempi(da,a,questo);
-  g4VideoOggi();g4Argomenti();g4Emporio(da,questo);
+  g4VideoOggi();g4Cielo();g4Argomenti();g4Emporio(da,questo);
 }
 function mediaHTML(o,firme){
   return (o.orma_file||[]).map(function(f){var u=firme[f.indirizzo];if(!u)return "";

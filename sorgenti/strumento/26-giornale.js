@@ -13,7 +13,7 @@ function g4Testa(g){
   var giorni=Math.max(0,Math.ceil((new Date("2026-11-21T00:00:00").getTime()-new Date().setHours(0,0,0,0))/864e5));
   var ico=function(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true">'+d+'</svg>';};
   var s1=function(x){return ' g4-sale';};
-  return '<div class="gz"><div class="gz-riga"><span>'+esc(g.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric"}))+'</span><span>Edizione delle 9</span></div>'+
+  return '<div class="gz"><div class="gz-riga"><span>'+esc(g.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric"}))+'</span><span>Edizione delle 9</span></div><p class="gz-cielo" id="g4-cielo" hidden></p>'+
       '<p class="gz-occ0">Giornale</p><p class="gz-nome">FelicitasMundi</p><div class="gz-doppio"></div><div id="g4-oggi" style="margin-top:16px"></div><p class="gz-quanti" id="gz-quanti" hidden></p>'+
       '<div id="g4-art"></div><div id="g4-arg" hidden></div><div class="gz-doppio"></div></div>'+
     '<div class="g4-apre"><p class="grande" id="g4-mosse" hidden></p></div>'+
@@ -167,4 +167,26 @@ function g4Articoli(arti,firme){
   [A,V].forEach(function(c){if(!c)return;
     c.querySelectorAll("[data-art]").forEach(function(b){b.onclick=function(){apriA[b.getAttribute("data-art")]=!apriA[b.getAttribute("data-art")];vGiornale();};});legaVis(c);});
   g4Sale();  g4Lavora();
+}
+
+/* riga del cielo sotto la data del Giornale: santo e date dell'Agenda Cosmica da fm_giornale_cielo_del_giorno (SQL 385);
+   la fase della luna, se quel giorno non ha una data di luna nella tabella, si calcola qui (mese sinodico dalla luna nuova del 6/1/2000) */
+function g4Fase(d){
+  var eta=((d.getTime()-Date.UTC(2000,0,6,18,14))/864e5)%29.530588853;if(eta<0)eta+=29.530588853;
+  return eta<1.2||eta>28.3?"Luna nuova":Math.abs(eta-14.77)<1.2?"Luna piena":eta<14.77?"Luna crescente":"Luna calante";
+}
+function g4Cielo(){
+  var B=$("#g4-cielo");if(!B||!db)return;
+  var metti=function(righe){
+    var B=$("#g4-cielo");if(!B)return;
+    if(!righe.some(function(x){return x.tipo==="luna";})){var g=new Date();g.setHours(12,0,0,0);righe.unshift({tipo:"luna",nome:g4Fase(g)});}
+    var ora=function(m){return m?new Date(m).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Rome"}):"";};
+    var fino=function(f){return f?new Date(f+"T12:00:00").toLocaleDateString("it-IT",{day:"numeric",month:"long"}):"";};
+    B.innerHTML=righe.map(function(x){
+      var t=x.tipo==="luna"?"☾ ":x.tipo==="santo"?"":"✦ ";
+      var p=[esc(x.nome)];if(x.momento)p.push("ore "+ora(x.momento));if(x.fine)p.push("fino al "+fino(x.fine));
+      return '<span class="gz-c-'+esc(x.tipo)+'">'+t+p.join(" · ")+'</span>';}).join("");
+    B.hidden=false;
+  };
+  db.rpc("fm_giornale_cielo_del_giorno",{}).then(function(r){metti(r&&!r.error&&Array.isArray(r.data)?r.data.slice():[]);},function(){metti([]);});
 }
