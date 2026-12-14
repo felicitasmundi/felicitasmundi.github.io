@@ -2,6 +2,11 @@
    Come le app ufficiali: le parole non si spezzano e non toccano il bordo; se la parola più lunga non sta, la griglia
    passa a meno colonne (attributo data-col, regole nel foglio di stile). Si rifà quando la pagina cambia o cambia misura. */
 (function(){
+  /* Nell'app Android (versione 2026.12.14 in poi) la WebView non ingrandisce più da sola i testi: l'app dice qui la
+     grandezza scelta nel telefono (FelicitasApp.scalaTesto) e la si applica al contenuto, non alla barra dei 5 tasti,
+     alla barra in alto e alla testata del Giornale. Le app più vecchie non hanno scalaTesto: lì non cambia nulla. */
+  try{var sc=window.FelicitasApp&&typeof FelicitasApp.scalaTesto==="function"?+FelicitasApp.scalaTesto():1;
+    if(sc>0.5&&sc<4&&Math.abs(sc-1)>0.01){document.documentElement.style.setProperty("--fm-scala",String(sc));document.documentElement.classList.add("fm-scala");}}catch(e){}
   function adatta(){
     document.querySelectorAll(".ep-porte").forEach(function(g){
       g.removeAttribute("data-col");g.style.removeProperty("--col");
@@ -9,7 +14,9 @@
       [6,3,2,1].filter(function(k){return k<n;}).some(function(k){
         var stretta=[].some.call(g.querySelectorAll(".ep-p"),function(c){
           var t=c.querySelector("span");if(!t||!c.clientWidth)return false;
-          var cs=getComputedStyle(c),dentro=c.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+          /* misure tutte sullo schermo (con lo zoom del contenuto, se c'è) */
+          var q=c.getBoundingClientRect(),z=q.width/c.clientWidth,cs=getComputedStyle(c);
+          var dentro=q.width-(parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+parseFloat(cs.borderLeftWidth)+parseFloat(cs.borderRightWidth))*z;
           var r=document.createRange();r.selectNodeContents(t);
           return r.getBoundingClientRect().width>dentro+0.5; /* la parola deve stare dentro il margine interno della card */
         });
