@@ -392,6 +392,34 @@ async function giroVeste(browser, larg) {
   await ctx.close();
 }
 
+// 14/12 (Gab: «sulle singole voci, ogni voce ti chiede un momento e ci mette infiniti secondi»): le pagine delle voci
+// si aprono una per una, coi secondi misurati fino al testo. Regola «prima il contenuto»: oltre 2 s avviso, oltre 5 s rotto.
+// Le voci dentro l'app (per chi è entrato) si provano quando c'è l'utente di prova; qui le pagine pubbliche di /voci/.
+async function giroVoci(browser, larg) {
+  let el = {}; try { el = await (await fetch(`${BASE}/voci/elenco.json`, { cache: 'no-store' })).json(); } catch {}
+  const voci = Object.values(el.voci || {});
+  if (!voci.length) { avviso(`${VISTA}/${larg} · voci del Cervello`, 'elenco delle voci (voci/elenco.json) vuoto o assente'); return; }
+  const { ctx, page } = await apri(browser, larg, `${VISTA}/${larg} · voci del Cervello`);
+  for (const u of voci) {
+    const dove = `${VISTA}/${larg} · voce ${u.replace(/^\/voci\//, '').replace(/\.html$/, '')}`;
+    try {
+      const t0 = Date.now();
+      const r = await page.goto(BASE + u, { waitUntil: 'domcontentloaded', timeout: 45000 });
+      if (!r || !r.ok()) { rotto(dove, `la pagina non si apre (${r ? r.status() : 'nessuna risposta'})`); continue; }
+      await page.waitForFunction(() => { const m = document.querySelector('main'); return m && m.innerText.replace(/\s+/g, ' ').trim().length > 60 && !/Un momento/.test(m.innerText); }, null, { timeout: 15000 })
+        .catch(() => {});
+      const sec = (Date.now() - t0) / 1000;
+      const pieno = await page.evaluate(() => { const m = document.querySelector('main'); return !!m && m.innerText.replace(/\s+/g, ' ').trim().length > 60 && !/Un momento/.test(m.innerText); });
+      if (!pieno) { rotto(dove, 'dopo 15 secondi la voce non mostra ancora il suo testo'); await foto(page, `${VISTA}-${larg}-voce-vuota`); continue; }
+      if (sec > 5) rotto(dove, `il testo arriva dopo ${sec.toFixed(1)} secondi (regola: prima il contenuto)`);
+      else if (sec > 2) avviso(dove, `il testo arriva dopo ${sec.toFixed(1)} secondi`);
+      if (!await page.locator('text=/Condividi/').count()) rotto(dove, 'manca il tasto «Condividi»');
+      fatti.push(`${dove} (${sec.toFixed(1)} s)`);
+    } catch (e) { rotto(dove, 'la voce non si apre: ' + String(e.message).split('\n')[0].slice(0, 120)); }
+  }
+  await ctx.close();
+}
+
 async function giroArticolo(browser, larg, id, passato) {
   const dove = `${VISTA}/${larg} · articolo ${passato ? 'di un giorno passato ' : ''}da link`;
   if (!id) { avviso(dove, 'nessun articolo nel Giornale di oggi da provare'); return; }
@@ -583,6 +611,7 @@ async function giroDiretta(browser, larg) {
     if (solo.includes('diretta')) await Promise.all(lar.map(l => giroDiretta(browser, l)));
     if (solo.includes('acquista')) await giroAcquista(browser);
     if (solo.includes('veste')) await giroVeste(browser, 'telefono');
+    if (solo.includes('voci')) await Promise.all(lar.map(l => giroVoci(browser, l)));
   } else {
   const articoli = await Promise.all(lar.map(l => giroApp(browser, l)));
   await Promise.all(lar.map((l, i) => giroArticolo(browser, l, articoli[i] || articoli.find(Boolean))));
@@ -590,7 +619,7 @@ async function giroDiretta(browser, larg) {
   const passatoEsiste = await fetch(`${BASE}/giornale/${ARTICOLO_PASSATO}.html`).then(r => r.ok, () => false);
   if (passatoEsiste) await Promise.all(lar.map(l => giroArticolo(browser, l, ARTICOLO_PASSATO, true)));
   else avviso(`${VISTA} · articolo di un giorno passato`, `la pagina giornale/${ARTICOLO_PASSATO}.html non c'è più: scegliere un altro articolo per la prova`);
-  if (VISTA === 'ospite') { await Promise.all(lar.map(l => giroPagine(browser, l))); await giroAcquista(browser); await giroInstalla(browser); await Promise.all(lar.map(l => giroAccesso(browser, l))); await Promise.all(lar.map(l => giroDiretta(browser, l))); }
+  if (VISTA === 'ospite') { await Promise.all(lar.map(l => giroVoci(browser, l))); await Promise.all(lar.map(l => giroPagine(browser, l))); await giroAcquista(browser); await giroInstalla(browser); await Promise.all(lar.map(l => giroAccesso(browser, l))); await Promise.all(lar.map(l => giroDiretta(browser, l))); }
   await giroLink(browser);
   }
   await browser.close();
