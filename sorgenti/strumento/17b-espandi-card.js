@@ -20,6 +20,7 @@ function vEspandiCard(){
       '<span class="abx-p15">'+ABX_PONTI.map(function(n,i){return '<span style="--k:var(--fm-'+ABX_PONTI_EL[i]+')"><i>'+(i+1)+'</i>'+esc(n)+'</span>';}).join("")+'</span></button>'+
     (io.id?'<div class="abx-v exx-bl" id="exx-team" style="--k:var(--fm-aria)"><h2>Team</h2><div class="exx-righe" id="exx-tm"><p class="nota">Un momento…</p></div></div>'+
       '<div class="abx-az"><button type="button" id="exx-pub"><i aria-hidden="true">✎</i>Pubblica</button></div>':'')+
+    scTasto("exx-scarica")+
     '</div>';
   $("#exx-cond").onclick=function(){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=azione";
     if(navigator.share){navigator.share({title:"ESPANDI · FelicitasMundi",url:u}).catch(function(){});return;}
