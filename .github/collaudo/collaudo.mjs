@@ -47,7 +47,7 @@ const NOTI = righe('noti.txt');
 const PAGINE = righe('pagine.txt').map(r => { const [p, k] = r.split(/\s+/); return { p, rifatta: k === 'rifatta' }; });
 
 const rotti = [], avvisi = [], fatti = [];
-const rotto = (dove, cosa) => { const n = NOTI.find(x => cosa.includes(x)); if (n) avvisi.push(`${dove}: ${cosa} (gia' noto)`); else rotti.push(`${dove}: ${cosa}`); };
+const rotto = (dove, cosa) => { const n = NOTI.find(x => (dove + ': ' + cosa).includes(x)); if (n) avvisi.push(`${dove}: ${cosa} (gia' noto)`); else rotti.push(`${dove}: ${cosa}`); };
 const avviso = (dove, cosa) => avvisi.push(`${dove}: ${cosa}`);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
