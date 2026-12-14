@@ -39,10 +39,6 @@ function epCarica(){if(ep.carico||!db)return;ep.carico=true;
   db.from("espandi_righe").select("porta,ordine,etichetta,testo,livello_minimo,serve,link").order("ordine").then(function(r){
     if(!r||r.error||!r.data||!r.data.length)return;var m={};r.data.forEach(function(x){(m[x.porta]=m[x.porta]||[]).push(x);});ep.righe=m;
     if(vista==="azione"&&ep.porta)epPorta(ep.porta,true);},function(){});}
-function epHTML(){
-  return '<p class="ep-frase">Espandi il modo in cui vivi</p><div class="ep-porte" role="list">'+EP_ORD.map(function(p){
-    return '<button type="button" class="ep-p" role="listitem" data-ep="'+p+'" aria-expanded="false"><svg viewBox="0 0 40 40" aria-hidden="true">'+EP_ICO[p]+'</svg><span>'+EP_NOME[p]+'</span></button>';}).join("")+
-    '</div><div id="ep-det" aria-live="polite"></div>';}
 function epPorta(p,resta){
   var d=$("#ep-det");if(!d)return;
   if(ep.porta===p&&!resta){ep.porta=null;d.innerHTML="";}else ep.porta=p;
@@ -74,27 +70,7 @@ function epVai(p,n){
       if(r&&!r.error&&r.data==="ok"){s.textContent="Inviata. Quando ti rispondiamo arriva una notifica.";$("#ep-t").value="";if(typeof assMie==="function")assMie();return;}
       s.textContent=(r&&r.data&&!r.error)?r.data:"Non è partita. Si può riprovare.";},function(){b.disabled=false;s.textContent="Non è partita. Si può riprovare.";});};
 }
-function vEspandiPorte(){
-  vAssistenza(true);
-  var h=document.querySelector("#corpo .esp-tit");if(!h)return;
-  h.textContent="ESPANDI";
-  /* 5/12 Gab 22:47 «abbiamo detto che queste le spostavamo» (deciso 20:16: Espandi = offerta, lavoro del team e approvazioni in Abitare):
-     tolti da qui diretta, Da confermare, Voci dell'indice, richieste da seguire e Le mie richieste → abitareOperativo() */
-  ["#ab-dir","#ab-dir-l","#esp-conf-top","#ass-op","#ass-mie","#corpo .ass-h"].forEach(function(q){var e=document.querySelector(q);if(e)e.remove();});
-  h.insertAdjacentHTML("afterend",epHTML());
-  document.querySelectorAll(".ep-p").forEach(function(b){b.onclick=function(){epPorta(b.getAttribute("data-ep"));};});
-  epCarica();
-  /* Gab 5/12 22:36 «perchè ancora c e scritto la parte del di cosa hai bisogno?»: le scelte stanno nelle porte. L'elenco resta solo
-     quando si arriva con la voce già scelta (?motivo= da home, Piani, Praticantato), per scrivere la richiesta. */
-  if(!ass.motivo){var at=$("#ass-testa");if(at)at.innerHTML="";var tu0=$("#ass-coda");if(tu0)tu0.innerHTML="";}
-  /* di ritorno dall'accesso: la porta e la riga toccate da ospite si riaprono */
-  var q=null;try{q=new URLSearchParams(location.search);}catch(er){}
-  var qp=q&&q.get("porta"),qr=q&&+q.get("riga");
-  if(qp&&EP_NOME[qp]){ep.porta=null;epPorta(qp);if(qr&&io.id)epVai(qp,qr);
-    try{history.replaceState(history.state,"",location.pathname+"?v=azione");}catch(er){}}
-  else if(ep.porta){var p=ep.porta;ep.porta=null;epPorta(p);}
-}
-document.head.insertAdjacentHTML("beforeend","<style>.ep-leggi{margin:14px 0 0;font-size:19px;line-height:1.5;color:#F5F0E6;border-left:3px solid #D4AF6A;padding-left:14px}.ep-frase{font-size:19px;color:#D4AF6A;margin:-8px 0 16px}.ep-porte{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}@media(min-width:720px){.ep-porte{grid-template-columns:repeat(6,minmax(0,1fr))}}@media(max-width:420px){.ep-p{font-size:15px;padding:12px 2px}}.ep-p{display:flex;flex-direction:column;align-items:center;gap:8px;background:#1a2148;border:1px solid rgba(212,175,106,.35);border-radius:18px;padding:14px 6px;color:#F5F0E6;font:inherit;font-size:17px;cursor:pointer;min-height:96px}.ep-p svg{width:44px;height:44px;fill:none;stroke:#D4AF6A;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.ep-p.on{border-color:#D4AF6A;background:#232c5c}.ep-p:focus-visible,.ep-r:focus-visible{outline:2px solid #D4AF6A;outline-offset:2px}.ep-box{background:#1a2148;border:1px solid rgba(212,175,106,.5);border-radius:18px;padding:14px;margin:0 0 22px;display:grid;gap:8px}.ep-box h2{font-family:Georgia,serif;font-weight:500;font-size:24px;margin:2px 4px 4px;color:#F5F0E6}.ep-avv{margin:0 4px;font-size:16px;color:#E07A55}.ep-r{display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:10px;text-align:left;background:#232c5c;border:0;border-radius:14px;padding:13px 14px;color:#F5F0E6;font:inherit;font-size:18px;cursor:pointer}.ep-r b{color:#D4AF6A;font-weight:600;font-size:16px;letter-spacing:.04em;text-transform:uppercase}.ep-r span{line-height:1.35}.ep-r i{font-style:normal;color:#D4AF6A}.ep-r.chiusa{opacity:.45;cursor:default}.ep-r em{font-style:normal;font-size:15px;color:#c9c3d6}@media(max-width:420px){.ep-r{grid-template-columns:1fr auto}.ep-r b{grid-column:1/-1}}</style>");
+document.head.insertAdjacentHTML("beforeend","<style>.ep-leggi{margin:14px 0 0;font-size:19px;line-height:1.5;color:#F5F0E6;border-left:3px solid #D4AF6A;padding-left:14px}.ep-r:focus-visible{outline:2px solid #D4AF6A;outline-offset:2px}.ep-box{background:#1a2148;border:1px solid rgba(212,175,106,.5);border-radius:18px;padding:14px;margin:0 0 22px;display:grid;gap:8px}.ep-box h2{font-family:Georgia,serif;font-weight:500;font-size:24px;margin:2px 4px 4px;color:#F5F0E6}.ep-avv{margin:0 4px;font-size:16px;color:#E07A55}.ep-r{display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:10px;text-align:left;background:#232c5c;border:0;border-radius:14px;padding:13px 14px;color:#F5F0E6;font:inherit;font-size:18px;cursor:pointer}.ep-r b{color:#D4AF6A;font-weight:600;font-size:16px;letter-spacing:.04em;text-transform:uppercase}.ep-r span{line-height:1.35}.ep-r i{font-style:normal;color:#D4AF6A}.ep-r.chiusa{opacity:.45;cursor:default}.ep-r em{font-style:normal;font-size:15px;color:#c9c3d6}@media(max-width:420px){.ep-r{grid-template-columns:1fr auto}.ep-r b{grid-column:1/-1}}</style>");
 
 /* 5/12 Gab 22:47 «quando schiaccio praticantato entro dentro una pagina esterna, sparisce il menu dei 5 simboli, e non posso tornare indietro»
    → le pagine del sito si aprono dentro l'app, tra la testata e il menu, con «‹ Torna». Come l'Emporio (07-le-due-animazioni.js). */
@@ -103,6 +79,7 @@ function pagMisura(){var b=$("#pag-box");if(!b||b.hidden)return;var t=document.q
   b.style.top=(t?Math.max(0,t.getBoundingClientRect().bottom):0)+"px";b.style.bottom=(n?n.offsetHeight:0)+"px";}
 function pagChiudi(){var b=$("#pag-box");if(b&&!b.hidden){b.hidden=true;b.querySelector("iframe").src="about:blank";}}
 function pagApri(url){
+  if(typeof abxChiudi==="function")abxChiudi();
   var b=$("#pag-box");
   if(!b){b=document.createElement("div");b.id="pag-box";b.hidden=true;
     b.innerHTML='<div class="pag-bar"><button type="button" class="mini" id="pag-torna">‹ Torna</button></div><iframe class="pag-in" title="Pagina"></iframe>';
@@ -127,26 +104,9 @@ document.addEventListener("click",function(ev){var a=ev.target.closest&&ev.targe
 document.addEventListener("click",function(ev){if(ev.target.closest&&ev.target.closest("#nav button"))pagChiudi();},true);
 document.head.insertAdjacentHTML("beforeend","<style>#pag-box{position:fixed;left:0;right:0;top:0;bottom:0;z-index:6;background:#0a1430;display:flex;flex-direction:column}#pag-box[hidden]{display:none}#pag-box .pag-bar{padding:8px 12px;background:#0f1638;border-bottom:1px solid rgba(212,175,106,.3)}#pag-box .pag-in{flex:1;width:100%;border:0;display:block}</style>");
 
-/* in cima ad Abitare: per tutte le fasi il riquadro dei Ponti (Gab 6/12 11:39 «crea un quadrante visibile per ogni fase, in cui è spiegato
-   su che intento stiamo lavorando» · 12:13 «va bene la bozza»); per chi è dentro quello che prima stava in cima a ESPANDI */
+/* testo dei Ponti per l'autosufficienza (Gab 6/12 12:13 «va bene la bozza»): dal 14/12 si apre in ESPANDI (abxApri "ponti") */
 var AB_PONTI=["Abitare diventa il posto dove essere accompagnati verso l'autosufficienza, vicinato per vicinato.",
   "Quindici Ponti: dal cibo all'acqua, dall'energia alla salute, dall'abitazione alle relazioni tra comunità.",
   "Per ogni Ponte arriveranno nozioni di base e formazioni, e potrai chiedere aiuto a chi ci lavora.",
   "Ogni vicinato vedrà a che punto è, come in uno specchio, e cosa gli serve.",
   "Stiamo preparando i contenuti: presto li trovi qui."];
-function abPontiHTML(){return '<div class="ab-ponti"><p class="ab-ponti-et">Stiamo costruendo</p><h2>I Ponti per l\'autosufficienza</h2>'+AB_PONTI.map(function(t){return '<p>'+esc(t)+'</p>';}).join("")+'</div>';}
-function abitareOperativo(){
-  var c=$("#ab-op");if(!c)return;
-  if(!io.id){c.innerHTML=abPontiHTML();return;}
-  c.innerHTML=abPontiHTML()+vaiDirettaHTML()+'<div id="esp-conf-top"></div><div id="ab-ass-op"></div>'+
-    '<button type="button" class="st-g" id="ab-mie" style="margin:0 0 14px"><b>Le mie richieste</b><span aria-hidden="true">›</span></button>';
-  vaiDirettaLega();contaProposte();
-  $("#ab-mie").onclick=function(){vai("assistenza");setTimeout(function(){var m=$("#ass-mie");if(m)m.scrollIntoView({block:"start"});},400);};
-  if(db)Promise.all([db.rpc("fm_team_mutuo_aiuto"),leggiTeam()]).then(function(v){var tid=v[0]&&!v[0].error&&v[0].data,l=v[1]||[];
-    if(!tid||!(io.nucleo||l.some(function(t){return t.team_id===tid;})))return;
-    return db.rpc("fm_assistenza_coda").then(function(r){var e=$("#ab-ass-op");if(!e||vista!=="obiettivi")return;var q=(r&&!r.error&&r.data)||[];
-      var nu=q.filter(function(x){return !x.seguita_da&&!x.letta;}).length,pr=q.filter(function(x){return !!x.seguita_da;}).length;
-      e.innerHTML='<button type="button" class="ass-gia" id="ab-ass-b" style="margin:0 0 14px"><b>Le richieste da seguire</b> Nuove · '+nu+' · In carico · '+pr+' ›</button>';
-      $("#ab-ass-b").onclick=function(){team.id=tid;team.tipo="team";vai("team");};});}).catch(function(){});
-}
-document.head.insertAdjacentHTML("beforeend","<style>.ab-ponti{background:#1a2148;border:1px solid rgba(212,175,106,.55);border-radius:18px;padding:16px 18px;margin:6px 0 16px}.ab-ponti-et{margin:0;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:#D4AF6A}.ab-ponti h2{font-family:Georgia,serif;font-weight:500;font-size:24px;margin:4px 0 10px;color:#F5F0E6}.ab-ponti p:not(.ab-ponti-et){margin:0 0 8px;font-size:18px;line-height:1.45;color:#F5F0E6}</style>");
