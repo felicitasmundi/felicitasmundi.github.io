@@ -420,6 +420,24 @@ async function giroVoci(browser, larg) {
   await ctx.close();
 }
 
+// 14/12 (video di Gab, Opera al computer: «la pagina scende all'infinito»): la pagina Entra, nei browser che applicano
+// lo zoom delle finestre interne alla vecchia maniera, cresceva senza fine. Si riprova con quel modo di ingrandire.
+async function giroEntraVecchio() {
+  const dove = `${VISTA}/computer · pagina Entra con browser a ingrandimento vecchio`;
+  let bv = null;
+  try {
+    bv = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ['--disable-blink-features=StandardizedBrowserZoom'] });
+    const { ctx, page } = await apri(bv, 'computer', dove);
+    await page.goto(`${BASE}/communitas-aeterna-prova/accesso.html?torna=strumento.html`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await sleep(6000);
+    const m = await page.evaluate(() => ({ alto: document.documentElement.scrollHeight, schermo: innerHeight }));
+    if (m.alto > m.schermo * 2) rotto(dove, `la pagina si allunga senza fine (${m.alto} px su uno schermo di ${m.schermo})`);
+    else fatti.push(dove);
+    await ctx.close();
+  } catch (e) { avviso(dove, 'prova non fatta: ' + String(e.message).split('\n')[0].slice(0, 120)); }
+  if (bv) await bv.close().catch(() => {});
+}
+
 async function giroArticolo(browser, larg, id, passato) {
   const dove = `${VISTA}/${larg} · articolo ${passato ? 'di un giorno passato ' : ''}da link`;
   if (!id) { avviso(dove, 'nessun articolo nel Giornale di oggi da provare'); return; }
@@ -612,6 +630,7 @@ async function giroDiretta(browser, larg) {
     if (solo.includes('acquista')) await giroAcquista(browser);
     if (solo.includes('veste')) await giroVeste(browser, 'telefono');
     if (solo.includes('voci')) await Promise.all(lar.map(l => giroVoci(browser, l)));
+    if (solo.includes('entra')) await giroEntraVecchio();
   } else {
   const articoli = await Promise.all(lar.map(l => giroApp(browser, l)));
   await Promise.all(lar.map((l, i) => giroArticolo(browser, l, articoli[i] || articoli.find(Boolean))));
@@ -619,7 +638,7 @@ async function giroDiretta(browser, larg) {
   const passatoEsiste = await fetch(`${BASE}/giornale/${ARTICOLO_PASSATO}.html`).then(r => r.ok, () => false);
   if (passatoEsiste) await Promise.all(lar.map(l => giroArticolo(browser, l, ARTICOLO_PASSATO, true)));
   else avviso(`${VISTA} · articolo di un giorno passato`, `la pagina giornale/${ARTICOLO_PASSATO}.html non c'è più: scegliere un altro articolo per la prova`);
-  if (VISTA === 'ospite') { await Promise.all(lar.map(l => giroVoci(browser, l))); await Promise.all(lar.map(l => giroPagine(browser, l))); await giroAcquista(browser); await giroInstalla(browser); await Promise.all(lar.map(l => giroAccesso(browser, l))); await Promise.all(lar.map(l => giroDiretta(browser, l))); }
+  if (VISTA === 'ospite') { await giroEntraVecchio(); await Promise.all(lar.map(l => giroVoci(browser, l))); await Promise.all(lar.map(l => giroPagine(browser, l))); await giroAcquista(browser); await giroInstalla(browser); await Promise.all(lar.map(l => giroAccesso(browser, l))); await Promise.all(lar.map(l => giroDiretta(browser, l))); }
   await giroLink(browser);
   }
   await browser.close();
