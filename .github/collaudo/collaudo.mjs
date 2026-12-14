@@ -72,6 +72,9 @@ function fileDelSito(u) {
 async function apri(browser, larg, dove) {
   const ctx = await browser.newContext({ ...LARGHEZZE[larg], locale: 'it-IT', timezoneId: 'Europe/Rome' });
   const page = await ctx.newPage();
+  // 14/12 (Gab: «i tasti risultano più bassi della barra in basso»): a telefono si simula la barra di Android a tre tasti
+  // (48 px in basso, come un'app a tutto schermo): il menu deve restare intero sopra la barra.
+  if (larg === 'telefono') { try { const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: BARRA_TELEFONO, bottomMax: BARRA_TELEFONO } }); } catch (e) {} }
   page.on('pageerror', e => rotto(dove, 'errore di programma nella pagina: ' + String(e.message).slice(0, 200)));
   page.on('response', async r => {
     if (r.status() === 400 && r.url().includes('supabase.co')) {
@@ -163,6 +166,7 @@ async function scorri(page) {
 // 12/12 (Gab: «il menu in basso ha ancora delle differenziazioni di grafica a seconda del tasto che schiacci»):
 // il menu in basso deve essere lo stesso ovunque. Si misura la barra fissa in fondo allo schermo e si confronta con quella dell'app.
 const ORDINE = 'Giornale|Abitare|Espandi|Emporio|Coscienza';
+const BARRA_TELEFONO = 48;
 const MENU_APP = {};
 const misuraMenu = page => page.evaluate(() => {
   const vis = e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.display !== 'none'; };
@@ -175,12 +179,15 @@ const misuraMenu = page => page.evaluate(() => {
   const lab = t.map(x => x.textContent.replace(/[^A-Za-zÀ-ú]/g, ''));
   const acceso = t.filter(x => getComputedStyle(x).color.replace(/\s/g, '') === 'rgb(212,175,106)').map(x => x.textContent.replace(/[^A-Za-zÀ-ú]/g, ''));
   const f = t.find(x => !x.classList.contains('console')) || t[0];
-  return { etichette: lab.join('|'), fondo: getComputedStyle(b).backgroundColor, alto: Math.round(b.getBoundingClientRect().height),
+  const fondoTasti = Math.max(...t.map(x => { const q = x.querySelector('span:not(.ic)') || x; const r = x.getBoundingClientRect(); return r.bottom; }));
+  return { fondoTasti: Math.round(fondoTasti), schermo: innerHeight, etichette: lab.join('|'), fondo: getComputedStyle(b).backgroundColor, alto: Math.round(b.getBoundingClientRect().height),
     scritta: getComputedStyle(f).fontSize + ' ' + getComputedStyle(f).fontWeight, spento: getComputedStyle(f).color, acceso };
 });
 function confrontaMenu(m, larg, nome) {
   const r = MENU_APP[larg]; const diff = [];
   if (!m) return ['manca il menu in basso'];
+  if (larg === 'telefono' && m.fondoTasti > m.schermo - BARRA_TELEFONO + 1) diff.push(`i tasti finiscono sotto la barra del telefono (${m.fondoTasti - (m.schermo - BARRA_TELEFONO)} px coperti)`);
+  else if (m.fondoTasti > m.schermo + 1) diff.push('i tasti escono dallo schermo');
   if (m.etichette !== ORDINE) diff.push(`tasti diversi (${m.etichette.replace(/\|/g, ' · ')})`);
   if (r) {
     if (m.fondo !== r.fondo) diff.push(`fondo diverso (${m.fondo} invece di ${r.fondo})`);
