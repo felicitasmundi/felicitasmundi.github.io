@@ -709,6 +709,15 @@ html.gz-attesa #corpo{visibility:hidden}
 /* Le sei porte di Espandi: le colonne sono quante ne permette la parola più lunga, con margine (pezzo 06b, data-col e --col).
    Con il testo grande o su un telefono stretto diventano meno (sei, tre, due, una) invece di spezzare o toccare il bordo (come Apple). */
 .ep-porte[data-col]{grid-template-columns:repeat(var(--col),minmax(0,1fr))!important}
+/* App Android 2026.12.14: la grandezza del testo del telefono si applica al contenuto (pezzo 06b, html.fm-scala).
+   Il contenuto si ingrandisce e va a capo; barra dei 5 tasti, barra in alto e testata del Giornale restano della loro misura. */
+html.fm-scala .corpo{zoom:calc(1.12*var(--fm-scala))}
+@media (min-width:700px){html.fm-scala .corpo{zoom:calc(1.22*var(--fm-scala))}}
+html.fm-scala .gz-riga{zoom:calc(1/var(--fm-scala))}
+/* La testata «FelicitasMundi» non va mai a capo: la sua grandezza ha un tetto dato dalla larghezza della colonna
+   (unità cqi, come un marchio), con qualunque grandezza del testo e larghezza dello schermo. */
+.gz{container-type:inline-size}
+.gz-nome{font-size:min(clamp(40px,11vw,62px),14.4cqi)!important;white-space:nowrap}
 </style>
 <style id="riordino-15-11">
 .esp-scorri,.tm-giro,.esp-riga{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:6px;scrollbar-width:none}
@@ -942,6 +951,11 @@ function ytChiedi(orma){try{if(db&&db.functions)db.functions.invoke("youtube-inf
    Come le app ufficiali: le parole non si spezzano e non toccano il bordo; se la parola più lunga non sta, la griglia
    passa a meno colonne (attributo data-col, regole nel foglio di stile). Si rifà quando la pagina cambia o cambia misura. */
 (function(){
+  /* Nell'app Android (versione 2026.12.14 in poi) la WebView non ingrandisce più da sola i testi: l'app dice qui la
+     grandezza scelta nel telefono (FelicitasApp.scalaTesto) e la si applica al contenuto, non alla barra dei 5 tasti,
+     alla barra in alto e alla testata del Giornale. Le app più vecchie non hanno scalaTesto: lì non cambia nulla. */
+  try{var sc=window.FelicitasApp&&typeof FelicitasApp.scalaTesto==="function"?+FelicitasApp.scalaTesto():1;
+    if(sc>0.5&&sc<4&&Math.abs(sc-1)>0.01){document.documentElement.style.setProperty("--fm-scala",String(sc));document.documentElement.classList.add("fm-scala");}}catch(e){}
   function adatta(){
     document.querySelectorAll(".ep-porte").forEach(function(g){
       g.removeAttribute("data-col");g.style.removeProperty("--col");
@@ -949,7 +963,9 @@ function ytChiedi(orma){try{if(db&&db.functions)db.functions.invoke("youtube-inf
       [6,3,2,1].filter(function(k){return k<n;}).some(function(k){
         var stretta=[].some.call(g.querySelectorAll(".ep-p"),function(c){
           var t=c.querySelector("span");if(!t||!c.clientWidth)return false;
-          var cs=getComputedStyle(c),dentro=c.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+          /* misure tutte sullo schermo (con lo zoom del contenuto, se c'è) */
+          var q=c.getBoundingClientRect(),z=q.width/c.clientWidth,cs=getComputedStyle(c);
+          var dentro=q.width-(parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+parseFloat(cs.borderLeftWidth)+parseFloat(cs.borderRightWidth))*z;
           var r=document.createRange();r.selectNodeContents(t);
           return r.getBoundingClientRect().width>dentro+0.5; /* la parola deve stare dentro il margine interno della card */
         });
