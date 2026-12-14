@@ -286,6 +286,25 @@ async function giroApp(browser, larg) {
       await foto(page, `${VISTA}-${larg}-${nome}`);
       fatti.push(dove);
     }
+    // 14/12 (Gab: «l app mostra maggiore larghezza rispetto la finestra … la prima o ultima parola del menu risulta tagliata»):
+    // con il testo del telefono ingrandito (150%) la pagina resta larga quanto lo schermo e le parole del menu stanno intere
+    if (larg === 'telefono') {
+      try {
+        await page.click('#nav button[data-v="giornale"]', { timeout: 5000 }).catch(() => {});
+        await page.addStyleTag({ content: 'html{-webkit-text-size-adjust:150%!important;text-size-adjust:150%!important}' });
+        await sleep(2500);
+        const z = await page.evaluate(() => ({ largo: document.documentElement.scrollWidth > innerWidth + 2 || innerWidth > screen.width + 2,
+          tagliati: [...document.querySelectorAll('#nav button')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent.trim()),
+          titolo: [...document.querySelectorAll('.gz-nome')].some(t => t.scrollWidth > t.clientWidth + 1) }));
+        const dz = `${D} · testo del telefono ingrandito`;
+        if (z.largo) rotto(dz, 'la pagina diventa più larga dello schermo');
+        if (z.tagliati.length) rotto(dz, `parole del menu tagliate: ${z.tagliati.join(', ')}`);
+        if (z.titolo) rotto(dz, 'il titolo FelicitasMundi del Giornale è tagliato');
+        await foto(page, `${VISTA}-${larg}-testo-grande`);
+        await page.addStyleTag({ content: 'html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}' });
+        fatti.push(dz);
+      } catch (e) { avviso(`${D} · testo ingrandito`, 'prova non fatta: ' + String(e.message).slice(0, 100)); }
+    }
     // cerchio in alto: si apre e ha Invita e Piani
     try {
       await chiudiFinestre(page);
