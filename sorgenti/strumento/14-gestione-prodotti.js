@@ -37,7 +37,7 @@ function contaProposte(){
         db.from("cervello_proposte").select("id",{count:"exact",head:true}).eq("stato","in_attesa").is("squadra_id",null).then(function(r){
           var v=$("#esp-voci-top"),k=(r&&!r.error&&r.count)||0;if(!v||!k)return;
           v.innerHTML='<button type="button" id="esp-voci-b" style="display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;text-align:left;background:#1a2148;border:1px solid rgba(245,240,230,.25);border-radius:14px;padding:14px 16px;margin:0 0 14px;color:#F5F0E6;font:inherit;font-size:18px;cursor:pointer"><b style="font-weight:500;flex:1">Voci dell\'indice · '+k+'</b><span aria-hidden="true">›</span></button>';
-          $("#esp-voci-b").onclick=function(){vai("strumenti");var d=$("#esp-voci-s");if(d){d.open=true;setTimeout(function(){d.scrollIntoView({block:"start"});},300);}};});}}
+          $("#esp-voci-b").onclick=function(){abxApri("voci");};});}}
     var b=$("[data-esp-conf]");if(!b)return;if(!n){b.style.display="none";return;}
     b.style.display="";var e=$("#esp-conf-n");if(e)e.innerHTML='<em class="esp-nl">'+n+'</em>';});
 }

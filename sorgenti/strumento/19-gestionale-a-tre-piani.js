@@ -2,7 +2,7 @@
    In cima a Oggi, per chi è entrato: piano 3 «I numeri di oggi» (nucleo) · piano 2 «La mia area» (chi ha un ruolo, il nucleo) · piano 1 «Le mie cose da fare» (tutti). */
 var tre={aperta:{},tipi:{}};
 function nomeArea(r){for(var f in RUOLI){var x=RUOLI[f].filter(function(y){return y[0]===r;})[0];if(x)return x[1];}return r==="senza area"?"Senza area":r;}
-function dataBreve(d){return d?new Date(d+"T12:00").toLocaleDateString("it-IT",{day:"numeric",month:"long"}):"";}
+function dataBreve(d){return d?new Date(String(d).slice(0,10)+"T12:00").toLocaleDateString("it-IT",{day:"numeric",month:"long"}):"";}
 function legaRispondi(box,di){
   /* SQL 171 · 5 nov, Gab: «se rispondo li arriva la mail al client» · le risposte del cliente arrivano a mentecreativa@ */
   box.querySelectorAll("[data-bcrisp]").forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-bcrisp"),w=$("#bcr-"+id);if(!w)return;

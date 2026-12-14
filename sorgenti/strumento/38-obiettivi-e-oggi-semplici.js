@@ -20,12 +20,14 @@ function settPersone(){
       return {l:Object.keys(m).map(function(k){return m[k];}),conta:false};},function(){return {l:[],conta:false};});});
 }
 function settScaduta(x){var o=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Rome"});return !!(x.entro_il&&String(x.entro_il).slice(0,10)<o);}
+/* nomi tecnici mai a schermo (14/12): karma_yoga → Karma Yoga */
+function settNome(t){return String(t||"").replace(/karma_yoga/g,"Karma Yoga");}
 function settVoce(x){
-  if(x.fonte!=="assistenza"&&settScaduta(x))return '<div class="card sett-v ab-scad" data-ab="'+esc(x.fonte+"|"+x.id)+'"><div class="sett-tt"><span class="t">'+esc(x.titolo||"")+'</span><span class="m" style="color:#E07A55">scaduto · era entro il '+esc(dataBreve(x.entro_il))+'</span></div>'+
+  if(x.fonte!=="assistenza"&&settScaduta(x))return '<div class="card sett-v ab-scad" data-ab="'+esc(x.fonte+"|"+x.id)+'"><div class="sett-tt"><span class="t">'+esc(settNome(x.titolo))+'</span><span class="m" style="color:#E07A55">scaduto · era entro il '+esc(dataBreve(x.entro_il))+'</span></div>'+
     '<div class="fine" style="margin:0"><button class="btn pieno" style="flex:none" data-sett-fatto="'+esc(x.fonte+"|"+x.id)+'">Fatto</button><button class="mini" data-ab-sposta>Sposta</button><button class="mini" data-ab-chiudi>Chiudi</button></div>'+
     '<div class="ab-sp" hidden><label class="m">Nuova data <input type="date" min="'+new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Rome"})+'"></label><button class="mini oro" data-ab-ok>Sposta</button></div><p class="m ab-es" aria-live="polite"></p></div>';
   var tasto=x.fonte==="assistenza"?'<button class="mini" data-vai="azione">Rispondi</button>':'<button class="btn pieno" style="flex:none" data-sett-fatto="'+esc(x.fonte+"|"+x.id)+'">Fatto</button>';
-  return '<div class="card sett-v"><div class="sett-tt"><span class="t">'+esc(x.titolo||"")+'</span>'+(x.entro_il?'<span class="m"'+(x.ferma?' style="color:#E07A55"':'')+'>entro il '+esc(dataBreve(x.entro_il))+'</span>':'')+'</div>'+tasto+'</div>';
+  return '<div class="card sett-v"><div class="sett-tt"><span class="t">'+esc(settNome(x.titolo))+'</span>'+(x.entro_il?'<span class="m"'+(x.ferma?' style="color:#E07A55"':'')+'>entro il '+esc(dataBreve(x.entro_il))+'</span>':'')+'</div>'+tasto+'</div>';
 }
 function settLista(box,l,tre){
   if(!box)return;
@@ -102,7 +104,7 @@ function vObiettiviTutti(){
   var c=$("#corpo");
   /* 19 ott 23:29, Gab: «Obiettivi è pieno di roba, ma non si capisce come funziona obiettivi. Non c'è nulla che identifichi lo stato delle cose.»
      Come funziona: la frase già approvata della bacheca (bacheca-bozza.html). Lo stato: quanti da fare, in corso, fatti; ogni obiettivo con quanti l'hanno preso su quanti servono. */
-  c.innerHTML=(io.id?'<button class="mini" id="ob-indietro">‹ Questa settimana</button><div id="o-tre" style="margin-top:10px"></div>':'<div id="ab-op"></div>')+'<p class="et">Obiettivi</p><h3>Quello di cui il villaggio ha bisogno</h3>'+
+  c.innerHTML=(io.id?'<button class="mini" id="ob-indietro">‹ Questa settimana</button><div id="o-tre" style="margin-top:10px"></div>':'')+'<p class="et">Obiettivi</p><h3>Quello di cui il villaggio ha bisogno</h3>'+
     '<div class="card"><span class="t">Quello di cui il villaggio ha bisogno, per chi può fare. Si tocca «lo prendo» e la cosa entra tra le tue cose da fare.</span><span class="m">Chi l\'ha preso tocca lo stato per spostarlo avanti: da fare, in corso, fatto.</span></div>'+
     '<div class="stato-ob" id="ob-stato"></div>'+(io.id&&(io.nucleo||io.coordina||(io.ruoli||[]).length)?'<div class="card" id="cr-ob"><button class="btn pieno" id="cr-apri" style="align-self:flex-start">Crea un obiettivo</button><div id="cr-form" hidden>'+
       '<label class="m" for="cr-tit">Cosa c\'è da fare</label><input type="text" id="cr-tit" maxlength="200">'+
@@ -115,7 +117,7 @@ function vObiettiviTutti(){
   invitoPrat=false;
   var obi=$("#ob-indietro");if(obi)obi.onclick=function(){window.fmObTutti=false;vObiettivi();window.scrollTo(0,0);};if(io.id)treOggi();
   /* 5 nov 15:47, Gab conferma: il banco dei compiti si fonde nella bacheca di Oggi */
-  legaVai(c);if(!io.id&&typeof abitareOperativo==="function")abitareOperativo();
+  legaVai(c);
   /* 5 nov, Gab: «allora crea sql nuova, è importante dare autonomia a chi ha un ruolo e lavora in questo» (SQL 173 fm_crea_obiettivo) */
   if($("#cr-ob"))(function(){
     var f=$("#cr-form"),ap=$("#cr-apri"),es=$("#cr-esito");

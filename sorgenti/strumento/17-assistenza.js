@@ -38,7 +38,7 @@ function vAssistenza(inEsp){
      passa dall'accesso e torna qui con la voce già scelta (?motivo=). */
   var qm0=null;try{qm0=new URLSearchParams(location.search).get("motivo");}catch(e){}
   if(qm0&&!ASS_MOTIVI.some(function(a){return a[0]===qm0;}))qm0=null;
-  if(fuori&&!inEsp){location.replace("accesso.html?torna="+encodeURIComponent("strumento.html?v=assistenza"+(qm0?"&motivo="+qm0:"")));return;}
+  if(fuori&&!inEsp&&qm0){location.replace("accesso.html?torna="+encodeURIComponent("strumento.html?v=assistenza"+(qm0?"&motivo="+qm0:"")));return;}
   /* 15/11 Gab: una finestra per ogni voce, con le altre scelte sotto. Righe verbatim da Piani e accoglienza. */
   var RIGHE={karma_yoga:"Dai il tuo tempo alla comunità: ricevi ospitalità, formazione e una rete di persone.",
     praticantato:"Riconosci il tuo talento e trasformalo in un progetto che la comunità può accogliere. Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20.",
@@ -46,14 +46,16 @@ function vAssistenza(inEsp){
     azienda:"Il tuo gestionale, collegato a FelicitasMundi.",
     vicinati:"Aderisci col vicinato in cui vivi, oppure proponiti per entrare in un vicinato."};
   var ORDINE=["karma_yoga","praticantato","coscienza_tecnologia","azienda","vicinati","produttore","operatore","eventi","interviste"];
-  c.innerHTML=(inEsp?vaiDirettaHTML()+'<h1 class="esp-tit">Assistenza comunitaria integrata</h1>'+(fuori?'<p style="margin:0 0 14px"><a class="btn pieno" href="'+ENTRA+'">Entra</a></p>':'<div id="esp-conf-top"></div><div id="ass-op"></div>'):'')+'<div id="ass-testa"></div><div id="ass-form" hidden>'+
-    '<label class="az-l" for="ass-t">Il tuo messaggio</label><textarea id="ass-t" maxlength="2000" style="min-height:160px"></textarea>'+
-    (fuori?'<label class="az-l" for="ass-mail">La tua mail</label><input type="email" id="ass-mail" maxlength="254" autocomplete="email" inputmode="email">'+
+  /* 14/12 «niente veste vecchia»: la pagina dei Percorsi nello stile di ESPANDI (17b-espandi-card.js) */
+  c.innerHTML='<div class="abx exx ass-nuova"><div><button type="button" class="abx-torna" data-vai="azione">‹ ESPANDI</button></div>'+
+    '<div class="abx-testa"><div><span class="abx-sopra">Assistenza comunitaria integrata</span><h1>Percorsi</h1></div></div>'+
+    '<div id="ass-testa"></div><div id="ass-form" class="abx-v exx-bl" style="--k:var(--fm-fuoco)" hidden>'+
+    '<label class="ass-l" for="ass-t">Il tuo messaggio</label><textarea id="ass-t" class="ass-area" maxlength="2000"></textarea>'+
+    (fuori?'<label class="ass-l" for="ass-mail">La tua mail</label><input type="email" id="ass-mail" class="ass-area" maxlength="254" autocomplete="email" inputmode="email">'+
       '<p class="ass-nota">Dopo «Invia» entri in Felicitas con questa mail: il messaggio parte quando sei dentro.</p>':'')+
-    '<p style="margin-top:18px"><button class="btn pieno az-invia" type="button" id="ass-invia">Invia all’Assistenza comunitaria integrata</button></p><p class="az-esito" id="ass-esito" aria-live="polite"></p></div>'+
+    '<div class="abx-tasti"><button class="abx-oro" type="button" id="ass-invia">Invia</button></div><p class="ass-esito" id="ass-esito" aria-live="polite"></p></div>'+
     '<div id="ass-coda"></div>'+
-    (fuori?'':'<h3 class="ass-h">Le mie richieste</h3><div id="ass-mie"><p class="nota">Un momento…</p></div>')+
-    (inEsp?'':'<p><button class="mini" data-vai="azione">‹ Espandi</button></p>');
+    (fuori?'':'<h2 class="abx-sotto">Le mie richieste</h2><div id="ass-mie"><p class="nota">Un momento…</p></div>')+'</div>';
   legaVai(c);if(inEsp)vaiDirettaLega();
   /* 3/12 Gab: «su espandi non trovo niente» → in cima a Espandi le iscrizioni e i prodotti da confermare (nucleo sempre, ruoli quando ce ne sono) */
   if(inEsp&&!fuori)contaProposte();
@@ -67,16 +69,17 @@ function vAssistenza(inEsp){
   function scelta(){
     var t=$("#ass-testa"),f=$("#ass-form"),k=$("#ass-coda"),m=ass.motivo;
     if(!m){
-      t.innerHTML='<h2 class="az-tit">Di cosa hai bisogno?</h2><div class="az-filo"></div><p class="ass-int">Tocca una scelta: si apre la sua finestra.</p>'+
-        '<div class="ass-griglia">'+(fuori?'':'<button type="button" class="ass-sc su" data-vai="obiettivi"><b>Sei già in un team?</b><span>Scrivi nella chat del tuo team ›</span></button>')+
-        ORDINE.map(function(x){return '<button type="button" class="ass-sc" data-mot="'+x+'"><b>'+esc(assMotivo(x))+'</b>'+(RIGHE[x]?'<span>'+esc(RIGHE[x])+'</span>':'')+'</button>';}).join("")+'</div>';
+      var EL=["etere","fuoco","acqua","oro","terra","aria","fuoco","etere","acqua"];
+      t.innerHTML='<h2 class="abx-sotto">Di cosa hai bisogno?</h2>'+
+        '<div class="exx-righe">'+(fuori?'':'<button type="button" class="exx-r ass-r" data-vai="azione" style="--k:var(--fm-acqua)"><i></i><span class="ass-rt"><b>Sei già in un team?</b><small>Scrivi nella chat del tuo team</small></span><span aria-hidden="true">›</span></button>')+
+        ORDINE.map(function(x,k){return '<button type="button" class="exx-r ass-r" data-mot="'+x+'" style="--k:var(--fm-'+EL[k%EL.length]+')"><i></i><span class="ass-rt"><b>'+esc(assMotivo(x))+'</b>'+(RIGHE[x]?'<small>'+esc(RIGHE[x])+'</small>':'')+'</span><span aria-hidden="true">›</span></button>';}).join("")+'</div>';
       f.hidden=true;k.innerHTML="";
     }else{
-      t.innerHTML='<p><button type="button" class="mini" id="ass-tutte">‹ Tutte le scelte</button></p><h2 class="az-tit">'+esc(assMotivo(m))+'</h2><div class="az-filo"></div>'+
-        (RIGHE[m]?'<p class="ass-int">'+esc(RIGHE[m])+'</p>':'')+'<p class="ass-int">Ti risponde il team Assistenza comunitaria integrata.</p>';
+      t.innerHTML='<button type="button" class="abx-torna" id="ass-tutte">‹ Tutte le scelte</button><h2 class="abx-sotto">'+esc(assMotivo(m))+'</h2>'+
+        (RIGHE[m]?'<p class="abx-t">'+esc(RIGHE[m])+'</p>':'')+'<p class="abx-t">Ti risponde il team Assistenza comunitaria integrata.</p>';
       f.hidden=false;
-      k.innerHTML=(m==="karma_yoga"?'<button type="button" class="ass-gia" data-vai="obiettivi"><b>Sei già nel Karma Yoga?</b> Scrivi nella chat del tuo team ›</button>':'')+
-        '<p class="az-l">Altre scelte</p><div class="ass-chips">'+ORDINE.filter(function(x){return x!==m;}).map(function(x){return '<button type="button" class="ass-chip" data-mot="'+x+'">'+esc(assMotivo(x))+'</button>';}).join("")+'</div>';
+      k.innerHTML=(m==="karma_yoga"?'<div class="exx-righe"><button type="button" class="exx-r ass-r" data-vai="azione" style="--k:var(--fm-acqua)"><i></i><span class="ass-rt"><b>Sei già nel Karma Yoga?</b><small>Scrivi nella chat del tuo team</small></span><span aria-hidden="true">›</span></button></div>':'')+
+        '<h2 class="abx-sotto">Altre scelte</h2><div class="exx-porte">'+ORDINE.filter(function(x){return x!==m;}).map(function(x){return '<button type="button" data-mot="'+x+'">'+esc(assMotivo(x))+'</button>';}).join("")+'</div>';
     }
     legaVai(t);legaVai(k);
     c.querySelectorAll("#ass-testa [data-mot],#ass-coda [data-mot]").forEach(function(b){b.onclick=function(){
@@ -279,7 +282,13 @@ var ASS_CSS='.ass-nota{font-size:16px;color:#c9c3d6;margin:8px 0 0}#ass-mail{wid
 '#ass-risp{width:100%;box-sizing:border-box;min-height:110px;background:#232c5c;color:#F5F0E6;border:1px solid rgba(212,175,106,.4);border-radius:12px;padding:12px;font:400 18px "DM Sans",system-ui,sans-serif}'+
 '.ass-tab{overflow-x:auto}.ass-tab table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}.ass-tab th,.ass-tab td{text-align:left;padding:6px 4px;border-bottom:1px solid rgba(212,175,106,.3)}.ass-tab th{color:#D4AF6A;font-weight:600}'+
 /* 15/11 card scorrevoli */'.ass-seg{display:flex;background:rgba(245,240,230,.08);border-radius:12px;padding:3px;margin:10px 0 14px}.ass-seg button{flex:1;border:0;background:none;color:#c9c3d6;font:600 17px "DM Sans",system-ui,sans-serif;padding:10px 6px;border-radius:10px;cursor:pointer}.ass-seg button[aria-selected="true"]{background:#D4AF6A;color:#1A1405}.ass-seg button:focus-visible{outline:2px solid #D4AF6A;outline-offset:2px}.ass-giro{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -4px;padding:0 4px 4px}.ass-giro::-webkit-scrollbar{display:none}.ass-c{flex:0 0 88%;scroll-snap-align:center;background:#1a2148;border:1px solid rgba(212,175,106,.35);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;min-width:0}.ass-giro .ass-c:only-child{flex-basis:100%}.ass-st{align-self:flex-start;font-size:15px;font-weight:700;padding:4px 12px;border-radius:99px;color:#1A1405;text-transform:none;letter-spacing:0}.ass-st.da{background:#E07A55}.ass-st.ok{background:#8DBF5E}.ass-chi b{display:block;font-size:21px;line-height:1.2}.ass-chi small{display:block;font-size:16px;color:#c9c3d6;margin-top:3px}.ass-mo{align-self:flex-start;font-size:15px;border:1px solid #D4AF6A;color:#D4AF6A;padding:3px 11px;border-radius:99px}.ass-tx{font-size:19px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;flex:1}.ass-rx{border-left:4px solid #8DBF5E;padding:8px 12px;background:rgba(141,191,94,.08);border-radius:8px;font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere}.ass-bt{border:0;border-radius:99px;padding:14px;font:700 19px "DM Sans",system-ui,sans-serif;background:#D4AF6A;color:#1A1405;cursor:pointer}.ass-bt.vuoto{background:none;border:2px solid #D4AF6A;color:#D4AF6A}.ass-bt:focus-visible{outline:2px solid #F5F0E6;outline-offset:2px}.ass-punti{display:flex;justify-content:center;gap:7px;margin-top:12px}.ass-punti i{width:8px;height:8px;border-radius:50%;background:rgba(245,240,230,.3)}.ass-punti i.on{background:#D4AF6A}'+
-'.ass-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:6px 0 18px}.ass-sc{display:flex;flex-direction:column;gap:6px;text-align:left;background:#1a2148;border:1px solid rgba(214,181,108,.35);border-radius:18px;padding:14px;color:#F5F0E6;cursor:pointer;font:inherit;min-height:84px}.ass-sc b{font-size:18px;line-height:1.25}.ass-sc span{font-size:16px;line-height:1.35;color:#c9c3d6}.ass-sc.su{grid-column:1/-1;border-color:#6FA8D6;background:rgba(111,168,214,.12)}.ass-sc.su b{color:#6FA8D6}.ass-sc:focus-visible,.ass-gia:focus-visible{outline:2px solid #D4AF6A;outline-offset:2px}.ass-gia{display:block;width:100%;text-align:left;background:rgba(111,168,214,.12);border:1px solid #6FA8D6;border-radius:14px;padding:12px 14px;margin:18px 0 6px;color:#F5F0E6;font:inherit;font-size:17px;line-height:1.35;cursor:pointer}.ass-gia b{color:#6FA8D6}'+
+'.ass-gia:focus-visible{outline:2px solid #D4AF6A;outline-offset:2px}.ass-gia{display:block;width:100%;text-align:left;background:rgba(111,168,214,.12);border:1px solid #6FA8D6;border-radius:14px;padding:12px 14px;margin:18px 0 6px;color:#F5F0E6;font:inherit;font-size:17px;line-height:1.35;cursor:pointer}.ass-gia b{color:#6FA8D6}'+
 '/* 15/11 riordino */.ass-st.pr{background:#6FA8D6}.ass-st.le{background:#c9c3d6}.ass-elenco{display:grid;gap:6px}.ass-rg{background:#1a2148;border:1px solid rgba(212,175,106,.3);border-radius:14px}.ass-rg.ap{border-color:#D4AF6A}.ass-rb2{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:#F5F0E6;font:inherit;text-align:left;padding:10px 12px;cursor:pointer;min-height:56px}.ass-rb2:focus-visible{outline:2px solid #D4AF6A;outline-offset:2px;border-radius:14px}.ass-rb2 .ass-st{font-size:13px;padding:3px 9px;flex:none;align-self:center}.ass-rn{flex:1;min-width:0;display:grid}.ass-rn b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ass-rn span{font-size:15px;color:#D4AF6A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ass-rb2 small{font-size:14px;color:#c9c3d6;flex:none}.ass-rb2 i{font-style:normal;color:#D4AF6A;transition:transform .2s}.ass-rg.ap .ass-rb2 i{transform:rotate(90deg)}.ass-det .ass-c{background:none;border:0;border-top:1px solid rgba(212,175,106,.25);border-radius:0;padding:12px;flex:none}.ass-det .ass-tx{font-size:18px}.ass-luogo{font-size:15px;color:#c9c3d6}.ass-det{display:grid;gap:8px;padding:4px 12px 12px;border-top:1px solid rgba(212,175,106,.25)}.ass-sk{display:grid;gap:8px;padding:6px 0}.ass-f.nota{justify-self:stretch;max-width:none;border:1px dashed #D4AF6A;background:rgba(212,175,106,.08)}.ass-nt{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#D4AF6A}.ass-sk-az{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ass-sk-c{font-size:16px;padding:10px}.ass-bis{font-size:20px;font-weight:700;color:#D4AF6A;line-height:1.3}.ass-seg-da{font-size:17px;color:#6FA8D6;font-weight:600}.ass-mia{margin:0 0 14px}.ass-dopo{display:block;font-size:16px;color:#c9c3d6}';
-document.head.insertAdjacentHTML("beforeend","<style>"+ASS_CSS+"</style>");
+document.head.insertAdjacentHTML("beforeend","<style>"+ASS_CSS+
+".ass-nuova .ass-rt{flex:1;display:flex;flex-direction:column;gap:3px}.ass-nuova .ass-rt b{font-weight:500;color:#F5F0E6}.ass-nuova .ass-rt small{font-size:15px;line-height:1.35;color:rgba(245,240,230,.72)}"+
+".ass-nuova .exx-porte button{white-space:normal;text-align:left;max-width:100%}.ass-nuova .ass-r{min-height:60px}.ass-nuova .abx-sotto{margin:6px 0 8px}"+
+".ass-l{display:block;position:relative;margin:0 0 6px;font-size:16px;color:#f3dca6}"+
+".ass-area{position:relative;display:block;width:100%;box-sizing:border-box;min-height:150px;margin:0 0 12px;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:rgba(10,20,48,.55);color:#F5F0E6;font:inherit;font-size:18px}"+
+"input.ass-area{min-height:48px}.ass-esito{position:relative;margin:8px 0 0;font-size:16px;color:#f3dca6}.ass-nuova .ass-nota{position:relative}"+
+"</style>");
 
