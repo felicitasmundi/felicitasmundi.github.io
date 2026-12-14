@@ -325,8 +325,12 @@ async function giroApp(browser, larg) {
   return articolo;
 }
 
-async function giroArticolo(browser, larg, id) {
-  const dove = `${VISTA}/${larg} · articolo da link`;
+// 14/12: un articolo per tutti di un giorno passato (non in evidenza): il link condiviso deve aprire proprio quello.
+// Se l'articolo venisse tolto, la sua pagina dà 404 e il collaudo lo dice come avviso.
+const ARTICOLO_PASSATO = 'd8278f73-6f7b-4f63-83da-a1fb38960fa5'; // 6/12/2026, per tutti
+
+async function giroArticolo(browser, larg, id, passato) {
+  const dove = `${VISTA}/${larg} · articolo ${passato ? 'di un giorno passato ' : ''}da link`;
   if (!id) { avviso(dove, 'nessun articolo nel Giornale di oggi da provare'); return; }
   const { ctx, page } = await apri(browser, larg, dove);
   try {
@@ -346,14 +350,14 @@ async function giroArticolo(browser, larg, id) {
     if (!s.condividiAlto) rotto(dove, 'manca «Condividi» in alto');
     if (s.coperto) rotto(dove, `una finestra copre l'articolo (${s.coperto})`);
     if (s.ritagli.length) rotto(dove, `immagini ritagliate: ${s.ritagli.slice(0, 3).join(', ')}`);
-    await foto(page, `${VISTA}-${larg}-articolo`);
+    await foto(page, `${VISTA}-${larg}-articolo${passato ? '-passato' : ''}`);
     await chiudiFinestre(page);
     await page.click('#nav button[data-v="giornale"]', { timeout: 8000 });
     s = await statoQuando(page, x => !x.gzSolo && !x.aperti.length, 8000);
     if (s.gzSolo || s.aperti.length) rotto(`${VISTA}/${larg} · articolo poi tasto Giornale`, 'l\'articolo resta aperto a tutta pagina nel Giornale');
-    await foto(page, `${VISTA}-${larg}-articolo-poi-giornale`);
+    await foto(page, `${VISTA}-${larg}-articolo${passato ? '-passato' : ''}-poi-giornale`);
     fatti.push(dove);
-  } catch (e) { rotto(dove, 'percorso interrotto: ' + String(e.message).split('\n')[0].slice(0, 160)); await foto(page, `${VISTA}-${larg}-articolo-errore`); }
+  } catch (e) { rotto(dove, 'percorso interrotto: ' + String(e.message).split('\n')[0].slice(0, 160)); await foto(page, `${VISTA}-${larg}-articolo${passato ? '-passato' : ''}-errore`); }
   await ctx.close();
 }
 
@@ -518,6 +522,9 @@ async function giroDiretta(browser, larg) {
   } else {
   const articoli = await Promise.all(lar.map(l => giroApp(browser, l)));
   await Promise.all(lar.map((l, i) => giroArticolo(browser, l, articoli[i] || articoli.find(Boolean))));
+  const passatoEsiste = await fetch(`${BASE}/giornale/${ARTICOLO_PASSATO}.html`).then(r => r.ok, () => false);
+  if (passatoEsiste) await Promise.all(lar.map(l => giroArticolo(browser, l, ARTICOLO_PASSATO, true)));
+  else avviso(`${VISTA} · articolo di un giorno passato`, `la pagina giornale/${ARTICOLO_PASSATO}.html non c'è più: scegliere un altro articolo per la prova`);
   if (VISTA === 'ospite') { await Promise.all(lar.map(l => giroPagine(browser, l))); await giroAcquista(browser); await giroInstalla(browser); await Promise.all(lar.map(l => giroAccesso(browser, l))); await Promise.all(lar.map(l => giroDiretta(browser, l))); }
   await giroLink(browser);
   }
