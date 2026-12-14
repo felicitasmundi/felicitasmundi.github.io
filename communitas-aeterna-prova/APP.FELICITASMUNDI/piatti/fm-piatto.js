@@ -232,6 +232,14 @@
   }
   function fmpAltezza(box, f) {
     var z = fmpScala(box, f);
+    /* 14/12/2026, Gab: «il contenuto dell'accesso non ha motivo per cui allungarsi». Una finestra «fissa» (la pagina Entra)
+       è alta quanto lo schermo e non segue il contenuto: il contenuto, alto quanto la finestra, la faceva crescere senza fine
+       nei browser che ingrandiscono le finestre interne alla vecchia maniera (video di Gab, Opera al computer). */
+    if (f._fmpFisso) {
+      var hf = Math.round((box.clientHeight || window.innerHeight || 640) / z);
+      f.style.height = hf + "px";
+      return;
+    }
     var dentro = 0;
     try {
       var d = f.contentDocument;
@@ -294,7 +302,7 @@
     }
   }
   /* torna il documento della pagina, pronto da riempire */
-  function monta(box, indirizzo) {
+  function monta(box, indirizzo, opz) {
     return new Promise(function (risolvi, rifiuta) {
       if (!box) { rifiuta(new Error("FMPiatto.monta: box mancante")); return; }
       if (!indirizzo) { rifiuta(new Error("FMPiatto.monta: indirizzo mancante")); return; }
@@ -303,6 +311,7 @@
       var f = document.createElement("iframe");
       f.className = "fm-piatto";
       f.setAttribute("title", document.title || "FelicitasMundi"); /* 11 nov: nome per i lettori di schermo (WCAG) */
+      f._fmpFisso = !!(opz && opz.fisso);
       fmpAltezza(box, f);
       var chiuso = false, ro = null;
       f._fmpChiudi = function () { chiuso = true; if (ro) { ro.disconnect(); ro = null; } };
@@ -322,9 +331,14 @@
            di barra laterale … e poi si toglie» — la finestra non scorre MAI da sé: è alta quanto il suo
            contenuto e scorre la pagina che la contiene. Così niente barra interna, niente rimbalzo. */
         try {
-          f.setAttribute("scrolling", "no");
           var noScroll = doc.createElement("style");
-          noScroll.textContent = "html,body{overflow-y:hidden!important}";
+          if (f._fmpFisso) {
+            /* finestra fissa: se la tastiera del telefono o il testo grande tolgono spazio, si scorre dentro, senza barra */
+            noScroll.textContent = "html{overflow-y:auto!important;scrollbar-width:none}html::-webkit-scrollbar{display:none}";
+          } else {
+            f.setAttribute("scrolling", "no");
+            noScroll.textContent = "html,body{overflow-y:hidden!important}";
+          }
           (doc.head || doc.documentElement).appendChild(noScroll);
         } catch (e) {}
         /* ⭐ 30 settembre — i tocchi delle stanze arrivano al «trascina giù per aggiornare» (fm-tira.js) */
@@ -333,7 +347,7 @@
         /* ⭐ e si resta a guardare: se il contenuto cresce — un pannello che
            si apre, una fila che si allunga — la finestra cresce con lui */
         try {
-          if (window.ResizeObserver && doc.body) {
+          if (window.ResizeObserver && doc.body && !f._fmpFisso) {
             var ro2 = new ResizeObserver(function () { if (!chiuso) fmpAltezza(box, f); });
             ro2.observe(doc.body);
             if (doc.documentElement) ro2.observe(doc.documentElement);

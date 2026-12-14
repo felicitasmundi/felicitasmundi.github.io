@@ -232,7 +232,7 @@
   async function accesso(dove) {
     var box = typeof dove === "string" ? document.querySelector(dove) : dove;
     if (!box || !window.FMPiatto) return;
-    var R = await F().monta(box, INDIRIZZO);
+    var R = await F().monta(box, INDIRIZZO, { fisso: true }); /* 14/12: Entra alta quanto lo schermo */
     if (R && R.body) R = R.body;
     var P = F();
 
