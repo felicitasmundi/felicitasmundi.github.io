@@ -128,7 +128,18 @@ const statoPagina = page => page.evaluate(() => {
     return getComputedStyle(i).objectFit === 'cover' && Math.abs(an - ar) / an > 0.04;
   }).map(i => i.src.split('/').pop().slice(0, 60));
   const el = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
-  const coperto = el && el.closest && !el.closest('#corpo,#nav,header.top,#emporio-box') && corpo ? (el.id || String(el.className) || el.tagName).slice(0, 60) : null;
+  // 14/12: il resoconto dice COSA copre (titolo o prime parole della finestra), o che al centro non c'è niente,
+  // così la causa si legge nella mail senza scaricare le schermate.
+  let coperto = null;
+  if (el && el.closest && !el.closest('#corpo,#nav,header.top,#emporio-box') && corpo) {
+    if (el === document.body || el === document.documentElement) coperto = 'al centro dello schermo non c\'è niente: la pagina è vuota o non ancora disegnata';
+    else {
+      let f = el; for (let x = el; x && x !== document.body; x = x.parentElement) { const ps = getComputedStyle(x).position; if (ps === 'fixed' || ps === 'absolute' || x.getAttribute('role') === 'dialog') f = x; }
+      const nome = (f.id ? '#' + f.id : '') + (typeof f.className === 'string' && f.className ? '.' + f.className.trim().split(/\s+/).join('.') : '') || f.tagName;
+      const tit = (f.querySelector('h1,h2,h3,strong,b') || f).innerText || '';
+      coperto = `${nome.slice(0, 50)} «${tit.replace(/\s+/g, ' ').trim().slice(0, 70)}»`;
+    }
+  }
   const cond = [...document.querySelectorAll('button,a')].filter(vis).filter(b => /condividi/i.test((b.textContent || '') + ' ' + (b.getAttribute('aria-label') || '')));
   // 12/12: le pagine aperte nella cornice dell'app (Emporio) hanno Condividi dentro la cornice: si guarda anche lì, con lo spostamento della cornice
   for (const f of document.querySelectorAll('iframe')) { try { const d = f.contentDocument, r = f.getBoundingClientRect(); if (!d || !vis(f)) continue;
@@ -300,14 +311,18 @@ async function giroArticolo(browser, larg, id) {
   if (!id) { avviso(dove, 'nessun articolo nel Giornale di oggi da provare'); return; }
   const { ctx, page } = await apri(browser, larg, dove);
   try {
+    const t0 = Date.now();
     await page.goto(`${BASE}/giornale/${id}.html`, { waitUntil: 'domcontentloaded', timeout: 45000 });
     await page.waitForURL(/strumento\.html/, { timeout: 20000 });
     await sleep(3000);
     await chiudiFinestre(page); // Benvenuto e Praticantato della prima entrata (una volta sola, voluti)
     await scorri(page);
     let s = await statoQuando(page, x => x.url.includes('articolo=' + id) && x.gzSolo && x.aperti.includes(id) && x.tasti === 5 && x.condividiAlto && !x.coperto);
+    // 14/12: quanto ci mette l'articolo ad apparire da quando si tocca il link (una persona aspetta al massimo 5 secondi)
+    const secondi = Math.round((Date.now() - t0) / 100) / 10;
+    if (s.gzSolo && s.aperti.includes(id) && secondi > 8) avviso(dove, `l'articolo appare dopo ${secondi} secondi`);
     if (!s.url.includes('articolo=' + id)) rotto(dove, `il link non apre l'articolo (va su ${s.url})`);
-    if (!s.gzSolo || !s.aperti.includes(id)) rotto(dove, 'il link apre il Giornale invece dell\'articolo da solo');
+    if (!s.gzSolo || !s.aperti.includes(id)) rotto(dove, `il link apre il Giornale invece dell'articolo da solo (pagina ${s.url}, ${s.testo} caratteri di testo, vista ${s.vista})`);
     if (s.tasti !== 5) rotto(dove, `il menu ha ${s.tasti} tasti invece di 5`);
     if (!s.condividiAlto) rotto(dove, 'manca «Condividi» in alto');
     if (s.coperto) rotto(dove, `una finestra copre l'articolo (${s.coperto})`);
