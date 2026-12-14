@@ -329,6 +329,69 @@ async function giroApp(browser, larg) {
 // Se l'articolo venisse tolto, la sua pagina dà 404 e il collaudo lo dice come avviso.
 const ARTICOLO_PASSATO = 'd8278f73-6f7b-4f63-83da-a1fb38960fa5'; // 6/12/2026, per tutti
 
+// 14/12 (Gab: «abitare, agenda, fa la pagina bianca con scritta gialla, cancella a livello di regola qualunque cosa
+// riporti a questa modalità»): dietro ogni tasto dei 5 si apre ogni foglio e finestra, e si cercano la veste vecchia
+// (riquadri a fondo bianco o crema) e i testi che non si leggono per contrasto (WCAG: 4,5 il testo normale, 3 il grande).
+const VESTE = { chiaro: 0.75, area: 4000, max: 30 };
+async function scansionaVeste(page) {
+  return page.evaluate(({ chiaro, area }) => {
+    const rgb = c => { const m = (c || '').match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; };
+    const lum = c => { const f = x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+    const vis = e => { const r = e.getBoundingClientRect(), st = getComputedStyle(e); return r.width > 2 && r.height > 2 && st.visibility !== 'hidden' && st.display !== 'none' && +st.opacity > 0.05 && r.bottom > 0 && r.top < innerHeight * 3; };
+    const nome = e => (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') || e.tagName.toLowerCase();
+    const testo = e => (e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 50);
+    const fondo = e => { for (let x = e; x; x = x.parentElement) { const st = getComputedStyle(x); if (st.backgroundImage && st.backgroundImage !== 'none' && x !== e) return null; const c = rgb(st.backgroundColor); if (c && c.a > 0.5) return c; } return { r: 10, g: 20, b: 48, a: 1 }; };
+    const chiari = [], illeggibili = [];
+    for (const e of document.querySelectorAll('body *')) {
+      if (e.closest('#nav,header.top,script,style,svg,iframe')) continue;
+      if (!vis(e)) continue;
+      const st = getComputedStyle(e), r = e.getBoundingClientRect();
+      const c = rgb(st.backgroundColor);
+      if (c && c.a > 0.5 && lum(c) > chiaro && r.width * r.height >= area && (st.backgroundImage === 'none')) chiari.push(`${nome(e)} «${testo(e)}»`);
+      const proprio = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim().length > 1);
+      if (!proprio) continue;
+      const f = rgb(st.color), b = fondo(e); if (!f || !b) continue;
+      const fa = f.a * (+st.opacity || 1), fm = { r: f.r * fa + b.r * (1 - fa), g: f.g * fa + b.g * (1 - fa), b: f.b * fa + b.b * (1 - fa) };
+      const L1 = lum(fm), L2 = lum(b), rapp = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+      const px = parseFloat(st.fontSize), grande = px >= 24 || (px >= 18.66 && +st.fontWeight >= 700);
+      if (rapp < (grande ? 3 : 4.5)) illeggibili.push(`${nome(e)} «${testo(e)}» (contrasto ${rapp.toFixed(1)})`);
+    }
+    // si tiene il più esterno dei riquadri chiari (i figli dentro un riquadro chiaro sono lo stesso problema)
+    return { chiari: [...new Set(chiari)].slice(0, 8), illeggibili: [...new Set(illeggibili)].slice(0, 8) };
+  }, VESTE);
+}
+async function giroVeste(browser, larg) {
+  const { ctx, page } = await apri(browser, larg, `${VISTA}/${larg} · veste`);
+  const segna = (dove, s) => { s.chiari.forEach(x => rotto(dove, `veste vecchia, riquadro chiaro: ${x}`)); s.illeggibili.forEach(x => rotto(dove, `testo che non si legge: ${x}`)); };
+  try {
+    await page.goto(`${BASE}/communitas-aeterna-prova/strumento.html`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await sleep(5000); await chiudiFinestre(page);
+    for (const [v, nomeT] of TASTI) {
+      const apriTasto = async () => { await chiudiFinestre(page); await page.evaluate(v => document.querySelector(`#nav button[data-v="${v}"]`)?.click(), v); await sleep(2500); };
+      await apriTasto();
+      segna(`${VISTA}/${larg} · ${nomeT}`, await scansionaVeste(page));
+      const etichette = await page.evaluate(() => [...document.querySelectorAll('#corpo button, #corpo [role="button"], #corpo a[href^="#"], #corpo a[href*="strumento.html?v="], #corpo a[href^="?v="]')]
+        .filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.disabled; })
+        .map(e => (e.innerText || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 40)));
+      const pulita = et => et.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+      const viste = new Set();
+      for (let i = 0; i < Math.min(etichette.length, VESTE.max); i++) {
+        const et = etichette[i]; if (!et || viste.has(et) || /^(Condividi|Esci|Entra|Accedi|Lascia|Elimina|Cancella|Annulla|Paga|Acquista|Compra|Manda|Invia|Pubblica)/i.test(et)) continue;
+        viste.add(et);
+        await apriTasto();
+        const ok = await page.evaluate(({ i, et }) => { const l = [...document.querySelectorAll('#corpo button, #corpo [role="button"], #corpo a[href^="#"], #corpo a[href*="strumento.html?v="], #corpo a[href^="?v="]')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.disabled; });
+          const e = l.find(x => (x.innerText || x.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 40) === et) || l[i]; if (!e) return false; e.click(); return true; }, { i, et });
+        if (!ok) continue;
+        await sleep(1800);
+        const s = await scansionaVeste(page);
+        if (s.chiari.length || s.illeggibili.length) { segna(`${VISTA}/${larg} · ${nomeT} › ${pulita(et)}`, s); await foto(page, `${VISTA}-${larg}-veste-${nomeT}-${pulita(et)}`); }
+        fatti.push(`${VISTA}/${larg} · ${nomeT} › ${pulita(et)}`);
+      }
+    }
+  } catch (e) { avviso(`${VISTA}/${larg} · veste`, 'giro interrotto: ' + String(e.message).split('\n')[0].slice(0, 120)); }
+  await ctx.close();
+}
+
 async function giroArticolo(browser, larg, id, passato) {
   const dove = `${VISTA}/${larg} · articolo ${passato ? 'di un giorno passato ' : ''}da link`;
   if (!id) { avviso(dove, 'nessun articolo nel Giornale di oggi da provare'); return; }
@@ -519,9 +582,11 @@ async function giroDiretta(browser, larg) {
     if (solo.includes('accesso')) await Promise.all(lar.map(l => giroAccesso(browser, l)));
     if (solo.includes('diretta')) await Promise.all(lar.map(l => giroDiretta(browser, l)));
     if (solo.includes('acquista')) await giroAcquista(browser);
+    if (solo.includes('veste')) await giroVeste(browser, 'telefono');
   } else {
   const articoli = await Promise.all(lar.map(l => giroApp(browser, l)));
   await Promise.all(lar.map((l, i) => giroArticolo(browser, l, articoli[i] || articoli.find(Boolean))));
+  await giroVeste(browser, 'telefono');
   const passatoEsiste = await fetch(`${BASE}/giornale/${ARTICOLO_PASSATO}.html`).then(r => r.ok, () => false);
   if (passatoEsiste) await Promise.all(lar.map(l => giroArticolo(browser, l, ARTICOLO_PASSATO, true)));
   else avviso(`${VISTA} · articolo di un giorno passato`, `la pagina giornale/${ARTICOLO_PASSATO}.html non c'è più: scegliere un altro articolo per la prova`);
