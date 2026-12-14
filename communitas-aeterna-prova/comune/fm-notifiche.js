@@ -1,7 +1,8 @@
 /* Le notifiche sul telefono · 24/10/2026, Gab: «crea anche le notifiche dell'app» (SQL 117, funzione «notifiche», sw.js).
    8/11/2026, Gab: «voglio che sia di default un utente al massimo può toglierla, ma non possiamo aspettare che uno pensi di volersi attivare una notifica».
-   Da ora: chi è entrato, al primo tocco sulla pagina, riceve la domanda del telefono (al massimo una volta al giorno finché non risponde).
+   Da ora: chi è entrato, al primo tocco sulla pagina, riceve la domanda del telefono.
    15/11: prima della domanda del sistema si apre una finestrella dell'app con «Attiva le notifiche» e «Non ora».
+   12/12: la finestrella si mostra una volta sola; dopo «Non ora» non torna più da sola (Gab, scheda «Mai più da sola»).
    Detto sì, il telefono resta iscritto da solo. In I miei dati: «Notifiche attive · prova» e «Spegni le notifiche».
    Uso: <div data-fm-notifiche></div> (il tasto in I miei dati), fmNotifiche(db). La domanda automatica parte da sola dove c'è window.db.
    Su iPhone le notifiche esistono solo con l'app messa sullo schermo (iOS 16.4 o più). Dentro l'apk vecchio (webview) il telefono non le permette. */
@@ -51,8 +52,9 @@
          deve chiedere una volta il permesso delle notifiche. L'apk lo chiede solo dentro promemoria(): con un'ora già passata
          chiede il permesso e non programma niente. Se il permesso c'è già, il telefono non mostra nulla. Al massimo una volta al giorno. */
       if(s && typeof APP.promemoria === 'function'){
-        var ult = +leggi('fm_apk_permesso') || 0;
-        if(Date.now() - ult > 864e5){ scrivi('fm_apk_permesso', String(Date.now())); try{ APP.promemoria('fm-permesso-notifiche', '', '0'); }catch(e){} }
+        /* 12/12 (Gab: «ancora mi dice di attivare le notifiche, sono spesso nella pagina online, perchè me lo deve richiedere?»,
+           scelta sulla scheda «Mai più da sola»): il permesso dell'apk si chiede una volta sola, non più ogni giorno. */
+        if(!leggi('fm_apk_permesso')){ scrivi('fm_apk_permesso', String(Date.now())); try{ APP.promemoria('fm-permesso-notifiche', '', '0'); }catch(e){} }
       }
     }).catch(function(){});
     try{ db.auth.onAuthStateChange(function(ev, s){
@@ -88,8 +90,9 @@
     autoFatto = true;
     if(Notification.permission === 'granted'){ iscrivi().then(function(s){ return salva(db, s); }).catch(function(){}); return; }
     if(Notification.permission !== 'default') return;
-    var ultima = +leggi(CHIESTO) || 0;
-    if(Date.now() - ultima < 864e5) return;                     /* chi ha chiuso la domanda senza rispondere la rivede domani */
+    /* 12/12 (Gab, scheda «Mai più da sola»): la finestrella si mostra una volta sola per telefono o computer.
+       Dopo «Non ora», o la domanda del sistema chiusa senza rispondere, l'app non la richiede più: si accendono da I miei dati. */
+    if(leggi(CHIESTO)) return;
     /* 15/11 (Gab: «Ok richiesta pemesso»): prima una finestrella dell'app che dice a cosa servono, poi la domanda del telefono o del computer.
        La finestrella aspetta che non ci sia un'altra finestra aperta (Praticantato, benvenuto). «Non ora» = si rivede domani. */
     function altraAperta(){ return !!document.querySelector('#fp-velo,.tc-foglio,#cmp-f,#fn-velo'); }

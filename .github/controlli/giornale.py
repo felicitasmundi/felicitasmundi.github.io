@@ -175,6 +175,11 @@ def pagina(a, tutti=()):
     testo = a.get("contenuto") or ""
     titolo = (a.get("titolo") or "").strip() or corto(testo, 70) or "FelicitasMundi"
     descr = corto(testo, 180) if testo.strip() else "FelicitasMundi"
+    # 12/12 · descrizione dell'anteprima del link fatta apposta, se c'è: giornale-extra/<id>.anteprima.txt (il testo dell'articolo non cambia)
+    descr_f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "giornale-extra", aid + ".anteprima.txt")
+    if re.fullmatch(r"[0-9a-f-]{36}", aid) and os.path.isfile(descr_f):
+        with open(descr_f, encoding="utf-8") as f:
+            descr = f.read().strip() or descr
     img = (a.get("immagine_url") or "").strip()
     if not img.startswith("https://"):
         img = f"https://i.ytimg.com/vi/{yt}/hqdefault.jpg" if yt else IMMAGINE_BASE
@@ -212,6 +217,7 @@ def pagina(a, tutti=()):
     return f"""<!doctype html>
 <html lang="it"><head>
 <meta charset="utf-8">
+<script>location.replace("/communitas-aeterna-prova/strumento.html?v=giornale&articolo={aid}"+(location.hash==="#prenota"?"#prenota":""));</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>{E(titolo)} · FelicitasMundi</title>
@@ -301,8 +307,7 @@ a.par{{color:inherit;font-weight:700;text-decoration:underline;text-decoration-c
 </article>
 </main>
 <script>
-/* chi apre il link entra nell'app, sull'articolo, con il menu; la pagina resta per l'anteprima dei link e per chi non ha JavaScript */
-location.replace("/communitas-aeterna-prova/strumento.html?v=giornale&articolo={aid}"+(location.hash==="#prenota"?"#prenota":""));
+/* chi apre il link entra subito nell'app, sull'articolo (rimando in testa alla pagina); la pagina resta per l'anteprima dei link e per chi non ha JavaScript */
 /* Condividi in alto */
 document.querySelectorAll("[data-condividi]").forEach(function(b){{b.onclick=function(){{
   var d={{title:{js(titolo)},url:{js(indirizzo)}}};
