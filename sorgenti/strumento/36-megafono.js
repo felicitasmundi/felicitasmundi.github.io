@@ -32,11 +32,14 @@ function pbPassi(){
   var p=["foto","parole"];if(PB_CERV!==false&&M.voci!==false)p.push("cervello");p.push("chi","anteprima");return p;}
 function pbTesta(sopra,tit,destra){return '<div class="abx-testa"><div><span class="abx-sopra">'+esc(sopra)+'</span><h1>'+esc(tit)+'</h1></div>'+(destra||'')+'</div>';}
 
+function pbCondividi(){var b0=$("#pb-cond");if(!b0)return;b0.onclick=function(){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=megafono";
+    if(navigator.share){navigator.share({title:"Pubblica · FelicitasMundi",url:u}).catch(function(){});return;}
+    if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){var b=$("#pb-cond");if(b){b.textContent="Copiato";setTimeout(function(){if($("#pb-cond"))$("#pb-cond").textContent="Condividi";},1500);}});};}
 function vMegafono(){
   var c=$("#corpo");
   if(M.tipo==="articolo"&&!M.tit&&!M.tx&&M.passo===1&&!M.foto)pbLeggiBozza();
   if(M.tipo&&M.tipo!=="articolo"&&M.tipo!=="karma_yoga")M.tipo="";
-  if(!io.id){c.innerHTML='<div class="abx pb">'+pbTesta("Abitare","Pubblica")+'<div class="pb-porta abx-v chiusa" style="--k:var(--fm-oro)"><b>Si pubblica da dentro</b><small>Si entra col codice che arriva per mail.</small><a class="abx-oro pb-entra" href="'+ENTRA+'">Entra</a></div></div>';return;}
+  if(!io.id){c.innerHTML='<div class="abx pb">'+pbTesta("Abitare","Pubblica",'<button type="button" class="abx-cond" id="pb-cond">Condividi</button>')+'<div class="pb-porta abx-v chiusa" style="--k:var(--fm-oro)"><b>Si pubblica da dentro</b><small>Si entra col codice che arriva per mail.</small><a class="abx-oro pb-entra" href="'+ENTRA+'">Entra</a></div></div>';pbCondividi();return;}
   if(!M.tipo||!pbPuo()){pbPorte(c);return;}
   if(M.tipo==="articolo")pbSondaCervello();
   if(M.fatto){pbFatto(c);return;}
@@ -68,9 +71,7 @@ function pbPorte(c){
       '<button type="button" class="pb-porta abx-v'+(puo?'':' chiusa')+'" data-pb="articolo" style="--k:var(--fm-aria)">'+pbIc("art")+'<b>Articolo</b>'+(puo?'':'<small>Si apre col Karma Yoga.</small>')+'</button>'+
       '<button type="button" class="pb-porta abx-v'+(puo?'':' chiusa')+'" data-pb="karma_yoga" style="--k:var(--fm-terra)">'+pbIc("dono")+'<b>Dono · scambio</b>'+(puo?'':'<small>Si apre col Karma Yoga.</small>')+'</button>'+
     '</div></div>';
-  $("#pb-cond").onclick=function(){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=megafono";
-    if(navigator.share){navigator.share({title:"Pubblica · FelicitasMundi",url:u}).catch(function(){});return;}
-    if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){var b=$("#pb-cond");if(b){b.textContent="Copiato";setTimeout(function(){if($("#pb-cond"))$("#pb-cond").textContent="Condividi";},1500);}});};
+  pbCondividi();
   c.querySelectorAll("[data-pb]").forEach(function(b){b.onclick=function(){if(!puo)return;var t=b.getAttribute("data-pb");
     if(M.tipo!==t){pbAzzera();M.tipo=t;}M.passo=1;M.msg="";vMegafono();window.scrollTo(0,0);};});
   if(puo)pbProposte();
