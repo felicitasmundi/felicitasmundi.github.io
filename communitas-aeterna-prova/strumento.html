@@ -696,6 +696,19 @@ html.gz-attesa #corpo{visibility:hidden}
 /* riga del cielo e del santo sotto la data del Giornale (SQL 385) */
 .gz-cielo{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 0;font-family:var(--sans);font-size:17px;color:var(--tenue)}
 .gz-cielo span{overflow-wrap:anywhere}.gz-cielo .gz-c-luna,.gz-cielo .gz-c-cielo{color:var(--oro2,#f3dca6)}
+
+/* 14/12/2026 menu e testata con testo ingrandito dal telefono (Gab: «risulta più largo dello schermo», «taglia anche titolo»).
+   Come le app ufficiali: il resto della pagina cresce con la grandezza del testo scelta nel telefono; la barra dei 5 tasti
+   e la testata del Giornale restano della loro misura, così la pagina non si allarga e nessuna parola tocca il bordo.
+   Il contenuto invece va a capo: nessuna colonna si allarga oltre lo schermo, una parola più lunga della colonna va a capo. */
+.top,.top *,.nav,.nav *,.gz-nome,.gz-riga,.gz-riga *{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+.corpo{overflow-wrap:anywhere}
+.ep-p span{overflow-wrap:normal}
+.corpo *,.nav button,.top>*{min-width:0}
+/* Le sei porte di Espandi: le colonne sono quante ne permette la parola più lunga, con margine (pezzo 06b, data-col e --col).
+   Con il testo grande o su un telefono stretto diventano meno (sei, tre, due, una) invece di spezzare o toccare il bordo (come Apple). */
+.ep-porte[data-col]{grid-template-columns:repeat(var(--col),minmax(0,1fr))!important}
 </style>
 <style id="riordino-15-11">
 .esp-scorri,.tm-giro,.esp-riga{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:6px;scrollbar-width:none}
@@ -924,6 +937,36 @@ function ytChiedi(orma){try{if(db&&db.functions)db.functions.invoke("youtube-inf
   }
   guarda();addEventListener("resize",guarda);addEventListener("orientationchange",function(){setTimeout(guarda,300);});
   document.addEventListener("DOMContentLoaded",guarda);setTimeout(guarda,1000);setTimeout(guarda,3000);
+})();
+/* 14/12/2026 Card che si adattano alla grandezza del testo (Android «Dimensione carattere», WebView, Chrome) e alla larghezza.
+   Come le app ufficiali: le parole non si spezzano e non toccano il bordo; se la parola più lunga non sta, la griglia
+   passa a meno colonne (attributo data-col, regole nel foglio di stile). Si rifà quando la pagina cambia o cambia misura. */
+(function(){
+  function adatta(){
+    document.querySelectorAll(".ep-porte").forEach(function(g){
+      g.removeAttribute("data-col");g.style.removeProperty("--col");
+      var n=getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length; /* colonne previste dal disegno */
+      [6,3,2,1].filter(function(k){return k<n;}).some(function(k){
+        var stretta=[].some.call(g.querySelectorAll(".ep-p"),function(c){
+          var t=c.querySelector("span");if(!t||!c.clientWidth)return false;
+          var cs=getComputedStyle(c),dentro=c.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+          var r=document.createRange();r.selectNodeContents(t);
+          return r.getBoundingClientRect().width>dentro+0.5; /* la parola deve stare dentro il margine interno della card */
+        });
+        if(!stretta)return true; /* ci sta: si resta così */
+        g.setAttribute("data-col","");g.style.setProperty("--col",String(k));return false;
+      });
+    });
+  }
+  var attesa=0;function presto(){if(attesa)return;attesa=requestAnimationFrame(function(){attesa=0;adatta();});}
+  function parti(){
+    adatta();
+    new MutationObserver(function(l){for(var i=0;i<l.length;i++)if(l[i].addedNodes.length){presto();return;}})
+      .observe(document.body,{childList:true,subtree:true});
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",parti);else parti();
+  addEventListener("resize",presto);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(presto);
 })();
 /* LE DUE ANIMAZIONI · 21 ott 11:32-11:36, Gab: «rendere questi video una costante della piattaforma […] che non si disperdano e restino visibili» · «ok per tutto, rendi operativa».
    I file in video/ li aggiorna il thread «Due animazioni per il Festival». 22 ott, Gab: niente «Guarda», partono da sole quando si vedono e crescono mentre si scorre (comune/fm-video.js). */
