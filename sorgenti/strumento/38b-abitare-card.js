@@ -10,7 +10,8 @@ var ABX_IC={
   team:'<circle cx="8" cy="9" r="3"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M2.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5M14 14.6c2.6-.6 5.6.7 6.5 4.4"/>',
   ct:'<rect x="5" y="3" width="14" height="18" rx="2.5"/><circle cx="12" cy="10" r="2.6"/><path d="M8 17c.7-2 2.2-3 4-3s3.3 1 4 3"/>',
   mc:'<path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8 12h8M8 15.5h6"/>',
-  ob:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>'};
+  ob:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+  libro:'<path d="M4 5.5C6.5 4 9.5 4 12 5.5v14c-2.5-1.5-5.5-1.5-8 0z"/><path d="M20 5.5C17.5 4 14.5 4 12 5.5v14c2.5-1.5 5.5-1.5 8 0z"/><path d="M14.5 9.5h3M14.5 12.5h3"/>'};
 function abxIc(k){return '<svg class="abx-ic" viewBox="0 0 24 24" aria-hidden="true">'+ABX_IC[k]+'</svg>';}
 function abxCard(id,el,ic,tit,chiusa,larga){
   return '<button type="button" class="abx-cd'+(larga?' larga':'')+(chiusa?' chiusa':'')+'" data-abx="'+id+'" style="--k:var(--fm-'+el+')">'+
@@ -69,15 +70,15 @@ function abxPunto(g,el){var u=document.querySelector('.abx-gg [data-g="'+g+'"] u
 function abxBento(guido,puoi){
   var b=$("#abx-bento");if(!b)return;var chiusa=puoi===false;
   b.innerHTML=abxCard("ric","fuoco","ric","Richieste",false,true)+abxCard("team","aria","team","Team e chat",chiusa)+abxCard("ct","acqua","ct","Contatti",chiusa)+
-    abxCard("mc","terra","mc","Contenuti",chiusa)+abxCard("ob","etere","ob","Obiettivi",chiusa);
+    abxCard("mc","terra","mc","Contenuti",chiusa)+abxCard("ob","etere","ob","Obiettivi",chiusa)+abxCard("libro","oro","libro","Libro contabile",chiusa,true);
   b.dataset.chiusa=chiusa?"1":"";
   b.querySelectorAll("[data-abx]").forEach(function(x){x.onclick=function(){abxApri(x.getAttribute("data-abx"),guido);};});
 }
 function abxApri(k,guido){
   var chiusa=$("#abx-bento")&&$("#abx-bento").dataset.chiusa==="1";
   if(k==="ric"){vai("assistenza");setTimeout(function(){var m=$("#ass-mie");if(m)m.scrollIntoView({block:"start"});},400);return;}
-  if(chiusa&&/^(team|ct|mc|ob)$/.test(k)){
-    var tt={team:"Team e chat",ct:"Contatti",mc:"Contenuti",ob:"Obiettivi"}[k];
+  if(chiusa&&/^(team|ct|mc|ob|libro)$/.test(k)){
+    var tt={team:"Team e chat",ct:"Contatti",mc:"Contenuti",ob:"Obiettivi",libro:"Libro contabile"}[k];
     var w=abxFoglio(tt,'<p class="abx-t">Si apre col Karma Yoga.</p><button type="button" class="abx-oro" id="abx-karma">Karma Yoga ›</button>');
     $("#abx-karma").onclick=function(){abxChiudi();if(typeof comeFunzionaPrat==="function")comeFunzionaPrat();};return;}
   if(k==="ponti"){abxFoglio("Ponti per l'autosufficienza",AB_PONTI.map(function(t){return '<p class="abx-t">'+esc(t)+'</p>';}).join("")+
@@ -109,6 +110,7 @@ function abxApri(k,guido){
     var b=$("#ab-mc-l");mcCarica(b);
     new MutationObserver(function(){var v=$("#abx-mc-v");if(v&&b.innerHTML.trim())v.remove();}).observe(b,{childList:true});
     return;}
+  if(k==="libro"){if(typeof abxLibro==="function")abxLibro();return;}
   if(k==="dir"){abxFoglio("Vai in diretta",vaiDirettaHTML(),"fuoco");vaiDirettaLega();return;}
   if(k==="pers"){abxFoglio("Persone",'<div id="sett-pers"><p class="nota">Un momento…</p></div>'+
       (io.nucleo?'<div class="fine"><button class="mini oro" data-vai="persone">Persone</button><button class="mini oro" data-vai="staff">Aggiungi una persona</button><button class="mini" data-vai="createam">Crea un team</button><button class="mini" data-vai="plancia">Chi vede cosa</button></div>':''),"aria");
