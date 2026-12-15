@@ -724,6 +724,12 @@ html.fm-scala .gz-riga{zoom:calc(1/var(--fm-scala))}
 html.fm-scala .gz-occ0{zoom:calc(1/var(--fm-scala))}
 .gz-occ0{white-space:nowrap}
 .gz-riga{flex-wrap:wrap;row-gap:2px}
+.g4-cerv .g4-cerv-v{padding:10px 0;border-top:1px solid rgba(var(--el,212,175,106),.35)}
+.g4-cerv .g4-cerv-v:first-of-type{border-top:0;padding-top:2px}
+.g4-cerv .g4-cerv-t{display:block;width:100%;text-align:left;background:none;border:0;padding:4px 0;cursor:pointer;font:700 21px Georgia,"Times New Roman",serif;color:var(--inchiostro);text-decoration:underline;text-decoration-color:rgba(var(--el,212,175,106),.7);text-underline-offset:4px}
+.g4-cerv .g4-cerv-t .gz-tg{font-weight:500;text-decoration:none;display:inline-block;margin-left:6px;vertical-align:2px}
+.g4-cerv .g4-cerv-c{margin:6px 0 0;font:400 18px/1.45 var(--sans);color:var(--inchiostro);opacity:.92}
+.g4-cerv .video{margin-top:10px}
 </style>
 <style id="riordino-15-11">
 .esp-scorri,.tm-giro,.esp-riga{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:6px;scrollbar-width:none}
@@ -3916,7 +3922,7 @@ function g4Testa(g){
   var s1=function(x){return ' g4-sale';};
   return '<div class="gz"><div class="gz-riga"><span>'+esc(g.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric"}))+'</span><span>Edizione delle 9</span>'+(typeof scTasto==="function"?scTasto("gz-scarica"):"")+'</div><p class="gz-cielo" id="g4-cielo" hidden></p>'+
       '<p class="gz-occ0">Giornale</p><p class="gz-nome">FelicitasMundi</p><div class="gz-doppio"></div><div id="g4-oggi" style="margin-top:16px"></div><p class="gz-quanti" id="gz-quanti" hidden></p>'+
-      '<div id="g4-art"></div><div id="g4-arg" hidden></div><div class="gz-doppio"></div></div>'+
+      '<div id="g4-art"></div><div id="g4-cerv" hidden></div><div id="g4-arg" hidden></div><div class="gz-doppio"></div></div>'+
     '<div class="g4-apre"><p class="grande" id="g4-mosse" hidden></p></div>'+
     '<div id="g4-radio"></div>'+
     (fest?'<div class="g4-t g4-prog'+s1()+'"><a href="/felicitas-festival-21-novembre-baratili/?c=10182300"><img src="casa/festival-trame-banda.jpg" alt="Felicitas Festival, TRAME, la forza di essere connessi, 21 novembre 2026, Baratili San Pietro"></a><div class="in">'+
@@ -4433,7 +4439,7 @@ function vGiornale(){
     });
   });
   g4Riempi(da,a,questo);
-  g4VideoOggi();g4Cielo();g4Argomenti();g4Emporio(da,questo);
+  g4VideoOggi();g4Cielo();g4Cervello(da,a,questo);g4Argomenti();g4Emporio(da,questo);
 }
 function mediaHTML(o,firme){
   return (o.orma_file||[]).map(function(f){var u=firme[f.indirizzo];if(!u)return "";
@@ -4492,6 +4498,38 @@ function g4Emporio(da,questo){
           '<span class="g4-emp-foto">'+pr.slice(0,4).map(function(p){return p.foto?'<img src="'+esc(p.foto)+'" alt="" loading="lazy">':'<span class="g4-emp-v"></span>';}).join("")+'</span>'+
           '<span class="g4-emp-cosa">'+esc(pr.length===1?pr[0].nome:pr.length+" prodotti")+'</span></a>';}).join("")+'</div></section>');
   },function(){});
+}
+/* Giornale: un riquadro al giorno «Nuovo nel Cervello» con le card entrate quel giorno e le voci nuove.
+   Ognuno vede solo le card che il Cervello gli fa leggere; restano fuori le Regole e le indicazioni di lavoro. */
+var G4_CERV_FUORI=/^(regole|indicazioni|istruzioni)\b/i;
+function g4Cervello(da,a,questo){
+  if(!db)return;
+  var dI=new Date(da).toISOString(),aI=new Date(a).toISOString();
+  var card=db.from("cervello_righe").select("id,testo,scritta_il,capitolo_id,cervello_capitoli(id,titolo,livello)")
+    .gte("scritta_il",dI).lt("scritta_il",aI).order("scritta_il",{ascending:true}).limit(60)
+    .then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];});
+  var voci=db.from("cervello_capitoli").select("id,titolo,livello,aperto_il")
+    .gte("aperto_il",dI).lt("aperto_il",aI).not("livello","is",null).order("aperto_il",{ascending:true}).limit(20)
+    .then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];});
+  Promise.all([card,voci]).then(function(v){
+    var B=$("#g4-cerv");
+    if(vista!=="giornale"||giorno!==questo||!B)return;
+    var ok=function(c){return c&&c.titolo&&c.livello&&!G4_CERV_FUORI.test(String(c.titolo).trim());};
+    var gr={},ord=[];
+    v[1].forEach(function(c){if(!ok(c))return;if(!gr[c.id]){gr[c.id]={id:c.id,titolo:c.titolo,nuova:true,card:[]};ord.push(c.id);}});
+    v[0].forEach(function(r){var c=r.cervello_capitoli;if(!ok(c))return;
+      if(!gr[c.id]){gr[c.id]={id:c.id,titolo:c.titolo,nuova:false,card:[]};ord.push(c.id);}
+      var t=String(r.testo||"").trim(),tit=t.split("\n")[0].trim(),yt=(t.match(/https:\/\/\S+/g)||[]).filter(function(u){return ytId(u);})[0]||"";
+      gr[c.id].card.push({tit:tit,yt:yt});});
+    if(!ord.length){B.innerHTML="";B.hidden=true;return;}
+    B.innerHTML='<section class="gz-lastra g4-cerv" style="--el:'+GZ_EL.etere+'" aria-label="Nuovo nel Cervello"><p class="gz-occ"><i></i>Nuovo nel Cervello</p>'+
+      ord.map(function(k){var g=gr[k];
+        return '<div class="g4-cerv-v"><button type="button" class="g4-cerv-t" data-cerv-voce="'+esc(g.id)+'">'+esc(g.titolo)+(g.nuova?' <span class="gz-tg">voce nuova</span>':'')+'</button>'+
+          g.card.map(function(c){return '<p class="g4-cerv-c">'+esc(c.tit)+'</p>'+(c.yt?linkHTML(c.yt):'');}).join("")+'</div>';}).join("")+
+      '</section>';
+    B.hidden=false;
+    B.querySelectorAll("[data-cerv-voce]").forEach(function(b){b.onclick=function(){window.fmVoceIniziale=b.getAttribute("data-cerv-voce");vai("coscienza");};});
+  });
 }
 /* CERVELLO · il libro Felicitas e i cerchi
    19 ott 17:59, Gab: «Vorrei rendere così operativi i cerchi dei vicinati oggi coinvolti, in modo da dare ruoli tra logistica comunità e tecnologia».
