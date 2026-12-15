@@ -85,7 +85,12 @@ function pagApri(url){
     b.innerHTML='<div class="pag-bar"><button type="button" class="mini" id="pag-torna">‹ Torna</button></div><iframe class="pag-in" title="Pagina"></iframe>';
     document.body.appendChild(b);window.addEventListener("resize",pagMisura);$("#pag-torna").onclick=pagChiudi;
     var f=b.querySelector("iframe");
-    f.addEventListener("load",function(){try{var d=f.contentDocument;if(!d||d.__fm)return;d.__fm=true;
+    /* 15/12 Gab «in alcune pagine i cerchietti vengono tagliati» · «Esatto pubblica»: la cornice sta sotto il menu (z-index 4, il menu 5),
+       così il cerchio d'oro che sporge resta intero; e dentro l'app c'è una sola barra per tornare, «‹ Torna»:
+       la barra propria della pagina («‹ FelicitasMundi», ferma in alto) si nasconde solo qui dentro. */
+    f.addEventListener("load",function(){try{var d=f.contentDocument;if(!d)return;
+      if(!d.getElementById("fm-in-app")){var st=d.createElement("style");st.id="fm-in-app";st.textContent="header.testa{display:none!important}";(d.head||d.documentElement).appendChild(st);}
+      if(d.__fm)return;d.__fm=true;
       /* dentro la pagina: i link verso l'app, l'accesso o fuori dal sito si aprono al posto dell'app, non dentro la cornice */
       d.addEventListener("click",function(ev){var a=ev.target.closest&&ev.target.closest("a[href]");if(!a)return;var h=a.getAttribute("href")||"";
         if(h.charAt(0)==="#")return;var u;try{u=new URL(h,f.contentWindow.location.href);}catch(e){return;}
@@ -102,7 +107,7 @@ document.addEventListener("click",function(ev){var a=ev.target.closest&&ev.targe
   if(!/^[a-z0-9-]+\.html([?#].*)?$/i.test(h)||PAG_FUORI.test(h))return;ev.preventDefault();pagApri(h);});
 /* toccando il menu la pagina aperta si chiude */
 document.addEventListener("click",function(ev){if(ev.target.closest&&ev.target.closest("#nav button"))pagChiudi();},true);
-document.head.insertAdjacentHTML("beforeend","<style>#pag-box{position:fixed;left:0;right:0;top:0;bottom:0;z-index:6;background:#0a1430;display:flex;flex-direction:column}#pag-box[hidden]{display:none}#pag-box .pag-bar{padding:8px 12px;background:#0f1638;border-bottom:1px solid rgba(212,175,106,.3)}#pag-box .pag-in{flex:1;width:100%;border:0;display:block}</style>");
+document.head.insertAdjacentHTML("beforeend","<style>#pag-box{position:fixed;left:0;right:0;top:0;bottom:0;z-index:4;background:#0a1430;display:flex;flex-direction:column}#pag-box[hidden]{display:none}#pag-box .pag-bar{padding:8px 12px;background:#0f1638;border-bottom:1px solid rgba(212,175,106,.3)}#pag-box .pag-in{flex:1;width:100%;border:0;display:block}</style>");
 
 /* testo dei Ponti per l'autosufficienza (Gab 6/12 12:13 «va bene la bozza»): dal 14/12 si apre in ESPANDI (abxApri "ponti") */
 var AB_PONTI=["Abitare diventa il posto dove essere accompagnati verso l'autosufficienza, vicinato per vicinato.",
