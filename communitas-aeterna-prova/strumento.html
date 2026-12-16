@@ -5910,6 +5910,12 @@ function vDati(){
       '<div class="azioni" style="margin-top:10px"><button class="btn pieno" id="d-salva">Salva</button><span class="m" id="d-esito"></span></div></div>'+
       '<div class="card" style="margin-top:10px"><b>Il mio villaggio e il mio vicinato</b><span class="t" id="d-luoghi">Un momento…</span><div class="fine"><a class="mini" href="cervello.html?c=10182300#ingresso">Come si entra in un vicinato</a></div></div>'+
       '<div class="card" style="margin-top:10px"><b>Mail</b><label class="t" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="d-avvisi"'+(d.avvisi_mail===false?'':' checked')+'> Avvisi</label><label class="t" id="d-mg-r" hidden style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="d-mg" checked> Giornale la mattina</label><label class="t" id="d-ms-r" hidden style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="d-ms" checked> Resoconto serale</label><span class="m" id="d-avvisi-esito"></span></div>'+
+      /* ⭐ 16/12/2026, Gab: «è giusto che laura acceda con una password». Facoltativa: il codice per mail resta sempre. Parole tra [ ] da confermare. */
+      '<div class="card" style="margin-top:10px"><b>[ Password ]</b><span class="t">[ Con una password entri senza aspettare il codice. Se la dimentichi, entri col codice. ]</span>'+
+      '<label class="m" for="d-pw" style="display:block;margin-top:8px">[ Nuova password ]</label><input type="password" id="d-pw" autocomplete="new-password">'+
+      '<label class="m" for="d-pw2" style="display:block;margin-top:8px">[ Ripetila ]</label><input type="password" id="d-pw2" autocomplete="new-password">'+
+      '<div id="d-pw-cod" hidden><label class="m" for="d-pw-n" style="display:block;margin-top:8px">[ Il codice arrivato per mail ]</label><input type="text" id="d-pw-n" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>'+
+      '<div class="azioni" style="margin-top:10px"><button class="btn pieno" id="d-pw-salva">[ Salva la password ]</button><span class="m" id="d-pw-esito"></span></div></div>'+
       /* 31/10: le notifiche del telefono stanno qui, non più in fondo a Espandi */'<div data-fm-notifiche style="margin-top:10px"></div>'+
       '<div class="card" style="margin-top:10px"><b>Segnala un problema tecnico</b><span class="m">Un pagamento che non si vede, una pagina che non si apre, una cosa che non funziona.</span><textarea id="d-segnala" style="min-height:70px"></textarea><div class="azioni"><button class="btn" id="d-manda">Manda</button><span class="m" id="d-segnala-esito"></span></div></div>'+
       '<div class="card" style="margin-top:10px"><b>Account</b><span class="t">Entri con la tua mail e un codice.</span><div class="fine"><a class="mini" href="privacy.html" target="_blank">Privacy</a><a class="mini" href="privacy.html#condizioni" target="_blank">Condizioni</a><a class="mini" href="privacy.html#cookie" target="_blank">Cookie</a><button class="mini" id="d-esci">Esci</button></div></div>';
@@ -5919,6 +5925,18 @@ function vDati(){
       if(io.luogoC&&(!riga.cognome||!riga.luogo)){$("#d-esito").textContent="Servono nome, cognome e di dove sei.";return;}
       b.disabled=true;db.from("persone").update(riga).eq("id",io.id).then(function(x){b.disabled=false;
         if(x&&x.error){$("#d-esito").textContent=errore(x.error);return;}io.nome=riga.nome;nomi[io.id]=riga.nome;$("#d-esito").textContent="Salvato.";});};
+    $("#d-pw-salva").onclick=function(){var b=this,es=$("#d-pw-esito"),pw=$("#d-pw").value,pw2=$("#d-pw2").value,cod=$("#d-pw-cod"),n=($("#d-pw-n").value||"").replace(/\D/g,"");
+      if(pw.length<8){es.textContent="[ Almeno 8 caratteri ]";return;}if(pw!==pw2){es.textContent="[ Le due password non sono uguali ]";return;}
+      if(!cod.hidden&&n.length!==6){es.textContent="Il codice \u00e8 di sei cifre.";return;}
+      b.disabled=true;es.textContent="Un momento…";var dati={password:pw};if(!cod.hidden)dati.nonce=n;
+      db.auth.updateUser(dati).then(function(x){b.disabled=false;var er=x&&x.error;
+        if(!er){$("#d-pw").value=$("#d-pw2").value=$("#d-pw-n").value="";cod.hidden=true;es.textContent="[ Password salvata ]";return;}
+        var m=String(er.code||er.message||"").toLowerCase();
+        /* Supabase chiede un codice per mail se l'accesso è vecchio: si manda e si chiede qui sotto */
+        if(m.indexOf("reauth")>=0||m.indexOf("nonce")>=0){db.auth.reauthenticate().then(function(){cod.hidden=false;es.textContent="[ Ti abbiamo mandato un codice per mail: scrivilo qui sopra e risalva ]";});return;}
+        if(m.indexOf("same")>=0){es.textContent="[ Password salvata ]";return;}
+        if(m.indexOf("weak")>=0){es.textContent="[ Password troppo semplice: allungala ]";return;}
+        es.textContent=errore(er);});};
     $("#d-avvisi").onchange=function(){var v=this.checked;db.from("persone").update({avvisi_mail:v}).eq("id",io.id).then(function(x){$("#d-avvisi-esito").textContent=x&&x.error?errore(x.error):"Salvato.";});};
     /* 15/11 · Gab: «puoi anche mettere in impostazioni la possibilità che uno possa disattivare i singoli componenti mail» (SQL 268: mail_giornale, mail_sera). Senza la 268 le due righe restano nascoste. */
     db.from("persone").select("mail_giornale,mail_sera").eq("id",io.id).maybeSingle().then(function(m){

@@ -38,6 +38,7 @@ a{color:var(--oro);text-decoration:none}
 .ak-colonna:has(.ak-campo[data-stato="codice-mandato"]:not([hidden])) .ak-due{display:none}
 .ak-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:3.2rem;border-radius:999px;border:0;background:var(--oro);color:#1A1405;font:600 1.05rem 'DM Sans',sans-serif;cursor:pointer}
 .ak-colonna:has(.ak-campo[data-stato="codice-mandato"]:not([hidden])) [data-g="manda-codice"]{background:transparent;border:1px solid rgba(212,175,106,.6);color:var(--oro);min-height:2.6rem;font-size:.95rem}
+.ak-link{background:none;border:0;padding:6px 0;color:var(--oro);font:500 .95rem 'DM Sans',sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .ak-btn:disabled{opacity:.45;cursor:default}
 .ak-due-tasti{display:flex;flex-direction:column;gap:8px;align-items:stretch}
 .ak-regole{margin:0;padding:12px 14px;list-style:none;border:1px solid rgba(212,175,106,.25);border-radius:14px;background:rgba(10,12,26,.4);display:flex;flex-direction:column;gap:6px;font-size:.88rem;line-height:1.4;color:rgba(245,240,230,.85)}
@@ -83,6 +84,11 @@ a{color:var(--oro);text-decoration:none}
     <div class="ak-capo"><h1>Entra</h1></div>
     <div class="ak-colonna">
       <div class="ak-campo"><label for="ak-email">la tua mail</label><input id="ak-email" type="email" autocomplete="email" data-c="accesso.email" required></div>
+      <!-- ⭐ 16/12/2026, Gab: «è giusto che laura acceda con una password». Chi ha scelto una password entra con mail e password;
+           il codice per mail resta sempre (prima volta, password dimenticata). Parole tra [ ] da confermare con Gab. -->
+      <div class="ak-campo ak-pw" style="display:none"><label for="ak-password">[ password ]</label><input id="ak-password" type="password" autocomplete="current-password"></div>
+      <button type="button" class="ak-btn ak-pw" data-g="entra-password" style="display:none">[ Entra ]</button>
+      <button type="button" class="ak-link ak-pw" data-g="modo-codice" style="display:none">[ Password dimenticata? Entra col codice ]</button>
       <div class="ak-due">
         <div class="ak-campo"><label for="ak-nome">nome</label><input id="ak-nome" type="text" autocomplete="given-name" data-c="persona.nome" required></div>
         <div class="ak-campo"><label for="ak-cognome">cognome</label><input id="ak-cognome" type="text" autocomplete="family-name" data-c="persona.cognome" required></div>
@@ -90,6 +96,7 @@ a{color:var(--oro);text-decoration:none}
       <div class="ak-nota" data-stato="da-invito" hidden>[ chi ti ha invitato ] ti aspetta: nome e cognome servono anche a te.</div>
       <div class="ak-due-tasti">
         <button type="button" class="ak-btn" data-g="manda-codice">Manda il codice</button>
+        <button type="button" class="ak-link ak-cod" data-g="modo-password">[ Ho una password ]</button>
         <div class="ak-nota" data-stato="codice-mandato" hidden>Il codice &egrave; partito verso <b data-c="accesso.email">[ la mail ]</b>: guarda la posta.</div>
       </div>
       <div class="ak-campo" data-stato="codice-mandato" hidden><label for="ak-codice">il codice di sei cifre</label><input id="ak-codice" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" data-c="accesso.codice" placeholder="&middot;&middot;&middot;&middot;&middot;&middot;"></div>
