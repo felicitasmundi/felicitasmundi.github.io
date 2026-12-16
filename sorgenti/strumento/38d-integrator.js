@@ -123,7 +123,7 @@ function intDisegna(){
     d.innerHTML='<input type="search" class="int-cerca" id="int-cerca" placeholder="Cerca una voce" value="'+esc(INT.cerca)+'">'+
       '<div id="int-risu"></div><div class="int-parti" id="int-parti">'+parti.map(function(p){var el=(INT_PARTI[p.sezione]||["","oro"])[1];
       var nv=(INT.figli[p.id]||[]).filter(function(x){return x.tipo==="voce";}).length;
-      return '<button type="button" class="abx-cd" data-parte="'+p.id+'" style="--k:var(--fm-'+el+')"><span class="abx-su"><span class="int-sg">'+esc(intSigla(p))+'</span><span class="abx-fr">›</span></span><b>'+esc(p.titolo||"")+'</b><small>'+nv+' voci</small></button>';}).join("")+'</div>';
+      return '<button type="button" class="abx-cd" data-parte="'+p.id+'" style="--k:var(--fm-'+el+')"><span class="abx-su"><span class="int-sg">'+esc(intSigla(p))+'</span><span class="abx-fr">›</span></span><b>'+esc(p.titolo||"")+'</b><small>'+nv+(nv===1?' voce':' voci')+'</small></button>';}).join("")+'</div>';
     d.querySelectorAll("[data-parte]").forEach(function(b){b.onclick=function(){INT.parte=b.getAttribute("data-parte");INT.cerca="";intDisegna();window.scrollTo(0,0);};});
     var q=$("#int-cerca");q.oninput=function(){INT.cerca=q.value;intRisultati();};if(INT.cerca)intRisultati();
     return;}
