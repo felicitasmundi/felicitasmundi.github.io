@@ -22,12 +22,14 @@ function vIntegrator(){
   var c=$("#corpo");abxChiudi();
   if(!intPuo()){c.innerHTML='<div class="abx"><h1>Integrator</h1><p class="abx-t">Si apre a chi lavora nella comunità: nucleo, ruoli, operatori e karma yoga.</p></div>';return;}
   if(!INT.spazio){try{INT.spazio=localStorage.getItem("fm-int-spazio")||"si";}catch(e){INT.spazio="si";}}
+  if(INT.spazio==="co"&&!io.nucleo)INT.spazio="si";
   c.innerHTML='<div class="abx int">'+
     '<div class="abx-testa"><div><span class="abx-sopra">Sistema informativo e gestionale</span><h1>Integrator</h1></div>'+
       '<button type="button" class="abx-cond" id="int-cond">Condividi</button></div>'+
-    '<div class="int-spazi" role="tablist">'+
+    '<div class="int-spazi'+(io.nucleo?' tre':'')+'" role="tablist">'+
       '<button type="button" role="tab" data-spazio="si" aria-selected="'+(INT.spazio==="si")+'">Sistema informativo</button>'+
-      '<button type="button" role="tab" data-spazio="ge" aria-selected="'+(INT.spazio==="ge")+'">Gestionale</button></div>'+
+      '<button type="button" role="tab" data-spazio="ge" aria-selected="'+(INT.spazio==="ge")+'">Gestionale</button>'+
+      (io.nucleo?'<button type="button" role="tab" data-spazio="co" aria-selected="'+(INT.spazio==="co")+'">Controllo</button>':'')+'</div>'+
     '<div id="int-dentro"></div></div>';
   $("#int-cond").onclick=function(){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=integrator";
     if(navigator.share){navigator.share({title:"Integrator · FelicitasMundi",url:u}).catch(function(){});return;}
@@ -36,7 +38,7 @@ function vIntegrator(){
     c.querySelectorAll("[data-spazio]").forEach(function(x){x.setAttribute("aria-selected",String(x===b));});intSpazio();};});
   intSpazio();
 }
-function intSpazio(){if(INT.spazio==="ge")intGestionale();else intSistema();}
+function intSpazio(){if(INT.spazio==="ge")intGestionale();else if(INT.spazio==="co"&&io.nucleo)intControllo();else intSistema();}
 
 /* ── GESTIONALE: le parti operative, con le stesse funzioni di prima (abxApri) ── */
 function intGestionale(){
