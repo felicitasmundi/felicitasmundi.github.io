@@ -124,6 +124,7 @@ chiSono().then(function(){
   /* 15/11: qui db non è window.db, quindi la domanda automatica delle notifiche (fm-notifiche.js, 8/11) non partiva mai da sola: la si avvia da qui */
   if(io.id&&window.fmNotifiche)fmNotifiche(db);
   datiObbligatori();
+  primaPassword();
   benvenutoKarma();
   finestraPraticantato();
   prodottoDaLink();
@@ -147,6 +148,6 @@ chiSono().then(function(){
 });
 db.auth.onAuthStateChange(function(ev){
   if(ev==="SIGNED_OUT"&&io.id){location.href="strumento.html";return;}
-  if(ev==="SIGNED_IN"){var prima=io.id;chiSono().then(function(){if(io.id!==prima){cache.obiettivi=null;testa();campanella();if(window.fmNotifiche)fmNotifiche(db);disegna();datiObbligatori();finestraPraticantato();}});}
+  if(ev==="SIGNED_IN"){var prima=io.id;chiSono().then(function(){if(io.id!==prima){cache.obiettivi=null;testa();campanella();if(window.fmNotifiche)fmNotifiche(db);disegna();datiObbligatori();primaPassword();finestraPraticantato();}});}
 });
 })();

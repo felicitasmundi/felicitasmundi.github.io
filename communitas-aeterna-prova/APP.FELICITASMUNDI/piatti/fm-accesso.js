@@ -32,7 +32,7 @@
 (function () {
   "use strict";
 
-  var INDIRIZZO = "APP.FELICITASMUNDI/piatti/accesso-piatto.html?v=12161500";
+  var INDIRIZZO = "APP.FELICITASMUNDI/piatti/accesso-piatto.html?v=12180100";
   var INVITO_P = "p_slug";              /* ⚠️ da confermare col database */
   /* ⭐ dopo l'ingresso, se non si torna da nessuna parte:
      chi non ha ancora un talento va alla SOGLIA, non alla home —
@@ -380,7 +380,8 @@
     /* 17/12/2026 (Integrator): ?modo=password apre subito mail e password; il dispositivo ricorda l'ultimo modo usato */
     var MODO = "fm_modo_accesso";
     try { if (param("modo") === "password" || localStorage.getItem(MODO) === "password") modoPassword(true); } catch (e) {}
-    P.gesto(R, "modo-codice", function () { modoPassword(false); });
+    /* 18/12/2026: dopo «Password dimenticata? Entra col codice», appena dentro Integrator chiede la password nuova */
+    P.gesto(R, "modo-codice", function () { modoPassword(false); try { localStorage.setItem("fm_nuova_password", "1"); } catch (e) {} });
     P.gesto(R, "entra-password", async function (e, b) {
       var email = vale(R, "accesso.email"), pw = (R.querySelector("#ak-password") || {}).value || "";
       errore(R, "");
@@ -393,7 +394,9 @@
         if (r.error) throw r.error;
         if (!(await pattoFatto())) { spegni(R, "accesso"); accendi(R, "patto"); b.textContent = era; b.disabled = false; return; }
         ricorda(email);
-        try { localStorage.setItem(MODO, "password"); } catch (e) {}
+        try { localStorage.setItem(MODO, "password"); localStorage.removeItem("fm_nuova_password"); } catch (e) {}
+        /* 18/12/2026: chi entra con la password l'ha già scelta (anche da «I miei dati» prima del segno) */
+        try { var um = r.data && r.data.user && r.data.user.user_metadata; if (!(um && um.password_scelta)) await db.auth.updateUser({ data: { password_scelta: true } }); } catch (e) {}
         await dentro(R, torna);
         return;
       } catch (err) {
