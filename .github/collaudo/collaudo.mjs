@@ -81,6 +81,7 @@ async function apri(browser, larg, dove) {
   });
   await page.route('**/*', async route => {
     const r = route.request(), u = r.url(), m = r.method();
+    if (/youtube|ytimg|googlevideo/.test(u)) return route.abort(); // DIAGNOSI: senza YouTube
     if (u.includes('supabase.co')) {
       const lettura = ['GET', 'HEAD', 'OPTIONS'].includes(m) || (m === 'POST' && ((RPC_LETTURA.test(u) && !RPC_SCRIVE.test(u.replace(/\?.*/, ''))) || /storage\/v1\/object\/sign/.test(u)));
       if (!lettura) return route.fulfill({ status: 403, contentType: 'application/json', body: '{"message":"bloccato dal collaudo"}' });
