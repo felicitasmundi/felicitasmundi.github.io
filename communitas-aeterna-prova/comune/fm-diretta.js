@@ -73,7 +73,9 @@
   var sveglia = null;
   function tieniAcceso() { try { if (!stanza || sveglia || !navigator.wakeLock || document.visibilityState !== "visible") return; navigator.wakeLock.request("screen").then(function (w) { sveglia = w; w.addEventListener("release", function () { sveglia = null; }); }).catch(function () { }); } catch (e) { } }
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") tieniAcceso(); });
-  function spegni(t) { try { if (sveglia) sveglia.release(); } catch (e) { } sveglia = null;
+  /* 17/12: nell'app Android avvisa l'app che la diretta è accesa o spenta (microfono vivo a schermo spento, thread Collaudo) */
+  function appDiretta(v) { try { if (window.FelicitasApp && typeof window.FelicitasApp.direttaAccesa === "function") window.FelicitasApp.direttaAccesa(!!v); } catch (e) { } }
+  function spegni(t) { appDiretta(false); try { if (sveglia) sveglia.release(); } catch (e) { } sveglia = null;
     try { localStorage.removeItem(CH); } catch (e) { }
     lasciando = true; if (stanza) { try { stanza.disconnect(); } catch (e) { } } stanza = null;
     try { if (navigator.mediaSession) navigator.mediaSession.playbackState = "none"; } catch (e) { }
@@ -154,7 +156,7 @@
           if (tentativi++ < 3) { dice("Rientro…"); setTimeout(entra, 2500); } else dice("La sala non risponde.");
         });
         return sala.connect(d.dove, d.gettone).then(function () {
-          tentativi = 0; dice(""); lettore(); mostraPausa(); tieniAcceso();
+          tentativi = 0; dice(""); lettore(); mostraPausa(); tieniAcceso(); appDiretta(true);
           return sala.startAudio().then(function () { if ($("suono")) $("suono").hidden = true; }).catch(function () { if ($("suono")) $("suono").hidden = false; });
         }).then(function () {
           micStato();
