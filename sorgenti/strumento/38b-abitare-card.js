@@ -125,10 +125,10 @@ function abxApri(k,guido){
 function abxOperativo(guido){
   var c=$("#abx-op");if(!c||!io.id)return;
   var T=[];
-  if(possoDiretta())T.push('<button type="button" class="abx-tile live" data-abx-t="dir"><strong><i></i></strong><b>Vai in diretta</b></button>');
   T.push('<span id="abx-t-conf"></span><span id="abx-t-voci"></span><span id="abx-t-iscr"></span><span id="abx-t-cassa"></span>');
-  /* 16/12: le altre tessere sono nel Gestionale di Integrator; «Vai in diretta» resta qui fino al 5/1 (13 notti sante) */
-  if(!possoDiretta()){c.innerHTML='';return;}
+  /* 16/12: le altre tessere sono nel Gestionale di Integrator. 17/12 Gab: «usando integrator non devi piu andare in abitare per entrare
+     nella tua diretta» → «Vai in diretta» è nella Radio di Integrator (38e-radio.js): qui non resta niente. */
+  c.innerHTML='';return;
   c.innerHTML='<p class="abx-et" style="--k:var(--fm-'+(io.nucleo?'etere':'fuoco')+')">'+(io.nucleo?'Nucleo':'Per chi opera')+'</p><div class="abx-op" id="abx-op-in">'+T.join("")+'</div>';
   function lega(){c.querySelectorAll("[data-abx-t]").forEach(function(b){b.onclick=function(){abxApri(b.getAttribute("data-abx-t"),guido);};});}
   lega();
