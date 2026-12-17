@@ -183,7 +183,7 @@ function plQuando(t){if(!t)return "";var d=new Date(t);return d.toLocaleDateStri
 /* ⭐ 18/12/2026, Gab: «come accede lo staff? stai accedendo a integrator e non mi dice crea la password, e non mi spiega come funziona» · «vai».
    Chi entra in Integrator (nucleo, ruoli, operatori, karma yoga) la prima volta entra col codice e subito sceglie la password.
    Torna anche dopo «Password dimenticata? Entra col codice» (segno fm_nuova_password lasciato dalla pagina Entra).
-   Fatto una volta: user_metadata.password_scelta. Le parole tra [ ] aspettano Gab. */
+   Fatto una volta: user_metadata.password_scelta. Parole di Gab 18/12 00:36. */
 function primaPassword(){
   if(!io.id||!db||document.getElementById("pp-velo"))return;
   if(!(io.nucleo||(io.ruoli&&io.ruoli.length)||(io.grado||"ospite")!=="ospite"))return;
@@ -196,7 +196,7 @@ function primaPassword(){
     if(!document.getElementById("pp-css")){var st=document.createElement("style");st.id="pp-css";st.textContent='#pp-velo{position:fixed;inset:0;z-index:10040;background:rgba(5,10,30,.85);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;overflow-y:auto}#pp-velo *{box-sizing:border-box}.pp{width:100%;max-width:420px;background:#1a2148;border:1px solid rgba(212,175,106,.7);border-radius:22px;padding:26px 22px 22px;color:#F5F0E6;margin:auto}.pp h2{font-family:Georgia,serif;font-size:26px;font-weight:600;margin:0 0 8px;color:#F5F0E6}.pp .pp-t{font-size:18px;line-height:1.45;margin:0 0 6px;color:#F5F0E6;opacity:.9}.pp label{display:block;font-size:18px;margin:14px 0 6px;color:#D4AF6A}.pp input{width:100%;font:inherit;font-size:18px;padding:12px 14px;border-radius:12px;border:1px solid rgba(245,240,230,.3);background:#0f1638;color:#F5F0E6}.pp button{display:block;width:100%;margin-top:20px;padding:15px;border-radius:999px;background:#D4AF6A;color:#0a1430;font-weight:700;font-size:18px;border:0;font-family:inherit;cursor:pointer}.pp button:disabled{opacity:.6}.pp p.pp-e{font-size:17px;min-height:1em;margin:10px 0 0;color:#f0b8a6}';document.head.appendChild(st);}
     var v=document.createElement("div");v.id="pp-velo";
     v.innerHTML='<div class="pp" role="dialog" aria-modal="true" aria-labelledby="pp-tit"><h2 id="pp-tit">Crea la password</h2>'+
-      '<p class="pp-t">[ Da ora entri in Integrator con la mail e questa password, su questo telefono e sugli altri. Se la dimentichi, entri col codice per mail e ne crei una nuova. ]</p>'+
+      '<p class="pp-t">Per accedere al gestionale ed al sistema informativo, è necessaria una password.<br>Se la dimentichi, entri col codice per mail e ne crei una nuova</p>'+
       '<label for="pp-pw">Nuova password</label><input type="password" id="pp-pw" autocomplete="new-password">'+
       '<label for="pp-pw2">Ripetila</label><input type="password" id="pp-pw2" autocomplete="new-password">'+
       '<div id="pp-cod" hidden><label for="pp-n">Il codice arrivato per mail</label><input type="text" id="pp-n" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>'+
