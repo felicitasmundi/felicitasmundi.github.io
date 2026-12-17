@@ -6,7 +6,7 @@
    «Vai in diretta» resta in Abitare fino al 5/1 (13 notti sante con link già in giro): si sposta qui dopo.
    17/12 Gab: «usando integrator non devi piu andare in abitare per entrare nella tua diretta» → la card «Radio» (38e-radio.js). */
 var INT_PARTI={base_filosofica:["BF","etere"],tecnologia:["TE","aria"],comunita:["CO","terra"],logistica:["LO","acqua"],categorie:["CA","fuoco"]};
-var INT={spazio:null,nodi:null,capi:{},card:{},aperti:{},parte:null,cerca:"",errore:""};
+var INT={spazio:null,nodi:null,capi:{},card:{},pila:[],cerca:"",errore:""};
 function intPuo(){return !!io.id&&(io.nucleo||(io.ruoli||[]).length>0||(!!io.grado&&io.grado!=="ospite"));}
 function intScrive(){return !!io.id&&(io.nucleo||(io.ruoli||[]).length>0);}
 function intIcona(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M8 9h8M8 12.5h8M8 16h5"/><path d="M12 4v16" opacity=".35"/></svg>';}
@@ -118,63 +118,68 @@ function intSigla(n){
   var s="";cat.forEach(function(x,i){s+=(/[A-Z]/.test(x)?"":(i&&!/[A-Z]/.test(cat[i-1])?".":""))+x;});
   return p+(s?" "+s:"");
 }
+/* 17/12 Gab dal telefono: «non è molto comprensibile la parte del sistema informativo» · «non capisco il senso di integrator
+   nel momento in cui se vado a cercare una voce del informativo, poi mi rimanda al cervello per leggerlo» → «si» a scendere come
+   nelle Note: parti → voce → card, e la card si legge e si modifica qui. Le sigle restano solo sul computer. */
+function intTop(){return INT.pila.length?INT.nodi[INT.pila[INT.pila.length-1]]:null;}
+function intConta(id){var n=0;(INT.figli[id]||[]).forEach(function(x){if(x.stato==="cestino")return;if(x.tipo==="voce")n+=intConta(x.id);else n++;});return n;}
+function intEl(n){var x=n;while(x&&x.padre_id)x=INT.nodi[x.padre_id];return (INT_PARTI[x&&x.sezione]||["","oro"])[1];}
 function intDisegna(){
   var d=$("#int-dentro");if(!d||INT.spazio!=="si")return;
   if(INT.errore){d.innerHTML='<p class="abx-t">'+(INT.errore==="pronto"?'Il sistema informativo è in preparazione.':'Non risponde, riprova tra poco.')+'</p>'+
     (INT.errore==="rete"?'<button type="button" class="abx-vuoto" id="int-riprova">Riprova</button>':'');var b=$("#int-riprova");if(b)b.onclick=function(){INT.nodi=null;intSistema();};return;}
-  var parti=INT.figli[""]||[];
-  if(!INT.parte){
-    d.innerHTML='<input type="search" class="int-cerca" id="int-cerca" placeholder="Cerca una voce" value="'+esc(INT.cerca)+'">'+
+  INT.pila=INT.pila.filter(function(id){return INT.nodi[id];});
+  var t=intTop();
+  if(!t){var parti=INT.figli[""]||[];
+    d.innerHTML='<input type="search" class="int-cerca" id="int-cerca" placeholder="Cerca" value="'+esc(INT.cerca)+'">'+
       '<div id="int-risu"></div><div class="int-parti" id="int-parti">'+parti.map(function(p){var el=(INT_PARTI[p.sezione]||["","oro"])[1];
       var nv=(INT.figli[p.id]||[]).filter(function(x){return x.tipo==="voce";}).length;
-      return '<button type="button" class="abx-cd" data-parte="'+p.id+'" style="--k:var(--fm-'+el+')"><span class="abx-su"><span class="int-sg">'+esc(intSigla(p))+'</span><span class="abx-fr">›</span></span><b>'+esc(p.titolo||"")+'</b><small>'+nv+(nv===1?' voce':' voci')+'</small></button>';}).join("")+'</div>';
-    d.querySelectorAll("[data-parte]").forEach(function(b){b.onclick=function(){INT.parte=b.getAttribute("data-parte");INT.cerca="";intDisegna();window.scrollTo(0,0);};});
-    var q=$("#int-cerca");q.oninput=function(){INT.cerca=q.value;intRisultati();};if(INT.cerca)intRisultati();
+      return '<button type="button" class="abx-cd" data-scendi="'+p.id+'" data-parte="'+p.id+'" style="--k:var(--fm-'+el+')"><span class="abx-su"><span class="int-sg int-pc">'+esc(intSigla(p))+'</span><span class="abx-fr">›</span></span><b>'+esc(p.titolo||"")+'</b><small>'+nv+(nv===1?' voce':' voci')+'</small></button>';}).join("")+'</div>';
+    intLega(d);var q=$("#int-cerca");q.oninput=function(){INT.cerca=q.value;intRisultati();};if(INT.cerca)intRisultati();
     return;}
-  var p=INT.nodi[INT.parte];if(!p){INT.parte=null;intDisegna();return;}
-  var el=(INT_PARTI[p.sezione]||["","oro"])[1];
-  d.innerHTML='<div class="int-ramo" style="--k:var(--fm-'+el+')"><div class="int-su"><button type="button" class="abx-torna" id="int-parti-t">‹ Parti</button>'+
-    '<span class="int-tutti"><button type="button" id="int-apri">Apri tutto</button><button type="button" id="int-chiudi">Chiudi tutto</button></span></div>'+
-    '<h2><span class="int-sg">'+esc(intSigla(p))+'</span> '+esc(p.titolo||"")+'</h2><div class="int-albero" id="int-albero" role="tree"></div></div>';
-  $("#int-parti-t").onclick=function(){INT.parte=null;intDisegna();};
-  $("#int-apri").onclick=function(){intTuttiAperti(p.id,true);};
-  $("#int-chiudi").onclick=function(){intTuttiAperti(p.id,false);};
-  intAlbero();
+  var el=intEl(t),prec=INT.pila.length>1?INT.nodi[INT.pila[INT.pila.length-2]]:null;
+  var tit=t.tipo==="parte"?(t.titolo||""):intTitolo(t),v=t.tipo==="voce"?(INT.capi[t.capitolo_id]||{}):{};
+  var fig=(INT.figli[t.id]||[]).filter(function(x){return x.stato!=="cestino";});
+  var voci=fig.filter(function(x){return x.tipo==="voce";}),altre=fig.filter(function(x){return x.tipo!=="voce";});
+  var mancano=altre.some(function(x){return x.riga_id&&!INT.card[x.riga_id];});
+  var h='<div class="int-ramo" style="--k:var(--fm-'+el+')"><button type="button" class="abx-torna" id="int-su">‹ '+esc(prec?(prec.tipo==="parte"?prec.titolo:intTitolo(prec)):"Parti")+'</button>'+
+    '<h2><span class="int-sg int-pc">'+esc(intSigla(t))+'</span> '+esc(tit)+'</h2>'+(v.descrizione?'<p class="int-desc">'+esc(v.descrizione)+'</p>':'');
+  if(voci.length)h+=(t.tipo==="voce"?'<span class="int-et">Dentro</span>':'')+'<div class="int-lista">'+voci.map(intRigaVoce).join("")+'</div>';
+  if(t.tipo==="voce"){
+    h+='<span class="int-et">Card · '+altre.length+'</span>'+(altre.length?'<div class="int-lista" id="int-card">'+(mancano?'<p class="nota int-pad">Un momento…</p>':altre.map(intRigaCard).join(""))+'</div>':'<div class="int-lista"><p class="nota int-pad">Ancora nessuna card.</p></div>')+
+      '<div class="abx-tasti"><button type="button" class="abx-oro" id="int-nuova">'+(intScrive()?'+ Nuova card':'+ Proponi una card')+'</button><button type="button" class="abx-vuoto" id="int-nota">+ Nota</button></div>';}
+  else if(!voci.length)h+='<p class="nota">Questa parte è vuota.</p>';
+  d.innerHTML=h+'</div>';
+  $("#int-su").onclick=function(){INT.pila.pop();intDisegna();window.scrollTo(0,0);};
+  intLega(d);
+  d.querySelectorAll("[data-tocca]").forEach(function(b){b.onclick=function(){intApri(INT.nodi[b.getAttribute("data-tocca")]);};});
+  if(t.tipo==="voce"){
+    $("#int-nuova").onclick=function(){abxFoglio(intScrive()?"Nuova card":"Proponi una card",'<div id="int-form"></div>',el);intForm("card",t);};
+    $("#int-nota").onclick=function(){abxFoglio("Nota",'<div id="int-form"></div>',el);intForm("nota",t);};
+    if(mancano)intCaricaCard(t).then(function(){if(intTop()===t)intDisegna();});}
 }
+function intLega(d){d.querySelectorAll("[data-scendi]").forEach(function(b){b.onclick=function(){INT.pila.push(b.getAttribute("data-scendi"));INT.cerca="";intDisegna();window.scrollTo(0,0);};});}
+function intRigaVoce(n){var k=intConta(n.id);
+  return '<button type="button" class="int-el" data-scendi="'+n.id+'"><span class="int-sg int-pc">'+esc(intSigla(n))+'</span><span class="int-tx2"><b>'+esc(intTitolo(n))+'</b></span>'+
+    '<span class="int-num">'+(k||"")+'</span><span class="abx-fr" aria-hidden="true">›</span></button>';}
+function intRigaCard(n){var r=n.riga_id?INT.card[n.riga_id]:null,testo=r?r.testo:((n.titolo||"")+"\n\n"+(n.testo||""));
+  var pr=intParagrafi(testo),t1=pr.shift()||(n.tipo==="nota"?"Nota":"Card");
+  return '<button type="button" class="int-el" data-tocca="'+n.id+'"><span class="int-sg int-pc">'+esc(intSigla(n))+'</span><span class="int-tx2"><b>'+esc(t1)+'</b>'+
+    (pr.length?'<span>'+esc(pr.join(" "))+'</span>':'')+'</span>'+(n.stato==="proposta"?'<em>Proposta</em>':n.tipo==="nota"?'<em>Nota</em>':'')+'<span class="abx-fr" aria-hidden="true">›</span></button>';}
 function intRisultati(){
   var e=$("#int-risu"),pp=$("#int-parti");if(!e)return;var q=INT.cerca.trim().toLowerCase();
   if(q.length<2){e.innerHTML="";if(pp)pp.hidden=false;return;}
   if(pp)pp.hidden=true;
   var l=Object.keys(INT.nodi).map(function(k){return INT.nodi[k];}).filter(function(n){return n.tipo==="voce"&&intTitolo(n).toLowerCase().indexOf(q)>=0;}).slice(0,40);
-  e.innerHTML=l.length?'<div class="int-albero">'+l.map(function(n){return '<button type="button" class="int-r" data-vai-nodo="'+n.id+'"><span class="int-sg">'+esc(intSigla(n))+'</span><b>'+esc(intTitolo(n))+'</b></button>';}).join("")+'</div>':'<p class="nota">Nessuna voce con queste parole.</p>';
-  e.querySelectorAll("[data-vai-nodo]").forEach(function(b){b.onclick=function(){var n=INT.nodi[b.getAttribute("data-vai-nodo")],x=n;
-    while(x&&x.padre_id){INT.aperti[x.padre_id]=true;x=INT.nodi[x.padre_id];}INT.aperti[n.id]=true;INT.parte=x.id;INT.cerca="";intDisegna();
-    intCaricaCard(n).then(function(){var r=document.querySelector('[data-nodo="'+n.id+'"]');if(r){r.scrollIntoView({block:"center"});r.classList.add("int-luce");}});};});
+  e.innerHTML=l.length?'<div class="int-lista">'+l.map(function(n){return '<button type="button" class="int-el" data-vai-nodo="'+n.id+'"><span class="int-sg int-pc">'+esc(intSigla(n))+'</span><span class="int-tx2"><b>'+esc(intTitolo(n))+'</b></span><span class="abx-fr" aria-hidden="true">›</span></button>';}).join("")+'</div>':'<p class="nota">Nessuna voce con queste parole.</p>';
+  e.querySelectorAll("[data-vai-nodo]").forEach(function(b){b.onclick=function(){var x=INT.nodi[b.getAttribute("data-vai-nodo")],p=[];
+    while(x){p.unshift(x.id);x=x.padre_id?INT.nodi[x.padre_id]:null;}INT.pila=p;INT.cerca="";intDisegna();window.scrollTo(0,0);};});
 }
-function intTuttiAperti(id,si){(function giro(k){(INT.figli[k]||[]).forEach(function(n){if(n.tipo==="voce"){if(si)INT.aperti[n.id]=true;else delete INT.aperti[n.id];giro(n.id);}});})(id);
-  if(!si){intAlbero();return;}
-  var voci=[];(function giro(k){(INT.figli[k]||[]).forEach(function(n){if(n.tipo==="voce"){voci.push(n);giro(n.id);}});})(id);
-  Promise.all(voci.map(intCaricaCard)).then(intAlbero);intAlbero();}
 /* le card di una voce si leggono quando la voce si apre (prima il contenuto, poi il resto) */
 function intCaricaCard(v){
   var ids=(INT.figli[v.id]||[]).filter(function(n){return n.riga_id&&!INT.card[n.riga_id];}).map(function(n){return n.riga_id;});
   if(!ids.length)return Promise.resolve();
   return db.from("cervello_righe").select("id,capitolo_id,testo,foto,file,file_nome,modificata_il").in("id",ids).then(function(r){((r&&r.data)||[]).forEach(function(x){INT.card[x.id]=x;});},function(){});
-}
-function intAlbero(){
-  var a=$("#int-albero");if(!a)return;var h="";
-  (function giro(k,liv){(INT.figli[k]||[]).forEach(function(n){
-    if(n.stato==="cestino")return;
-    var fig=(INT.figli[n.id]||[]).length,ap=!!INT.aperti[n.id],car=n.tipo==="card"&&n.riga_id&&!INT.card[n.riga_id];
-    h+='<div class="int-r int-'+n.tipo+(n.stato==="proposta"?' int-prop':'')+'" role="treeitem" data-nodo="'+n.id+'" style="--l:'+liv+'"'+(fig?' aria-expanded="'+ap+'"':'')+'>'+
-      (fig?'<button type="button" class="int-fr" data-gira="'+n.id+'" aria-label="'+(ap?'Chiudi':'Apri')+'">'+(ap?'▾':'▸')+'</button>':'<span class="int-fr"></span>')+
-      '<button type="button" class="int-tx" data-tocca="'+n.id+'"><span class="int-sg">'+esc(intSigla(n))+'</span><b>'+(car?'…':esc(intTitolo(n)))+'</b>'+
-      (n.stato==="proposta"?'<em>Proposta</em>':'')+(n.tipo==="nota"?'<em>Nota</em>':'')+'</button></div>';
-    if(fig&&ap)giro(n.id,liv+1);});})(INT.parte,0);
-  a.innerHTML=h||'<p class="nota">Questa parte è vuota.</p>';
-  a.querySelectorAll("[data-gira]").forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-gira"),n=INT.nodi[id];
-    if(INT.aperti[id]){delete INT.aperti[id];intAlbero();return;}INT.aperti[id]=true;intAlbero();if(n.tipo==="voce")intCaricaCard(n).then(intAlbero);};});
-  a.querySelectorAll("[data-tocca]").forEach(function(b){b.onclick=function(){intApri(INT.nodi[b.getAttribute("data-tocca")]);};});
 }
 /* i link dentro un tasto, mai nudi (regola 11/12) */
 function intTestoP(x){return esc(x).replace(/https?:\/\/[^\s<]+/g,function(u){var v=u.replace(/[.,;:)»]+$/,""),resto=u.slice(v.length);
@@ -183,17 +188,7 @@ function intParagrafi(t){return String(t||"").split(/\n\s*\n/).map(function(x){r
 /* toccare una riga apre il suo foglio: testo intero, poi i tasti per chi scrive */
 function intApri(n){
   if(!n)return;var scrive=intScrive(),el=(INT_PARTI[(function(x){while(x&&x.padre_id)x=INT.nodi[x.padre_id];return x&&x.sezione;})(n)]||["","oro"])[1];
-  if(n.tipo==="voce"){
-    var v=INT.capi[n.capitolo_id]||{};
-    var w=abxFoglio(intTitolo(n),(v.descrizione?'<p class="abx-t">'+esc(v.descrizione)+'</p>':'')+
-      '<div class="abx-tasti"><button type="button" class="abx-oro" id="int-nuova">'+(scrive?'Nuova card':'Proponi una card')+'</button>'+
-      '<button type="button" class="abx-vuoto" id="int-nota">Aggiungi una nota</button>'+
-      '<button type="button" class="abx-vuoto" id="int-libro">Apri nel Cervello</button></div>'+
-      '<div id="int-form"></div>',el);
-    $("#int-libro").onclick=function(){abxChiudi();window.fmVoceIniziale=n.capitolo_id;vai("coscienza");};
-    $("#int-nuova").onclick=function(){intForm("card",n);};
-    $("#int-nota").onclick=function(){intForm("nota",n);};
-    return;}
+  if(n.tipo==="voce"){var p=[],x=n;while(x){p.unshift(x.id);x=x.padre_id?INT.nodi[x.padre_id]:null;}INT.pila=p;intDisegna();return;}
   if(n.tipo==="card"&&n.riga_id){
     var r=INT.card[n.riga_id];if(!r){intCaricaCard(INT.nodi[n.padre_id]).then(function(){intApri(n);});return;}
     var pr=intParagrafi(r.testo),tit=pr.shift()||"";
@@ -228,9 +223,7 @@ function intForm(tipo,n,testo){
         ordine:((INT.figli[n.id]||[]).reduce(function(m,x){return Math.max(m,x.ordine);},-1)+1)}).then(function(x){if(x&&x.error)throw x.error;});}
     p.then(function(){if(tipo==="modifica")delete INT.card[n.riga_id];abxChiudi();intRicarica();},function(e){b.disabled=false;es.textContent=errore(e);});};
 }
-function intRicarica(){var ap=INT.aperti,pa=INT.parte;INT.nodi=null;INT.card={};intCarica().then(function(){INT.aperti=ap;INT.parte=pa;
-  var voci=Object.keys(ap).map(function(k){return INT.nodi&&INT.nodi[k];}).filter(function(n){return n&&n.tipo==="voce";});
-  return Promise.all(voci.map(intCaricaCard));}).then(intDisegna);}
+function intRicarica(){INT.nodi=null;INT.card={};intCarica().then(function(){var t=intTop();return t&&t.tipo==="voce"?intCaricaCard(t):null;}).then(intDisegna);}
 
 document.head.insertAdjacentHTML("beforeend","<style>"+
 ".int-tasto{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(212,175,106,.55);background:rgba(26,33,72,.85);display:grid;place-items:center;cursor:pointer;margin-right:8px;padding:0}"+
@@ -245,20 +238,19 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".int-parti{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}"+
 ".int-sg{font:600 13px/1 'DM Sans',system-ui,sans-serif;letter-spacing:.08em;color:var(--k,#D4AF6A);white-space:nowrap}"+
 ".int-ramo h2{margin:6px 0 12px;font:600 34px/1.05 'Cormorant Garamond',serif;color:#F5F0E6}.int-ramo h2 .int-sg{font-size:16px;vertical-align:middle}"+
-".int-su{display:flex;justify-content:space-between;align-items:center;gap:10px}.int-tutti{display:flex;gap:6px}"+
-".int-tutti button{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid rgba(212,175,106,.4);background:rgba(255,255,255,.05);color:#f3dca6!important;font-size:15px!important}"+
-".int-albero{display:flex;flex-direction:column;gap:2px;border-radius:22px;padding:8px;background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.12)}"+
-".int-r{display:flex;align-items:flex-start;gap:2px;padding-left:calc(var(--l,0)*18px);border-radius:12px}.int-r:hover{background:rgba(255,255,255,.05)}"+
-".int-albero>button.int-r{background:none;border:0;text-align:left;padding:10px;gap:10px;align-items:baseline}"+
-".int-fr{flex:none;width:34px;min-height:40px;border:0;background:none;color:var(--k,#D4AF6A)!important;font-size:16px!important;display:grid;place-items:center}"+
-".int-tx{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;flex-wrap:nowrap;min-height:40px;padding:8px 6px;border:0;background:none;text-align:left}"+
-".int-tx .int-sg{flex:none;min-width:44px}.int-tx b{flex:1;font-weight:500;font-size:18px;line-height:1.3;color:#F5F0E6;min-width:0;overflow-wrap:anywhere}"+
-".int-voce>.int-tx b{font:600 21px/1.2 'Cormorant Garamond',serif;color:#f3dca6}"+
-".int-tx em{font-style:normal;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:rgba(212,175,106,.18);color:#f3dca6}"+
-".int-prop{opacity:.85}.int-luce{background:rgba(212,175,106,.18)}"+
 ".int-link{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;margin:2px 0;border-radius:99px;border:1px solid rgba(212,175,106,.55);color:#f3dca6;text-decoration:none;font-size:16px;overflow-wrap:anywhere}.int-foto{display:block;width:100%;height:auto;border-radius:16px;margin:8px 0}"+
 ".int-quando{font-size:14px;color:rgba(245,240,230,.6);margin:10px 0 0}"+
 ".int-et{display:block;margin:16px 0 6px;font-size:15px;color:#f3dca6}"+
 ".int-ta{width:100%;box-sizing:border-box;padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,.2);background:rgba(5,11,31,.55);color:#F5F0E6;font:inherit;font-size:18px;line-height:1.45}"+
-"@media(min-width:900px){.int-parti{grid-template-columns:repeat(3,minmax(0,1fr))}.abx.int{max-width:820px}}"+
+".int-lista{display:flex;flex-direction:column;border-radius:22px;overflow:hidden;border:1px solid rgba(255,255,255,.13);background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.05))}"+
+".int-el{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:14px 16px;border:0;border-bottom:1px solid rgba(245,240,230,.08);background:none;text-align:left;color:#F5F0E6!important;cursor:pointer}"+
+".int-el:last-child{border-bottom:0}.int-el:hover{background:rgba(255,255,255,.05)}"+
+".int-tx2{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.int-tx2 b{font-weight:600;font-size:18px;line-height:1.25;overflow-wrap:anywhere}"+
+".int-tx2 span{font-size:15px;color:rgba(245,240,230,.7);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}"+
+".int-num{flex:none;font-size:15px;color:rgba(245,240,230,.6)}.int-el .abx-fr{flex:none;color:rgba(245,240,230,.5)}"+
+".int-el em{flex:none;font-style:normal;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:rgba(212,175,106,.18);color:#f3dca6}"+
+".int-desc{margin:-4px 0 12px;color:rgba(245,240,230,.72);font-size:16px}.int-pad{padding:14px 16px;margin:0}.int-ramo .abx-tasti{margin-top:14px}"+
+".int-ramo .int-et{margin:18px 4px 8px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--k,#D4AF6A)}"+
+".int-pc{display:none}"+
+"@media(min-width:900px){.int-parti{grid-template-columns:repeat(3,minmax(0,1fr))}.abx.int{max-width:820px}.int-pc{display:inline}.int-el .int-pc{min-width:52px}}"+
 "</style>");
