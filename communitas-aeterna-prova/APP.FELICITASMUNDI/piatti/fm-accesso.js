@@ -377,6 +377,9 @@
       var f = R.querySelector(si ? "#ak-password" : "#ak-email"); if (f && f.focus) f.focus();
     }
     P.gesto(R, "modo-password", function () { modoPassword(true); });
+    /* 17/12/2026 (Integrator): ?modo=password apre subito mail e password; il dispositivo ricorda l'ultimo modo usato */
+    var MODO = "fm_modo_accesso";
+    try { if (param("modo") === "password" || localStorage.getItem(MODO) === "password") modoPassword(true); } catch (e) {}
     P.gesto(R, "modo-codice", function () { modoPassword(false); });
     P.gesto(R, "entra-password", async function (e, b) {
       var email = vale(R, "accesso.email"), pw = (R.querySelector("#ak-password") || {}).value || "";
@@ -390,6 +393,7 @@
         if (r.error) throw r.error;
         if (!(await pattoFatto())) { spegni(R, "accesso"); accendi(R, "patto"); b.textContent = era; b.disabled = false; return; }
         ricorda(email);
+        try { localStorage.setItem(MODO, "password"); } catch (e) {}
         await dentro(R, torna);
         return;
       } catch (err) {
