@@ -501,7 +501,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
         /* regola fissa 3 (3/11): si entra muti, anche tornando dalle altre pagine */
         segna(false);
       });
-    }).catch(function(e){ $('entra').disabled=false; var t=e&&e.message?e.message:'—'; if(entrato===false&&/serve il tuo accesso/.test(t)){ vaiAccesso(); return; } dice(/^Questa diretta/.test(t)?t+'.':'La sala non si apre: '+t,true); });
+    }).catch(function(e){ $('entra').disabled=false; appDiretta(false); var t=e&&e.message?e.message:'—'; if(entrato===false&&/serve il tuo accesso/.test(t)){ vaiAccesso(); return; } dice(/^Questa diretta/.test(t)?t+'.':'La sala non si apre: '+t,true); });
   }
   /* 10/12, Gab: «se dopo 2 minuti non tocchi lo schermo, ti si spegne lo schermo e non senti più nessuno» · «la diretta deve essere sempre attiva»
      → in onda lo schermo resta acceso (Wake Lock), e si richiede quando la pagina torna davanti */
@@ -509,7 +509,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   function tieniAcceso(){ try{ if(!stanza||sveglia||!navigator.wakeLock||document.visibilityState!=='visible') return; navigator.wakeLock.request('screen').then(function(w){ sveglia=w; w.addEventListener('release',function(){ sveglia=null; }); }).catch(function(){}); }catch(e){} }
   function lasciaSpegnere(){ try{ if(sveglia) sveglia.release(); }catch(e){} sveglia=null; }
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'){ tieniAcceso(); if(stanza&&!stanza.canPlaybackAudio) stanza.startAudio().catch(function(){}); } });
-  function fuori(t){ lasciaSpegnere(); giorno.inizio=''; scriviGiorno(); if(rec&&rec.state==='recording') ferma(); lasciando=true; if(stanza){ try{ stanza.disconnect(); }catch(e){} } stanza=null; lasciando=false; $('suono').hidden=true; $('pausa').hidden=true; try{ if(navigator.mediaSession) navigator.mediaSession.playbackState='none'; }catch(e){} if(actx){ try{ actx.close(); }catch(e){} actx=null; analizza=null; } clearInterval(orologio2); $('suoni').innerHTML=''; $('onda').classList.add('fuori'); $('live-t').textContent=FM_MATRICE.marchio.toUpperCase(); document.body.classList.add('soglia'); document.body.classList.remove('coordina'); $('live').style.color='var(--grigio)'; var i=$('live').querySelector('i'); i.style.background='var(--grigio)'; i.style.animation='none'; $('entra').hidden=false; $('entra').disabled=false; $('esci').hidden=true; $('chiudi').hidden=true; if(entrato===false) $('ospite-dati').hidden=false; ['b-mic','b-mano','b-rec','b-file'].forEach(function(k){ $(k).disabled=true; $(k).classList.remove('on'); }); document.querySelector('.griglia').innerHTML=''; document.getElementById('app').classList.remove('coordina'); dice(t||''); }
+  function fuori(t){ appDiretta(false); lasciaSpegnere(); giorno.inizio=''; scriviGiorno(); if(rec&&rec.state==='recording') ferma(); lasciando=true; if(stanza){ try{ stanza.disconnect(); }catch(e){} } stanza=null; lasciando=false; $('suono').hidden=true; $('pausa').hidden=true; try{ if(navigator.mediaSession) navigator.mediaSession.playbackState='none'; }catch(e){} if(actx){ try{ actx.close(); }catch(e){} actx=null; analizza=null; } clearInterval(orologio2); $('suoni').innerHTML=''; $('onda').classList.add('fuori'); $('live-t').textContent=FM_MATRICE.marchio.toUpperCase(); document.body.classList.add('soglia'); document.body.classList.remove('coordina'); $('live').style.color='var(--grigio)'; var i=$('live').querySelector('i'); i.style.background='var(--grigio)'; i.style.animation='none'; $('entra').hidden=false; $('entra').disabled=false; $('esci').hidden=true; $('chiudi').hidden=true; if(entrato===false) $('ospite-dati').hidden=false; ['b-mic','b-mano','b-rec','b-file'].forEach(function(k){ $(k).disabled=true; $(k).classList.remove('on'); }); document.querySelector('.griglia').innerHTML=''; document.getElementById('app').classList.remove('coordina'); dice(t||''); }
   $('esci').onclick=function(){ cancellaSegno(); fuori(''); };
   $('b-esci').onclick=function(){ if(stanza&&io.coordina){ $('lascia-f').hidden=false; return; } $('esci').onclick(); };
   $('lf-no').onclick=function(){ $('lascia-f').hidden=true; };
@@ -556,7 +556,11 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
 
   /* il consenso prima di entrare: parole di Gab, 12 ottobre */
   /* 22:30, Gab: «togli quel testo prima di ogni diretta, mettilo semplicemente su privacy, uno quando entra da accesso accetta» → privacy.html sez. 6a, patto 2026-10-12 */
-  $('entra').onclick=function(){ sblocca(); entra(); };
+  /* 17/12, Gab: «quando esco dalla schermata, mentre parlo in diretta, va via la mia voce… non deve succedere».
+     Nell'app Android la pagina avvisa l'app che la diretta è accesa: l'app tiene vivo il microfono a schermo spento
+     o in un'altra app (servizio «In diretta», thread Collaudo). Nel navigatore il metodo non c'è e non succede niente. */
+  function appDiretta(v){ try{ if(window.FelicitasApp&&typeof window.FelicitasApp.direttaAccesa==='function') window.FelicitasApp.direttaAccesa(!!v); }catch(e){} }
+  $('entra').onclick=function(){ sblocca(); appDiretta(true); entra(); };
 
   /* 15 ott 09:17, Gab: «quando inizia la diretta, si legge da quando è iniziata, e che ti mostri data, luna e santo»
      la luna: lo stesso conto di fm-orma-mia.js · il santo: tavola «santi» (SQL 67 · fm_santo, anche per gli ospiti) */
@@ -702,7 +706,17 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
       },true);
     }catch(e){}
   });
-  try{ new MutationObserver(function(){ if(!inOnda()) chiudi(); }).observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){}
+  /* 17/12: in onda il tasto «indietro» del telefono non fa uscire dalla sala: chiude il pannello, oppure resta qui.
+     Per uscire c'è «Lascia». */
+  var tappo=false;
+  function metti(){ if(tappo) return; try{ history.pushState({fmOnda:1},''); tappo=true; }catch(e){} }
+  window.addEventListener('popstate',function(){
+    if(!tappo) return; tappo=false;
+    if(!inOnda()) return;
+    chiudi(); metti();
+    try{ var d=document.getElementById('esito'); if(d){ d.textContent='Sei in onda: per uscire tocca «Lascia».'; } }catch(e){}
+  });
+  try{ new MutationObserver(function(){ if(!inOnda()) chiudi(); else metti(); }).observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){}
 })();
 </script>
 </body>
