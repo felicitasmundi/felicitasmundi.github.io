@@ -32,7 +32,7 @@
 (function () {
   "use strict";
 
-  var INDIRIZZO = "APP.FELICITASMUNDI/piatti/accesso-piatto.html?v=12121300";
+  var INDIRIZZO = "APP.FELICITASMUNDI/piatti/accesso-piatto.html?v=12161500";
   var INVITO_P = "p_slug";              /* ⚠️ da confermare col database */
   /* ⭐ dopo l'ingresso, se non si torna da nessuna parte:
      chi non ha ancora un talento va alla SOGLIA, non alla home —
@@ -365,6 +365,43 @@
     var attesaPatto = false;   /* codice già speso, manca solo la spunta */
 
     /* ── entra ── */
+    /* ⭐ 16/12/2026, Gab: «è giusto che laura acceda con una password». Due modi sulla stessa pagina:
+       codice per mail (come prima, sempre disponibile) oppure mail e password, per chi ne ha scelta una in «I miei dati». */
+    function modoPassword(si) {
+      Array.prototype.forEach.call(R.querySelectorAll(".ak-pw"), function (x) { x.style.display = si ? "" : "none"; });
+      [".ak-due", '[data-g="manda-codice"]', ".ak-cod"].forEach(function (s) {
+        var x = R.querySelector(s); if (x) x.style.display = si ? "none" : "";
+      });
+      if (si) P.stato(R, "codice-mandato", false);
+      errore(R, "");
+      var f = R.querySelector(si ? "#ak-password" : "#ak-email"); if (f && f.focus) f.focus();
+    }
+    P.gesto(R, "modo-password", function () { modoPassword(true); });
+    P.gesto(R, "modo-codice", function () { modoPassword(false); });
+    P.gesto(R, "entra-password", async function (e, b) {
+      var email = vale(R, "accesso.email"), pw = (R.querySelector("#ak-password") || {}).value || "";
+      errore(R, "");
+      if (!email || email.indexOf("@") < 0) return errore(R, "Serve una mail che funziona.");
+      if (!pw) return errore(R, "Scrivi la password");
+      b.disabled = true;
+      var era = b.textContent; b.textContent = "un momento\u2026";
+      try {
+        var r = await db.auth.signInWithPassword({ email: email, password: pw });
+        if (r.error) throw r.error;
+        if (!(await pattoFatto())) { spegni(R, "accesso"); accendi(R, "patto"); b.textContent = era; b.disabled = false; return; }
+        ricorda(email);
+        await dentro(R, torna);
+        return;
+      } catch (err) {
+        var m = String((err && (err.code || err.message)) || "").toLowerCase();
+        if (m.indexOf("invalid") >= 0 || m.indexOf("credentials") >= 0)
+          errore(R, "Mail o password non tornano. Se non la ricordi, entra col codice.");
+        else errore(R, perche(err));
+        console.warn("accesso password:", err);
+      }
+      b.textContent = era; b.disabled = false;
+    });
+
     P.gesto(R, "entra", async function (e, b) {
       /* il codice è già passato: manca solo la spunta */
       if (attesaPatto) {
