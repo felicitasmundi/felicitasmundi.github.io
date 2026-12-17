@@ -793,6 +793,9 @@ var URL_SB="https://gfnveesogkfvkrdudpfg.supabase.co", KEY="sb_publishable_4_kJl
 var VILLAGGIO="5839d11d-9901-49bb-9b2f-f94236bbe2a1";
 var db=(window.supabase&&supabase.createClient)?supabase.createClient(URL_SB,KEY,{auth:{flowType:"implicit"}}):null;
 var ENTRA="accesso.html?torna="+encodeURIComponent("strumento.html");
+/* 17/12/2026: ogni «Entra» riporta alla parte da cui si è partiti (es. ?v=integrator); da Integrator la pagina Entra apre subito mail e password */
+document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href^="accesso.html?torna="]');if(!a||typeof vista==="undefined"||!vista)return;
+  var h="accesso.html?torna="+encodeURIComponent("strumento.html?v="+vista)+(vista==="integrator"?"&modo=password":"");a.setAttribute("href",h);},true);
 
 function $(s){return document.querySelector(s);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
