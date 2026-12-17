@@ -205,8 +205,17 @@ async function giroArticolo(browser, larg, id) {
   if (!id) { avviso(dove, 'nessun articolo nel Giornale di oggi da provare'); return; }
   const { ctx, page } = await apri(browser, larg, dove);
   try {
+    const t0 = Date.now(), reti = [], errori = [];
+    page.on('requestfinished', r => { const t = r.timing(); reti.push(`${Math.round(t.responseEnd)}ms ${r.method()} ${r.url().replace(/\?.*/, '').slice(-80)}`); });
+    page.on('requestfailed', r => reti.push(`FALLITA ${r.failure()?.errorText} ${r.url().slice(-80)}`));
+    page.on('console', m => { if (m.type() === 'error') errori.push(m.text().slice(0, 160)); });
+    page.on('pageerror', e => errori.push('JS ' + String(e.message).slice(0, 160)));
     await page.goto(`${BASE}/giornale/${id}.html`, { waitUntil: 'domcontentloaded', timeout: 45000 });
     await page.waitForURL(/strumento\.html/, { timeout: 20000 });
+    const pronto = await page.waitForFunction(() => document.getElementById('corpo')?.classList.contains('gz-solo') && !document.documentElement.classList.contains('gz-attesa'), null, { timeout: 30000 }).then(() => Date.now() - t0, () => null);
+    const info = await page.evaluate(() => ({ vista: typeof vista !== 'undefined' ? vista : '?', deep: typeof GZ_DEEP !== 'undefined' ? GZ_DEEP : '?', ids: [...document.querySelectorAll('#corpo [data-gz-apri]')].map(e => e.getAttribute('data-gz-apri').slice(0, 8)), testo: (document.getElementById('corpo')?.innerText || '').slice(0, 200).replace(/\n/g, ' ') }));
+    console.log(`DIAGNOSI ${dove} id=${id.slice(0, 8)} pronto=${pronto} ms · ${JSON.stringify(info)}`);
+    if (pronto === null || pronto > 5000) { console.log('  RETE:\n   ' + reti.filter(x => /supabase|FALLITA/.test(x) || parseInt(x) > 1500).join('\n   ')); console.log('  ERRORI: ' + errori.join(' | ')); }
     await sleep(6500);
     await scorri(page);
     let s = await statoPagina(page);
