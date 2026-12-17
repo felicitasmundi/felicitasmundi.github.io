@@ -216,6 +216,9 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
 #imp .livello{height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}
 #imp .livello i{display:block;height:100%;width:0;background:#2f9e6b;transition:width .08s}
 #imp .chiudi-imp{float:right;font-size:22px;color:var(--grigio);background:none;border:0;line-height:1}
+#invito-parla{position:fixed;left:16px;right:16px;bottom:calc(250px + env(safe-area-inset-bottom,0px));z-index:40;min-height:60px;border:0;border-radius:999px;background:#2f9e6b;color:#fff;font:600 19px 'DM Sans',system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.45);cursor:pointer}
+#invito-parla[hidden]{display:none}
+#invito-parla i{width:12px;height:12px;border-radius:50%;background:#fff;animation:fspt 1.6s infinite}
 #imp .solo-coordina{display:none} body.coordina #imp .solo-coordina{display:flex}
 #accedi{flex:1;justify-content:center}
 </style>
@@ -300,6 +303,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
 
 <!-- 29/11 18:26, Gab: «voglio un tasto "invia la diretta" dentro la diretta» → tasto oro sopra la plancia; Invita tolto da Impostazioni -->
 <button type="button" class="invia-dir" id="b-invia" data-conta="condivisione:Invito diretta">Invia la diretta</button>
+<button type="button" id="invito-parla" hidden><i aria-hidden="true"></i>Hai la parola · Apri il microfono</button>
 <div class="plancia"><div class="in">
   <button id="b-imp" type="button"><i class="ic">⚙</i>Impostazioni</button>
   <button id="b-mic" disabled><i class="ic" id="mic-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9v2a3 3 0 0 0 5.1 2.1"/><path d="M15 9.3V5a3 3 0 0 0-5.9-.7"/><path d="M19 10v1a7 7 0 0 1-1.1 3.7"/><path d="M5 10v1a7 7 0 0 0 11.9 5"/><path d="M12 18v4"/><path d="M3 3l18 18"/></svg></i><span id="mic-t">Muto</span></button>
@@ -437,6 +441,9 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
 
   /* 8 nov (SQL 221): una sala per ogni diretta — l'id della diretta viaggia verso sala-gettone e sala-regia; le puntate col nome restano nella sala unica */
   function dirCorpo(c){ if(/^[0-9a-f-]{36}$/i.test(CHIAVE_PUNTATA)) c.diretta=CHIAVE_PUNTATA; if(entrato===false&&ASCOLTO){ var od=ospiteDati(); c.nome=od.nome; c.da=od.da; } return c; }
+  /* 17/12: l'invito a parlare, quando chi coordina dà la parola */
+  function invito(si){ var b=$('invito-parla'); if(!b) return; b.hidden=!si; if(si) dice('Hai la parola.'); }
+  if($('invito-parla')) $('invito-parla').onclick=function(){ invito(false); if(!$('b-mic').disabled&&!$('b-mic').classList.contains('on')) $('b-mic').onclick(); };
   /* la regia: passa dal server */
   function regia(az, chi, b, si){
     if(!io.coordina) return; if(b) b.disabled=true;
@@ -485,7 +492,11 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
       stanza.on(E.TrackSubscribed,function(track){ if(track.kind!=='audio') return; var el=track.attach(); el.autoplay=true; el.muted=inPausa; $('suoni').appendChild(el); mescola(track); ascolta(track); tessere(); });
       stanza.on(E.TrackUnsubscribed,function(track){ track.detach().forEach(function(el){el.remove();}); tessere(); });
       ['ParticipantConnected','ParticipantDisconnected','TrackPublished','TrackUnpublished','TrackMuted','TrackUnmuted','ActiveSpeakersChanged','ParticipantMetadataChanged','ParticipantPermissionsChanged'].forEach(function(q){ if(E[q]) stanza.on(E[q],tessere); });
-      stanza.on(E.ParticipantPermissionsChanged,function(){ var ok=!!(stanza.localParticipant.permissions&&stanza.localParticipant.permissions.canPublish); $('b-mic').disabled=!ok; if(ok!==parlaPrima){ parlaPrima=ok; if(ok) chat_sys('✋ hai la parola'); else chat_sys('✋ la parola è tolta'); } });
+      stanza.on(E.ParticipantPermissionsChanged,function(){ var ok=!!(stanza.localParticipant.permissions&&stanza.localParticipant.permissions.canPublish); $('b-mic').disabled=!ok; if(ok!==parlaPrima){ var primaNo=parlaPrima===false; parlaPrima=ok; if(ok) chat_sys('✋ hai la parola');
+        /* 17/12 23:10, Gab: «a me piacerebbe poter dar la parola agli ospiti.. invece sono silenziati di default e non possono aver la voce aggiunta»
+           → come nelle piattaforme ufficiali (Zoom, Meet, Spaces): chi coordina dà la parola e a chi la riceve compare un invito grande,
+           «Hai la parola · Apri il microfono»; un tocco e parla. Il microfono non si apre mai da lontano senza un gesto della persona. */
+        invito(ok&&primaNo&&!stanza.localParticipant.isMicrophoneEnabled); if(!ok){ invito(false); chat_sys('✋ la parola è tolta'); } } });
       stanza.on(E.DataReceived,function(payload,p){ try{ var m=JSON.parse(dec.decode(payload)); if(m.t==='chat') chat_riga(m.n||(p&&p.name)||'?',m.m,false); if(m.t==='file') file_riga(m.nome,m.via,m.n||(p&&p.name)||'?'); if(m.t==='mano'&&p){ mani[p.identity]=Date.now(); tessere(); } }catch(e){} });
       stanza.on(E.AudioPlaybackStatusChanged,function(){ if(!stanza.canPlaybackAudio) dice('Tocca lo schermo per sentire la diretta.'); else if(/Tocca lo schermo/.test($('esito').textContent)) dice(''); });
       stanza.on(E.Disconnected,function(perche){ if(lasciando) return; cancellaSegno(); var R=LivekitClient.DisconnectReason||{}; fuori(perche===R.ROOM_DELETED?'La diretta è chiusa.':(perche===R.DUPLICATE_IDENTITY?'Sei entrato da un\'altra pagina o da un altro telefono: qui sei uscito.':'Sei fuori dalla sala.')); });
