@@ -1223,6 +1223,7 @@ function testa(){
   };
   var pb=document.querySelector("[data-piani]");/* 25/10, Gab «su piani non c e nulla» → «vai»: il loghetto apre la pagina Piani (thread «Il cervello come gestionale») */if(pb)pb.onclick=function(){if(typeof pagApri==="function")pagApri("piani.html");else location.href="piani.html";};
   var e=$("#esci");if(e)e.onclick=function(){db.auth.signOut().then(function(){location.href="strumento.html";});};
+  if(typeof intTasto==="function")intTasto();
 }
 
 /* ── disegno ── */
@@ -1314,7 +1315,7 @@ function disegna(){
   document.body.classList.add("cosmo-az");
   var eb=$("#emporio-box");if(eb&&vista!=="emporio")eb.style.display="none";if(vista!=="emporio")$("#corpo").style.display="";
   /* 7/12/2026 Gab «ok, togli quella parte»: tolte le pagine vecchie fuori dal menu (Oggi, Compra, vecchio Cervello a gruppi, Logistica); «cervello» porta a Coscienza */
-  ({emporio:vEmporio,coscienza:vCoscienza,azione:vAzione,team:vTeam,cassa:vCassa,assistenza:vAssistenza,giornale:vGiornale,megafono:vMegafono,obiettivi:vObiettivi,cartelle:vCartelle,dati:vDati,cervello:vCoscienza,staff:vStaffPagina,createam:vCreaTeam,plancia:vPlancia,persone:vPersone,strumenti:vStrumenti,scarica:vScarica}[vista]||vAzione)();
+  ({emporio:vEmporio,coscienza:vCoscienza,azione:vAzione,team:vTeam,cassa:vCassa,assistenza:vAssistenza,giornale:vGiornale,megafono:vMegafono,obiettivi:vObiettivi,cartelle:vCartelle,dati:vDati,cervello:vCoscienza,staff:vStaffPagina,createam:vCreaTeam,plancia:vPlancia,persone:vPersone,strumenti:vStrumenti,scarica:vScarica,integrator:vIntegrator}[vista]||vAzione)();
 }
 
 /* AZIONE · 29/10/2026, SQL 128 (thread «Chat interna dei team in Azione»; disegno azione-chat/bozza-azione, Gab 28/10: «Comunque per me va bene / fai sql e pubblichiamo»;
@@ -3475,9 +3476,7 @@ function vEspandiCard(){
         (io.id?'<button type="button" class="exx-r" id="exx-mie" style="--k:var(--fm-fuoco)"><i></i><b>Le mie richieste</b><span aria-hidden="true">›</span></button>':'')+
         '<button type="button" class="exx-r" id="exx-perc" style="--k:var(--fm-acqua)"><i></i><b>Percorsi</b><span aria-hidden="true">›</span></button>'+
       '</div></div>'+
-    '<button type="button" class="abx-v exx-bl exx-ponti" id="exx-ponti" style="--k:var(--fm-oro)"><span class="exx-h"><b>Ponti per l\'autosufficienza</b><span aria-hidden="true">›</span></span>'+
-      '<span class="abx-p15">'+ABX_PONTI.map(function(n,i){return '<span style="--k:var(--fm-'+ABX_PONTI_EL[i]+')"><i>'+(i+1)+'</i>'+esc(n)+'</span>';}).join("")+'</span></button>'+
-    (io.id?'<div class="abx-v exx-bl" id="exx-team" style="--k:var(--fm-aria)"><h2>Team</h2><div class="exx-righe" id="exx-tm"><p class="nota">Un momento…</p></div></div>'+
+        (io.id?'<div class="abx-v exx-bl" id="exx-team" style="--k:var(--fm-aria)"><h2>Team</h2><div class="exx-righe" id="exx-tm"><p class="nota">Un momento…</p></div></div>'+
       '<div class="abx-az"><button type="button" id="exx-pub"><i aria-hidden="true">✎</i>Pubblica</button></div>':'')+
     scTasto("exx-scarica")+
     '</div>';
@@ -3488,7 +3487,6 @@ function vEspandiCard(){
   $("#exx-prat").onclick=function(){pagApri("praticantato.html");};
   $("#exx-perc").onclick=function(){vai("assistenza");};
   if($("#exx-mie"))$("#exx-mie").onclick=function(){abxFoglio("Le mie richieste",'<div id="ass-mie"><p class="nota">Un momento…</p></div>',"fuoco");assMie();};
-  $("#exx-ponti").onclick=function(){abxApri("ponti");};
   if($("#exx-pub"))$("#exx-pub").onclick=function(){M.tipo="";M.fatto=null;M.msg="";vai("megafono");};
   epCarica();
   if(io.id){exxOperativo();exxTeam();}
@@ -5437,7 +5435,10 @@ function vObiettiviTutti(){
   var c=$("#corpo");
   /* 19 ott 23:29, Gab: «Obiettivi è pieno di roba, ma non si capisce come funziona obiettivi. Non c'è nulla che identifichi lo stato delle cose.»
      Come funziona: la frase già approvata della bacheca (bacheca-bozza.html). Lo stato: quanti da fare, in corso, fatti; ogni obiettivo con quanti l'hanno preso su quanti servono. */
-  c.innerHTML=(io.id?'<button class="mini" id="ob-indietro">‹ Questa settimana</button><div id="o-tre" style="margin-top:10px"></div>':'')+'<p class="et">Obiettivi</p><h3>Quello di cui il villaggio ha bisogno</h3>'+
+  /* 17/12: i Ponti stanno in Abitare (Gab 16/12 «ponti rimane su abitare»), visibili anche a chi non è entrato */
+  c.innerHTML=(io.id?'<button class="mini" id="ob-indietro">‹ Questa settimana</button><div id="o-tre" style="margin-top:10px"></div>':
+    '<div class="abx" style="margin-bottom:14px"><button type="button" class="abx-v exx-bl exx-ponti" id="ob-ponti" style="--k:var(--fm-oro)"><span class="exx-h"><b>Ponti per l\'autosufficienza</b><span aria-hidden="true">›</span></span>'+
+    '<span class="abx-p15">'+ABX_PONTI.map(function(n,i){return '<span style="--k:var(--fm-'+ABX_PONTI_EL[i]+')"><i>'+(i+1)+'</i>'+esc(n)+'</span>';}).join("")+'</span></button></div>')+'<p class="et">Obiettivi</p><h3>Quello di cui il villaggio ha bisogno</h3>'+
     '<div class="card"><span class="t">Quello di cui il villaggio ha bisogno, per chi può fare. Si tocca «lo prendo» e la cosa entra tra le tue cose da fare.</span><span class="m">Chi l\'ha preso tocca lo stato per spostarlo avanti: da fare, in corso, fatto.</span></div>'+
     '<div class="stato-ob" id="ob-stato"></div>'+(io.id&&(io.nucleo||io.coordina||(io.ruoli||[]).length)?'<div class="card" id="cr-ob"><button class="btn pieno" id="cr-apri" style="align-self:flex-start">Crea un obiettivo</button><div id="cr-form" hidden>'+
       '<label class="m" for="cr-tit">Cosa c\'è da fare</label><input type="text" id="cr-tit" maxlength="200">'+
@@ -5448,6 +5449,7 @@ function vObiettiviTutti(){
       '<label class="m" for="cr-link" style="margin-top:6px">Un link (facoltativo)</label><input type="url" id="cr-link">'+
       '<div class="azioni" style="margin-top:8px"><button class="btn pieno" id="cr-ok">Crea</button><button class="btn" id="cr-annulla">Annulla</button><span class="m" id="cr-esito" role="status"></span></div></div></div>':'')+cardInvitoPrat()+'<div id="ob" style="margin-top:10px"><p class="nota">Un momento…</p></div>';
   invitoPrat=false;
+  var obp=$("#ob-ponti");if(obp)obp.onclick=function(){abxApri("ponti");};
   var obi=$("#ob-indietro");if(obi)obi.onclick=function(){window.fmObTutti=false;vObiettivi();window.scrollTo(0,0);};if(io.id)treOggi();
   /* 5 nov 15:47, Gab conferma: il banco dei compiti si fonde nella bacheca di Oggi */
   legaVai(c);
@@ -5563,7 +5565,7 @@ function abxCard(id,el,ic,tit,chiusa,larga){
 function abxFoglio(tit,dentro,el){
   var f=$("#abx-foglio");if(f)f.remove();
   f=document.createElement("div");f.id="abx-foglio";f.setAttribute("role","dialog");f.setAttribute("aria-label",tit);
-  f.innerHTML='<div class="abx-fo-in" style="--k:var(--fm-'+(el||"oro")+')"><div class="abx-fo-su"><button type="button" class="abx-torna" id="abx-torna">‹ '+(vista==="azione"?"ESPANDI":"Abitare")+'</button></div><h2>'+esc(tit)+'</h2><div class="abx-fo-c">'+dentro+'</div></div>';
+  f.innerHTML='<div class="abx-fo-in" style="--k:var(--fm-'+(el||"oro")+')"><div class="abx-fo-su"><button type="button" class="abx-torna" id="abx-torna">‹ '+(vista==="azione"?"ESPANDI":vista==="integrator"?"Integrator":"Abitare")+'</button></div><h2>'+esc(tit)+'</h2><div class="abx-fo-c">'+dentro+'</div></div>';
   document.body.appendChild(f);document.body.classList.add("abx-aperto");
   $("#abx-torna").onclick=abxChiudi;
   f.addEventListener("click",function(ev){if(ev.target===f)abxChiudi();});
@@ -5587,24 +5589,20 @@ function vObiettivi(){
     '<div id="abx-op"></div>'+
     '<button type="button" class="abx-ag abx-v" data-abx="ob"><span class="abx-ag-t"><b>Agenda</b><span aria-hidden="true">›</span></span><span class="abx-gg">'+
       giorni.map(function(d,k){return '<span'+(d===oggi?' class="oggi"':'')+' data-g="'+d+'">'+GG[k]+'<b>'+(+d.slice(8))+'</b><u></u></span>';}).join("")+'</span></button>'+
-    '<div class="abx-bento" id="abx-bento"></div>'+
-    '<div class="abx-az"><button type="button" id="abx-fissa"><i aria-hidden="true">◷</i>Fissa un incontro</button><button type="button" id="abx-art"><i aria-hidden="true">✎</i>Pubblica</button>'+
-      (guido?'<button type="button" id="abx-crea"><i aria-hidden="true">✦</i>Crea un obiettivo</button>':'')+'</div></div>';
+    '<button type="button" class="abx-v exx-bl exx-ponti" data-abx="ponti" style="--k:var(--fm-oro)"><span class="exx-h"><b>Ponti per l\'autosufficienza</b><span aria-hidden="true">›</span></span>'+
+      '<span class="abx-p15">'+ABX_PONTI.map(function(n,i){return '<span style="--k:var(--fm-'+ABX_PONTI_EL[i]+')"><i>'+(i+1)+'</i>'+esc(n)+'</span>';}).join("")+'</span></button>'+
+    (typeof intPuo==="function"&&intPuo()?'<div class="abx-bento" id="abx-bento"><button type="button" class="abx-cd larga" id="abx-int" style="--k:var(--fm-oro)"><span class="abx-su"><span class="int-ic">▤</span><span class="abx-fr">›</span></span><b>Integrator</b><small>Sistema informativo e gestionale</small></button></div>':'')+
+    '</div>';
   legaVai(c);
   $("#abx-cond").onclick=abxCondividi;
-  $("#abx-fissa").onclick=function(){agFissa(null,vObiettivi);};
-  $("#abx-art").onclick=function(){M.tipo="";M.fatto=null;M.msg="";vai("megafono");};
-  if(guido)$("#abx-crea").onclick=function(){settApriTutti(true);};
-  abxBento(guido,null);
-  (guido?Promise.resolve(true):db.rpc("fm_karma_mio").then(function(r){return r&&!r.error&&r.data==="puoi";},function(){return false;})).then(function(puoi){
-    if(vista!=="obiettivi"||!$("#abx-bento"))return;abxBento(guido,puoi);});
+  /* 16/12 Gab: «abitare diventa sempre piu un area dedicata all autosufficienza» · «in abitare può esserci l agenda generica da guardare
+     per sapere cosa c e in giro» · «ponti rimane su abitare». Libro contabile, Contatti, Contenuti, Obiettivi, I miei prodotti, Cassa,
+     Da confermare, Voci dell'indice, Persone e le azioni sono in Integrator (38d-integrator.js). */
+  var ib=$("#abx-int");if(ib)ib.onclick=function(){vai("integrator");};
   abxOperativo(guido);
-  /* i puntini della settimana: incontri e obiettivi con scadenza */
-  Promise.all([agLeggi().catch(function(){return [];}),settMie().catch(function(){return [];})]).then(function(v){
-    if(vista!=="obiettivi")return;
-    (v[0]||[]).forEach(function(x){abxPunto(x.giorno,"acqua");});
-    (v[1]||[]).forEach(function(x){if(x.entro_il)abxPunto(String(x.entro_il).slice(0,10),x.ferma?"fuoco":"etere");});});
-  c.querySelectorAll("[data-abx]").forEach(function(b){b.onclick=function(){abxApri(b.getAttribute("data-abx"),guido);};});
+  /* i puntini della settimana: gli incontri in agenda */
+  agLeggi().then(function(l){if(vista!=="obiettivi")return;(l||[]).forEach(function(x){abxPunto(x.giorno,"acqua");});},function(){});
+  c.querySelectorAll("[data-abx]").forEach(function(b){b.onclick=function(){var k=b.getAttribute("data-abx");if(k==="ob"){intAgenda(false);return;}abxApri(k,guido);};});
 }
 function abxPunto(g,el){var u=document.querySelector('.abx-gg [data-g="'+g+'"] u');if(!u||u.children.length>=3)return;u.insertAdjacentHTML("beforeend",'<i style="--k:var(--fm-'+el+')"></i>');}
 function abxBento(guido,puoi){
@@ -5673,11 +5671,12 @@ function abxOperativo(guido){
   var T=[];
   if(possoDiretta())T.push('<button type="button" class="abx-tile live" data-abx-t="dir"><strong><i></i></strong><b>Vai in diretta</b></button>');
   T.push('<span id="abx-t-conf"></span><span id="abx-t-voci"></span><span id="abx-t-iscr"></span><span id="abx-t-cassa"></span>');
-  if(guido)T.push('<button type="button" class="abx-tile" data-abx-t="pers" style="--k:var(--fm-aria)"><strong>›</strong><b>Persone</b></button>');
-  if(!possoDiretta()&&!guido&&!io.nucleo){c.innerHTML='<div class="abx-op" id="abx-op-in"></div>';}
-  else c.innerHTML='<p class="abx-et" style="--k:var(--fm-'+(io.nucleo?'etere':'fuoco')+')">'+(io.nucleo?'Nucleo':'Per chi opera')+'</p><div class="abx-op" id="abx-op-in">'+T.join("")+'</div>';
+  /* 16/12: le altre tessere sono nel Gestionale di Integrator; «Vai in diretta» resta qui fino al 5/1 (13 notti sante) */
+  if(!possoDiretta()){c.innerHTML='';return;}
+  c.innerHTML='<p class="abx-et" style="--k:var(--fm-'+(io.nucleo?'etere':'fuoco')+')">'+(io.nucleo?'Nucleo':'Per chi opera')+'</p><div class="abx-op" id="abx-op-in">'+T.join("")+'</div>';
   function lega(){c.querySelectorAll("[data-abx-t]").forEach(function(b){b.onclick=function(){abxApri(b.getAttribute("data-abx-t"),guido);};});}
   lega();
+  return;
   function metti(id,html){var e=$(id);if(!e){var w=$("#abx-op-in");if(!w)return;w.insertAdjacentHTML("beforeend",html);return;}e.outerHTML=html;}
   /* le richieste da seguire stanno in ESPANDI dal 14/12 (17b-espandi-card.js) */
   if(io.nucleo||(io.ruoli||[]).some(function(r){return r.ruolo==="eventi";})){abxFasciaSu();
@@ -5895,6 +5894,266 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".lb-foto img{max-width:100%;max-height:260px;object-fit:contain}"+
 ".lb-t{font-size:18px;color:#D4AF6A;margin:6px 0 0}"+
 "</style>");
+/* ═══ INTEGRATOR FM · thread «Creare il pannello a righe del Cervello» · 16/12/2026 ═══
+   Gab 16/12: «INTEGRATOR FM, che è il sistema informativo» · «avrebbe senso che integrator fosse un doppio spazio per i due sistemi?» →
+   due spazi su una banca dati: Sistema informativo (l'albero a righe, SQL 405: integrator_nodi richiama voci e card del Cervello)
+   e Gestionale dei team (le parti che stavano in Abitare: «libro contabile, contatti i miei prodotti e cassa entrano nel gestionale»).
+   Ingresso: icona in alto accanto al cerchio dell'account, solo per chi è dentro (nucleo, ruoli, operatori, karma yoga) («perfetto»).
+   «Vai in diretta» resta in Abitare fino al 5/1 (13 notti sante con link già in giro): si sposta qui dopo. */
+var INT_PARTI={base_filosofica:["BF","etere"],tecnologia:["TE","aria"],comunita:["CO","terra"],logistica:["LO","acqua"],categorie:["CA","fuoco"]};
+var INT={spazio:null,nodi:null,capi:{},card:{},aperti:{},parte:null,cerca:"",errore:""};
+function intPuo(){return !!io.id&&(io.nucleo||(io.ruoli||[]).length>0||(!!io.grado&&io.grado!=="ospite"));}
+function intScrive(){return !!io.id&&(io.nucleo||(io.ruoli||[]).length>0);}
+function intIcona(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M8 9h8M8 12.5h8M8 16h5"/><path d="M12 4v16" opacity=".35"/></svg>';}
+/* l'icona in alto, accanto al cerchio dell'account */
+function intTasto(){
+  var a=$("#alto");if(!a||$("#int-tasto"))return;
+  if(!intPuo())return;
+  a.insertAdjacentHTML("afterbegin",'<button type="button" class="int-tasto" id="int-tasto" data-alto="integrator" aria-label="Integrator" title="Integrator">'+intIcona()+'</button>');
+  $("#int-tasto").onclick=function(){vai("integrator");};
+}
+
+function vIntegrator(){
+  var c=$("#corpo");abxChiudi();
+  if(!intPuo()){c.innerHTML='<div class="abx"><h1>Integrator</h1><p class="abx-t">Si apre a chi lavora nella comunità: nucleo, ruoli, operatori e karma yoga.</p></div>';return;}
+  if(!INT.spazio){try{INT.spazio=localStorage.getItem("fm-int-spazio")||"si";}catch(e){INT.spazio="si";}}
+  c.innerHTML='<div class="abx int">'+
+    '<div class="abx-testa"><div><span class="abx-sopra">Sistema informativo e gestionale</span><h1>Integrator</h1></div>'+
+      '<button type="button" class="abx-cond" id="int-cond">Condividi</button></div>'+
+    '<div class="int-spazi" role="tablist">'+
+      '<button type="button" role="tab" data-spazio="si" aria-selected="'+(INT.spazio==="si")+'">Sistema informativo</button>'+
+      '<button type="button" role="tab" data-spazio="ge" aria-selected="'+(INT.spazio==="ge")+'">Gestionale</button></div>'+
+    '<div id="int-dentro"></div></div>';
+  $("#int-cond").onclick=function(){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=integrator";
+    if(navigator.share){navigator.share({title:"Integrator · FelicitasMundi",url:u}).catch(function(){});return;}
+    if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){var b=$("#int-cond");if(b){b.textContent="Copiato";setTimeout(function(){if($("#int-cond"))$("#int-cond").textContent="Condividi";},1500);}});};
+  c.querySelectorAll("[data-spazio]").forEach(function(b){b.onclick=function(){INT.spazio=b.getAttribute("data-spazio");try{localStorage.setItem("fm-int-spazio",INT.spazio);}catch(e){}
+    c.querySelectorAll("[data-spazio]").forEach(function(x){x.setAttribute("aria-selected",String(x===b));});intSpazio();};});
+  intSpazio();
+}
+function intSpazio(){if(INT.spazio==="ge")intGestionale();else intSistema();}
+
+/* ── GESTIONALE: le parti operative, con le stesse funzioni di prima (abxApri) ── */
+function intGestionale(){
+  var d=$("#int-dentro");if(!d)return;var guido=settGuido();
+  d.innerHTML='<div class="abx-bento" id="int-ge">'+
+    abxCard("team","aria","team","Team e chat",false,true)+
+    '<button type="button" class="abx-cd" data-int="agenda" style="--k:var(--fm-acqua)"><span class="abx-su"><span class="int-ic">◷</span><span class="abx-fr">›</span></span><b>Agenda</b></button>'+
+    abxCard("ob","etere","ob","Obiettivi",false)+
+    '<span id="int-ge-conf" hidden></span>'+
+    abxCard("libro","oro","libro","Libro contabile",false,true)+abxCard("ct","acqua","ct","Contatti",false)+
+    '<span id="int-ge-prod" hidden></span><span id="int-ge-cassa" hidden></span><span id="int-ge-voci" hidden></span><span id="int-ge-iscr" hidden></span>'+
+    (guido?abxCard("pers","aria","team","Persone e ruoli",false,true):'')+
+    '</div>'+
+    '<div class="abx-az"><button type="button" id="int-fissa"><i aria-hidden="true">◷</i>Fissa un incontro</button><button type="button" id="int-pub"><i aria-hidden="true">✎</i>Pubblica</button>'+
+      (guido?'<button type="button" id="int-crea"><i aria-hidden="true">✦</i>Crea un obiettivo</button>':'')+'</div>';
+  function lega(){d.querySelectorAll("[data-abx]").forEach(function(x){x.onclick=function(){abxApri(x.getAttribute("data-abx"),guido);};});
+    d.querySelectorAll("[data-int]").forEach(function(x){x.onclick=function(){intAgenda(true);};});}
+  function metti(id,html){var e=$(id);if(e){e.outerHTML=html;lega();}}
+  lega();
+  $("#int-fissa").onclick=function(){agFissa(null,vIntegrator);};
+  $("#int-pub").onclick=function(){M.tipo="";M.fatto=null;M.msg="";vai("megafono");};
+  if(guido)$("#int-crea").onclick=function(){settApriTutti(true);};
+  leggiTeam().then(function(l){if(io.nucleo||(l||[]).some(function(t){return t.nome==="Vicinati del Cibo"||t.nome==="Felicitas Festival";}))
+    metti("#int-ge-prod",abxCard("prod","terra","prod","I miei prodotti",false));},function(){});
+  if(io.coordina||(io.ruoli||[]).some(function(r){return r.funzione==="logistica";}))
+    metti("#int-ge-cassa",'<button type="button" class="abx-cd" data-abx="cassa" style="--k:var(--fm-oro)"><span class="abx-su"><span class="int-ic">€</span><span class="abx-fr">›</span></span><b>Cassa</b></button>');
+  if(io.nucleo||(io.ruoli||[]).some(function(r){return r.ruolo==="eventi";}))
+    metti("#int-ge-iscr",'<button type="button" class="abx-cd" data-abx="iscr" style="--k:var(--fm-fuoco)"><span class="abx-su"><span class="int-ic">✦</span><span class="abx-fr">›</span></span><b>Iscritti Festival</b></button>');
+  var ok=function(r){return (r&&!r.error&&r.data)||[];};
+  if(guido)Promise.all([db.rpc("fm_prodotti_proposte").then(ok,function(){return [];}),db.rpc("fm_ingressi_da_confermare").then(ok,function(){return [];})]).then(function(x){
+    var n=x[0].length+x[1].length;if(vista!=="integrator")return;
+    metti("#int-ge-conf",'<button type="button" class="abx-cd larga'+(n?' int-pieno':'')+'" id="int-conf" style="--k:var(--fm-oro)"><span class="abx-su"><strong class="int-n">'+n+'</strong><span class="abx-fr">›</span></span><b>Da confermare</b></button>');
+    var b=$("#int-conf");if(b)b.onclick=function(){prodottiDaConfermare();};});
+  if(io.nucleo)db.from("cervello_proposte").select("id",{count:"exact",head:true}).eq("stato","in_attesa").is("squadra_id",null).then(function(r){
+    var k=(r&&!r.error&&r.count)||0;if(vista!=="integrator")return;
+    metti("#int-ge-voci",'<button type="button" class="abx-cd" data-abx="voci" style="--k:var(--fm-etere)"><span class="abx-su"><strong class="int-n">'+k+'</strong><span class="abx-fr">›</span></span><b>Voci dell\'indice</b></button>');},function(){});
+}
+/* l'agenda: nel Gestionale con «Fissa un incontro», in Abitare da guardare per sapere cosa c'è in giro */
+function intAgenda(conFissa){
+  var w=abxFoglio("Agenda",'<div id="int-ag"><p class="nota">Un momento…</p></div>'+(conFissa?'<div class="abx-tasti"><button type="button" class="abx-oro" id="int-ag-fissa">Fissa un incontro</button></div>':''),"acqua");
+  if(conFissa)$("#int-ag-fissa").onclick=function(){abxChiudi();agFissa(null,function(){vai(vista);});};
+  agLeggi().then(function(l){var e=$("#int-ag");if(!e)return;if(!l){e.innerHTML='<p class="nota">L\'agenda non risponde, riprova tra poco.</p>';return;}
+    e.innerHTML=agElenco(l);if(conFissa)agLegaAnnulla(e,function(){intAgenda(true);});else e.querySelectorAll("[data-ag-annulla]").forEach(function(b){b.remove();});});
+}
+
+/* ── SISTEMA INFORMATIVO: l'albero a righe (integrator_nodi, SQL 405) ── */
+function intSistema(){
+  var d=$("#int-dentro");if(!d)return;
+  if(INT.nodi&&!INT.errore){intDisegna();return;}
+  d.innerHTML='<p class="nota">Un momento…</p>';
+  intCarica().then(intDisegna);
+}
+function intCarica(){
+  INT.errore="";
+  return db.from("integrator_nodi").select("id,padre_id,ordine,tipo,sezione,capitolo_id,riga_id,titolo,testo,nota,link,livello,stato,creato_da").order("ordine").limit(20000).then(function(r){
+    if(!r||r.error){INT.errore=(r&&r.error&&(r.error.code==="42P01"||r.error.code==="PGRST205"))?"pronto":"rete";INT.nodi=null;return;}
+    INT.nodi={};INT.figli={};
+    r.data.forEach(function(n){INT.nodi[n.id]=n;(INT.figli[n.padre_id||""]=INT.figli[n.padre_id||""]||[]).push(n);});
+    Object.keys(INT.figli).forEach(function(k){INT.figli[k].sort(function(a,b){return a.ordine-b.ordine;});});
+    var ids=r.data.filter(function(n){return n.capitolo_id;}).map(function(n){return n.capitolo_id;});
+    var pezzi=[];for(var i=0;i<ids.length;i+=150)pezzi.push(ids.slice(i,i+150));
+    return Promise.all(pezzi.map(function(p){return db.from("cervello_capitoli").select("id,titolo,descrizione,livello").in("id",p).then(function(x){
+      ((x&&x.data)||[]).forEach(function(v){INT.capi[v.id]=v;});});}));
+  },function(){INT.errore="rete";});
+}
+function intTitolo(n){
+  if(n.tipo==="voce")return (INT.capi[n.capitolo_id]||{}).titolo||"Voce";
+  if(n.tipo==="card"){var r=INT.card[n.riga_id];if(r)return String(r.testo).split("\n")[0];return n.titolo||"Card";}
+  return n.titolo||n.testo||"";
+}
+function intSigla(n){
+  var parte=n,cat=[];while(parte&&parte.padre_id){var fr=INT.figli[parte.padre_id]||[];
+    var v=fr.filter(function(x){return x.tipo==="voce";}),k=fr.filter(function(x){return x.tipo!=="voce";});
+    cat.unshift(parte.tipo==="voce"?String(v.indexOf(parte)+1):String.fromCharCode(65+Math.min(25,k.indexOf(parte))));parte=INT.nodi[parte.padre_id];}
+  var p=parte&&INT_PARTI[parte.sezione]?INT_PARTI[parte.sezione][0]:(parte?String(parte.titolo||"").slice(0,2).toUpperCase():"");
+  var s="";cat.forEach(function(x,i){s+=(/[A-Z]/.test(x)?"":(i&&!/[A-Z]/.test(cat[i-1])?".":""))+x;});
+  return p+(s?" "+s:"");
+}
+function intDisegna(){
+  var d=$("#int-dentro");if(!d||INT.spazio!=="si")return;
+  if(INT.errore){d.innerHTML='<p class="abx-t">'+(INT.errore==="pronto"?'Il sistema informativo è in preparazione.':'Non risponde, riprova tra poco.')+'</p>'+
+    (INT.errore==="rete"?'<button type="button" class="abx-vuoto" id="int-riprova">Riprova</button>':'');var b=$("#int-riprova");if(b)b.onclick=function(){INT.nodi=null;intSistema();};return;}
+  var parti=INT.figli[""]||[];
+  if(!INT.parte){
+    d.innerHTML='<input type="search" class="int-cerca" id="int-cerca" placeholder="Cerca una voce" value="'+esc(INT.cerca)+'">'+
+      '<div id="int-risu"></div><div class="int-parti" id="int-parti">'+parti.map(function(p){var el=(INT_PARTI[p.sezione]||["","oro"])[1];
+      var nv=(INT.figli[p.id]||[]).filter(function(x){return x.tipo==="voce";}).length;
+      return '<button type="button" class="abx-cd" data-parte="'+p.id+'" style="--k:var(--fm-'+el+')"><span class="abx-su"><span class="int-sg">'+esc(intSigla(p))+'</span><span class="abx-fr">›</span></span><b>'+esc(p.titolo||"")+'</b><small>'+nv+(nv===1?' voce':' voci')+'</small></button>';}).join("")+'</div>';
+    d.querySelectorAll("[data-parte]").forEach(function(b){b.onclick=function(){INT.parte=b.getAttribute("data-parte");INT.cerca="";intDisegna();window.scrollTo(0,0);};});
+    var q=$("#int-cerca");q.oninput=function(){INT.cerca=q.value;intRisultati();};if(INT.cerca)intRisultati();
+    return;}
+  var p=INT.nodi[INT.parte];if(!p){INT.parte=null;intDisegna();return;}
+  var el=(INT_PARTI[p.sezione]||["","oro"])[1];
+  d.innerHTML='<div class="int-ramo" style="--k:var(--fm-'+el+')"><div class="int-su"><button type="button" class="abx-torna" id="int-parti-t">‹ Parti</button>'+
+    '<span class="int-tutti"><button type="button" id="int-apri">Apri tutto</button><button type="button" id="int-chiudi">Chiudi tutto</button></span></div>'+
+    '<h2><span class="int-sg">'+esc(intSigla(p))+'</span> '+esc(p.titolo||"")+'</h2><div class="int-albero" id="int-albero" role="tree"></div></div>';
+  $("#int-parti-t").onclick=function(){INT.parte=null;intDisegna();};
+  $("#int-apri").onclick=function(){intTuttiAperti(p.id,true);};
+  $("#int-chiudi").onclick=function(){intTuttiAperti(p.id,false);};
+  intAlbero();
+}
+function intRisultati(){
+  var e=$("#int-risu"),pp=$("#int-parti");if(!e)return;var q=INT.cerca.trim().toLowerCase();
+  if(q.length<2){e.innerHTML="";if(pp)pp.hidden=false;return;}
+  if(pp)pp.hidden=true;
+  var l=Object.keys(INT.nodi).map(function(k){return INT.nodi[k];}).filter(function(n){return n.tipo==="voce"&&intTitolo(n).toLowerCase().indexOf(q)>=0;}).slice(0,40);
+  e.innerHTML=l.length?'<div class="int-albero">'+l.map(function(n){return '<button type="button" class="int-r" data-vai-nodo="'+n.id+'"><span class="int-sg">'+esc(intSigla(n))+'</span><b>'+esc(intTitolo(n))+'</b></button>';}).join("")+'</div>':'<p class="nota">Nessuna voce con queste parole.</p>';
+  e.querySelectorAll("[data-vai-nodo]").forEach(function(b){b.onclick=function(){var n=INT.nodi[b.getAttribute("data-vai-nodo")],x=n;
+    while(x&&x.padre_id){INT.aperti[x.padre_id]=true;x=INT.nodi[x.padre_id];}INT.aperti[n.id]=true;INT.parte=x.id;INT.cerca="";intDisegna();
+    intCaricaCard(n).then(function(){var r=document.querySelector('[data-nodo="'+n.id+'"]');if(r){r.scrollIntoView({block:"center"});r.classList.add("int-luce");}});};});
+}
+function intTuttiAperti(id,si){(function giro(k){(INT.figli[k]||[]).forEach(function(n){if(n.tipo==="voce"){if(si)INT.aperti[n.id]=true;else delete INT.aperti[n.id];giro(n.id);}});})(id);
+  if(!si){intAlbero();return;}
+  var voci=[];(function giro(k){(INT.figli[k]||[]).forEach(function(n){if(n.tipo==="voce"){voci.push(n);giro(n.id);}});})(id);
+  Promise.all(voci.map(intCaricaCard)).then(intAlbero);intAlbero();}
+/* le card di una voce si leggono quando la voce si apre (prima il contenuto, poi il resto) */
+function intCaricaCard(v){
+  var ids=(INT.figli[v.id]||[]).filter(function(n){return n.riga_id&&!INT.card[n.riga_id];}).map(function(n){return n.riga_id;});
+  if(!ids.length)return Promise.resolve();
+  return db.from("cervello_righe").select("id,capitolo_id,testo,foto,file,file_nome,modificata_il").in("id",ids).then(function(r){((r&&r.data)||[]).forEach(function(x){INT.card[x.id]=x;});},function(){});
+}
+function intAlbero(){
+  var a=$("#int-albero");if(!a)return;var h="";
+  (function giro(k,liv){(INT.figli[k]||[]).forEach(function(n){
+    if(n.stato==="cestino")return;
+    var fig=(INT.figli[n.id]||[]).length,ap=!!INT.aperti[n.id],car=n.tipo==="card"&&n.riga_id&&!INT.card[n.riga_id];
+    h+='<div class="int-r int-'+n.tipo+(n.stato==="proposta"?' int-prop':'')+'" role="treeitem" data-nodo="'+n.id+'" style="--l:'+liv+'"'+(fig?' aria-expanded="'+ap+'"':'')+'>'+
+      (fig?'<button type="button" class="int-fr" data-gira="'+n.id+'" aria-label="'+(ap?'Chiudi':'Apri')+'">'+(ap?'▾':'▸')+'</button>':'<span class="int-fr"></span>')+
+      '<button type="button" class="int-tx" data-tocca="'+n.id+'"><span class="int-sg">'+esc(intSigla(n))+'</span><b>'+(car?'…':esc(intTitolo(n)))+'</b>'+
+      (n.stato==="proposta"?'<em>Proposta</em>':'')+(n.tipo==="nota"?'<em>Nota</em>':'')+'</button></div>';
+    if(fig&&ap)giro(n.id,liv+1);});})(INT.parte,0);
+  a.innerHTML=h||'<p class="nota">Questa parte è vuota.</p>';
+  a.querySelectorAll("[data-gira]").forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-gira"),n=INT.nodi[id];
+    if(INT.aperti[id]){delete INT.aperti[id];intAlbero();return;}INT.aperti[id]=true;intAlbero();if(n.tipo==="voce")intCaricaCard(n).then(intAlbero);};});
+  a.querySelectorAll("[data-tocca]").forEach(function(b){b.onclick=function(){intApri(INT.nodi[b.getAttribute("data-tocca")]);};});
+}
+/* i link dentro un tasto, mai nudi (regola 11/12) */
+function intTestoP(x){return esc(x).replace(/https?:\/\/[^\s<]+/g,function(u){var v=u.replace(/[.,;:)»]+$/,""),resto=u.slice(v.length);
+  var d=v.replace(/^https?:\/\/(www\.)?/,"").split("/")[0];return '<a class="int-link" href="'+v+'" target="_blank" rel="noopener noreferrer">'+esc(d)+' ›</a>'+resto;});}
+function intParagrafi(t){return String(t||"").split(/\n\s*\n/).map(function(x){return x.trim();}).filter(Boolean);}
+/* toccare una riga apre il suo foglio: testo intero, poi i tasti per chi scrive */
+function intApri(n){
+  if(!n)return;var scrive=intScrive(),el=(INT_PARTI[(function(x){while(x&&x.padre_id)x=INT.nodi[x.padre_id];return x&&x.sezione;})(n)]||["","oro"])[1];
+  if(n.tipo==="voce"){
+    var v=INT.capi[n.capitolo_id]||{};
+    var w=abxFoglio(intTitolo(n),(v.descrizione?'<p class="abx-t">'+esc(v.descrizione)+'</p>':'')+
+      '<div class="abx-tasti"><button type="button" class="abx-oro" id="int-nuova">'+(scrive?'Nuova card':'Proponi una card')+'</button>'+
+      '<button type="button" class="abx-vuoto" id="int-nota">Aggiungi una nota</button>'+
+      '<button type="button" class="abx-vuoto" id="int-libro">Apri nel Cervello</button></div>'+
+      '<div id="int-form"></div>',el);
+    $("#int-libro").onclick=function(){abxChiudi();window.fmVoceIniziale=n.capitolo_id;vai("coscienza");};
+    $("#int-nuova").onclick=function(){intForm("card",n);};
+    $("#int-nota").onclick=function(){intForm("nota",n);};
+    return;}
+  if(n.tipo==="card"&&n.riga_id){
+    var r=INT.card[n.riga_id];if(!r){intCaricaCard(INT.nodi[n.padre_id]).then(function(){intApri(n);});return;}
+    var pr=intParagrafi(r.testo),tit=pr.shift()||"";
+    var foto=String(r.foto||"").split(/\s+/).filter(function(x){return /^https:/.test(x);});
+    abxFoglio(tit,pr.map(function(x){return '<p class="abx-t">'+intTestoP(x)+'</p>';}).join("")+
+      foto.map(function(u){return '<img class="int-foto" src="'+esc(u)+'" alt="" loading="lazy">';}).join("")+
+      '<p class="int-quando">'+esc(intSigla(n))+' · cambiata il '+esc(new Date(r.modificata_il).toLocaleDateString("it-IT"))+'</p>'+
+      (scrive?'<div class="abx-tasti"><button type="button" class="abx-oro" id="int-mod">Modifica</button></div><div id="int-form"></div>':''),el);
+    if(scrive)$("#int-mod").onclick=function(){intForm("modifica",n,r.testo);};
+    return;}
+  /* righe proprie dell'albero: note, proposte, titoli */
+  abxFoglio(n.tipo==="nota"?"Nota":n.stato==="proposta"?"Proposta":"Riga",(n.titolo?'<p class="abx-t"><b>'+esc(n.titolo)+'</b></p>':'')+intParagrafi(n.testo).map(function(x){return '<p class="abx-t">'+esc(x)+'</p>';}).join("")+
+    '<div class="abx-tasti">'+(n.stato==="proposta"&&scrive?'<button type="button" class="abx-oro" id="int-conf-p">Conferma</button>':'')+
+    ((scrive||n.creato_da===io.id)?'<button type="button" class="abx-vuoto" id="int-togli">Togli</button>':'')+'</div>',el);
+  var cb=$("#int-conf-p");if(cb)cb.onclick=function(){cb.disabled=true;db.rpc("fm_integrator_conferma",{p_nodo:n.id}).then(function(x){
+    if(x&&!x.error&&x.data==="ok"){abxChiudi();intRicarica();}else{cb.disabled=false;alert(x&&x.error?errore(x.error):x.data);}},function(e){cb.disabled=false;alert(errore(e));});};
+  var tb=$("#int-togli");if(tb)tb.onclick=function(){if(!confirm("Togliere questa riga? Resta nelle versioni."))return;tb.disabled=true;
+    db.from("integrator_nodi").delete().eq("id",n.id).then(function(x){if(x&&x.error){tb.disabled=false;alert(errore(x.error));return;}abxChiudi();intRicarica();});};
+}
+function intForm(tipo,n,testo){
+  var f=$("#int-form");if(!f)return;var scrive=intScrive();
+  var etichetta={card:scrive?"La card: la prima riga è il titolo":"La proposta: la prima riga è il titolo",nota:"La nota",modifica:"Il testo della card: la prima riga è il titolo"}[tipo];
+  f.innerHTML='<label class="int-et" for="int-ta">'+esc(etichetta)+'</label><textarea id="int-ta" class="int-ta" rows="'+(tipo==="nota"?4:9)+'" maxlength="4000">'+esc(testo||"")+'</textarea>'+
+    '<div class="abx-tasti"><button type="button" class="abx-oro" id="int-salva">'+(tipo==="card"&&!scrive?"Manda la proposta":"Salva")+'</button><span class="nota" id="int-esito"></span></div>';
+  var ta=$("#int-ta");ta.focus();
+  $("#int-salva").onclick=function(){var t=ta.value.trim(),b=this,es=$("#int-esito");if(!t){es.textContent="Scrivi il testo.";return;}
+    b.disabled=true;es.textContent="Salvo…";var p;
+    if(tipo==="modifica"||(tipo==="card"&&scrive))p=db.rpc("fm_integrator_card",{p_nodo:n.id,p_testo:t}).then(function(x){if(x&&x.error)throw x.error;if(x.data!=="ok")throw {message:x.data};});
+    else{var righe=t.split("\n"),tit=righe.shift().trim(),corpo=righe.join("\n").trim();
+      p=db.from("integrator_nodi").insert({padre_id:n.id,tipo:tipo==="nota"?"nota":"card",titolo:tit.slice(0,300),testo:corpo||null,creato_da:io.id,
+        stato:(tipo==="card"||!scrive)?"proposta":"attivo",livello:"ruolo",
+        ordine:((INT.figli[n.id]||[]).reduce(function(m,x){return Math.max(m,x.ordine);},-1)+1)}).then(function(x){if(x&&x.error)throw x.error;});}
+    p.then(function(){if(tipo==="modifica")delete INT.card[n.riga_id];abxChiudi();intRicarica();},function(e){b.disabled=false;es.textContent=errore(e);});};
+}
+function intRicarica(){var ap=INT.aperti,pa=INT.parte;INT.nodi=null;INT.card={};intCarica().then(function(){INT.aperti=ap;INT.parte=pa;
+  var voci=Object.keys(ap).map(function(k){return INT.nodi&&INT.nodi[k];}).filter(function(n){return n&&n.tipo==="voce";});
+  return Promise.all(voci.map(intCaricaCard));}).then(intDisegna);}
+
+document.head.insertAdjacentHTML("beforeend","<style>"+
+".int-tasto{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(212,175,106,.55);background:rgba(26,33,72,.85);display:grid;place-items:center;cursor:pointer;margin-right:8px;padding:0}"+
+".int-tasto svg{width:22px;height:22px;stroke:#D4AF6A;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}"+
+".int-tasto[aria-current]{background:linear-gradient(135deg,#f3dca6,#D4AF6A)}.int-tasto[aria-current] svg{stroke:#0a1430}"+
+".int-spazi{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}"+
+".int-spazi button{min-height:46px;border-radius:99px;border:0;background:none;font-size:17px!important;font-weight:600;color:rgba(245,240,230,.75)!important}"+
+".int-spazi button[aria-selected=true]{background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430!important;box-shadow:0 6px 18px rgba(212,175,106,.35)}"+
+".int-ic{font-size:26px;color:var(--k);text-shadow:0 0 10px var(--k)}.int-n{font:600 30px/1 'Cormorant Garamond',serif;color:var(--k)}"+
+".abx-cd.int-pieno{background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430!important}.abx-cd.int-pieno .int-n,.abx-cd.int-pieno .abx-fr{color:#0a1430}"+
+".int-cerca{width:100%;box-sizing:border-box;min-height:50px;padding:0 18px;border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#F5F0E6;font:inherit;font-size:18px}"+
+".int-parti{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}"+
+".int-sg{font:600 13px/1 'DM Sans',system-ui,sans-serif;letter-spacing:.08em;color:var(--k,#D4AF6A);white-space:nowrap}"+
+".int-ramo h2{margin:6px 0 12px;font:600 34px/1.05 'Cormorant Garamond',serif;color:#F5F0E6}.int-ramo h2 .int-sg{font-size:16px;vertical-align:middle}"+
+".int-su{display:flex;justify-content:space-between;align-items:center;gap:10px}.int-tutti{display:flex;gap:6px}"+
+".int-tutti button{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid rgba(212,175,106,.4);background:rgba(255,255,255,.05);color:#f3dca6!important;font-size:15px!important}"+
+".int-albero{display:flex;flex-direction:column;gap:2px;border-radius:22px;padding:8px;background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.12)}"+
+".int-r{display:flex;align-items:flex-start;gap:2px;padding-left:calc(var(--l,0)*18px);border-radius:12px}.int-r:hover{background:rgba(255,255,255,.05)}"+
+".int-albero>button.int-r{background:none;border:0;text-align:left;padding:10px;gap:10px;align-items:baseline}"+
+".int-fr{flex:none;width:34px;min-height:40px;border:0;background:none;color:var(--k,#D4AF6A)!important;font-size:16px!important;display:grid;place-items:center}"+
+".int-tx{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;flex-wrap:nowrap;min-height:40px;padding:8px 6px;border:0;background:none;text-align:left}"+
+".int-tx .int-sg{flex:none;min-width:44px}.int-tx b{flex:1;font-weight:500;font-size:18px;line-height:1.3;color:#F5F0E6;min-width:0;overflow-wrap:anywhere}"+
+".int-voce>.int-tx b{font:600 21px/1.2 'Cormorant Garamond',serif;color:#f3dca6}"+
+".int-tx em{font-style:normal;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:rgba(212,175,106,.18);color:#f3dca6}"+
+".int-prop{opacity:.85}.int-luce{background:rgba(212,175,106,.18)}"+
+".int-link{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;margin:2px 0;border-radius:99px;border:1px solid rgba(212,175,106,.55);color:#f3dca6;text-decoration:none;font-size:16px;overflow-wrap:anywhere}.int-foto{display:block;width:100%;height:auto;border-radius:16px;margin:8px 0}"+
+".int-quando{font-size:14px;color:rgba(245,240,230,.6);margin:10px 0 0}"+
+".int-et{display:block;margin:16px 0 6px;font-size:15px;color:#f3dca6}"+
+".int-ta{width:100%;box-sizing:border-box;padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,.2);background:rgba(5,11,31,.55);color:#F5F0E6;font:inherit;font-size:18px;line-height:1.45}"+
+"@media(min-width:900px){.int-parti{grid-template-columns:repeat(3,minmax(0,1fr))}.abx.int{max-width:820px}}"+
+"</style>");
 /* CARTELLE: i cinque elementi, con i file già mandati che chi guarda può leggere */
 var cartella="tutte";
 /* I MIEI DATI · 19 ott 12:37, Gab: «i dati account va inserita […] mostrami la finestra e all ok rendi tutto operativo, nessuna voce deve portare al vuoto».
@@ -5903,13 +6162,20 @@ function vDati(){
   var c=$("#corpo");
   if(!io.id){c.innerHTML='<p class="et">I miei dati</p><div class="card"><span class="t">I tuoi dati si vedono dopo l\'accesso.</span><div class="fine"><a class="mini oro" href="'+ENTRA+'">Entra con il codice via mail</a></div></div>';return;}
   c.innerHTML='<p class="et">I miei dati</p><div id="d-corpo"><p class="nota">Un momento…</p></div>';
-  db.from("persone").select("nome,cognome,biografia,telefono,lingua,avvisi_mail,vicinato_id,radice_id"+(io.luogoC?",luogo":"")).eq("id",io.id).maybeSingle().then(function(r){
+  db.from("persone").select("nome,cognome,biografia,telefono,lingua,avvisi_mail,vicinato_id,radice_id,grado,nucleo"+(io.luogoC?",luogo":"")).eq("id",io.id).maybeSingle().then(function(r){
     var d=(r&&r.data)||{},e=$("#d-corpo");if(!e||vista!=="dati")return;
     function campo(k,et,tipo){return '<label class="m" for="d-'+k+'" style="display:block;margin-top:8px">'+et+'</label>'+(tipo==="area"?'<textarea id="d-'+k+'">'+esc(d[k]||"")+'</textarea>':'<input type="'+(tipo||"text")+'" id="d-'+k+'" value="'+esc(d[k]||"")+'">');}
     e.innerHTML='<div class="card"><b>Chi sono</b>'+campo("nome","Nome")+campo("cognome","Cognome")+(io.luogoC?campo("luogo","Di dove sei"):"")+campo("biografia","Biografia","area")+campo("telefono","Telefono","tel")+campo("lingua","Che lingua parli")+
       '<div class="azioni" style="margin-top:10px"><button class="btn pieno" id="d-salva">Salva</button><span class="m" id="d-esito"></span></div></div>'+
       '<div class="card" style="margin-top:10px"><b>Il mio villaggio e il mio vicinato</b><span class="t" id="d-luoghi">Un momento…</span><div class="fine"><a class="mini" href="cervello.html?c=10182300#ingresso">Come si entra in un vicinato</a></div></div>'+
       '<div class="card" style="margin-top:10px"><b>Mail</b><label class="t" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="d-avvisi"'+(d.avvisi_mail===false?'':' checked')+'> Avvisi</label><label class="t" id="d-mg-r" hidden style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="d-mg" checked> Giornale la mattina</label><label class="t" id="d-ms-r" hidden style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="d-ms" checked> Resoconto serale</label><span class="m" id="d-avvisi-esito"></span></div>'+
+      /* ⭐ 16/12/2026, Gab: «è giusto che laura acceda con una password». Facoltativa: il codice per mail resta sempre. Parole confermate col «pubblica» del 17/12. */
+      /* 17/12 Gab: password per chi entra in Integrator (nucleo, ruoli, operatori, karma yoga); l'ospite resta col codice */
+      ((io.nucleo||d.nucleo||(d.grado||io.grado||"ospite")!=="ospite")?'<div class="card" style="margin-top:10px"><b>Password</b><span class="t">Con una password entri senza aspettare il codice. Se la dimentichi, entri col codice.</span>'+
+      '<label class="m" for="d-pw" style="display:block;margin-top:8px">Nuova password</label><input type="password" id="d-pw" autocomplete="new-password">'+
+      '<label class="m" for="d-pw2" style="display:block;margin-top:8px">Ripetila</label><input type="password" id="d-pw2" autocomplete="new-password">'+
+      '<div id="d-pw-cod" hidden><label class="m" for="d-pw-n" style="display:block;margin-top:8px">Il codice arrivato per mail</label><input type="text" id="d-pw-n" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>'+
+      '<div class="azioni" style="margin-top:10px"><button class="btn pieno" id="d-pw-salva">Salva la password</button><span class="m" id="d-pw-esito"></span></div></div>':'')+
       /* 31/10: le notifiche del telefono stanno qui, non più in fondo a Espandi */'<div data-fm-notifiche style="margin-top:10px"></div>'+
       '<div class="card" style="margin-top:10px"><b>Segnala un problema tecnico</b><span class="m">Un pagamento che non si vede, una pagina che non si apre, una cosa che non funziona.</span><textarea id="d-segnala" style="min-height:70px"></textarea><div class="azioni"><button class="btn" id="d-manda">Manda</button><span class="m" id="d-segnala-esito"></span></div></div>'+
       '<div class="card" style="margin-top:10px"><b>Account</b><span class="t">Entri con la tua mail e un codice.</span><div class="fine"><a class="mini" href="privacy.html" target="_blank">Privacy</a><a class="mini" href="privacy.html#condizioni" target="_blank">Condizioni</a><a class="mini" href="privacy.html#cookie" target="_blank">Cookie</a><button class="mini" id="d-esci">Esci</button></div></div>';
@@ -5919,6 +6185,18 @@ function vDati(){
       if(io.luogoC&&(!riga.cognome||!riga.luogo)){$("#d-esito").textContent="Servono nome, cognome e di dove sei.";return;}
       b.disabled=true;db.from("persone").update(riga).eq("id",io.id).then(function(x){b.disabled=false;
         if(x&&x.error){$("#d-esito").textContent=errore(x.error);return;}io.nome=riga.nome;nomi[io.id]=riga.nome;$("#d-esito").textContent="Salvato.";});};
+    if($("#d-pw-salva"))$("#d-pw-salva").onclick=function(){var b=this,es=$("#d-pw-esito"),pw=$("#d-pw").value,pw2=$("#d-pw2").value,cod=$("#d-pw-cod"),n=($("#d-pw-n").value||"").replace(/\D/g,"");
+      if(pw.length<8){es.textContent="Almeno 8 caratteri";return;}if(pw!==pw2){es.textContent="Le due password non sono uguali";return;}
+      if(!cod.hidden&&n.length!==6){es.textContent="Il codice \u00e8 di sei cifre.";return;}
+      b.disabled=true;es.textContent="Un momento…";var dati={password:pw};if(!cod.hidden)dati.nonce=n;
+      db.auth.updateUser(dati).then(function(x){b.disabled=false;var er=x&&x.error;
+        if(!er){$("#d-pw").value=$("#d-pw2").value=$("#d-pw-n").value="";cod.hidden=true;es.textContent="Password salvata";return;}
+        var m=String(er.code||er.message||"").toLowerCase();
+        /* Supabase chiede un codice per mail se l'accesso è vecchio: si manda e si chiede qui sotto */
+        if(m.indexOf("reauth")>=0||m.indexOf("nonce")>=0){db.auth.reauthenticate().then(function(){cod.hidden=false;es.textContent="Ti abbiamo mandato un codice per mail: scrivilo qui sopra e risalva";});return;}
+        if(m.indexOf("same")>=0){es.textContent="Password salvata";return;}
+        if(m.indexOf("weak")>=0){es.textContent="Password troppo semplice: allungala";return;}
+        es.textContent=errore(er);});};
     $("#d-avvisi").onchange=function(){var v=this.checked;db.from("persone").update({avvisi_mail:v}).eq("id",io.id).then(function(x){$("#d-avvisi-esito").textContent=x&&x.error?errore(x.error):"Salvato.";});};
     /* 15/11 · Gab: «puoi anche mettere in impostazioni la possibilità che uno possa disattivare i singoli componenti mail» (SQL 268: mail_giornale, mail_sera). Senza la 268 le due righe restano nascoste. */
     db.from("persone").select("mail_giornale,mail_sera").eq("id",io.id).maybeSingle().then(function(m){
@@ -6545,7 +6823,7 @@ chiSono().then(function(){
   finestraPraticantato();
   prodottoDaLink();
   try{var q=new URLSearchParams(location.search).get("v");if(q==="espandi")q="azione";/* 3/12: gli avvisi delle iscrizioni (SQL 344) aprono ?v=espandi */
-    if(q&&/^(oggi|giornale|megafono|obiettivi|cartelle|dati|cervello|coscienza|azione|compra|assistenza|staff|persone|strumenti|emporio|scarica)$/.test(q))vista=(q==="oggi"?"obiettivi":q);}catch(e){}
+    if(q&&/^(oggi|giornale|megafono|obiettivi|cartelle|dati|cervello|coscienza|azione|compra|assistenza|staff|persone|strumenti|emporio|scarica|integrator)$/.test(q))vista=(q==="oggi"?"obiettivi":q);}catch(e){}
   /* 11/12/2026 · il link di una voce del Cervello (?voce=<id>, e i vecchi ?v=cervello&cap=<id> del Giornale e di «Invia») apre il libro su quella voce */
   try{var qv=new URLSearchParams(location.search),vv=qv.get("voce")||qv.get("cap");if(vv&&/^[0-9a-f-]{36}$/i.test(vv)){window.fmVoceIniziale=vv;vista="coscienza";}}catch(e){}
   /* le notifiche della chat aprono strumento.html?v=azione&team=<id> (SQL 128) */

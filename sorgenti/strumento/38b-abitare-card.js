@@ -21,7 +21,7 @@ function abxCard(id,el,ic,tit,chiusa,larga){
 function abxFoglio(tit,dentro,el){
   var f=$("#abx-foglio");if(f)f.remove();
   f=document.createElement("div");f.id="abx-foglio";f.setAttribute("role","dialog");f.setAttribute("aria-label",tit);
-  f.innerHTML='<div class="abx-fo-in" style="--k:var(--fm-'+(el||"oro")+')"><div class="abx-fo-su"><button type="button" class="abx-torna" id="abx-torna">‹ '+(vista==="azione"?"ESPANDI":"Abitare")+'</button></div><h2>'+esc(tit)+'</h2><div class="abx-fo-c">'+dentro+'</div></div>';
+  f.innerHTML='<div class="abx-fo-in" style="--k:var(--fm-'+(el||"oro")+')"><div class="abx-fo-su"><button type="button" class="abx-torna" id="abx-torna">‹ '+(vista==="azione"?"ESPANDI":vista==="integrator"?"Integrator":"Abitare")+'</button></div><h2>'+esc(tit)+'</h2><div class="abx-fo-c">'+dentro+'</div></div>';
   document.body.appendChild(f);document.body.classList.add("abx-aperto");
   $("#abx-torna").onclick=abxChiudi;
   f.addEventListener("click",function(ev){if(ev.target===f)abxChiudi();});
@@ -45,24 +45,20 @@ function vObiettivi(){
     '<div id="abx-op"></div>'+
     '<button type="button" class="abx-ag abx-v" data-abx="ob"><span class="abx-ag-t"><b>Agenda</b><span aria-hidden="true">›</span></span><span class="abx-gg">'+
       giorni.map(function(d,k){return '<span'+(d===oggi?' class="oggi"':'')+' data-g="'+d+'">'+GG[k]+'<b>'+(+d.slice(8))+'</b><u></u></span>';}).join("")+'</span></button>'+
-    '<div class="abx-bento" id="abx-bento"></div>'+
-    '<div class="abx-az"><button type="button" id="abx-fissa"><i aria-hidden="true">◷</i>Fissa un incontro</button><button type="button" id="abx-art"><i aria-hidden="true">✎</i>Pubblica</button>'+
-      (guido?'<button type="button" id="abx-crea"><i aria-hidden="true">✦</i>Crea un obiettivo</button>':'')+'</div></div>';
+    '<button type="button" class="abx-v exx-bl exx-ponti" data-abx="ponti" style="--k:var(--fm-oro)"><span class="exx-h"><b>Ponti per l\'autosufficienza</b><span aria-hidden="true">›</span></span>'+
+      '<span class="abx-p15">'+ABX_PONTI.map(function(n,i){return '<span style="--k:var(--fm-'+ABX_PONTI_EL[i]+')"><i>'+(i+1)+'</i>'+esc(n)+'</span>';}).join("")+'</span></button>'+
+    (typeof intPuo==="function"&&intPuo()?'<div class="abx-bento" id="abx-bento"><button type="button" class="abx-cd larga" id="abx-int" style="--k:var(--fm-oro)"><span class="abx-su"><span class="int-ic">▤</span><span class="abx-fr">›</span></span><b>Integrator</b><small>Sistema informativo e gestionale</small></button></div>':'')+
+    '</div>';
   legaVai(c);
   $("#abx-cond").onclick=abxCondividi;
-  $("#abx-fissa").onclick=function(){agFissa(null,vObiettivi);};
-  $("#abx-art").onclick=function(){M.tipo="";M.fatto=null;M.msg="";vai("megafono");};
-  if(guido)$("#abx-crea").onclick=function(){settApriTutti(true);};
-  abxBento(guido,null);
-  (guido?Promise.resolve(true):db.rpc("fm_karma_mio").then(function(r){return r&&!r.error&&r.data==="puoi";},function(){return false;})).then(function(puoi){
-    if(vista!=="obiettivi"||!$("#abx-bento"))return;abxBento(guido,puoi);});
+  /* 16/12 Gab: «abitare diventa sempre piu un area dedicata all autosufficienza» · «in abitare può esserci l agenda generica da guardare
+     per sapere cosa c e in giro» · «ponti rimane su abitare». Libro contabile, Contatti, Contenuti, Obiettivi, I miei prodotti, Cassa,
+     Da confermare, Voci dell'indice, Persone e le azioni sono in Integrator (38d-integrator.js). */
+  var ib=$("#abx-int");if(ib)ib.onclick=function(){vai("integrator");};
   abxOperativo(guido);
-  /* i puntini della settimana: incontri e obiettivi con scadenza */
-  Promise.all([agLeggi().catch(function(){return [];}),settMie().catch(function(){return [];})]).then(function(v){
-    if(vista!=="obiettivi")return;
-    (v[0]||[]).forEach(function(x){abxPunto(x.giorno,"acqua");});
-    (v[1]||[]).forEach(function(x){if(x.entro_il)abxPunto(String(x.entro_il).slice(0,10),x.ferma?"fuoco":"etere");});});
-  c.querySelectorAll("[data-abx]").forEach(function(b){b.onclick=function(){abxApri(b.getAttribute("data-abx"),guido);};});
+  /* i puntini della settimana: gli incontri in agenda */
+  agLeggi().then(function(l){if(vista!=="obiettivi")return;(l||[]).forEach(function(x){abxPunto(x.giorno,"acqua");});},function(){});
+  c.querySelectorAll("[data-abx]").forEach(function(b){b.onclick=function(){var k=b.getAttribute("data-abx");if(k==="ob"){intAgenda(false);return;}abxApri(k,guido);};});
 }
 function abxPunto(g,el){var u=document.querySelector('.abx-gg [data-g="'+g+'"] u');if(!u||u.children.length>=3)return;u.insertAdjacentHTML("beforeend",'<i style="--k:var(--fm-'+el+')"></i>');}
 function abxBento(guido,puoi){
@@ -131,11 +127,12 @@ function abxOperativo(guido){
   var T=[];
   if(possoDiretta())T.push('<button type="button" class="abx-tile live" data-abx-t="dir"><strong><i></i></strong><b>Vai in diretta</b></button>');
   T.push('<span id="abx-t-conf"></span><span id="abx-t-voci"></span><span id="abx-t-iscr"></span><span id="abx-t-cassa"></span>');
-  if(guido)T.push('<button type="button" class="abx-tile" data-abx-t="pers" style="--k:var(--fm-aria)"><strong>›</strong><b>Persone</b></button>');
-  if(!possoDiretta()&&!guido&&!io.nucleo){c.innerHTML='<div class="abx-op" id="abx-op-in"></div>';}
-  else c.innerHTML='<p class="abx-et" style="--k:var(--fm-'+(io.nucleo?'etere':'fuoco')+')">'+(io.nucleo?'Nucleo':'Per chi opera')+'</p><div class="abx-op" id="abx-op-in">'+T.join("")+'</div>';
+  /* 16/12: le altre tessere sono nel Gestionale di Integrator; «Vai in diretta» resta qui fino al 5/1 (13 notti sante) */
+  if(!possoDiretta()){c.innerHTML='';return;}
+  c.innerHTML='<p class="abx-et" style="--k:var(--fm-'+(io.nucleo?'etere':'fuoco')+')">'+(io.nucleo?'Nucleo':'Per chi opera')+'</p><div class="abx-op" id="abx-op-in">'+T.join("")+'</div>';
   function lega(){c.querySelectorAll("[data-abx-t]").forEach(function(b){b.onclick=function(){abxApri(b.getAttribute("data-abx-t"),guido);};});}
   lega();
+  return;
   function metti(id,html){var e=$(id);if(!e){var w=$("#abx-op-in");if(!w)return;w.insertAdjacentHTML("beforeend",html);return;}e.outerHTML=html;}
   /* le richieste da seguire stanno in ESPANDI dal 14/12 (17b-espandi-card.js) */
   if(io.nucleo||(io.ruoli||[]).some(function(r){return r.ruolo==="eventi";})){abxFasciaSu();

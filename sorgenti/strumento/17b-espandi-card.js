@@ -16,9 +16,7 @@ function vEspandiCard(){
         (io.id?'<button type="button" class="exx-r" id="exx-mie" style="--k:var(--fm-fuoco)"><i></i><b>Le mie richieste</b><span aria-hidden="true">›</span></button>':'')+
         '<button type="button" class="exx-r" id="exx-perc" style="--k:var(--fm-acqua)"><i></i><b>Percorsi</b><span aria-hidden="true">›</span></button>'+
       '</div></div>'+
-    '<button type="button" class="abx-v exx-bl exx-ponti" id="exx-ponti" style="--k:var(--fm-oro)"><span class="exx-h"><b>Ponti per l\'autosufficienza</b><span aria-hidden="true">›</span></span>'+
-      '<span class="abx-p15">'+ABX_PONTI.map(function(n,i){return '<span style="--k:var(--fm-'+ABX_PONTI_EL[i]+')"><i>'+(i+1)+'</i>'+esc(n)+'</span>';}).join("")+'</span></button>'+
-    (io.id?'<div class="abx-v exx-bl" id="exx-team" style="--k:var(--fm-aria)"><h2>Team</h2><div class="exx-righe" id="exx-tm"><p class="nota">Un momento…</p></div></div>'+
+        (io.id?'<div class="abx-v exx-bl" id="exx-team" style="--k:var(--fm-aria)"><h2>Team</h2><div class="exx-righe" id="exx-tm"><p class="nota">Un momento…</p></div></div>'+
       '<div class="abx-az"><button type="button" id="exx-pub"><i aria-hidden="true">✎</i>Pubblica</button></div>':'')+
     scTasto("exx-scarica")+
     '</div>';
@@ -29,7 +27,6 @@ function vEspandiCard(){
   $("#exx-prat").onclick=function(){pagApri("praticantato.html");};
   $("#exx-perc").onclick=function(){vai("assistenza");};
   if($("#exx-mie"))$("#exx-mie").onclick=function(){abxFoglio("Le mie richieste",'<div id="ass-mie"><p class="nota">Un momento…</p></div>',"fuoco");assMie();};
-  $("#exx-ponti").onclick=function(){abxApri("ponti");};
   if($("#exx-pub"))$("#exx-pub").onclick=function(){M.tipo="";M.fatto=null;M.msg="";vai("megafono");};
   epCarica();
   if(io.id){exxOperativo();exxTeam();}
