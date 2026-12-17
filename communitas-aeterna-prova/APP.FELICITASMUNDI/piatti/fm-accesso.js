@@ -32,7 +32,7 @@
 (function () {
   "use strict";
 
-  var INDIRIZZO = "APP.FELICITASMUNDI/piatti/accesso-piatto.html?v=12180100";
+  var INDIRIZZO = "APP.FELICITASMUNDI/piatti/accesso-piatto.html?v=12180110";
   var INVITO_P = "p_slug";              /* ⚠️ da confermare col database */
   /* ⭐ dopo l'ingresso, se non si torna da nessuna parte:
      chi non ha ancora un talento va alla SOGLIA, non alla home —
@@ -295,6 +295,11 @@
       if (!email || email.indexOf("@") < 0) return errore(R, "Serve una mail che funziona.");
       if (!nome) return errore(R, "Serve il nome.");
       if (!cognome) return errore(R, "Serve il cognome.");
+      if (crea) {
+        var pw1 = (R.querySelector("#ak-pw-nuova") || {}).value || "", pw2 = (R.querySelector("#ak-pw-ripeti") || {}).value || "";
+        if (pw1.length < 8) return errore(R, "Almeno 8 caratteri");
+        if (pw1 !== pw2) return errore(R, "Le due password non sono uguali");
+      }
 
       b.disabled = true;
       var era = b.textContent; b.textContent = "un momento\u2026";
@@ -367,12 +372,37 @@
     /* ── entra ── */
     /* ⭐ 16/12/2026, Gab: «è giusto che laura acceda con una password». Due modi sulla stessa pagina:
        codice per mail (come prima, sempre disponibile) oppure mail e password, per chi ne ha scelta una in «I miei dati». */
+    /* 18/12/2026, Gab: «chi entra per la prima volta, non deve entrare col codice, deve creare la password collegata alla mail».
+       Modo «crea»: mail, nome, cognome e la password due volte; il codice arriva una sola volta come conferma della mail;
+       dopo il codice la password si salva solo se la persona è dello staff (nucleo, ruolo, grado diverso da ospite). */
+    var crea = false;
+    function modoCrea(si) {
+      crea = si;
+      Array.prototype.forEach.call(R.querySelectorAll(".ak-crea"), function (x) { x.style.display = si ? "" : "none"; });
+      var t = R.querySelector('[data-g="manda-codice"]');
+      if (t && !R.querySelector('[data-stato="codice-mandato"]:not([hidden])')) t.textContent = si ? "Crea la password" : "Manda il codice";
+    }
+    async function salvaPasswordStaff() {
+      var pw = (R.querySelector("#ak-pw-nuova") || {}).value || "";
+      if (!crea || pw.length < 8) return;
+      try {
+        var u = await db.auth.getUser(), id = u && u.data && u.data.user && u.data.user.id;
+        if (!id) return;
+        var p = await db.from("persone").select("grado,nucleo").eq("id", id).maybeSingle();
+        var d = (p && p.data) || {}, staff = !!d.nucleo || (d.grado || "ospite") !== "ospite";
+        if (!staff) { try { var ru = await db.rpc("fm_miei_ruoli"); staff = !!(ru && !ru.error && ru.data && ru.data.length); } catch (e) {} }
+        if (!staff) return;
+        var x = await db.auth.updateUser({ password: pw, data: { password_scelta: true } });
+        if (x && x.error) { console.warn("crea password:", x.error); return; }
+        try { localStorage.setItem("fm_modo_accesso", "password"); localStorage.removeItem("fm_nuova_password"); } catch (e) {}
+      } catch (e) { console.warn("crea password:", e); }
+    }
     function modoPassword(si) {
       Array.prototype.forEach.call(R.querySelectorAll(".ak-pw"), function (x) { x.style.display = si ? "" : "none"; });
       [".ak-due", '[data-g="manda-codice"]', ".ak-cod"].forEach(function (s) {
         var x = R.querySelector(s); if (x) x.style.display = si ? "none" : "";
       });
-      if (si) P.stato(R, "codice-mandato", false);
+      if (si) { P.stato(R, "codice-mandato", false); modoCrea(false); }
       errore(R, "");
       var f = R.querySelector(si ? "#ak-password" : "#ak-email"); if (f && f.focus) f.focus();
     }
@@ -382,6 +412,7 @@
     try { if (param("modo") === "password" || localStorage.getItem(MODO) === "password") modoPassword(true); } catch (e) {}
     /* 18/12/2026: dopo «Password dimenticata? Entra col codice», appena dentro Integrator chiede la password nuova */
     P.gesto(R, "modo-codice", function () { modoPassword(false); try { localStorage.setItem("fm_nuova_password", "1"); } catch (e) {} });
+    P.gesto(R, "modo-crea", function () { modoPassword(false); modoCrea(true); var n = R.querySelector("#ak-email"); if (n && !n.value && n.focus) n.focus(); });
     P.gesto(R, "entra-password", async function (e, b) {
       var email = vale(R, "accesso.email"), pw = (R.querySelector("#ak-password") || {}).value || "";
       errore(R, "");
@@ -435,6 +466,7 @@
         var r = await db.auth.verifyOtp({ email: email, token: codice, type: "email" });
         if (r.error) throw r.error;
         dico("\u2713 codice accettato (verify ok)");
+        await salvaPasswordStaff();
         /* ⭐ il codice è passato (verify 200). Da qui in poi, se qualcosa
            va storto NON è «scaduto»: si mostra l'errore vero, così si vede
            dov'è invece di dare la colpa al codice. */
