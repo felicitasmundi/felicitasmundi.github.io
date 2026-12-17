@@ -119,6 +119,9 @@ function linkHTML(u){
   return anteprimaLink(u);
 }
 
+/* 17/12 · il lettore di YouTube pesa: nel Giornale si mostra la copertina del video col ▶ e il lettore si carica al tocco,
+   così un articolo aperto da link arriva subito anche col video nascosto dietro (regola «prima il contenuto», 14/12) */
+function ytTasto(y){return y?'<button type="button" class="video yt" data-yt="'+y+'" aria-label="Guarda il video"><img src="https://i.ytimg.com/vi/'+y+'/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="yt-play" aria-hidden="true">▶</span></button>':"";}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button.yt[data-yt]");if(!b)return;
   var f=document.createElement("div");f.className="video";
   f.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+b.getAttribute("data-yt")+'?autoplay=1" title="video" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>';b.replaceWith(f);});
