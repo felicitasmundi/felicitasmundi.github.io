@@ -3,7 +3,8 @@
    due spazi su una banca dati: Sistema informativo (l'albero a righe, SQL 405: integrator_nodi richiama voci e card del Cervello)
    e Gestionale dei team (le parti che stavano in Abitare: «libro contabile, contatti i miei prodotti e cassa entrano nel gestionale»).
    Ingresso: icona in alto accanto al cerchio dell'account, solo per chi è dentro (nucleo, ruoli, operatori, karma yoga) («perfetto»).
-   «Vai in diretta» resta in Abitare fino al 5/1 (13 notti sante con link già in giro): si sposta qui dopo. */
+   «Vai in diretta» resta in Abitare fino al 5/1 (13 notti sante con link già in giro): si sposta qui dopo.
+   17/12 Gab: «usando integrator non devi piu andare in abitare per entrare nella tua diretta» → la card «Radio» (38e-radio.js). */
 var INT_PARTI={base_filosofica:["BF","etere"],tecnologia:["TE","aria"],comunita:["CO","terra"],logistica:["LO","acqua"],categorie:["CA","fuoco"]};
 var INT={spazio:null,nodi:null,capi:{},card:{},aperti:{},parte:null,cerca:"",errore:""};
 function intPuo(){return !!io.id&&(io.nucleo||(io.ruoli||[]).length>0||(!!io.grado&&io.grado!=="ospite"));}
@@ -40,7 +41,7 @@ function intSpazio(){if(INT.spazio==="ge")intGestionale();else intSistema();}
 /* ── GESTIONALE: le parti operative, con le stesse funzioni di prima (abxApri) ── */
 function intGestionale(){
   var d=$("#int-dentro");if(!d)return;var guido=settGuido();
-  d.innerHTML='<div class="abx-bento" id="int-ge">'+
+  d.innerHTML='<div class="abx-bento" id="int-ge">'+(possoDiretta()?rdCard():'')+
     abxCard("team","aria","team","Team e chat",false,true)+
     '<button type="button" class="abx-cd" data-int="agenda" style="--k:var(--fm-acqua)"><span class="abx-su"><span class="int-ic">◷</span><span class="abx-fr">›</span></span><b>Agenda</b></button>'+
     abxCard("ob","etere","ob","Obiettivi",false)+
@@ -52,7 +53,8 @@ function intGestionale(){
     '<div class="abx-az"><button type="button" id="int-fissa"><i aria-hidden="true">◷</i>Fissa un incontro</button><button type="button" id="int-pub"><i aria-hidden="true">✎</i>Pubblica</button>'+
       (guido?'<button type="button" id="int-crea"><i aria-hidden="true">✦</i>Crea un obiettivo</button>':'')+'</div>';
   function lega(){d.querySelectorAll("[data-abx]").forEach(function(x){x.onclick=function(){abxApri(x.getAttribute("data-abx"),guido);};});
-    d.querySelectorAll("[data-int]").forEach(function(x){x.onclick=function(){intAgenda(true);};});}
+    d.querySelectorAll("[data-int]").forEach(function(x){x.onclick=function(){intAgenda(true);};});
+    var r=$("#int-radio");if(r)r.onclick=intRadio;}
   function metti(id,html){var e=$(id);if(e){e.outerHTML=html;lega();}}
   lega();
   $("#int-fissa").onclick=function(){agFissa(null,vIntegrator);};
