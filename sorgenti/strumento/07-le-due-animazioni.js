@@ -225,6 +225,7 @@ function testa(){
   };
   var pb=document.querySelector("[data-piani]");/* 25/10, Gab «su piani non c e nulla» → «vai»: il loghetto apre la pagina Piani (thread «Il cervello come gestionale») */if(pb)pb.onclick=function(){if(typeof pagApri==="function")pagApri("piani.html");else location.href="piani.html";};
   var e=$("#esci");if(e)e.onclick=function(){db.auth.signOut().then(function(){location.href="strumento.html";});};
+  if(typeof intTasto==="function")intTasto();
 }
 
 /* ── disegno ── */
@@ -316,6 +317,6 @@ function disegna(){
   document.body.classList.add("cosmo-az");
   var eb=$("#emporio-box");if(eb&&vista!=="emporio")eb.style.display="none";if(vista!=="emporio")$("#corpo").style.display="";
   /* 7/12/2026 Gab «ok, togli quella parte»: tolte le pagine vecchie fuori dal menu (Oggi, Compra, vecchio Cervello a gruppi, Logistica); «cervello» porta a Coscienza */
-  ({emporio:vEmporio,coscienza:vCoscienza,azione:vAzione,team:vTeam,cassa:vCassa,assistenza:vAssistenza,giornale:vGiornale,megafono:vMegafono,obiettivi:vObiettivi,cartelle:vCartelle,dati:vDati,cervello:vCoscienza,staff:vStaffPagina,createam:vCreaTeam,plancia:vPlancia,persone:vPersone,strumenti:vStrumenti,scarica:vScarica}[vista]||vAzione)();
+  ({emporio:vEmporio,coscienza:vCoscienza,azione:vAzione,team:vTeam,cassa:vCassa,assistenza:vAssistenza,giornale:vGiornale,megafono:vMegafono,obiettivi:vObiettivi,cartelle:vCartelle,dati:vDati,cervello:vCoscienza,staff:vStaffPagina,createam:vCreaTeam,plancia:vPlancia,persone:vPersone,strumenti:vStrumenti,scarica:vScarica,integrator:vIntegrator}[vista]||vAzione)();
 }
 
