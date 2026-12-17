@@ -382,7 +382,7 @@
       var email = vale(R, "accesso.email"), pw = (R.querySelector("#ak-password") || {}).value || "";
       errore(R, "");
       if (!email || email.indexOf("@") < 0) return errore(R, "Serve una mail che funziona.");
-      if (!pw) return errore(R, "[ Scrivi la password ]");
+      if (!pw) return errore(R, "Scrivi la password");
       b.disabled = true;
       var era = b.textContent; b.textContent = "un momento\u2026";
       try {
@@ -395,7 +395,7 @@
       } catch (err) {
         var m = String((err && (err.code || err.message)) || "").toLowerCase();
         if (m.indexOf("invalid") >= 0 || m.indexOf("credentials") >= 0)
-          errore(R, "[ Mail o password non tornano. Se non la ricordi, entra col codice. ]");
+          errore(R, "Mail o password non tornano. Se non la ricordi, entra col codice.");
         else errore(R, perche(err));
         console.warn("accesso password:", err);
       }
