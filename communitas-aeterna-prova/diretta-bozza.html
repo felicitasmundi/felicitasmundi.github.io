@@ -149,6 +149,10 @@ body.soglia .invia-dir{display:none}
 .menu-app a .ic svg{width:1em!important;height:1em!important}
 .menu-app a.console .ic{box-shadow:0 0 0 3px rgba(212,175,106,.18),0 3px 12px rgba(212,175,106,.45)!important}
 .menu-app a[aria-current="page"]{color:#D4AF6A}
+/* 12/12: il tondo d'oro di Espandi esce sopra il menu: la plancia e «Invia la diretta» salgono quanto basta per non toccarlo */
+.plancia{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+.invia-dir{bottom:calc(194px + env(safe-area-inset-bottom,0px))!important}
+@media (min-width:700px){.plancia{bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}.invia-dir{bottom:calc(210px + env(safe-area-inset-bottom,0px))!important}}
 </style>
 <style>
 /* ═══ 19 ott 10:01, Gab «ok» alla prova (diretta/prova-entrata-diretta.png): «è uno sputo rispetto al design»
@@ -185,9 +189,9 @@ body.soglia .esito{text-align:center}
 body.soglia .lingue,body.soglia .pannello,body.soglia .plancia,body.soglia .regia-box{display:none!important}
 body.soglia .app{padding-bottom:110px!important}
 #esci{display:none!important}
-body.ospite #torna,body.ospite .menu-app,body.ospite .ft-torna{display:none!important}
-body.ospite .plancia{bottom:calc(18px + env(safe-area-inset-bottom,0px))!important}
-body.ospite .app{padding-bottom:130px!important}
+/* 12/12/2026 · Gab sulla scheda «Sì, i 5 tasti»: anche l'ospite vede il menu dell'app (regola dell'11/12, 5 tasti in ogni pagina);
+   in onda le pagine si aprono sopra la diretta e lui resta in ascolto. Supera la scelta del 13/10 per il menu. */
+body.ospite #torna,body.ospite .ft-torna{display:none!important}
 body.ospite #b-mano,body.ospite #b-file,body:not(.coordina) #b-rec{display:none!important}
 .plancia .in{padding:12px 6px!important;border-radius:24px!important}
 .plancia button{font-size:11px!important}
@@ -448,7 +452,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   /* la chat scritta: messaggi dati nella sala */
   function chat_riga(nome, testo, io_){ var box=document.querySelector('.chat'); var d=document.createElement('div'); d.className='m'+(io_?' io':''); d.innerHTML='<b></b>'; d.querySelector('b').textContent=nome; d.appendChild(document.createTextNode(testo)); box.appendChild(d); box.scrollTop=box.scrollHeight; }
   var avvisoT=null; function chat_sys(t){ dice(t); clearTimeout(avvisoT); avvisoT=setTimeout(function(){ if($('esito').textContent===t) dice(''); },4000); }
-  function manda(){ var t=$('chat-campo').value.trim(); if(!t||!stanza) return; if(!io.entrato){ dice('Per scrivere entra con il tuo account.',true); return; }
+  function manda(){ var t=$('chat-campo').value.trim(); if(!t||!stanza) return; /* 12/12/2026, Gab: «l'ospite… può scrivere… diamogli un po' di libertà» (scheda: solo col nome) */
     stanza.localParticipant.publishData(enc.encode(JSON.stringify({t:'chat',n:io.nome||'io',m:t})),{reliable:true}).then(function(){ chat_riga(io.nome||'io',t,true); $('chat-campo').value=''; }).catch(function(e){ dice('Chat: '+(e&&e.message?e.message:'—'),true); }); }
   $('chat-manda').onclick=manda; $('chat-campo').addEventListener('keydown',function(e){ if(e.key==='Enter') manda(); });
 
@@ -482,7 +486,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
       stanza.on(E.TrackUnsubscribed,function(track){ track.detach().forEach(function(el){el.remove();}); tessere(); });
       ['ParticipantConnected','ParticipantDisconnected','TrackPublished','TrackUnpublished','TrackMuted','TrackUnmuted','ActiveSpeakersChanged','ParticipantMetadataChanged','ParticipantPermissionsChanged'].forEach(function(q){ if(E[q]) stanza.on(E[q],tessere); });
       stanza.on(E.ParticipantPermissionsChanged,function(){ var ok=!!(stanza.localParticipant.permissions&&stanza.localParticipant.permissions.canPublish); $('b-mic').disabled=!ok; if(ok!==parlaPrima){ parlaPrima=ok; if(ok) chat_sys('✋ hai la parola'); else chat_sys('✋ la parola è tolta'); } });
-      stanza.on(E.DataReceived,function(payload,p){ try{ var m=JSON.parse(dec.decode(payload)); if(m.t==='chat') chat_riga(m.n||(p&&p.name)||'?',m.m,false); if(m.t==='file') file_riga(m.nome,m.via,m.n||(p&&p.name)||'?'); if(m.t==='mano'&&p){ mani[p.identity]=Date.now(); tessere(); } }catch(e){} });
+      stanza.on(E.DataReceived,function(payload,p){ try{ var m=JSON.parse(dec.decode(payload)); if(m.t==='chat'){ /* 12/12: il nome lo dà la sala (gettone), non il messaggio: un ospite non può firmarsi con il nome di un altro */ var ospM=false; try{ ospM=!!JSON.parse((p&&p.metadata)||'{}').ospite; }catch(e2){} chat_riga(((p&&p.name)||m.n||'?')+(ospM?' · ospite':''),m.m,false); } if(m.t==='file') file_riga(m.nome,m.via,m.n||(p&&p.name)||'?'); if(m.t==='mano'&&p){ mani[p.identity]=Date.now(); tessere(); } }catch(e){} });
       stanza.on(E.AudioPlaybackStatusChanged,function(){ if(!stanza.canPlaybackAudio) dice('Tocca lo schermo per sentire la diretta.'); else if(/Tocca lo schermo/.test($('esito').textContent)) dice(''); });
       stanza.on(E.Disconnected,function(perche){ if(lasciando) return; cancellaSegno(); var R=LivekitClient.DisconnectReason||{}; fuori(perche===R.ROOM_DELETED?'La diretta è chiusa.':(perche===R.DUPLICATE_IDENTITY?'Sei entrato da un\'altra pagina o da un altro telefono: qui sei uscito.':'Sei fuori dalla sala.')); });
       return stanza.connect(d.dove,d.gettone).then(function(){ tieniAcceso(); return stanza.startAudio().catch(function(){}); }).then(function(){ segna();
