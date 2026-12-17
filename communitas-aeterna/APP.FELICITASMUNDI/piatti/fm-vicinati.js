@@ -296,7 +296,13 @@
       });
     }
     async function leggiLuoghi() {
-      try { var r = await db.from("luoghi").select("*").limit(500); luoghi = r.error ? [] : (r.data || []); } catch (e) { luoghi = []; }
+      /* 17/12 (SQL 413): la mappa legge da fm_luoghi_mappa, posizione esatta solo per chi ha messo il luogo e per il nucleo,
+         arrotondata (circa 1 km) per gli altri. Finché la funzione non c'è, legge la tavola come prima. */
+      try {
+        var r = await db.rpc("fm_luoghi_mappa");
+        if (r.error) r = await db.from("luoghi").select("id,famiglia,nome,descrizione,lat,lon,comune_cod").limit(500);
+        luoghi = r.error ? [] : (r.data || []);
+      } catch (e) { luoghi = []; }
       disegnaLuoghi();
     }
     function centra(d) {
