@@ -121,6 +121,9 @@ function cercaLega(){
     cercaStato.el=cercaStato.el===v?null:v;
     $("#cc-el").querySelectorAll("[data-el]").forEach(function(x){x.setAttribute("aria-pressed",String(x.getAttribute("data-el")===cercaStato.el));});
     if(cercaStato.testo)cercaVai();};});
+  /* 18/12/2026 · Gab: «perchè in categorie di ricerca c e solo riti e celebrazioni» → la fila delle categorie non c'è più:
+     i risultati escono in ordine dei cinque elementi (SQL 396) e l'indice mostra le quattro parti */
+  if(window.fmLibro)return;
   cercaCategorie().then(function(l){var w=$("#cc-cat");if(!w||l.length<2)return;var sel=cercaStato.cat||"";
     w.innerHTML='<span class="cc-cat-et">Categorie di ricerca</span>'+l.map(function(c){return '<button type="button" class="cc-ch" data-cat="'+esc(c.k)+'" aria-pressed="'+(sel===c.k)+'">'+esc(c.t)+'</button>';}).join("");
     w.hidden=false;
@@ -129,8 +132,58 @@ function cercaLega(){
       if(cercaStato.testo)cercaVai();};});});
   if(cercaStato.testo)cercaVai();
 }
+/* 18/12/2026 · ricerca allargata (SQL 396, Gab «si» 15/12): Terra Vicinati · Acqua Emporio · Fuoco Espandi · Aria Giornale · Etere Scuola */
+var CV_EL={terra:["#C9A15A","Terra","Vicinati","dove"],acqua:["#6FA8D6","Acqua","Emporio","prodotti"],fuoco:["#E07A55","Fuoco","Espandi","assistenza, operatori"],
+  aria:["#8DBF5E","Aria","Giornale","articoli, dirette"],etere:["#B08AE0","Etere","Scuola","conoscenze, libri"]};
+var CV_TIPO={vicinato:"Vicinato",prodotto:"Prodotto",servizio:"Servizio",articolo:"Articolo",diretta:"Diretta",voce:"Voce",card:"Voce"};
+function cvPulito(t){t=String(t||"").replace(/[«»]/g,"").replace(/\s+/g," ").trim();return t.length>120?t.slice(0,118)+"…":t;}
+function cercaElementi(e,t){
+  e.innerHTML='<p class="nota">Un momento…</p>';
+  db.rpc("fm_cervello_cerca_elementi",{p_testo:t,p_quanti:6}).then(function(r){
+    if(!document.body.contains(e)||t!==cercaStato.testo)return;
+    if(!r||r.error||!Array.isArray(r.data)){e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';return;}
+    if(!r.data.length){e.innerHTML='<p class="nota">Niente trovato con queste parole.</p>';return;}
+    var h="",azioni=[],copertine=[],foto=[];
+    function act(o){azioni.push(o);return azioni.length-1;}
+    function evid(t){return esc(String(t||"").replace(/\s+/g," ").trim()).replace(/\s+([,.;:!?])/g,"$1").replace(/«/g,"<mark>").replace(/»/g,"</mark>");}
+    ["terra","acqua","fuoco","aria","etere"].forEach(function(k){var qui=r.data.filter(function(x){return x.elemento===k;});if(!qui.length)return;var el=CV_EL[k];
+      h+='<div class="cv-el" style="--k:'+el[0]+'"><i></i><b>'+el[2]+'</b></div>';
+      if(k==="aria"){h+='<div class="cv-fila">';
+        qui.forEach(function(x){var n=act({tipo:x.tipo,id:x.id});if(x.tipo==="articolo")copertine.push(x.id);
+          h+='<button type="button" class="cv-gz" data-cv="'+n+'"><span class="cv-im"><img alt="" src="anteprima-nexus.jpg" data-cop="'+(x.tipo==="articolo"?esc(x.id):"")+'"></span><b>'+esc(x.titolo)+'</b>'+(x.sotto?'<small>'+esc(cvPulito(x.sotto))+'</small>':'')+'</button>';});
+        h+='</div>';}
+      else if(k==="acqua"){h+='<div class="cv-em">';
+        qui.forEach(function(x){var n=act({tipo:x.tipo,id:x.id});if(x.tipo==="prodotto")foto.push(x.id);
+          h+='<button type="button" class="cv-pr" data-cv="'+n+'"><span class="cv-im" data-foto="'+esc(x.id)+'"></span><b>'+esc(x.titolo)+'</b>'+(x.sotto?'<small>'+esc(cvPulito(x.sotto))+'</small>':'')+'</button>';});
+        h+='</div>';}
+      else if(k==="etere"){var voci=[],per={};qui.forEach(function(x){if(!per[x.titolo]){per[x.titolo]={titolo:x.titolo,id:x.tipo==="voce"?x.id:null,fr:[]};voci.push(per[x.titolo]);}
+          if(x.tipo==="card"&&per[x.titolo].fr.length<3)per[x.titolo].fr.push(x.sotto);else if(x.tipo==="voce"&&!per[x.titolo].id)per[x.titolo].id=x.id;});
+        voci.forEach(function(v){var n=act({voce:v.id,titolo:v.titolo});
+          h+='<button type="button" class="cv-sc" data-cv="'+n+'"><span class="cv-vt"><b>'+esc(v.titolo)+'</b><span>Apri ›</span></span>'+v.fr.map(function(f){return '<q>… '+evid(f)+' …</q>';}).join("")+'</button>';});}
+      else{h+='<div class="cv-righe">';
+        qui.forEach(function(x){var n=act({tipo:x.tipo,id:x.id});
+          h+='<button type="button" class="cv-ri" style="--k:'+el[0]+'" data-cv="'+n+'"><i>'+(k==="terra"?"⌂":"✦")+'</i><span><b>'+esc(x.titolo)+'</b>'+(x.sotto?'<small>'+esc(cvPulito(x.sotto))+'</small>':'')+'</span></button>';});
+        h+='</div>';}
+    });
+    e.innerHTML=h;
+    copertine.forEach(function(id){fetch("../giornale/"+encodeURIComponent(id)+".html").then(function(x){return x.ok?x.text():"";}).then(function(tx){
+      var m=/og:image"\s+content="([^"]+)"/.exec(tx||"");if(!m)return;var im=e.querySelector('img[data-cop="'+id+'"]');if(im)im.src=m[1].replace(/&amp;/g,"&");}).catch(function(){});});
+    if(foto.length)db.from("prodotti").select("id,foto").in("id",foto).then(function(q){(q&&q.data||[]).forEach(function(p){var c=e.querySelector('[data-foto="'+p.id+'"]');
+      if(c&&p.foto&&/^https:/.test(p.foto)){var im=new Image();im.alt="";im.src=p.foto;c.appendChild(im);c.classList.add("cv-ok");}});},function(){});
+    e.querySelectorAll("[data-cv]").forEach(function(b){b.onclick=function(){var a=azioni[+b.getAttribute("data-cv")];if(!a)return;
+      if(a.titolo!==undefined){var id=a.voce||(window.fmLibro&&window.fmLibro.idDaTitolo&&window.fmLibro.idDaTitolo(a.titolo));
+        if(id&&window.fmLibro){window.fmLibro.apriVoce(id);return;}
+        b.insertAdjacentHTML("afterend",'<p class="nota">Questa voce si apre a chi è entrato.</p>');return;}
+      if(a.tipo==="articolo"){location.href="strumento.html?v=giornale&articolo="+encodeURIComponent(a.id);return;}
+      if(a.tipo==="diretta"){vai("giornale");return;}
+      if(a.tipo==="prodotto"){vai("emporio");return;}
+      if(a.tipo==="servizio"){vai("espandi");return;}
+      vai("abitare");};});
+  },function(){if(document.body.contains(e))e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';});
+}
 function cercaVai(){
   var e=$("#cc-esito");if(!e)return;var t=cercaStato.testo;
+  if(t.length>=2&&db&&window.fmLibro&&vista==="coscienza"){cercaElementi(e,t);return;}
   if(t.length<2){e.innerHTML='<p class="nota">Scrivi almeno due lettere.</p>';return;}
   if(!db){e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';return;}
   e.innerHTML='<p class="nota">Un momento…</p>';

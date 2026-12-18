@@ -45,15 +45,19 @@ window.libroCervello=function(box,fonte){
   function apriVoce(id){
     var r=righe.filter(function(x){return x.id===id;})[0];
     if(!r){if(fonte.voceMancante)fonte.voceMancante();return;}
+    if(fonte.forma==="parti"&&parteAperta!==r.sezione){parteAperta=r.sezione;disegnaIndice();}
     var cat=[];while(r){cat.unshift(r.id);var pid=r.padre_id;r=pid?righe.filter(function(y){return y.id===pid;})[0]:null;}
     var d=null;cat.forEach(function(vid){d=ind.querySelector('.lc-voce[data-voce="'+vid+'"]');if(!d)return;var b=d.querySelector(".lc-riga");
       if(b&&!b.disabled&&b.getAttribute("aria-expanded")!=="true")b.click();});
     if(d)setTimeout(function(){d.scrollIntoView({block:"start",behavior:"smooth"});},60);
   }
 
+  var parteAperta=null;
   function disegnaIndice(){
     var sez=[],vis={};righe.forEach(function(r){if(!vis[r.sezione]){vis[r.sezione]=1;sez.push(r);}});
     sez.sort(function(a,b){return a.sezione_ordine-b.sezione_ordine;});
+    /* 16/12/2026: forma «a parti» della veste nuova (ingresso sulle quattro parti, poi le voci della parte, poi la voce) */
+    if(fonte.forma==="parti"){disegnaParti(sez);return;}
     ind.innerHTML='<header class="lc-front"><p class="lc-orn">❦</p><h1>Cervello</h1>'+APERTURA+(fonte.avviso?AVVISO:'')+'<p class="lc-sotto">Indice</p><div class="lc-filetto"></div></header>'+
       sez.map(function(s){
         return '<section class="lc-parte"><h2><span class="lc-num">'+ROMANI[s.sezione_ordine]+'</span>'+esc(s.sezione_nome)+'</h2>'+
@@ -61,6 +65,24 @@ window.libroCervello=function(box,fonte){
       }).join("")+'<p class="lc-orn lc-fine">❦</p>';
     legaVoci(ind);
   }
+  function disegnaParti(sez){
+    var s=parteAperta&&sez.filter(function(x){return x.sezione===parteAperta;})[0];
+    if(s){
+      ind.innerHTML='<div class="lc-ptesta"><button type="button" class="lc-ptorna">‹ Coscienza</button></div>'+
+        '<p class="lc-psopra">Indice</p><h2 class="lc-ph"><span class="lc-pnum">'+(ROMANI[s.sezione_ordine]||"")+'</span>'+esc(s.sezione_nome)+'</h2>'+
+        '<div class="lc-pvoci">'+(figli["_"+s.sezione]||[]).filter(function(v){return !v.padre_id;}).map(voceH).join("")+(fonte.extra?(fonte.extra(s)||""):"")+'</div>';
+      ind.querySelector(".lc-ptorna").onclick=function(){parteAperta=null;disegnaIndice();su();};
+      legaVoci(ind);return;
+    }
+    var recenti=righe.filter(function(r){return r.ultima&&+r.card>0;}).sort(function(a,b){return new Date(b.ultima)-new Date(a.ultima);}).slice(0,3);
+    ind.innerHTML='<p class="lc-et">Indice</p><div class="lc-parti">'+sez.map(function(x){
+        return '<button type="button" class="lc-p" data-parte="'+esc(x.sezione)+'"><em>'+(ROMANI[x.sezione_ordine]||"")+'</em><b>'+esc(x.sezione_nome)+'</b></button>';}).join("")+'</div>'+
+      (recenti.length?'<p class="lc-et">Appena entrati</p>'+recenti.map(function(r){var p=righe.filter(function(y){return y.id===r.padre_id;})[0];
+        return '<button type="button" class="lc-recente" data-recente="'+esc(r.id)+'"><span class="lc-rtipo">Voce</span><b>'+esc(r.titolo)+'</b><small>'+esc((ROMANI[r.sezione_ordine]||"")+" "+(r.sezione_nome||"")+(p?" › "+p.titolo:""))+'</small><span class="lc-freccia">›</span></button>';}).join(""):"");
+    ind.querySelectorAll("[data-parte]").forEach(function(b){b.onclick=function(){parteAperta=b.getAttribute("data-parte");disegnaIndice();su();};});
+    ind.querySelectorAll("[data-recente]").forEach(function(b){b.onclick=function(){apriVoce(b.getAttribute("data-recente"));};});
+  }
+  function su(){try{var t=box.getBoundingClientRect().top+window.pageYOffset-70;if(window.pageYOffset>t)window.scrollTo(0,Math.max(0,t));}catch(e){}}
   /* 8/11 Gab: «rendi riconoscibili le pagine con contenuti all interno»: voce piena = ha card (o le ha una sua sottovoce); vuota = sbiadita, senza freccia, non si apre */
   function voceH(v){
     var el=COL[v.elemento],pieno=!!pienoDi[v.id];
@@ -198,6 +220,8 @@ window.libroCervello=function(box,fonte){
   function copiaLink(u,b){var ok=function(){var l=b.textContent;b.textContent="Link copiato";setTimeout(function(){b.textContent=l;},2000);};
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(ok,function(){prompt("Link",u);});}else{prompt("Link",u);}}
   function chiudiPagina(){pag.hidden=true;ind.hidden=false;window.scrollTo(0,sy);sy=0;}
-  return {apriPagina:apriPagina,apriVoce:function(id){var d=box.querySelector('[data-voce="'+id+'"] > .lc-riga');if(d&&d.getAttribute("aria-expanded")!=="true")d.click();}};
+  return {apriPagina:apriPagina,apriVoce:function(id){if(fonte.forma==="parti"){apriVoce(id);return;}var d=box.querySelector('[data-voce="'+id+'"] > .lc-riga');if(d&&d.getAttribute("aria-expanded")!=="true")d.click();},
+    /* la ricerca nuova (SQL 396) dà il nome della voce: qui si ritrova la voce dal nome */
+    idDaTitolo:function(t){t=String(t||"").trim().toLowerCase();var r=righe.filter(function(x){return String(x.titolo||"").trim().toLowerCase()===t;})[0];return r?r.id:null;}};
 };
 })();
