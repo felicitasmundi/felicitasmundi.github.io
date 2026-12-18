@@ -143,17 +143,33 @@ function cercaElementi(e,t){
     if(!document.body.contains(e)||t!==cercaStato.testo)return;
     if(!r||r.error||!Array.isArray(r.data)){e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';return;}
     if(!r.data.length){e.innerHTML='<p class="nota">Niente trovato con queste parole.</p>';return;}
-    var h="",azioni=[];
+    var h="",azioni=[],copertine=[],foto=[];
+    function act(o){azioni.push(o);return azioni.length-1;}
+    function evid(t){return esc(String(t||"").replace(/\s+/g," ").trim()).replace(/\s+([,.;:!?])/g,"$1").replace(/«/g,"<mark>").replace(/»/g,"</mark>");}
     ["terra","acqua","fuoco","aria","etere"].forEach(function(k){var qui=r.data.filter(function(x){return x.elemento===k;});if(!qui.length)return;var el=CV_EL[k];
-      h+='<div class="cv-el" style="--k:'+el[0]+'"><i></i><b>'+el[2]+'</b><small>'+el[1]+' · '+el[3]+'</small></div>';
-      if(k==="etere"){var voci=[],per={};qui.forEach(function(x){if(!per[x.titolo]){per[x.titolo]={titolo:x.titolo,id:x.tipo==="voce"?x.id:null,fr:[]};voci.push(per[x.titolo]);}
-          if(x.tipo==="card"&&per[x.titolo].fr.length<3)per[x.titolo].fr.push(x.sotto);});
-        voci.forEach(function(v){azioni.push({voce:v.id,titolo:v.titolo});
-          h+='<button type="button" class="cv-r" style="--k:'+el[0]+'" data-cv="'+(azioni.length-1)+'"><span class="cv-t">Voce</span><b>'+esc(v.titolo)+'</b>'+v.fr.map(function(f){return '<small>… '+esc(cvPulito(f))+'</small>';}).join("")+'</button>';});
-      }else qui.forEach(function(x){azioni.push({tipo:x.tipo,id:x.id});
-        h+='<button type="button" class="cv-r" style="--k:'+el[0]+'" data-cv="'+(azioni.length-1)+'"><span class="cv-t">'+(CV_TIPO[x.tipo]||"")+'</span><b>'+esc(x.titolo)+'</b>'+(x.sotto?'<small>'+esc(cvPulito(x.sotto))+'</small>':'')+'</button>';});
+      h+='<div class="cv-el" style="--k:'+el[0]+'"><i></i><b>'+el[2]+'</b></div>';
+      if(k==="aria"){h+='<div class="cv-fila">';
+        qui.forEach(function(x){var n=act({tipo:x.tipo,id:x.id});if(x.tipo==="articolo")copertine.push(x.id);
+          h+='<button type="button" class="cv-gz" data-cv="'+n+'"><span class="cv-im"><img alt="" src="anteprima-nexus.jpg" data-cop="'+(x.tipo==="articolo"?esc(x.id):"")+'"></span><b>'+esc(x.titolo)+'</b>'+(x.sotto?'<small>'+esc(cvPulito(x.sotto))+'</small>':'')+'</button>';});
+        h+='</div>';}
+      else if(k==="acqua"){h+='<div class="cv-em">';
+        qui.forEach(function(x){var n=act({tipo:x.tipo,id:x.id});if(x.tipo==="prodotto")foto.push(x.id);
+          h+='<button type="button" class="cv-pr" data-cv="'+n+'"><span class="cv-im" data-foto="'+esc(x.id)+'"></span><b>'+esc(x.titolo)+'</b>'+(x.sotto?'<small>'+esc(cvPulito(x.sotto))+'</small>':'')+'</button>';});
+        h+='</div>';}
+      else if(k==="etere"){var voci=[],per={};qui.forEach(function(x){if(!per[x.titolo]){per[x.titolo]={titolo:x.titolo,id:x.tipo==="voce"?x.id:null,fr:[]};voci.push(per[x.titolo]);}
+          if(x.tipo==="card"&&per[x.titolo].fr.length<3)per[x.titolo].fr.push(x.sotto);else if(x.tipo==="voce"&&!per[x.titolo].id)per[x.titolo].id=x.id;});
+        voci.forEach(function(v){var n=act({voce:v.id,titolo:v.titolo});
+          h+='<button type="button" class="cv-sc" data-cv="'+n+'"><span class="cv-vt"><b>'+esc(v.titolo)+'</b><span>Apri ›</span></span>'+v.fr.map(function(f){return '<q>… '+evid(f)+' …</q>';}).join("")+'</button>';});}
+      else{h+='<div class="cv-righe">';
+        qui.forEach(function(x){var n=act({tipo:x.tipo,id:x.id});
+          h+='<button type="button" class="cv-ri" style="--k:'+el[0]+'" data-cv="'+n+'"><i>'+(k==="terra"?"⌂":"✦")+'</i><span><b>'+esc(x.titolo)+'</b>'+(x.sotto?'<small>'+esc(cvPulito(x.sotto))+'</small>':'')+'</span></button>';});
+        h+='</div>';}
     });
     e.innerHTML=h;
+    copertine.forEach(function(id){fetch("../giornale/"+encodeURIComponent(id)+".html").then(function(x){return x.ok?x.text():"";}).then(function(tx){
+      var m=/og:image"\s+content="([^"]+)"/.exec(tx||"");if(!m)return;var im=e.querySelector('img[data-cop="'+id+'"]');if(im)im.src=m[1].replace(/&amp;/g,"&");}).catch(function(){});});
+    if(foto.length)db.from("prodotti").select("id,foto").in("id",foto).then(function(q){(q&&q.data||[]).forEach(function(p){var c=e.querySelector('[data-foto="'+p.id+'"]');
+      if(c&&p.foto&&/^https:/.test(p.foto)){var im=new Image();im.alt="";im.src=p.foto;c.appendChild(im);c.classList.add("cv-ok");}});},function(){});
     e.querySelectorAll("[data-cv]").forEach(function(b){b.onclick=function(){var a=azioni[+b.getAttribute("data-cv")];if(!a)return;
       if(a.titolo!==undefined){var id=a.voce||(window.fmLibro&&window.fmLibro.idDaTitolo&&window.fmLibro.idDaTitolo(a.titolo));
         if(id&&window.fmLibro){window.fmLibro.apriVoce(id);return;}
