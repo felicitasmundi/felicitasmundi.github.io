@@ -302,8 +302,10 @@ async function giroAcquista(browser) {
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const lar = Object.keys(LARGHEZZE);
-  const articoli = await Promise.all(lar.map(l => giroApp(browser, l)));
-  await Promise.all(lar.map((l, i) => giroArticolo(browser, l, articoli[i] || articoli.find(Boolean))));
+  const os = await import('os'); const carico = setInterval(() => console.log('CARICO ' + os.loadavg()[0].toFixed(2) + ' cpu=' + os.cpus().length), 5000);
+  const articoli = []; for (const l of lar) articoli.push(await giroApp(browser, l));
+  for (const [i, l] of lar.entries()) await giroArticolo(browser, l, articoli[i] || articoli.find(Boolean));
+  clearInterval(carico);
   if (VISTA === 'ospite') { await Promise.all(lar.map(l => giroPagine(browser, l))); await giroAcquista(browser); }
   await browser.close();
 
