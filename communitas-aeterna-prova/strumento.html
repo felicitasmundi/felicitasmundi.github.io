@@ -3119,6 +3119,8 @@ function vAssistenza(inEsp){
     '<label class="ass-l" for="ass-t">Il tuo messaggio</label><textarea id="ass-t" class="ass-area" maxlength="2000"></textarea>'+
     (fuori?'<label class="ass-l" for="ass-mail">La tua mail</label><input type="email" id="ass-mail" class="ass-area" maxlength="254" autocomplete="email" inputmode="email">'+
       '<p class="ass-nota">Dopo «Invia» entri in Felicitas con questa mail: il messaggio parte quando sei dentro.</p>':'')+
+    /* 18/12/2026, Gab «ok configura» · «perfetto» (thread privacy): la spunta del consenso sotto il modulo, con la privacy accanto (SQL 420) */
+    '<label class="ass-spunta"><input type="checkbox" id="ass-cons"><span>Accetto che le persone dell\u2019Assistenza leggano ciò che scrivo, anche sulla mia salute. <a href="privacy.html#s6h" target="_blank" rel="noopener">Privacy</a></span></label>'+
     '<div class="abx-tasti"><button class="abx-oro" type="button" id="ass-invia">Invia</button></div><p class="ass-esito" id="ass-esito" aria-live="polite"></p></div>'+
     '<div id="ass-coda"></div>'+
     (fuori?'':'<h2 class="abx-sotto">Le mie richieste</h2><div id="ass-mie"><p class="nota">Un momento…</p></div>')+'</div>';
@@ -3150,9 +3152,10 @@ function vAssistenza(inEsp){
   if(qm0)ass.motivo=qm0;
   scelta();
   $("#ass-invia").onclick=function(){var b=this,e=$("#ass-esito"),t=$("#ass-t").value.trim();if(!t){e.textContent="Scrivi il messaggio.";return;}
+    if(!$("#ass-cons").checked){e.textContent="Per inviare serve la spunta.";return;}
     if(fuori){var ml=$("#ass-mail").value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ml)){e.textContent="Scrivi la tua mail.";return;}
       b.disabled=true;e.textContent="Un momento…";
-      db.rpc("fm_assistenza_prima",{p_mail:ml,p_testo:t,p_motivo:ass.motivo}).then(function(r){b.disabled=false;
+      db.rpc("fm_assistenza_prima",{p_mail:ml,p_testo:t,p_motivo:ass.motivo,p_consenso:true}).then(function(r){b.disabled=false;
         if(r&&!r.error&&r.data==="ok"){e.textContent="Messaggio salvato. Ora entra in Felicitas con "+ml+".";
           setTimeout(function(){location.href="accesso.html?torna="+encodeURIComponent("strumento.html?v=assistenza");},1200);return;}
         e.textContent=(r&&r.data)||"Non è partito. Si può riprovare.";},function(){b.disabled=false;e.textContent="Non è partito. Si può riprovare.";});
@@ -3160,7 +3163,7 @@ function vAssistenza(inEsp){
     b.disabled=true;e.textContent="Un momento…";
     /* 12/11: finché il database non conosce le voci nuove (SQL 246) la richiesta parte lo stesso, con la voce scritta nel testo */
     var nuovi=["karma_yoga","coscienza_tecnologia","azienda"],mo=ass.motivo;
-    function manda(tt,mm){return db.rpc("fm_assistenza_scrivi",{p_testo:tt,p_motivo:mm});}
+    function manda(tt,mm){return db.rpc("fm_assistenza_scrivi",{p_testo:tt,p_motivo:mm,p_consenso:true});}
     manda(t,mo).then(function(r){
       if(mo&&nuovi.indexOf(mo)>-1&&(!r||r.error||r.data!=="ok")){var et=(ASS_MOTIVI.filter(function(a){return a[0]===mo;})[0]||[,""])[1];return manda("["+et+"] "+t,null);}
       return r;}).then(function(r){b.disabled=false;
@@ -3323,7 +3326,7 @@ function assAperte(){
   },function(){});
 }
 function assApriRisposta(rid){ass.rispondo=rid;ass.sel=rid;team.scelto=null;disegnaTeam();assAperte();var f=$("#tc-ass");if(f)f.scrollIntoView({behavior:"smooth",block:"start"});}
-var ASS_CSS='.ass-nota{font-size:16px;color:#c9c3d6;margin:8px 0 0}#ass-mail{width:100%;box-sizing:border-box;background:rgba(245,240,230,.06);color:#F5F0E6;border:1px solid rgba(214,181,108,.4);border-radius:12px;font-size:18px;padding:12px}.ass-int{text-align:center;font-size:18px;color:#c9c3d6;margin:0 0 6px}.ass-fac{font-size:15px;opacity:.8}'+
+var ASS_CSS='.ass-spunta{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:18px;line-height:1.45;color:#F5F0E6;cursor:pointer}.ass-spunta input{flex:none;width:22px;height:22px;margin-top:3px;accent-color:#D4AF6A}.ass-spunta a{color:#D4AF6A}.ass-nota{font-size:16px;color:#c9c3d6;margin:8px 0 0}#ass-mail{width:100%;box-sizing:border-box;background:rgba(245,240,230,.06);color:#F5F0E6;border:1px solid rgba(214,181,108,.4);border-radius:12px;font-size:18px;padding:12px}.ass-int{text-align:center;font-size:18px;color:#c9c3d6;margin:0 0 6px}.ass-fac{font-size:15px;opacity:.8}'+
 '.ass-chips{display:flex;flex-wrap:wrap;gap:8px}.ass-chip{font:600 16px "DM Sans",system-ui,sans-serif;padding:8px 14px;border-radius:99px;border:1px solid #D4AF6A;background:transparent;color:#F5F0E6;cursor:pointer}'+
 '.ass-chip[aria-pressed="true"]{background:#D4AF6A;color:#0a1430}.ass-chip:focus-visible,.ass-rt:focus-visible{outline:2px solid #D4AF6A;outline-offset:2px}'+
 '.ass-h{font-family:"Cinzel",Georgia,serif;font-weight:500;font-size:22px;color:#D4AF6A;margin:28px 0 10px}'+
