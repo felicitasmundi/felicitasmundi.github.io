@@ -229,6 +229,8 @@ function testa(){
   var pb=document.querySelector("[data-piani]");/* 25/10, Gab «su piani non c e nulla» → «vai»: il loghetto apre la pagina Piani (thread «Il cervello come gestionale») */if(pb)pb.onclick=function(){if(typeof pagApri==="function")pagApri("piani.html");else location.href="piani.html";};
   var e=$("#esci");if(e)e.onclick=function(){db.auth.signOut().then(function(){location.href="strumento.html";});};
   if(typeof intTasto==="function")intTasto();
+  /* 18/12 · la striscia di oggi (diretta in onda, appuntamenti di oggi) sotto il marchio, in tutte e 5 le pagine */
+  if(typeof strisciaOggi==="function")strisciaOggi();
 }
 
 /* ── disegno ── */
