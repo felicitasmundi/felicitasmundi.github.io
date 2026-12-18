@@ -19,7 +19,8 @@ function coGh(p,nuovo){var k="fm-co-gh"+p;
     .then(function(v){try{sessionStorage.setItem(k,JSON.stringify({il:Date.now(),v:v}));}catch(e){}return v;});}
 function coTitolo(m){return String(m||"").split("\n")[0].replace(/\s*\(#\d+\)\s*$/,"");}
 var CO_IC={app:'<path d="M6 3.5h12v17H6z"/><path d="M10 17.5h4"/>',db:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
-  codice:'<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/>',sic:'<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>'};
+  codice:'<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/>',sic:'<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>',
+  priv:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><path d="M12 15v2"/>'};
 
 function intControllo(nuovo){nuovo=nuovo===true;
   var d=$("#int-dentro");if(!d)return;
@@ -73,6 +74,11 @@ function coParti(){var D=CO.dati,p={};
   var aPosto=sic.filter(function(s){return s.esito==="ok";}).length;
   p.sic={t:"Sicurezza",k:"fuoco",s:sic.some(function(s){return s.esito==="guasto";})?"guasto":aPosto===sic.length?"ok":"attenzione",ri:sic.length?aPosto+" di "+sic.length+" a posto":"Punti da scrivere",
     righe:sic.map(function(s){return {t:s.chiave.slice(3)+" · "+s.valore.split(" · ")[0],d:s.valore.split(" · ").slice(1).join(" · "),s:s.esito};}),fuori:["Supabase",CO.supa]};
+  // PRIVACY: gli 8 punti scritti in fm_stato (pri1…pri8, SQL 419; Gab 18/12 17:47 «ok» al gruppo accanto alla Sicurezza)
+  var pri=D.stato.filter(function(s){return /^pri\d$/.test(s.chiave);}).sort(function(a,b){return a.chiave<b.chiave?-1:1;});
+  var priOk=pri.filter(function(s){return s.esito==="ok";}).length;
+  p.priv={t:"Privacy",k:"aria",s:pri.some(function(s){return s.esito==="guasto";})?"guasto":priOk===pri.length?"ok":"attenzione",ri:pri.length?priOk+" di "+pri.length+" a posto":"Punti da scrivere",
+    righe:pri.map(function(s){return {t:s.chiave.slice(3)+" · "+s.valore.split(" · ")[0],d:s.valore.split(" · ").slice(1).join(" · "),s:s.esito};}),fuori:["Supabase",CO.supa]};
   return p;}
 
 function coAspetta(){var D=CO.dati,a=[];
@@ -122,5 +128,5 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".co-az.pieno{background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430!important;border:0}"+
 ".co-vuoto{margin:0;color:rgba(245,240,230,.65)}.co-fuori{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}"+
 ".int-spazi.tre{grid-template-columns:1fr 1fr 1fr}.int-spazi.tre button{font-size:15px!important;padding:0 6px}"+
-"@media(min-width:760px){.co-tes{grid-template-columns:repeat(4,minmax(0,1fr))}.co-due{grid-template-columns:1fr 1fr}}"+
+"@media(min-width:760px){.co-tes{grid-template-columns:repeat(5,minmax(0,1fr))}.co-due{grid-template-columns:1fr 1fr}}"+
 "</style>");
