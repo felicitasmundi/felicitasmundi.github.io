@@ -323,8 +323,8 @@ function faiObiettivo(box,m,esito){
 
 document.head.insertAdjacentHTML("beforeend","<style>"+OB_CSS+"</style>");
 function vTeam(){
-  var c=$("#corpo"),id=team.id;
-  if(!io.id||!id){vai("azione");return;}
+  var c=$("#corpo"),id=team.id,tor=team.torna||"azione";
+  if(!io.id||!id){vai(tor);return;}
   var t=(team.lista||[]).filter(function(x){return x.team_id===id;})[0];
   var ch=(team.chat||[]).filter(function(x){return x.chat_id===id&&x.stato==="aperta";})[0];
   if(t)team.tipo="team";else if(ch){team.tipo="chat";t={team_id:id,nome:nomi[ch.altra_persona]||""};}
@@ -332,7 +332,7 @@ function vTeam(){
     c.innerHTML='<p class="nota" style="text-align:center;padding:30px 0">Un momento…</p>';
     Promise.all([leggiTeam(),leggiChat()]).then(function(v){if(vista!=="team"||team.id!==id)return;
       var ok=(v[0]||[]).some(function(x){return x.team_id===id;})||(v[1]||[]).some(function(x){return x.chat_id===id&&x.stato==="aperta";});
-      if(!ok){vai("azione");return;}
+      if(!ok){vai(tor);return;}
       leggiNomi((v[1]||[]).map(function(x){return x.altra_persona;})).then(function(){if(vista==="team"&&team.id===id)vTeam();});});
     return;
   }
@@ -346,7 +346,7 @@ function vTeam(){
       '<input type="file" id="tc-doc" accept=".pdf,.txt,.rtf,.doc,.docx,.odt,.xls,.xlsx,.ods,.ppt,.pptx,.odp,application/pdf" hidden>'+
       '<textarea id="tc-testo" maxlength="2000" rows="1" placeholder="'+(duo?"Scrivi…":"Scrivi al team…")+'" aria-label="Scrivi"></textarea><button type="button" class="tc-manda" id="tc-manda" aria-label="Manda">↑</button></div>'+
     '</div><div id="tc-foglio"></div>';
-  $("#tc-ind").onclick=function(){vai("azione");};
+  $("#tc-ind").onclick=function(){vai(tor);};
   /* 31/10 21:00, Gab: «metti argomenti tra le cose che trovi nei tre puntini, mettilo tra i primi input» → il tasto Argomenti esce dalla testa */
   $("#tc-menu").onclick=menuChat;
   $("#tc-piu").onclick=allega;

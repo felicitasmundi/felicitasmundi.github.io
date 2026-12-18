@@ -43,7 +43,7 @@ function intSpazio(){if(INT.spazio==="ge")intGestionale();else if(INT.spazio==="
 /* ── GESTIONALE: le parti operative, con le stesse funzioni di prima (abxApri) ── */
 function intGestionale(){
   var d=$("#int-dentro");if(!d)return;var guido=settGuido();
-  d.innerHTML='<div class="abx-bento" id="int-ge">'+(possoDiretta()?rdCard():'')+
+  d.innerHTML='<div class="abx-bento" id="int-ge">'+(possoDiretta()?rdCard():'')+'<span id="int-ge-ric" hidden></span>'+
     abxCard("team","aria","team","Team e chat",false,true)+
     '<button type="button" class="abx-cd" data-int="agenda" style="--k:var(--fm-acqua)"><span class="abx-su"><span class="int-ic">◷</span><span class="abx-fr">›</span></span><b>Agenda</b></button>'+
     abxCard("ob","etere","ob","Obiettivi",false)+
@@ -69,6 +69,14 @@ function intGestionale(){
   if(io.nucleo||(io.ruoli||[]).some(function(r){return r.ruolo==="eventi";}))
     metti("#int-ge-iscr",'<button type="button" class="abx-cd" data-abx="iscr" style="--k:var(--fm-fuoco)"><span class="abx-su"><span class="int-ic">✦</span><span class="abx-fr">›</span></span><b>Iscritti Festival</b></button>');
   var ok=function(r){return (r&&!r.error&&r.data)||[];};
+  /* le richieste da seguire (prima in ESPANDI): team dell'Assistenza comunitaria integrata e nucleo; aprono la coda del team.
+     18/12 Gab: «sposta richieste da seguire su gesionale» */
+  Promise.all([db.rpc("fm_team_mutuo_aiuto"),leggiTeam()]).then(function(v){var tid=v[0]&&!v[0].error&&v[0].data,l=v[1]||[];
+    if(!tid||!(io.nucleo||l.some(function(t){return t.team_id===tid;})))return;
+    return db.rpc("fm_assistenza_coda").then(function(r){if(vista!=="integrator")return;var q=ok(r);
+      var nu=q.filter(function(x){return !x.seguita_da&&!x.letta;}).length,pr=q.filter(function(x){return !!x.seguita_da;}).length;
+      metti("#int-ge-ric",'<button type="button" class="abx-cd larga'+(nu?' int-pieno':'')+'" id="int-ric" style="--k:var(--fm-fuoco)"><span class="abx-su"><strong class="int-n">'+nu+' · '+pr+'</strong><span class="abx-fr">›</span></span><b>Le richieste da seguire</b><small>Nuove · In carico</small></button>');
+      var b=$("#int-ric");if(b)b.onclick=function(){team.id=tid;team.tipo="team";team.torna="integrator";vai("team");};});}).catch(function(){});
   if(guido)Promise.all([db.rpc("fm_prodotti_proposte").then(ok,function(){return [];}),db.rpc("fm_ingressi_da_confermare").then(ok,function(){return [];})]).then(function(x){
     var n=x[0].length+x[1].length;if(vista!=="integrator")return;
     metti("#int-ge-conf",'<button type="button" class="abx-cd larga'+(n?' int-pieno':'')+'" id="int-conf" style="--k:var(--fm-oro)"><span class="abx-su"><strong class="int-n">'+n+'</strong><span class="abx-fr">›</span></span><b>Da confermare</b></button>');
@@ -347,7 +355,7 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".int-spazi button{min-height:46px;border-radius:99px;border:0;background:none;font-size:17px!important;font-weight:600;color:rgba(245,240,230,.75)!important}"+
 ".int-spazi button[aria-selected=true]{background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430!important;box-shadow:0 6px 18px rgba(212,175,106,.35)}"+
 ".int-ic{font-size:26px;color:var(--k);text-shadow:0 0 10px var(--k)}.int-n{font:600 30px/1 'Cormorant Garamond',serif;color:var(--k)}"+
-".abx-cd.int-pieno{background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430!important}.abx-cd.int-pieno .int-n,.abx-cd.int-pieno .abx-fr{color:#0a1430}"+
+".abx-cd.int-pieno{background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430!important}.abx-cd.int-pieno .int-n,.abx-cd.int-pieno .abx-fr{color:#0a1430}.abx-cd.int-pieno small{color:rgba(10,20,48,.78)}"+
 ".int-cerca{width:100%;box-sizing:border-box;min-height:50px;padding:0 18px;border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#F5F0E6;font:inherit;font-size:18px}"+
 ".int-link{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;margin:2px 0;border-radius:99px;border:1px solid rgba(212,175,106,.55);color:#f3dca6;text-decoration:none;font-size:16px;overflow-wrap:anywhere}.int-foto{display:block;width:100%;height:auto;border-radius:16px;margin:8px 0}"+
 ".int-quando{font-size:14px;color:rgba(245,240,230,.6);margin:10px 0 0}"+
