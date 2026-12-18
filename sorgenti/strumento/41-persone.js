@@ -4,11 +4,10 @@ var pers={lista:[],team:[],aperta:null,cerca:""};
 function vPersone(){
   var c=$("#corpo");
   if(!io.nucleo){vista="azione";vAzione();return;}
-  c.innerHTML='<h2 class="az-tit">Persone</h2><p class="nota" style="text-align:center">Chi ha un ruolo o è in un team. Tocca una persona per i suoi ruoli, i suoi team e cosa vede. Solo per il nucleo.</p>'+
+  c.innerHTML='<div class="abx ge-pag">'+geTesta("Persone")+'</div><p class="nota">Chi ha un ruolo o è in un team. Tocca una persona per i suoi ruoli, i suoi team e cosa vede. Solo per il nucleo.</p>'+
     '<label style="display:block;margin:10px 0">Cerca<input type="search" id="pe-cerca" autocomplete="off" placeholder="Nome"></label>'+
-    '<div id="pe-lista"><p class="nota">Un momento…</p></div>'+
-    '<p style="margin-top:16px"><button class="mini" data-vai="plancia">‹ Admin panel</button> <button class="mini" data-vai="obiettivi">‹ Obiettivi</button></p>';
-  legaVai(c);
+    '<div id="pe-lista"><p class="nota">Un momento…</p></div>';
+  legaVai(c);geLega(c);
   var q=$("#pe-cerca");q.value=pers.cerca;q.oninput=function(){pers.cerca=q.value;peLista();};
   peCarica();
 }
@@ -60,7 +59,7 @@ function peScheda(p){
     '<p class="et" style="margin-top:12px">Team</p>'+((p.team||[]).length?(p.team||[]).map(function(t){return '<div class="persona"><div><b>'+esc(t.nome)+'</b>'+(t.responsabile?'<small>responsabile</small>':'')+'</div><button class="mini" data-pe-tt="'+esc(t.squadra_id)+'">Togli</button></div>';}).join(""):'<p class="nota">In nessun team.</p>')+
     (fuori.length?'<label>Metti nel team<select id="pe-t">'+fuori.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.nome)+'</option>';}).join("")+'</select></label><div class="azioni"><button class="btn pieno" id="pe-metti">Metti nel team</button></div>':'')+
     (p.persona_id!==io.id?'<p class="et" style="margin-top:12px">Diretta</p><div class="persona" id="pe-dir"><div><b>Vai in diretta</b><small>Un momento…</small></div></div>':'')+
-    '<p class="et" style="margin-top:12px">Cosa vede</p><p class="nota">Chi ha un ruolo legge i capitoli del Cervello per chi ha un ruolo. I capitoli si scelgono in <button class="mini" data-vai="plancia">Chi vede cosa</button>. Le altre aree: [da definire].</p>'+
+    '<p class="et" style="margin-top:12px">Cosa vede</p><p class="nota">Chi ha un ruolo legge i capitoli del Cervello per chi ha un ruolo. I capitoli si scelgono in <button class="mini" data-vai="plancia">Chi vede cosa</button>.</p>'+
     '<div class="toast" id="pe-ok" hidden></div></div>';
 }
 function peLega(box,p){
@@ -86,13 +85,12 @@ function peLega(box,p){
 function vPlancia(){
   var c=$("#corpo");
   if(!io.nucleo){vista="azione";vAzione();return;}
-  c.innerHTML='<h2 class="az-tit">Admin panel</h2><p class="nota" style="text-align:center">Chi vede cosa, cosa aspetta un sì, cosa costa. Solo per il nucleo.</p>'+
+  c.innerHTML='<div class="abx ge-pag">'+geTesta("Chi vede cosa")+'</div><p class="nota">Chi vede cosa, cosa aspetta un sì, cosa costa. Solo per il nucleo.</p>'+
     '<div class="pl-sez"><p class="et">Persone</p><p><button class="btn pieno" data-vai="persone">Chi ha un ruolo o è in un team</button></p></div>'+
     '<div class="pl-sez"><p class="et">Chi vede cosa · i capitoli del Cervello</p><div id="pl-cap" class="pl-cap"><p class="nota">Un momento…</p></div><div id="pl-nuovo"></div></div>'+
     '<div class="pl-sez"><p class="et">Approvazioni in attesa</p><div id="pl-app" class="card modulo"><p class="nota">Un momento…</p></div></div>'+
-    '<div class="pl-sez"><p class="et">Costi</p><div id="pl-costi" class="card modulo"><p class="nota">Un momento…</p></div></div>'+
-    '<p style="margin-top:16px"><button class="mini" data-vai="staff">‹ Aggiungi una persona</button> <button class="mini" data-vai="azione">‹ Espandi</button></p>';
-  legaVai(c);
+    '<div class="pl-sez"><p class="et">Costi</p><div id="pl-costi" class="card modulo"><p class="nota">Un momento…</p></div></div>';
+  legaVai(c);geLega(c);
   Promise.all([
     db.rpc("fm_capitoli_plancia").then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];}),
     db.from("squadre").select("id,nome").order("nome").then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];}),
@@ -208,8 +206,8 @@ function vStaffPagina(){
   /* 1 nov 12:19-12:29, Gab: «lo devono poter usare anche le persone che hanno un ruolo/operatore» · «sono io però a riconoscere il ruolo» (SQL 144) */
   if(!io.nucleo&&!(io.ruoli||[]).length){vista="azione";vAzione();return;}
   /* 25 ott 15:22, Gab: «Che differenza c è tra il dare ruolo qua su azione? Secondo me qua su oggi nn ci fa nulla» · «Vai» → Persone e ruoli esce da Oggi e sta qui */
-  c.innerHTML='<h2 class="az-tit">Aggiungi una persona</h2>'+(io.nucleo?'<p style="text-align:center;margin:0 0 12px"><button class="btn pieno" data-vai="plancia">Admin panel · chi vede cosa</button></p><div id="st-conferma"></div>':'')+'<div id="st-box"></div><div id="o-ruoli"></div><p style="margin-top:14px"><button class="mini" data-vai="azione">‹ Azione</button></p>';
-  legaVai(c);if(io.nucleo)ruoliDaConfermare($("#st-conferma"));vStaff($("#st-box"));if(io.nucleo||io.coordina)vRuoli();
+  c.innerHTML='<div class="abx ge-pag">'+geTesta("Aggiungi una persona")+'</div>'+(io.nucleo?'<p style="margin:0 0 12px"><button class="btn" data-vai="plancia">Chi vede cosa</button></p><div id="st-conferma"></div>':'')+'<div id="st-box"></div><div id="o-ruoli"></div>';
+  legaVai(c);geLega(c);if(io.nucleo)ruoliDaConfermare($("#st-conferma"));vStaff($("#st-box"));if(io.nucleo||io.coordina)vRuoli();
 }
 /* 25 ott 19:09, Gab: «manca la possibilità di fare piu ruoli, sennò siamo rigidi» → i ruoli si scelgono con le spunte, anche più di uno (SQL 124) */
 function ruoliSceltaHTML(id){
