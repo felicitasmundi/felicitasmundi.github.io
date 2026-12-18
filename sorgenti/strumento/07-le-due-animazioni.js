@@ -261,18 +261,38 @@ function vCoscienza(){
   var c=$("#corpo");
   if(typeof libroCervello!=="function"||!db){c.innerHTML='<iframe class="cos-in" src="coscienza.html?in=app" title="Coscienza"></iframe>';return;}
   /* 25/11 23:28, Gab: «dove è l motore di ricerca» → la casella Cerca in cima alla pagina che apre il tasto «Coscienza» */
-  c.innerHTML=(typeof cercaHTML==="function"?cercaHTML():'')+'<div id="lc-box"></div>';
+  /* 16/12/2026 · veste nuova del Cervello (anteprima approvata da Gab il 18/12): testa con Condividi, Cerca, indice sulle quattro parti */
+  var CONDIVIDI_IC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>';
+  c.innerHTML='<div class="cv-testa"><span class="cv-sopra">Cervello Digitale Evoluto</span><button type="button" class="cv-cond" id="cv-cond">'+CONDIVIDI_IC+'Condividi</button></div>'+
+    '<h1 class="cv-h1">Coscienza</h1><div style="max-width:680px;margin:0 auto;padding:0 16px">'+(typeof cercaHTML==="function"?cercaHTML():'')+'</div><div id="lc-box"></div>';
+  $("#cv-cond").onclick=function(){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=coscienza",t="Cervello · FelicitasMundi";
+    if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
+    window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");};
   /* la mappa della Coscienza dentro Base filosofica: si apre dentro l'app, con «‹ Indice» per tornare */
   $("#lc-box").addEventListener("click",function(ev){var m=ev.target.closest("[data-mappa]");if(!m)return;ev.preventDefault();
     c.innerHTML='<div style="max-width:680px;margin:0 auto;padding:10px 16px 0"><button class="btn" id="lc-mappa-torna">‹ Indice</button></div><iframe class="cos-in" src="coscienza.html?in=app" title="La mappa della Coscienza"></iframe>';
     $("#lc-mappa-torna").onclick=vCoscienza;});
+  /* chi non è entrato non può usare fm_cervello_indice: l'indice si compone dalle voci «per tutti» (livello ospiti) e dalle card visibili a tutti */
+  var PARTI_OSP={base_filosofica:[1,"Base filosofica"],tecnologia:[2,"Tecnologia"],comunita:[3,"Comunità"],logistica:[4,"Logistica"]};
+  function indiceOspite(){
+    return Promise.all([db.from("cervello_capitoli").select("id,titolo,sezione,padre_id,ordine,livello,elemento,descrizione").not("livello","is",null).limit(2000),
+      db.from("cervello_righe").select("capitolo_id").eq("visibile_a_tutti",true).limit(5000)]).then(function(x){
+      var v=(x[0]&&!x[0].error&&x[0].data)||[],n={};((x[1]&&!x[1].error&&x[1].data)||[]).forEach(function(r){n[r.capitolo_id]=(n[r.capitolo_id]||0)+1;});
+      var per={};v.forEach(function(r){per[r.id]=r;});
+      function prof(r){var k=0;while(r&&r.padre_id&&per[r.padre_id]&&k<3){r=per[r.padre_id];k++;}return k;}
+      function rad(r){var k=0;while(r&&r.padre_id&&per[r.padre_id]&&k<3){r=per[r.padre_id];k++;}return r;}
+      return v.map(function(r){var s=rad(r).sezione,p=PARTI_OSP[s]||[9,s];
+        return {id:r.id,titolo:r.titolo,sezione:s,sezione_nome:p[1],sezione_ordine:p[0],padre_id:per[r.padre_id]?r.padre_id:null,profondita:prof(r),ordine:r.ordine,
+          livello:r.livello,elemento:r.elemento,descrizione:r.descrizione,card:n[r.id]||0,ultima:null};}).filter(function(r){return r.profondita<3&&PARTI_OSP[r.sezione];});
+    },function(){return [];});}
   function righeCap(id){return db.from("cervello_righe").select("id,testo,scritta_il").eq("capitolo_id",id).order("scritta_il").then(function(q){
     return ((q&&!q.error&&q.data)||[]).map(function(g){return {id:g.id,titolo:String(g.testo||"").trim().split("\n")[0],scritta_il:g.scritta_il};});});}
   /* 11/12/2026 · Gab: «voglio poter mandare ai ragazzi la voce del pmo» → Condividi su ogni voce; il link apre il libro su quella voce
      e solo a chi può leggerla (l'indice dà a ognuno le sue voci); chi non è entrato passa dall'accesso e torna lì */
   var voce0=window.fmVoceIniziale||null;window.fmVoceIniziale=null;
-  libroCervello($("#lc-box"),{
+  window.fmLibro=libroCervello($("#lc-box"),{
     avviso:false,
+    forma:"parti",
     voceIniziale:voce0,
     voceMancante:function(){
       if(!io.id){location.href="accesso.html?torna="+encodeURIComponent("strumento.html?voce="+voce0);return;}
@@ -280,7 +300,7 @@ function vCoscienza(){
     condividi:function(v){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?voce="+encodeURIComponent(v.id),t=v.titolo||"Cervello";
       if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
       window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");}, /* 25/11: l'avviso dell'autunno è superato (indice e ricerca sono online) */
-    indice:function(){return db.rpc("fm_cervello_indice").then(function(r){return (r&&!r.error&&r.data)||[];});},
+    indice:function(){return db.rpc("fm_cervello_indice").then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return indiceOspite();});},
     carte:function(id){return db.rpc("fm_capitolo_indice",{p_capitolo:id}).then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return righeCap(id);},function(){return righeCap(id);});},
     extra:function(sz){return /base filosofica/i.test(sz.sezione_nome||"")?'<div class="lc-mappa"><a class="lc-riga" data-mappa="1" href="coscienza.html?in=app" style="color:inherit;text-decoration:none"><span class="lc-tit">La mappa della Coscienza</span><span class="lc-punti"></span><span class="lc-freccia">›</span></a></div>':"";},
     collegamenti:function(v){var t=String(v.titolo||"").toLowerCase();return (window.FM_INDICE_LINK||[]).filter(function(k){return k.voce&&t.indexOf(k.voce)>=0&&(!k.guida||io.nucleo||(io.ruoli||[]).length);});},

@@ -24,8 +24,8 @@
 <script src="comune/fm-video.js?v=10221330"></script>
 <script src="comune/fm-installa.js?v=11020740"></script>
 <script src="comune/fm-notifiche.js?v=12121700"></script>
-<link rel="stylesheet" href="comune/libro-cervello.css?v=12111300">
-<script src="comune/libro-cervello.js?v=12111300"></script>
+<link rel="stylesheet" href="comune/libro-cervello.css?v=12181800">
+<script src="comune/libro-cervello.js?v=12181800"></script>
 <script src="comune/indice-link.js?v=12061500"></script>
 <script src="comune/fm-proposte-vicinato.js?v=11161200"></script>
 <script src="comune/fm-vicinati-espandi.js?v=11171000"></script>
@@ -1273,18 +1273,38 @@ function vCoscienza(){
   var c=$("#corpo");
   if(typeof libroCervello!=="function"||!db){c.innerHTML='<iframe class="cos-in" src="coscienza.html?in=app" title="Coscienza"></iframe>';return;}
   /* 25/11 23:28, Gab: «dove è l motore di ricerca» → la casella Cerca in cima alla pagina che apre il tasto «Coscienza» */
-  c.innerHTML=(typeof cercaHTML==="function"?cercaHTML():'')+'<div id="lc-box"></div>';
+  /* 16/12/2026 · veste nuova del Cervello (anteprima approvata da Gab il 18/12): testa con Condividi, Cerca, indice sulle quattro parti */
+  var CONDIVIDI_IC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>';
+  c.innerHTML='<div class="cv-testa"><span class="cv-sopra">Cervello Digitale Evoluto</span><button type="button" class="cv-cond" id="cv-cond">'+CONDIVIDI_IC+'Condividi</button></div>'+
+    '<h1 class="cv-h1">Coscienza</h1><div style="max-width:680px;margin:0 auto;padding:0 16px">'+(typeof cercaHTML==="function"?cercaHTML():'')+'</div><div id="lc-box"></div>';
+  $("#cv-cond").onclick=function(){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=coscienza",t="Cervello · FelicitasMundi";
+    if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
+    window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");};
   /* la mappa della Coscienza dentro Base filosofica: si apre dentro l'app, con «‹ Indice» per tornare */
   $("#lc-box").addEventListener("click",function(ev){var m=ev.target.closest("[data-mappa]");if(!m)return;ev.preventDefault();
     c.innerHTML='<div style="max-width:680px;margin:0 auto;padding:10px 16px 0"><button class="btn" id="lc-mappa-torna">‹ Indice</button></div><iframe class="cos-in" src="coscienza.html?in=app" title="La mappa della Coscienza"></iframe>';
     $("#lc-mappa-torna").onclick=vCoscienza;});
+  /* chi non è entrato non può usare fm_cervello_indice: l'indice si compone dalle voci «per tutti» (livello ospiti) e dalle card visibili a tutti */
+  var PARTI_OSP={base_filosofica:[1,"Base filosofica"],tecnologia:[2,"Tecnologia"],comunita:[3,"Comunità"],logistica:[4,"Logistica"]};
+  function indiceOspite(){
+    return Promise.all([db.from("cervello_capitoli").select("id,titolo,sezione,padre_id,ordine,livello,elemento,descrizione").not("livello","is",null).limit(2000),
+      db.from("cervello_righe").select("capitolo_id").eq("visibile_a_tutti",true).limit(5000)]).then(function(x){
+      var v=(x[0]&&!x[0].error&&x[0].data)||[],n={};((x[1]&&!x[1].error&&x[1].data)||[]).forEach(function(r){n[r.capitolo_id]=(n[r.capitolo_id]||0)+1;});
+      var per={};v.forEach(function(r){per[r.id]=r;});
+      function prof(r){var k=0;while(r&&r.padre_id&&per[r.padre_id]&&k<3){r=per[r.padre_id];k++;}return k;}
+      function rad(r){var k=0;while(r&&r.padre_id&&per[r.padre_id]&&k<3){r=per[r.padre_id];k++;}return r;}
+      return v.map(function(r){var s=rad(r).sezione,p=PARTI_OSP[s]||[9,s];
+        return {id:r.id,titolo:r.titolo,sezione:s,sezione_nome:p[1],sezione_ordine:p[0],padre_id:per[r.padre_id]?r.padre_id:null,profondita:prof(r),ordine:r.ordine,
+          livello:r.livello,elemento:r.elemento,descrizione:r.descrizione,card:n[r.id]||0,ultima:null};}).filter(function(r){return r.profondita<3&&PARTI_OSP[r.sezione];});
+    },function(){return [];});}
   function righeCap(id){return db.from("cervello_righe").select("id,testo,scritta_il").eq("capitolo_id",id).order("scritta_il").then(function(q){
     return ((q&&!q.error&&q.data)||[]).map(function(g){return {id:g.id,titolo:String(g.testo||"").trim().split("\n")[0],scritta_il:g.scritta_il};});});}
   /* 11/12/2026 · Gab: «voglio poter mandare ai ragazzi la voce del pmo» → Condividi su ogni voce; il link apre il libro su quella voce
      e solo a chi può leggerla (l'indice dà a ognuno le sue voci); chi non è entrato passa dall'accesso e torna lì */
   var voce0=window.fmVoceIniziale||null;window.fmVoceIniziale=null;
-  libroCervello($("#lc-box"),{
+  window.fmLibro=libroCervello($("#lc-box"),{
     avviso:false,
+    forma:"parti",
     voceIniziale:voce0,
     voceMancante:function(){
       if(!io.id){location.href="accesso.html?torna="+encodeURIComponent("strumento.html?voce="+voce0);return;}
@@ -1292,7 +1312,7 @@ function vCoscienza(){
     condividi:function(v){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?voce="+encodeURIComponent(v.id),t=v.titolo||"Cervello";
       if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
       window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");}, /* 25/11: l'avviso dell'autunno è superato (indice e ricerca sono online) */
-    indice:function(){return db.rpc("fm_cervello_indice").then(function(r){return (r&&!r.error&&r.data)||[];});},
+    indice:function(){return db.rpc("fm_cervello_indice").then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return indiceOspite();});},
     carte:function(id){return db.rpc("fm_capitolo_indice",{p_capitolo:id}).then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return righeCap(id);},function(){return righeCap(id);});},
     extra:function(sz){return /base filosofica/i.test(sz.sezione_nome||"")?'<div class="lc-mappa"><a class="lc-riga" data-mappa="1" href="coscienza.html?in=app" style="color:inherit;text-decoration:none"><span class="lc-tit">La mappa della Coscienza</span><span class="lc-punti"></span><span class="lc-freccia">›</span></a></div>':"";},
     collegamenti:function(v){var t=String(v.titolo||"").toLowerCase();return (window.FM_INDICE_LINK||[]).filter(function(k){return k.voce&&t.indexOf(k.voce)>=0&&(!k.guida||io.nucleo||(io.ruoli||[]).length);});},
@@ -4681,6 +4701,9 @@ function cercaLega(){
     cercaStato.el=cercaStato.el===v?null:v;
     $("#cc-el").querySelectorAll("[data-el]").forEach(function(x){x.setAttribute("aria-pressed",String(x.getAttribute("data-el")===cercaStato.el));});
     if(cercaStato.testo)cercaVai();};});
+  /* 18/12/2026 · Gab: «perchè in categorie di ricerca c e solo riti e celebrazioni» → la fila delle categorie non c'è più:
+     i risultati escono in ordine dei cinque elementi (SQL 396) e l'indice mostra le quattro parti */
+  if(window.fmLibro)return;
   cercaCategorie().then(function(l){var w=$("#cc-cat");if(!w||l.length<2)return;var sel=cercaStato.cat||"";
     w.innerHTML='<span class="cc-cat-et">Categorie di ricerca</span>'+l.map(function(c){return '<button type="button" class="cc-ch" data-cat="'+esc(c.k)+'" aria-pressed="'+(sel===c.k)+'">'+esc(c.t)+'</button>';}).join("");
     w.hidden=false;
@@ -4689,8 +4712,42 @@ function cercaLega(){
       if(cercaStato.testo)cercaVai();};});});
   if(cercaStato.testo)cercaVai();
 }
+/* 18/12/2026 · ricerca allargata (SQL 396, Gab «si» 15/12): Terra Vicinati · Acqua Emporio · Fuoco Espandi · Aria Giornale · Etere Scuola */
+var CV_EL={terra:["#C9A15A","Terra","Vicinati","dove"],acqua:["#6FA8D6","Acqua","Emporio","prodotti"],fuoco:["#E07A55","Fuoco","Espandi","assistenza, operatori"],
+  aria:["#8DBF5E","Aria","Giornale","articoli, dirette"],etere:["#B08AE0","Etere","Scuola","conoscenze, libri"]};
+var CV_TIPO={vicinato:"Vicinato",prodotto:"Prodotto",servizio:"Servizio",articolo:"Articolo",diretta:"Diretta",voce:"Voce",card:"Voce"};
+function cvPulito(t){t=String(t||"").replace(/[«»]/g,"").replace(/\s+/g," ").trim();return t.length>120?t.slice(0,118)+"…":t;}
+function cercaElementi(e,t){
+  e.innerHTML='<p class="nota">Un momento…</p>';
+  db.rpc("fm_cervello_cerca_elementi",{p_testo:t,p_quanti:6}).then(function(r){
+    if(!document.body.contains(e)||t!==cercaStato.testo)return;
+    if(!r||r.error||!Array.isArray(r.data)){e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';return;}
+    if(!r.data.length){e.innerHTML='<p class="nota">Niente trovato con queste parole.</p>';return;}
+    var h="",azioni=[];
+    ["terra","acqua","fuoco","aria","etere"].forEach(function(k){var qui=r.data.filter(function(x){return x.elemento===k;});if(!qui.length)return;var el=CV_EL[k];
+      h+='<div class="cv-el" style="--k:'+el[0]+'"><i></i><b>'+el[2]+'</b><small>'+el[1]+' · '+el[3]+'</small></div>';
+      if(k==="etere"){var voci=[],per={};qui.forEach(function(x){if(!per[x.titolo]){per[x.titolo]={titolo:x.titolo,id:x.tipo==="voce"?x.id:null,fr:[]};voci.push(per[x.titolo]);}
+          if(x.tipo==="card"&&per[x.titolo].fr.length<3)per[x.titolo].fr.push(x.sotto);});
+        voci.forEach(function(v){azioni.push({voce:v.id,titolo:v.titolo});
+          h+='<button type="button" class="cv-r" style="--k:'+el[0]+'" data-cv="'+(azioni.length-1)+'"><span class="cv-t">Voce</span><b>'+esc(v.titolo)+'</b>'+v.fr.map(function(f){return '<small>… '+esc(cvPulito(f))+'</small>';}).join("")+'</button>';});
+      }else qui.forEach(function(x){azioni.push({tipo:x.tipo,id:x.id});
+        h+='<button type="button" class="cv-r" style="--k:'+el[0]+'" data-cv="'+(azioni.length-1)+'"><span class="cv-t">'+(CV_TIPO[x.tipo]||"")+'</span><b>'+esc(x.titolo)+'</b>'+(x.sotto?'<small>'+esc(cvPulito(x.sotto))+'</small>':'')+'</button>';});
+    });
+    e.innerHTML=h;
+    e.querySelectorAll("[data-cv]").forEach(function(b){b.onclick=function(){var a=azioni[+b.getAttribute("data-cv")];if(!a)return;
+      if(a.titolo!==undefined){var id=a.voce||(window.fmLibro&&window.fmLibro.idDaTitolo&&window.fmLibro.idDaTitolo(a.titolo));
+        if(id&&window.fmLibro){window.fmLibro.apriVoce(id);return;}
+        b.insertAdjacentHTML("afterend",'<p class="nota">Questa voce si apre a chi è entrato.</p>');return;}
+      if(a.tipo==="articolo"){location.href="strumento.html?v=giornale&articolo="+encodeURIComponent(a.id);return;}
+      if(a.tipo==="diretta"){vai("giornale");return;}
+      if(a.tipo==="prodotto"){vai("emporio");return;}
+      if(a.tipo==="servizio"){vai("espandi");return;}
+      vai("abitare");};});
+  },function(){if(document.body.contains(e))e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';});
+}
 function cercaVai(){
   var e=$("#cc-esito");if(!e)return;var t=cercaStato.testo;
+  if(t.length>=2&&db&&window.fmLibro&&vista==="coscienza"){cercaElementi(e,t);return;}
   if(t.length<2){e.innerHTML='<p class="nota">Scrivi almeno due lettere.</p>';return;}
   if(!db){e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';return;}
   e.innerHTML='<p class="nota">Un momento…</p>';
