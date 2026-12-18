@@ -34,10 +34,29 @@ function intControllo(nuovo){nuovo=nuovo===true;
     coGh("/actions/runs?branch=main&per_page=6",nuovo).catch(no),
     db.from("fm_lavori").select("*").order("aggiornato_il",{ascending:false}).then(ok,function(){return [];}),
     db.from("fm_sql_registro").select("*").order("numero",{ascending:false}).limit(40).then(ok,function(){return [];}),
-    db.from("fm_stato").select("*").then(ok,function(){return [];})
+    db.from("fm_stato").select("*").then(ok,function(){return [];}),
+    coSviluppo()
   ]).then(function(x){if(vista!=="integrator"||INT.spazio!=="co")return;
-    CO.dati={commit:x[0],pr:x[1],check:x[2],run:x[3],lavori:x[4],sql:x[5],stato:x[6],il:new Date()};coDisegna();});
+    CO.dati={commit:x[0],pr:x[1],check:x[2],run:x[3],lavori:x[4],sql:x[5],stato:x[6],svil:x[7],il:new Date()};coDisegna();});
 }
+
+/* SVILUPPO: le card della voce «Sviluppo» del Cervello (analisi e aggiornamenti), le più nuove in cima.
+   18/12 Gab: «su integrator ci fosse un posto dove di volta in volta si vedono proprio quei contenuti di aggiornamento e sviluppo» · «vai sviluppo» */
+function coSviluppo(){
+  return db.from("cervello_capitoli").select("id").ilike("titolo","sviluppo").not("livello","is",null).limit(1).then(function(r){
+    var v=r&&!r.error&&r.data&&r.data[0];if(!v)return null;
+    return db.from("cervello_righe").select("id,testo,scritta_il").eq("capitolo_id",v.id).order("scritta_il",{ascending:false}).limit(8).then(function(q){
+      return {voce:v.id,card:(q&&!q.error&&q.data)||[]};});}).catch(function(){return null;});}
+function coSvTitolo(t){var p=String(t||"").split("\n");return {t:p[0].replace(/^\*+|\*+$/g,"").trim(),resto:p.slice(1).join("\n").trim()};}
+function coSvApri(c){var x=coSvTitolo(c.testo);
+  abxFoglio(x.t,'<p class="co-agg">'+esc(coQuando(c.scritta_il))+'</p>'+intParagrafi(x.resto).map(function(q){return '<p class="abx-t co-sv-p">'+intTestoP(q)+'</p>';}).join("")+
+    '<div class="abx-tasti"><button type="button" class="abx-oro" id="co-sv-voce">Apri la voce</button></div>',"terra");
+  $("#co-sv-voce").onclick=function(){abxChiudi();coSvVoce();};}
+/* porta alla voce Sviluppo nel Sistema informativo */
+function coSvVoce(){var id=CO.dati&&CO.dati.svil&&CO.dati.svil.voce;
+  INT.spazio="si";try{localStorage.setItem("fm-int-spazio","si");}catch(e){}vIntegrator();
+  var cerca=function(){var n=null;Object.keys(INT.nodi||{}).forEach(function(k){if(INT.nodi[k].capitolo_id===id)n=INT.nodi[k];});if(n)intMostra(n.id);};
+  if(INT.nodi&&!INT.errore)cerca();else setTimeout(function t(){if(INT.nodi)cerca();else if(vista==="integrator")setTimeout(t,300);},300);}
 
 function coParti(){var D=CO.dati,p={};
   // APP: ultime uscite, pubblicazione, collaudo dell'ultima uscita
@@ -98,12 +117,15 @@ function coDisegna(){
     '<section class="abx-v co-bl"><h2>Aspetta te <span class="co-n">'+A.length+'</span></h2>'+(A.length?A.map(function(x,i){
       return '<div class="co-r">'+coLuce("attenzione")+'<span class="co-tx"><b>'+esc(x.t)+'</b><span>'+esc(x.d)+'</span></span>'+
         (x.cmd?'<button type="button" class="co-az'+(x.cmd==="Pubblica"?" pieno":"")+'" data-co-a="'+i+'">'+x.cmd+'</button>':'')+'</div>';}).join(""):'<p class="co-vuoto">Niente: tutto fatto.</p>')+'</section>'+
+    (D.svil?'<section class="abx-v co-bl co-sv"><h2>Sviluppo <span class="co-n">'+D.svil.card.length+'</span></h2>'+(D.svil.card.length?D.svil.card.map(function(c,i){var x=coSvTitolo(c.testo);
+      return '<button type="button" class="co-r co-cl" data-co-sv="'+i+'">'+coLuce("ok")+'<span class="co-tx"><b>'+esc(x.t)+'</b><span>'+esc(coQuando(c.scritta_il))+'</span></span><span class="abx-fr">›</span></button>';}).join(""):'<p class="co-vuoto">Ancora niente.</p>')+'</section>':'')+
     '<section class="abx-v co-bl"><h2>Lavori di oggi <span class="co-n">'+D.lavori.filter(function(l){return l.stato!=="fatto";}).length+'</span></h2>'+
       (D.lavori.length?D.lavori.map(function(l){return '<div class="co-r">'+coLuce(luce[l.stato])+'<span class="co-tx"><b>'+esc(l.titolo)+'</b><span>'+esc(nomi[l.stato]+(l.cosa?" · "+l.cosa:"")+" · "+coQuando(l.aggiornato_il))+'</span></span></div>';}).join(""):'<p class="co-vuoto">Nessun lavoro scritto oggi.</p>')+'</section>'+
     (guasti.length?'<section class="abx-v co-bl"><h2>Guasti</h2>'+guasti.map(function(g){return '<button type="button" class="co-r co-cl" data-co="'+g.p+'">'+coLuce("guasto")+'<span class="co-tx"><b>'+esc(P[g.p].t+" · "+g.r.t)+'</b><span>'+esc(g.r.d)+'</span></span><span class="abx-fr">›</span></button>';}).join("")+'</section>':'')+
     '</div>';
   $("#co-ricarica").onclick=function(){intControllo(true);};
   d.querySelectorAll("[data-co]").forEach(function(b){b.onclick=function(){coParte(P[b.getAttribute("data-co")]);};});
+  d.querySelectorAll("[data-co-sv]").forEach(function(b){b.onclick=function(){coSvApri(D.svil.card[+b.getAttribute("data-co-sv")]);};});
   d.querySelectorAll("[data-co-a]").forEach(function(b){b.onclick=function(){var x=A[+b.getAttribute("data-co-a")];
     if(x.u){window.open(x.u,"_blank","noopener");return;}
     if(x.sql){b.disabled=true;db.from("fm_sql_registro").update({stato:"lanciata"}).eq("numero",x.sql).select("numero").then(function(r){
