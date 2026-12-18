@@ -37,10 +37,9 @@ function vCassa(){
   var c=$("#corpo");
   if(!io.id){vai("azione");return;}
   var puo=io.coordina||(io.ruoli||[]).some(function(r){return r.funzione==="logistica";});
-  c.innerHTML='<div class="giro" style="margin-bottom:4px"><button class="btn" id="cs-indietro">← Azione</button></div>'+
-    '<h2 class="tm-tit" style="margin-top:12px">Cassa</h2>'+
+  c.innerHTML='<div class="abx ge-pag">'+geTesta("Cassa")+'</div>'+
     (puo?'<div id="cs-corpo"><p class="cs-nota">Un momento…</p></div>':'<p class="cs-nota">La cassa la tiene chi ha un ruolo nella logistica.</p>');
-  $("#cs-indietro").onclick=function(){vai("azione");};
+  legaVai(c);geLega(c);
   if(!puo)return;
   var pr=CS.punti?Promise.resolve(CS.punti):Promise.all([
       db.rpc("fm_luoghi_del_villaggio",{p_villaggio:VILLAGGIO}).then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];}),

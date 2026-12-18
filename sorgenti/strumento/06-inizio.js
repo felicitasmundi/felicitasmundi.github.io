@@ -11,6 +11,15 @@ document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&
 
 function $(s){return document.querySelector(s);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+/* 18/12: val() la usavano Persone, Chi vede cosa, Aggiungi una persona, I miei dati e altri pezzi senza che esistesse fuori dal modulo d'ingresso:
+   i tasti Salva/Crea/Aggiungi davano «val is not defined» e non salvavano */
+function val(id){var e=document.getElementById(id);return e?String(e.value||"").trim():"";}
+/* 18/12: le pagine del Gestionale (Persone, Aggiungi una persona, Chi vede cosa, Cassa) con la stessa testata di Integrator */
+function geTesta(tit){return '<div class="abx-testa ge-testa"><div><button type="button" class="abx-torna" data-vai="integrator">‹ Integrator</button>'+
+  '<span class="abx-sopra">Gestionale</span><h1>'+esc(tit)+'</h1></div><button type="button" class="abx-cond" data-ge-cond="'+esc(vista)+'">Condividi</button></div>';}
+function geLega(c){var b=c.querySelector("[data-ge-cond]");if(b)b.onclick=function(){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v="+b.getAttribute("data-ge-cond");
+  if(navigator.share){navigator.share({title:"Integrator · FelicitasMundi",url:u}).catch(function(){});return;}
+  if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){b.textContent="Copiato";setTimeout(function(){b.textContent="Condividi";},1600);},function(){});};}
 function hhmm(t){return new Date(t).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Rome"});}
 function oggiISO(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 
