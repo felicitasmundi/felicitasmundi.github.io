@@ -69,6 +69,13 @@ function fileDelSito(u) {
   return fs.existsSync(f) ? f : null;
 }
 
+function registra(page) {
+  const t0 = Date.now(), reti = [];
+  page.on('requestfinished', r => { const t = r.timing(); const ms = Math.round(t.responseEnd); reti.push({ a: Date.now() - t0, ms, u: r.method() + ' ' + r.url().replace(/\?.*/, '').slice(-70) }); });
+  page.on('requestfailed', r => reti.push({ a: Date.now() - t0, ms: -1, u: 'FALLITA ' + (r.failure() || {}).errorText + ' ' + r.url().slice(-70) }));
+  page.on('pageerror', e => reti.push({ a: Date.now() - t0, ms: -2, u: 'JS ' + String(e.message).slice(0, 120) }));
+  return (da, a) => reti.filter(x => x.a >= da && x.a <= a && (x.ms < 0 || x.ms > 1200)).map(x => `${x.a}ms +${x.ms} ${x.u}`).join('\n     ');
+}
 async function apri(browser, larg, dove) {
   const ctx = await browser.newContext({ ...LARGHEZZE[larg], locale: 'it-IT', timezoneId: 'Europe/Rome' });
   const page = await ctx.newPage();
@@ -175,6 +182,9 @@ async function giroApp(browser, larg) {
       await chiudiFinestre(page);
       try { await page.click(`#nav button[data-v="${v}"]`, { timeout: 8000 }); }
       catch { rotto(dove, `il tasto «${nome}» non si tocca (qualcosa lo copre)`); await foto(page, `${VISTA}-${larg}-${nome}-coperto`); continue; }
+      if (!page._reg) { page._reg = registra(page); page._t0 = Date.now(); }
+      { const ta = Date.now() - page._t0; const pronto = v === 'emporio' ? null : await page.waitForFunction(() => (document.getElementById('corpo')?.innerText || '').trim().length >= 40, null, { timeout: 20000 }).then(() => Date.now() - page._t0 - ta, () => -1);
+        console.log(`DIAGNOSI ${dove} contenuto=${pronto} ms`); if (pronto < 0 || pronto > 2500) console.log('     ' + page._reg(ta - 500, Date.now() - page._t0)); }
       await sleep(v === 'emporio' ? 4500 : 3000);
       if (v === 'giornale') await scorri(page);
       const s = await statoPagina(page);
@@ -205,8 +215,12 @@ async function giroArticolo(browser, larg, id) {
   if (!id) { avviso(dove, 'nessun articolo nel Giornale di oggi da provare'); return; }
   const { ctx, page } = await apri(browser, larg, dove);
   try {
+    const reg = registra(page), t0 = Date.now();
     await page.goto(`${BASE}/giornale/${id}.html`, { waitUntil: 'domcontentloaded', timeout: 45000 });
     await page.waitForURL(/strumento\.html/, { timeout: 20000 });
+    { const pronto = await page.waitForFunction(() => document.getElementById('corpo')?.classList.contains('gz-solo') && !document.documentElement.classList.contains('gz-attesa'), null, { timeout: 25000 }).then(() => Date.now() - t0, () => -1);
+      const info = await page.evaluate(() => ({ vista: window.vista, ids: [...document.querySelectorAll('#corpo [data-gz-apri]')].map(e => e.getAttribute('data-gz-apri').slice(0, 8)).join(','), fin: [...document.querySelectorAll('body > div, body > section')].filter(e => getComputedStyle(e).position === 'fixed' && e.offsetHeight > 200).map(e => e.id || e.className).join(',') })).catch(() => ({}));
+      console.log(`DIAGNOSI ${dove} id=${id.slice(0, 8)} articolo=${pronto} ms ${JSON.stringify(info)}`); if (pronto < 0 || pronto > 2500) console.log('     ' + reg(0, Date.now() - t0)); }
     await sleep(6500);
     await scorri(page);
     let s = await statoPagina(page);
