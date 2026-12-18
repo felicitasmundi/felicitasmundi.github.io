@@ -12,12 +12,12 @@ function g4Dirette(questo){
       var x=n===0?"Oggi":n===1?"Domani":d.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Rome"});return x.charAt(0).toUpperCase()+x.slice(1);};
     var oraSl=function(t){return new Date(t).toLocaleTimeString("it-IT",{hour:"numeric",minute:"2-digit",timeZone:"Europe/Rome"});};
     /* 18/12 · Gab: «vorrei delle slide col nome della puntata o dell argomento»: una slide per diretta, si scorre di lato.
-       In grande il sottotitolo (l'argomento della puntata, per le 13 notti l'Arcano), sopra il titolo, sotto giorno e ora. */
+       In grande il sottotitolo (l'argomento della puntata; per le 13 notti «Arcano · segno»: l'Arcano in grande, il segno sotto), sopra il titolo, sotto giorno e ora. */
     B.innerHTML='<section class="gz-lastra g4-dir" style="--el:'+GZ_EL.fuoco+'" aria-label="Dirette in programma"><p class="gz-occ"><i></i>Dirette in programma</p>'+
       '<div class="g4-dir-giro" tabindex="0">'+l.map(function(d){var su=new Date(d.inizio_il).getTime()<=ora,sot=String(d.sottotitolo||"").trim();
-        var nome=sot||d.titolo||"Diretta",sopra=sot?(d.titolo||""):"";
+        var pz=sot.split(" · "),nome=pz[0]||d.titolo||"Diretta",segno=pz.slice(1).join(" · "),sopra=sot?(d.titolo||""):"";
         return '<article class="g4-dir-sl'+(su?' on':'')+'">'+
-          (sopra?'<p class="g4-dir-k">'+esc(sopra)+'</p>':'')+'<h4 class="g4-dir-n">'+esc(nome)+'</h4>'+
+          (sopra?'<p class="g4-dir-k">'+esc(sopra)+'</p>':'')+'<h4 class="g4-dir-n">'+esc(nome)+'</h4>'+(segno?'<p class="g4-dir-z">'+esc(segno)+'</p>':'')+
           (su?'<p class="g4-dir-q"><span class="g4-dir-on">In onda</span></p>':'<p class="g4-dir-q">'+esc(giornoSl(d.inizio_il))+'<br><span>ore '+esc(oraSl(d.inizio_il))+'</span></p>')+
           (su?'<a class="g4-dir-e" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra ›</a>':'')+'</article>';}).join("")+'</div>'+
       (l.length>1?'<div class="g4-dir-punti" aria-hidden="true">'+l.map(function(_,i){return '<i'+(i?'':' class="su"')+'></i>';}).join("")+'</div>':'')+'</section>';
@@ -35,6 +35,7 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
   ".g4-dir .g4-dir-sl.on{border-color:rgb(var(--el,212,175,106));box-shadow:0 0 22px rgba(var(--el,212,175,106),.35)}"+
   ".g4-dir .g4-dir-k{margin:0;font:600 12px/1.3 var(--sans);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:rgb(var(--el,212,175,106))}"+
   ".g4-dir .g4-dir-n{margin:0 0 4px;font:600 31px/1.05 'Cormorant Garamond',Georgia,serif;color:#f3dca6;overflow-wrap:anywhere}"+
+  ".g4-dir .g4-dir-z{margin:-2px 0 6px;font:italic 500 21px/1.2 'Cormorant Garamond',Georgia,serif;color:var(--inchiostro);opacity:.9}"+
   ".g4-dir .g4-dir-sl .g4-dir-q{margin:auto 0 0;font:600 18px/1.35 var(--sans);color:var(--inchiostro)}.g4-dir .g4-dir-sl .g4-dir-q span{font-weight:400;opacity:.85}"+
   ".g4-dir .g4-dir-sl .g4-dir-e{margin-top:2px}"+
   ".g4-dir .g4-dir-punti{display:flex;justify-content:center;gap:6px;margin-top:8px}"+
