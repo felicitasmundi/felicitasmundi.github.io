@@ -1,4 +1,4 @@
-/* Giornale: riquadro «Dirette in programma» (fm_dirette_in_programma, SQL 408): giorno e ora di ognuna, «Entra ›» solo quando è in onda. */
+/* Giornale: riquadro «Dirette in programma» (fm_dirette_in_programma, SQL 408): una slide per diretta col nome della puntata, giorno e ora, «Entra ›» solo quando è in onda. */
 function g4Dirette(questo){
   var B=$("#g4-dir");if(!B||!db)return;
   if(questo!==0){B.innerHTML="";B.hidden=true;return;}
@@ -8,18 +8,37 @@ function g4Dirette(questo){
     var l=(r&&!r.error&&Array.isArray(r.data))?r.data.filter(function(d){return d&&d.id&&d.inizio_il;}):[];
     if(!l.length){B.innerHTML="";B.hidden=true;return;}
     var ora=Date.now(),oggi=new Date();oggi.setHours(0,0,0,0);
-    var quando=function(t){var d=new Date(t),g=new Date(d);g.setHours(0,0,0,0);var n=Math.round((g-oggi)/864e5);
-      var h=d.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Rome"});
-      var gg=n===0?"Oggi":n===1?"Domani":d.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Rome"});
-      return gg.charAt(0).toUpperCase()+gg.slice(1)+" · ore "+h;};
+    var giornoSl=function(t){var d=new Date(t),g=new Date(d);g.setHours(0,0,0,0);var n=Math.round((g-oggi)/864e5);
+      var x=n===0?"Oggi":n===1?"Domani":d.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Rome"});return x.charAt(0).toUpperCase()+x.slice(1);};
+    var oraSl=function(t){return new Date(t).toLocaleTimeString("it-IT",{hour:"numeric",minute:"2-digit",timeZone:"Europe/Rome"});};
+    /* 18/12 · Gab: «vorrei delle slide col nome della puntata o dell argomento»: una slide per diretta, si scorre di lato.
+       In grande il sottotitolo (l'argomento della puntata, per le 13 notti l'Arcano), sopra il titolo, sotto giorno e ora. */
     B.innerHTML='<section class="gz-lastra g4-dir" style="--el:'+GZ_EL.fuoco+'" aria-label="Dirette in programma"><p class="gz-occ"><i></i>Dirette in programma</p>'+
-      l.map(function(d,i){var su=new Date(d.inizio_il).getTime()<=ora;
-        return '<div class="g4-dir-r"'+(i>=3?' hidden':'')+'><p class="g4-dir-q">'+(su?'<span class="g4-dir-on">In onda</span>':esc(quando(d.inizio_il)))+'</p>'+
-          '<p class="g4-dir-t">'+esc(d.titolo||"Diretta")+'</p>'+(d.sottotitolo?'<p class="g4-dir-s">'+esc(d.sottotitolo)+'</p>':'')+
-          (su?'<a class="g4-dir-e" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra ›</a>':'')+'</div>';}).join("")+
-      (l.length>3?'<button type="button" class="leggi g4-dir-tutte">Vedi tutte ('+l.length+')</button>':'')+'</section>';
+      '<div class="g4-dir-giro" tabindex="0">'+l.map(function(d){var su=new Date(d.inizio_il).getTime()<=ora,sot=String(d.sottotitolo||"").trim();
+        var nome=sot||d.titolo||"Diretta",sopra=sot?(d.titolo||""):"";
+        return '<article class="g4-dir-sl'+(su?' on':'')+'">'+
+          (sopra?'<p class="g4-dir-k">'+esc(sopra)+'</p>':'')+'<h4 class="g4-dir-n">'+esc(nome)+'</h4>'+
+          (su?'<p class="g4-dir-q"><span class="g4-dir-on">In onda</span></p>':'<p class="g4-dir-q">'+esc(giornoSl(d.inizio_il))+'<br><span>ore '+esc(oraSl(d.inizio_il))+'</span></p>')+
+          (su?'<a class="g4-dir-e" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra ›</a>':'')+'</article>';}).join("")+'</div>'+
+      (l.length>1?'<div class="g4-dir-punti" aria-hidden="true">'+l.map(function(_,i){return '<i'+(i?'':' class="su"')+'></i>';}).join("")+'</div>':'')+'</section>';
     B.hidden=false;
-    var tb=B.querySelector(".g4-dir-tutte");if(tb)tb.onclick=function(){var ap=tb.getAttribute("data-ap")!=="1";tb.setAttribute("data-ap",ap?"1":"0");
-      B.querySelectorAll(".g4-dir-r").forEach(function(r,i){if(i>=3)r.hidden=!ap;});tb.textContent=ap?"Mostra meno":"Vedi tutte ("+l.length+")";};
+    var gi=B.querySelector(".g4-dir-giro"),pu=B.querySelectorAll(".g4-dir-punti i");
+    if(gi&&pu.length)gi.addEventListener("scroll",function(){var sl=gi.querySelector(".g4-dir-sl");if(!sl)return;
+      var n=Math.round(gi.scrollLeft/(sl.offsetWidth+12));pu.forEach(function(x,i){x.classList.toggle("su",i===n);});},{passive:true});
   },function(){});
 }
+document.head.insertAdjacentHTML("beforeend","<style>"+
+  ".g4-dir .g4-dir-giro{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:2px 20px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}"+
+  ".g4-dir .g4-dir-giro::-webkit-scrollbar{display:none}"+
+  ".g4-dir .g4-dir-sl{flex:0 0 88%;max-width:340px;scroll-snap-align:center;display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:22px;"+
+  "background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}"+
+  ".g4-dir .g4-dir-sl.on{border-color:rgb(var(--el,212,175,106));box-shadow:0 0 22px rgba(var(--el,212,175,106),.35)}"+
+  ".g4-dir .g4-dir-k{margin:0;font:600 12px/1.3 var(--sans);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:rgb(var(--el,212,175,106))}"+
+  ".g4-dir .g4-dir-n{margin:0 0 4px;font:600 31px/1.05 'Cormorant Garamond',Georgia,serif;color:#f3dca6;overflow-wrap:anywhere}"+
+  ".g4-dir .g4-dir-sl .g4-dir-q{margin:auto 0 0;font:600 18px/1.35 var(--sans);color:var(--inchiostro)}.g4-dir .g4-dir-sl .g4-dir-q span{font-weight:400;opacity:.85}"+
+  ".g4-dir .g4-dir-sl .g4-dir-e{margin-top:2px}"+
+  ".g4-dir .g4-dir-punti{display:flex;justify-content:center;gap:6px;margin-top:8px}"+
+  ".g4-dir .g4-dir-punti i{width:6px;height:6px;border-radius:50%;background:rgba(245,240,230,.3);transition:background .2s,transform .2s}"+
+  ".g4-dir .g4-dir-punti i.su{background:rgb(var(--el,212,175,106));transform:scale(1.3)}"+
+  "@media (min-width:700px){.g4-dir .g4-dir-sl{flex-basis:300px}}"+
+  "</style>");
