@@ -1,5 +1,5 @@
 /* ═══ ESPANDI A CARD · thread «Ridisegnare Abitare a card» · 14/12/2026 ═══
-   Divisione dei cinque tasti decisa da Gab il 14/12: ESPANDI = come posso evolvere. Qui stanno le richieste da seguire (per chi opera),
+   Divisione dei cinque tasti decisa da Gab il 14/12: ESPANDI = come posso evolvere. Qui stanno
    l'Assistenza comunitaria integrata (spirituale e terapeutica), i Ponti per l'autosufficienza e i team; le sei porte restano in una riga
    piccola sotto il titolo (scelta sulla scheda). Stesso stile di Abitare (38b-abitare-card.js): ogni card apre un foglio. */
 function vEspandiCard(){
@@ -9,7 +9,6 @@ function vEspandiCard(){
       '<button type="button" class="abx-cond" id="exx-cond">Condividi</button></div>'+
     '<div class="exx-porte" role="list">'+EP_ORD.map(function(p){
       return '<button type="button" role="listitem" data-exp="'+p+'"><svg viewBox="0 0 40 40" aria-hidden="true">'+EP_ICO[p]+'</svg><span>'+EP_NOME[p]+'</span></button>';}).join("")+'</div>'+
-    '<div id="exx-op"></div>'+
     '<div class="abx-v exx-bl" style="--k:var(--fm-fuoco)"><h2>Assistenza comunitaria integrata</h2><p class="exx-tenue">spirituale e terapeutica</p>'+
       '<div class="exx-righe">'+
         '<button type="button" class="exx-r" id="exx-prat" style="--k:var(--fm-etere)"><i></i><b>Praticantato Antaḥkaraṇa</b><span aria-hidden="true">›</span></button>'+
@@ -29,7 +28,7 @@ function vEspandiCard(){
   if($("#exx-mie"))$("#exx-mie").onclick=function(){abxFoglio("Le mie richieste",'<div id="ass-mie"><p class="nota">Un momento…</p></div>',"fuoco");assMie();};
   if($("#exx-pub"))$("#exx-pub").onclick=function(){M.tipo="";M.fatto=null;M.msg="";vai("megafono");};
   epCarica();
-  if(io.id){exxOperativo();exxTeam();}
+  if(io.id)exxTeam();
   /* di ritorno dall'accesso: la porta e la riga toccate da ospite si riaprono */
   var q=null;try{q=new URLSearchParams(location.search);}catch(er){}
   var qp=q&&q.get("porta"),qr=q&&+q.get("riga");
@@ -41,17 +40,7 @@ function exxPorta(p){
   abxFoglio(EP_NOME[p],'<div id="ep-det" class="exx-det"></div>',"oro");
   ep.porta=null;epPorta(p);
 }
-/* per chi opera: le richieste da seguire (prima in cima ad Abitare) */
-function exxOperativo(){
-  var c=$("#exx-op");if(!c||!db)return;
-  Promise.all([db.rpc("fm_team_mutuo_aiuto"),leggiTeam()]).then(function(v){var tid=v[0]&&!v[0].error&&v[0].data,l=v[1]||[];
-    if(!tid||!(io.nucleo||l.some(function(t){return t.team_id===tid;})))return;
-    return db.rpc("fm_assistenza_coda").then(function(r){var e=$("#exx-op");if(!e||vista!=="azione")return;var q=(r&&!r.error&&r.data)||[];
-      var nu=q.filter(function(x){return !x.seguita_da&&!x.letta;}).length,pr=q.filter(function(x){return !!x.seguita_da;}).length;
-      e.innerHTML='<p class="abx-et" style="--k:var(--fm-fuoco)">Per chi opera</p><div class="abx-op"><button type="button" class="abx-tile larga'+(nu?' pieno':'')+'" id="exx-ric" style="--k:var(--fm-fuoco)">'+
-        '<strong>'+nu+' · '+pr+'</strong><span><b>Le richieste da seguire</b><small>Nuove · In carico</small></span></button></div>';
-      $("#exx-ric").onclick=function(){team.id=tid;team.tipo="team";vai("team");};});}).catch(function(){});
-}
+/* le richieste da seguire: dal 18/12 nel Gestionale di Integrator (38d-integrator.js, Gab: «sposta richieste da seguire su gesionale») */
 /* i team: col Karma Yoga si entra, prima si vede il lucchetto */
 function exxTeam(){
   var guido=settGuido();
