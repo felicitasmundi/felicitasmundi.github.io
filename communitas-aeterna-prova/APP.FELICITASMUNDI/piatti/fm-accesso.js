@@ -32,7 +32,7 @@
 (function () {
   "use strict";
 
-  var INDIRIZZO = "APP.FELICITASMUNDI/piatti/accesso-piatto.html?v=12180110";
+  var INDIRIZZO = "APP.FELICITASMUNDI/piatti/accesso-piatto.html?v=12181800";
   var INVITO_P = "p_slug";              /* ⚠️ da confermare col database */
   /* ⭐ dopo l'ingresso, se non si torna da nessuna parte:
      chi non ha ancora un talento va alla SOGLIA, non alla home —
@@ -207,6 +207,19 @@
   }
 
   /* dopo il patto: chi non ha talenti va alla soglia */
+  function mostraPassword(inp){
+    /* 18/12/2026, Gab: «per la password metti la possibilità in entrambi le voci, di vedere le password mentre scrivi» */
+    if(!inp||inp.getAttribute("data-occhio"))return;inp.setAttribute("data-occhio","1");
+    var d=inp.ownerDocument,w=d.createElement("span");w.style.cssText="position:relative;display:block;width:100%";
+    inp.parentNode.insertBefore(w,inp);w.appendChild(inp);inp.style.paddingRight="3.2rem";
+    var b=d.createElement("button");b.type="button";b.setAttribute("aria-label","Mostra la password");b.setAttribute("aria-pressed","false");
+    b.style.cssText="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:2.6rem;height:2.6rem;margin:0;padding:0;border:0;border-radius:50%;background:none;color:#D4AF6A;cursor:pointer;display:flex;align-items:center;justify-content:center";
+    var A='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',C='</svg>';
+    function dis(){var v=inp.type==="text";b.innerHTML=A+(v?'<path d="M4 4l16 16"/>':'')+C;b.setAttribute("aria-pressed",v?"true":"false");b.setAttribute("aria-label",v?"Nascondi la password":"Mostra la password");}
+    b.onclick=function(e){e.preventDefault();var s=inp.selectionStart;inp.type=inp.type==="password"?"text":"password";dis();try{inp.focus();if(s!=null)inp.setSelectionRange(s,s);}catch(x){}};
+    dis();w.appendChild(b);
+  }
+
   async function dentro(R, torna) {
     /* ⭐ 24 ottobre (SQL 116), Gab: il link personale dello staff del Festival — ?staff= dà ruolo e gruppo.
        Vale solo con la mail scritta dal nucleo; se non risponde entro 4 secondi si entra lo stesso. */
@@ -406,6 +419,7 @@
       errore(R, "");
       var f = R.querySelector(si ? "#ak-password" : "#ak-email"); if (f && f.focus) f.focus();
     }
+    ["#ak-password", "#ak-pw-nuova", "#ak-pw-ripeti"].forEach(function (q) { mostraPassword(R.querySelector(q)); });
     P.gesto(R, "modo-password", function () { modoPassword(true); });
     /* 17/12/2026 (Integrator): ?modo=password apre subito mail e password; il dispositivo ricorda l'ultimo modo usato */
     var MODO = "fm_modo_accesso";

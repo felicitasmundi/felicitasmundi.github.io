@@ -27,6 +27,7 @@ function vDati(){
       if(io.luogoC&&(!riga.cognome||!riga.luogo)){$("#d-esito").textContent="Servono nome, cognome e di dove sei.";return;}
       b.disabled=true;db.from("persone").update(riga).eq("id",io.id).then(function(x){b.disabled=false;
         if(x&&x.error){$("#d-esito").textContent=errore(x.error);return;}io.nome=riga.nome;nomi[io.id]=riga.nome;$("#d-esito").textContent="Salvato.";});};
+    mostraPassword($("#d-pw"));mostraPassword($("#d-pw2"));
     if($("#d-pw-salva"))$("#d-pw-salva").onclick=function(){var b=this,es=$("#d-pw-esito"),pw=$("#d-pw").value,pw2=$("#d-pw2").value,cod=$("#d-pw-cod"),n=($("#d-pw-n").value||"").replace(/\D/g,"");
       if(pw.length<8){es.textContent="Almeno 8 caratteri";return;}if(pw!==pw2){es.textContent="Le due password non sono uguali";return;}
       if(!cod.hidden&&n.length!==6){es.textContent="Il codice \u00e8 di sei cifre.";return;}
@@ -202,6 +203,7 @@ function primaPassword(){
       '<div id="pp-cod" hidden><label for="pp-n">Il codice arrivato per mail</label><input type="text" id="pp-n" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>'+
       '<button type="button" id="pp-salva">Salva la password</button><p class="pp-e" id="pp-esito" aria-live="polite"></p></div>';
     document.body.appendChild(v);
+    mostraPassword(v.querySelector("#pp-pw"));mostraPassword(v.querySelector("#pp-pw2"));
     try{if(!document.getElementById("do-velo"))v.querySelector("#pp-pw").focus();}catch(e){}
     $("#pp-salva").onclick=function(){var b=this,es=$("#pp-esito"),pw=$("#pp-pw").value,pw2=$("#pp-pw2").value,cod=$("#pp-cod"),n=($("#pp-n").value||"").replace(/\D/g,"");
       if(pw.length<8){es.textContent="Almeno 8 caratteri";return;}if(pw!==pw2){es.textContent="Le due password non sono uguali";return;}
@@ -217,4 +219,16 @@ function primaPassword(){
         if(m.indexOf("weak")>=0){es.textContent="Password troppo semplice: allungala";return;}
         es.textContent=errore(er);},function(x){b.disabled=false;es.textContent=errore(x);});};
   }).catch(function(){});
+}
+function mostraPassword(inp){
+  /* 18/12/2026, Gab: «per la password metti la possibilità in entrambi le voci, di vedere le password mentre scrivi» */
+  if(!inp||inp.getAttribute("data-occhio"))return;inp.setAttribute("data-occhio","1");
+  var d=inp.ownerDocument,w=d.createElement("span");w.style.cssText="position:relative;display:block;width:100%";
+  inp.parentNode.insertBefore(w,inp);w.appendChild(inp);inp.style.paddingRight="3.2rem";
+  var b=d.createElement("button");b.type="button";b.setAttribute("aria-label","Mostra la password");b.setAttribute("aria-pressed","false");
+  b.style.cssText="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:2.6rem;height:2.6rem;margin:0;padding:0;border:0;border-radius:50%;background:none;color:#D4AF6A;cursor:pointer;display:flex;align-items:center;justify-content:center";
+  var A='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',C='</svg>';
+  function dis(){var v=inp.type==="text";b.innerHTML=A+(v?'<path d="M4 4l16 16"/>':'')+C;b.setAttribute("aria-pressed",v?"true":"false");b.setAttribute("aria-label",v?"Nascondi la password":"Mostra la password");}
+  b.onclick=function(e){e.preventDefault();var s=inp.selectionStart;inp.type=inp.type==="password"?"text":"password";dis();try{inp.focus();if(s!=null)inp.setSelectionRange(s,s);}catch(x){}};
+  dis();w.appendChild(b);
 }
