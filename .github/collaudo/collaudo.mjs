@@ -236,7 +236,15 @@ async function giroPagine(browser, larg) {
       const r = await page.goto(BASE + p, { waitUntil: 'domcontentloaded', timeout: 45000 });
       if (!r || r.status() >= 400) { rotto(dove, `non si apre (${r ? r.status() : 'nessuna risposta'})`); await ctx.close(); continue; }
       const og = await page.evaluate(() => (document.querySelector('meta[property="og:image"]') || {}).content || null);
-      await sleep(4000);
+      // 18/12: invece dei 4 s fissi si aspetta che la pagina sia ferma (stesso indirizzo e stesso testo per 1,5 s,
+      // nessun articolo ancora in arrivo), fino a 12 s: le parti che arrivano dopo una lettura, come «Condividi»
+      // nell'articolo dove porta /notti-sante/, ci sono già quando si guarda
+      { const fine = Date.now() + 12000; let prima = '', uguali = 0;
+        while (Date.now() < fine) {
+          await sleep(500);
+          const ora = await page.evaluate(() => document.documentElement.classList.contains('gz-attesa') ? 'attesa' : location.href + '|' + document.body.innerText.length).catch(() => 'attesa');
+          uguali = ora !== 'attesa' && ora === prima ? uguali + 1 : 0; prima = ora;
+          if (uguali >= 3) break; } }
       await scorri(page);
       const s = await statoPagina(page);
       const segna = rifatta ? rotto : avviso;
@@ -288,9 +296,12 @@ async function giroAcquista(browser) {
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const lar = Object.keys(LARGHEZZE);
-  const articoli = await Promise.all(lar.map(l => giroApp(browser, l)));
-  await Promise.all(lar.map((l, i) => giroArticolo(browser, l, articoli[i] || articoli.find(Boolean))));
-  if (VISTA === 'ospite') { await Promise.all(lar.map(l => giroPagine(browser, l))); await giroAcquista(browser); }
+  // 18/12: una larghezza alla volta. Tre browser insieme sulla stessa macchina si contendono il processore e le risposte
+  // arrivano in 8-19 s (13 salti su 200 controlli); uno alla volta 0 su 180. Un telefono vero apre una pagina sola.
+  const articoli = [];
+  for (const l of lar) articoli.push(await giroApp(browser, l));
+  for (const [i, l] of lar.entries()) await giroArticolo(browser, l, articoli[i] || articoli.find(Boolean));
+  if (VISTA === 'ospite') { for (const l of lar) await giroPagine(browser, l); await giroAcquista(browser); }
   await browser.close();
 
   const titolo = `Collaudo · ${VISTA}${VISTA === 'ospite' ? '' : ' (simulato)'} · ${SITO ? 'versione che sta per uscire' : 'versione online'}`;
