@@ -147,7 +147,7 @@ function gzPoster(src,alt){if(!/^\/communitas-aeterna-prova\/documenti\/[\w.-]+\
   o.onclick=function(){o.remove();};document.body.appendChild(o);}
 function gzMetti(tutti,firme){
   var A=$("#g4-art");if(!A)return;
-  A.innerHTML=tutti.map(function(x,i){return gzArticolo(x,firme,i===0);}).join("");
+  A.innerHTML=tutti.map(function(x,i){return gzArticolo(x,firme,i===0||(GZ_DEEP&&x.o.id===GZ_DEEP));}).join("");
   A.querySelectorAll("[data-gz-apri]").forEach(function(b){b.onclick=function(){var k="gz"+b.getAttribute("data-gz-apri"),art=b.closest("article");apriA[k]=!apriA[k];art.classList.toggle("aperta",apriA[k]);b.textContent=apriA[k]?"Chiudi":"Approfondisci";if(apriA[k]){gzAltri(art.querySelector("[data-gz-altri]"));gzExtra(art,b.getAttribute("data-gz-apri"));}};});
   A.querySelectorAll(".gz-card.aperta [data-gz-altri]").forEach(gzAltri);
   A.querySelectorAll(".gz-card.aperta [data-gz-apri]").forEach(function(b){gzExtra(b.closest("article"),b.getAttribute("data-gz-apri"));});

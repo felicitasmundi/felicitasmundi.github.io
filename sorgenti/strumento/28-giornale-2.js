@@ -48,6 +48,18 @@ function vGiornale(){
   /* 1/12/2026, Gab: «perchè nel giormale non c e piu l avvento?deve rimanere fino a domenica» → gli articoli in evidenza (SQL 340)
      restano nel Giornale di oggi fino al giorno scelto, anche dopo il giorno in cui sono usciti */
   var evRpc=(db&&giorno===0)?db.rpc("fm_giornale_in_evidenza").then(function(r){return r&&!r.error&&Array.isArray(r.data)?r.data:[];},function(){return [];}):Promise.resolve([]);
+  /* 18/12 · prima il contenuto (Gab 14/12 8:12, «Ok per i punti» 8:26): l'articolo aperto da link esce appena arrivano
+     le due letture degli articoli, l'autore e il contenuto in più, senza aspettare le altre parti del Giornale che restano nascoste dietro */
+  if(GZ_DEEP&&giorno===0&&!vGiornale.primo){vGiornale.primo=1;var idp=GZ_DEEP;
+    var exP=GZ_EXTRA[idp]!==undefined?Promise.resolve():fetch("/giornale/extra/"+idp+".html",{cache:"no-cache"}).then(function(r){return r.ok?r.text():"";},function(){return "";}).then(function(h){if(GZ_EXTRA[idp]===undefined)GZ_EXTRA[idp]=/^\s*<!doctype|<html/i.test(h||"")?"":(h||"");});
+    Promise.all([evRpc,artRpc,gzLeggiParole(),exP,db?db.rpc("fm_giornale_autori",{p_ids:[idp]}).then(function(r){return r&&!r.error&&Array.isArray(r.data)?r.data:[];},function(){return [];}):[]]).then(function(v){
+      var A=$("#g4-art");if(vista!=="giornale"||giorno!==questo||GZ_DEEP!==idp||!A||A.querySelector('[data-gz-apri="'+idp+'"]'))return;
+      var ev=(v[0]||[]).map(function(o,i){return o.id===idp?(o.ordine||50+i):0;}).filter(Boolean)[0];
+      var o=(v[0]||[]).concat(v[1]||[]).filter(function(o){return o&&o.id===idp&&o.tipo==="articolo";})[0];
+      if(!o||(o.visibilita!=="pubblico"&&!io.id))return;
+      (v[4]||[]).forEach(function(z){if(z.id===idp&&z.autore)o.autore=z.autore;});o.orma_file=o.orma_file||[];
+      gzMetti([{o:o,t:new Date(o.inizio_il||o.momento).getTime(),ev:ev}],{});
+    });}
   Promise.all([ormeDelGiorno(da,a),lezioni(),artRpc,dirette(),evRpc]).then(function(v){
     if(vista!=="giornale"||giorno!==questo)return;
     var voci=v[0].map(function(o){return {o:o,t:new Date(o.inizio_il||o.momento).getTime()};}).filter(function(x){return x.t>=da&&x.t<a;});
