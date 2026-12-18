@@ -6210,6 +6210,7 @@ function intRiga(n,lv){
   if(!card&&aperta){
     var v=n.tipo==="voce"?(INT.capi[n.capitolo_id]||{}):{};
     if(v.descrizione)h+='<p class="io-nota" style="--d:'+(lv+1)+'">'+esc(v.descrizione)+'</p>';
+    if(n.tipo==="voce"&&n.capitolo_id)h+='<div class="io-dove" data-dove="'+esc(n.capitolo_id)+'" style="--d:'+(lv+1)+'">'+intDove(n)+'</div>';
     if(ml.length)h+='<div class="io-corpo" style="--d:'+(lv+1)+'">'+intMediaHTML(ml)+intTogliMedia(ml)+'</div>';
     var mancano=fig.some(function(x){return x.riga_id&&!INT.card[x.riga_id];});
     if(mancano)h+='<p class="io-nota" style="--d:'+(lv+1)+'">Un momento…</p>';
@@ -6224,6 +6225,24 @@ function intRiga(n,lv){
   return h;
 }
 /* la card aperta nella sua riga: testo intero, media, chi scrive la cambia qui */
+/* 18/12 elenco Integrator, «Tasti dalla voce al Giornale e alle pagine»: dalla voce aperta si va dove si legge.
+   Cervello (la voce), le pagine dell'indice dei link (FM_INDICE_LINK, guida solo per nucleo e ruoli), gli articoli del Giornale nati dalla voce (orme.capitolo_id). */
+function intDovePag(n){var t=String((INT.capi[n.capitolo_id]||{}).titolo||n.titolo||"").toLowerCase();
+  return (window.FM_INDICE_LINK||[]).filter(function(k){return k.voce&&t.indexOf(k.voce)>=0&&(!k.guida||io.nucleo||(io.ruoli||[]).length);});}
+function intDove(n){var cid=n.capitolo_id;INT.dove=INT.dove||{};
+  if(!(cid in INT.dove)){INT.dove[cid]=null;
+    db.from("orme").select("id,titolo,momento").eq("capitolo_id",cid).eq("tipo","articolo").order("momento",{ascending:false}).limit(6)
+      .then(function(r){INT.dove[cid]=(r&&!r.error&&r.data)||[];},function(){INT.dove[cid]=[];})
+      .then(function(){document.querySelectorAll('[data-dove="'+cid+'"]').forEach(function(e){e.innerHTML=intDove(n);});});}
+  var art=INT.dove[cid]||[],pag=intDovePag(n);
+  return '<span class="io-dove-t">Si legge in</span>'+
+    '<a class="io-dove-b" href="strumento.html?voce='+encodeURIComponent(cid)+'">Cervello ›</a>'+
+    pag.map(function(k){return '<button type="button" class="io-dove-b" data-dove-pag="'+esc(k.url)+'" data-dove-tit="'+esc(k.titolo)+'">'+esc(k.titolo)+' ›</button>';}).join("")+
+    art.map(function(o){return '<a class="io-dove-b io-dove-g" href="strumento.html?v=giornale&amp;articolo='+encodeURIComponent(o.id)+'">Giornale · '+esc(o.titolo||"articolo")+' ›</a>';}).join("");}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-dove-pag]");if(!b)return;
+  var c=$("#corpo");if(!c)return;
+  c.innerHTML='<div style="max-width:680px;margin:0 auto;padding:10px 16px 0"><button type="button" class="abx-torna" id="io-dove-torna">‹ Integrator</button></div><iframe class="cos-in" src="'+esc(b.getAttribute("data-dove-pag"))+'" title="'+esc(b.getAttribute("data-dove-tit"))+'"></iframe>';
+  $("#io-dove-torna").onclick=function(){vIntegrator();};window.scrollTo(0,0);});
 function intCorpo(n,lv,ml){
   if(INT.modifica&&INT.modifica.id===n.id)return intModulo(lv);
   var r=n.riga_id?INT.card[n.riga_id]:null;
@@ -6466,6 +6485,8 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".io-t em{font-style:normal;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:rgba(212,175,106,.18);color:#f3dca6;vertical-align:middle}"+
 ".io-m{flex:none;display:flex;align-items:center;gap:6px;padding-top:9px}.io-ms{font-style:normal;font-size:12px;color:#f3dca6;opacity:.85}.io-n{font-size:14px;color:rgba(245,240,230,.55)}"+
 ".io-nota{margin:0;padding:2px 14px 8px calc(60px + var(--d,0)*16px);font-size:15px;color:rgba(245,240,230,.65)}"+
+".io-dove{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px 12px 10px calc(60px + var(--d,0)*16px)}.io-dove-t{font-size:14px;color:rgba(245,240,230,.6);width:100%}"+
+".io-dove-b{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:99px;border:1px solid rgba(212,175,106,.45);background:rgba(255,255,255,.04);color:#f3dca6!important;font:inherit;font-size:15px;text-decoration:none;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.io-dove-g{border-color:rgba(201,161,90,.6)}"+
 ".io-corpo{margin:2px 12px 10px calc(44px + var(--d,0)*16px);padding:12px 14px;border-radius:16px;background:rgba(5,11,31,.45);border:1px solid rgba(255,255,255,.1)}"+
 ".io-corpo .abx-t{margin:0 0 10px}.io-corpo .video{margin:8px 0}.io-au,.io-vi{display:block;width:100%;margin:8px 0;border-radius:12px}"+
 ".io-az{display:flex;flex-wrap:wrap;gap:8px;padding:4px 12px 10px calc(44px + var(--d,0)*16px)}.io-az0{padding:8px 0 0}"+
@@ -6477,7 +6498,7 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".io-tc{display:flex;flex-direction:column;gap:2px;min-width:0}.io-tc small{font-size:13px;color:rgba(245,240,230,.65)}"+
 ".io-r.io-via{opacity:.45}.io-r.io-sopra{outline:2px solid #D4AF6A;outline-offset:-2px;border-radius:12px}"+
 ".int-ta1{min-height:48px}.int-ver{padding:14px;margin-bottom:10px}.int-ver b{font-size:18px}.int-dove{margin-bottom:6px}"+
-"@media(max-width:899px){.io-r{padding-left:calc(2px + var(--d,0)*12px)}.io-nota{padding-left:calc(40px + var(--d,0)*12px)}.io-corpo{margin-left:calc(10px + var(--d,0)*10px);margin-right:8px}.io-az{padding-left:calc(34px + var(--d,0)*12px)}.io-sg.int-pc{display:none!important}}"+
+"@media(max-width:899px){.io-r{padding-left:calc(2px + var(--d,0)*12px)}.io-nota{padding-left:calc(40px + var(--d,0)*12px)}.io-corpo{margin-left:calc(10px + var(--d,0)*10px);margin-right:8px}.io-az{padding-left:calc(34px + var(--d,0)*12px)}.io-dove{padding-left:calc(40px + var(--d,0)*12px)}.io-sg.int-pc{display:none!important}}"+
 "@media(min-width:900px){.abx.int{max-width:980px}}"+
 "</style>");
 /* ═══ RADIO IN INTEGRATOR · thread «Tecnico diretta» · 17/12/2026 ═══
