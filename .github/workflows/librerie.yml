@@ -1,0 +1,21 @@
+name: Librerie
+
+# Ogni lunedì mattina guarda le librerie dell'app (comune/lib/): se ce n'è una nuova la elenca nel riepilogo,
+# se la versione in uso ha una falla nota (OSV) il lavoro finisce con la X rossa e GitHub manda la mail «Run failed».
+# Sicurezza dei dati, punto 7 (Gab 17/12 «procedi»).
+on:
+  schedule:
+    - cron: "30 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guarda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versioni e falle note
+        run: python3 .github/controlli/librerie.py
