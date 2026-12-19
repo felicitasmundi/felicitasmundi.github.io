@@ -211,7 +211,22 @@ async function giroArticolo(browser, larg, id) {
   try {
     await page.goto(`${BASE}/giornale/${id}.html`, { waitUntil: 'domcontentloaded', timeout: 45000 });
     await page.waitForURL(/strumento\.html/, { timeout: 20000 });
-    await sleep(6500);
+    // 19/12: invece dei 6,5 s fissi si misura quando l'articolo e' davvero aperto da solo (fino a 20 s), e si scrive quanto ci mette.
+    // Regola «prima il contenuto» (Gab 14/12): oltre 2 s avviso, oltre 5 s l'uscita si ferma.
+    { const t0 = Date.now(); let pronto = false;
+      while (Date.now() - t0 < 20000) {
+        pronto = await page.evaluate(id => document.getElementById('corpo')?.classList.contains('gz-solo') && !document.documentElement.classList.contains('gz-attesa')
+          && !!document.querySelector('#corpo article.aperta [data-gz-apri="' + id + '"]'), id).catch(() => false);
+        if (pronto) break;
+        await sleep(250);
+      }
+      // l'avvio lento simulato (chiSono dopo 1,5 s, in ogni vista) non si conta: e' una attesa della prova, non dell'articolo
+      const ms = Math.max(0, Date.now() - t0 - 1500), sec = (ms / 1000).toFixed(1).replace('.', ',');
+      if (!pronto) rotto(dove, 'l\'articolo non arriva in 20 s');
+      else if (ms > 5000) rotto(dove, `l'articolo arriva in ${sec} s (oltre 5 s)`);
+      else if (ms > 2000) avviso(dove, `l'articolo arriva in ${sec} s (oltre 2 s)`);
+      fatti.push(`${dove}: articolo in ${sec} s`);
+      await sleep(1500); }
     await scorri(page);
     let s = await statoPagina(page);
     if (!s.url.includes('articolo=' + id)) rotto(dove, `il link non apre l'articolo (va su ${s.url})`);
