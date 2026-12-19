@@ -1053,7 +1053,9 @@ function santo(){
 }
 function lezioni(){
   if(cache.lezioni||!db)return Promise.resolve(cache.lezioni||[]);
-  return db.rpc("fm_lezioni_prossime",{p_giorni:15}).then(function(r){cache.lezioni=(r&&!r.error&&r.data)||[];return cache.lezioni;},function(){return [];});
+  /* 19/12 · una sola lettura alla volta: il Giornale la chiedeva due volte nello stesso istante */
+  if(lezioni.p)return lezioni.p;
+  return lezioni.p=db.rpc("fm_lezioni_prossime",{p_giorni:15}).then(function(r){lezioni.p=null;cache.lezioni=(r&&!r.error&&r.data)||[];return cache.lezioni;},function(){lezioni.p=null;return [];});
 }
 /* 8/11 · dirette del team (SQL 221): fm_dirette_del_team, fm_attiva_diretta, fm_cancella_diretta. Senza le funzioni il riquadro non compare. */
 var DT_CSS='#tc-dt:empty{display:none}#tc-dt{margin:10px 0 0;display:grid;gap:8px}'+
@@ -1162,11 +1164,13 @@ function vaiDirettaLega(){mieDirette();var b=$("#vai-dir");if(!b)return;var tx=b
 document.head.insertAdjacentHTML("beforeend","<style>.vai-dir{display:block;width:100%;box-sizing:border-box;margin:6px 0 14px;padding:18px 16px;border:0;border-radius:18px;background:#D4AF6A;color:#0a1430;font:700 21px \"DM Sans\",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.35)}.vai-dir:disabled{opacity:.6}#ab-dir .dt-f .vai-dir{margin:8px 0 0}</style>");
 function dirette(){
   if(cache.dirette||!db)return Promise.resolve(cache.dirette||[]);
-  return db.rpc("fm_dirette_in_onda").then(function(r){cache.dirette=(r&&!r.error&&r.data)||[];return cache.dirette;},function(){return [];});
+  if(dirette.p)return dirette.p;
+  return dirette.p=db.rpc("fm_dirette_in_onda").then(function(r){dirette.p=null;cache.dirette=(r&&!r.error&&r.data)||[];return cache.dirette;},function(){dirette.p=null;return [];});
 }
 var CAMPI="id,titolo,contenuto,tipo,visibilita,momento,accaduto_il,inizio_il,persona_id,stadio,entro_il,orma_file(nome,indirizzo,tipo)";
 function ormeDelGiorno(da,a){
-  if(!db)return Promise.resolve([]);
+  /* 19/12 · chi non è entrato non può leggere «orme» (il database risponde 401): la lettura toglieva solo posto all'articolo */
+  if(!db||!io.id)return Promise.resolve([]);
   var A=new Date(da).toISOString(),B=new Date(a).toISOString();
   function q(col){return db.from("orme").select(CAMPI).in("tipo",TIPI_G).gte(col,A).lt(col,B).order(col).limit(200)
     .then(function(r){if(r&&!r.error)return r.data||[];
@@ -4408,7 +4412,7 @@ function g4Riempi(da,a,questo){
   lezioni().then(function(l){var d=$("#g4-date");if(ok()&&d)d.innerHTML='<div class="g4-occ">Le date</div>'+g4Date(l);});
   if(!db)return;
   /* la puntata radio: l'ultima diretta fino a questo giorno */
-  db.from("orme").select(CAMPI+",link").eq("tipo","diretta").lt("momento",new Date(a).toISOString()).order("momento",{ascending:false}).limit(1).then(function(r){
+  if(io.id)db.from("orme").select(CAMPI+",link").eq("tipo","diretta").lt("momento",new Date(a).toISOString()).order("momento",{ascending:false}).limit(1).then(function(r){
     var o=r&&!r.error&&r.data&&r.data[0];if(!o||!ok())return;
     var au=(o.orma_file||[]).filter(function(f){return /audio/.test(f.tipo||"")||/\.(m4a|mp3|ogg|webm|wav|aac)$/i.test(f.nome||"");});
     return firmaURL(au).then(function(fm){if(!ok())return;var u=au.length&&fm[au[0].indirizzo];if(!u){$("#g4-radio").innerHTML="";return;}
@@ -4434,7 +4438,7 @@ function g4Riempi(da,a,questo){
     });
   },function(){});
   /* 7/11 · palinsesto: si vede se almeno una card ha contenuti; toccando una card si aprono i suoi contenuti (orme.voce) */
-  if(db)db.from("orme").select("voce").in("voce",VOCI_G4.map(function(v){return v[0];})).limit(1000).then(function(r){
+  if(db&&io.id)db.from("orme").select("voce").in("voce",VOCI_G4.map(function(v){return v[0];})).limit(1000).then(function(r){
     if(!ok()||!r||r.error)return;var n={};(r.data||[]).forEach(function(x){n[x.voce]=(n[x.voce]||0)+1;});
     var PB=$("#g4-palb");if(!PB)return;PB.hidden=!(r.data||[]).length;
     PB.querySelectorAll("[data-voce]").forEach(function(t){var k=t.getAttribute("data-voce");if(!n[k])return;t.style.cursor="pointer";t.setAttribute("role","button");t.tabIndex=0;
@@ -4442,7 +4446,7 @@ function g4Riempi(da,a,questo){
   },function(){});
   /* palinsesto e «dall'ultima volta» (SQL 77): l'ultima visita si legge una volta sola a ogni apertura dell'app */
   var entro=g4Entro!==undefined?Promise.resolve(g4Entro):io.id?db.rpc("fm_giornale_entro").then(function(x){g4Entro=x&&!x.error?(x.data||null):null;return g4Entro;},function(){g4Entro=null;return null;}):Promise.resolve(null);
-  entro.then(function(dal){return db.rpc("fm_giornale_voci_mosse",{p_dal:dal}).then(function(x){
+  if(io.id)entro.then(function(dal){return db.rpc("fm_giornale_voci_mosse",{p_dal:dal}).then(function(x){
     if(!ok()||!x||x.error||!x.data)return;var tot=0,m={};x.data.forEach(function(v){m[v.voce]=+v.nuove||0;tot+=m[v.voce];});
     document.querySelectorAll("#g4-pal [data-voce]").forEach(function(t){var n=m[t.getAttribute("data-voce")]||0;
       t.classList.toggle("ferma",!n);t.insertAdjacentHTML(n?"afterbegin":"beforeend",n?'<span class="g4-bollo">'+n+(n===1?" novità":" novità")+'</span>':'<p>niente di nuovo</p>');});
@@ -4472,7 +4476,7 @@ function g4VideoOggi(){
     if(r&&r.error)return db.from("giornale_video").select("link,audio,testo,capitolo_id,riga_id").order("messo_il",{ascending:false}).limit(1);return r;}).then(function(r){
     if(r&&r.error)return db.from("giornale_video").select("link,audio,testo,capitolo_id").order("messo_il",{ascending:false}).limit(1);return r;}).then(function(r){
     if(r&&r.error)return db.from("giornale_video").select("link").order("messo_il",{ascending:false}).limit(1);return r;});
-  var dir=db.rpc("fm_dirette_in_onda").then(function(r){var ora=Date.now();return ((r&&!r.error&&r.data)||[]).filter(function(d){return d.inizio_il&&new Date(d.inizio_il).getTime()<=ora;})[0]||null;},function(){return null;});
+  var dir=(dirette.p||db.rpc("fm_dirette_in_onda").then(function(r){return (r&&!r.error&&r.data)||[];})).then(function(l){var ora=Date.now();return (l||[]).filter(function(d){return d.inizio_il&&new Date(d.inizio_il).getTime()<=ora;})[0]||null;},function(){return null;});
   /* SQL 220: dirette YouTube seguite (le aggiorna il db ogni 5 minuti) */
   var ytd=db.from("giornale_dirette_youtube").select("video,titolo,in_onda").eq("in_onda",true).limit(1).then(function(r){return (r&&!r.error&&r.data&&r.data[0]&&ytId("https://youtu.be/"+r.data[0].video))?r.data[0]:null;},function(){return null;});
   Promise.all([vid,dir,ytd]).then(function(v){
@@ -4678,6 +4682,9 @@ function vGiornale(){
   /* 18/12 · prima il contenuto (Gab 14/12 8:12, «Ok per i punti» 8:26): l'articolo aperto da link esce appena arrivano
      le due letture degli articoli, l'autore e il contenuto in più, senza aspettare le altre parti del Giornale che restano nascoste dietro */
   if(GZ_DEEP&&giorno===0&&!vGiornale.primo){vGiornale.primo=1;var idp=GZ_DEEP;
+    /* 19/12 · con tante persone insieme il database mette in fila le letture: le altre parti del Giornale partono
+       solo quando l'articolo è arrivato (al massimo dopo 4 s), così l'articolo non fa la fila dietro di loro */
+    var arrivato;vGiornale.attesa=new Promise(function(ok){arrivato=ok;setTimeout(ok,4000);});
     var exP=GZ_EXTRA[idp]!==undefined?Promise.resolve():fetch("/giornale/extra/"+idp+".html",{cache:"no-cache"}).then(function(r){return r.ok?r.text():"";},function(){return "";}).then(function(h){if(GZ_EXTRA[idp]===undefined)GZ_EXTRA[idp]=/^\s*<!doctype|<html/i.test(h||"")?"":(h||"");});
     Promise.all([evRpc,artRpc,gzLeggiParole(),exP,db?db.rpc("fm_giornale_autori",{p_ids:[idp]}).then(function(r){return r&&!r.error&&Array.isArray(r.data)?r.data:[];},function(){return [];}):[]]).then(function(v){
       if(GZ_DEEP!==idp)return;
@@ -4686,8 +4693,9 @@ function vGiornale(){
       if(!o||(o.visibilita!=="pubblico"&&!io.id))return;
       (v[4]||[]).forEach(function(z){if(z.id===idp&&z.autore)o.autore=z.autore;});o.orma_file=o.orma_file||[];
       vGiornale.solo={o:o,t:new Date(o.inizio_il||o.momento).getTime(),ev:ev};gzSoloMetti();
-    });}
+    }).then(function(){requestAnimationFrame(function(){arrivato();});},function(){arrivato();});}
   gzSoloMetti();
+  (vGiornale.attesa||Promise.resolve()).then(function(){if(vista!=="giornale"||giorno!==questo||!document.body.contains(c.firstChild))return;
   Promise.all([ormeDelGiorno(da,a),lezioni(),artRpc,dirette(),evRpc]).then(function(v){
     if(vista!=="giornale"||giorno!==questo)return;
     var voci=v[0].map(function(o){return {o:o,t:new Date(o.inizio_il||o.momento).getTime()};}).filter(function(x){return x.t>=da&&x.t<a;});
@@ -4724,6 +4732,7 @@ function vGiornale(){
   });
   g4Riempi(da,a,questo);
   g4VideoOggi();g4Cielo();g4Cervello(da,a,questo);g4Dirette(questo);g4Argomenti();g4Emporio(da,questo);
+  });
 }
 function mediaHTML(o,firme){
   return (o.orma_file||[]).map(function(f){var u=firme[f.indirizzo];if(!u)return "";
@@ -4792,7 +4801,7 @@ function g4Cervello(da,a,questo){
   var card=db.from("cervello_righe").select("id,testo,scritta_il,capitolo_id,cervello_capitoli(id,titolo,livello)")
     .gte("scritta_il",dI).lt("scritta_il",aI).order("scritta_il",{ascending:true}).limit(60)
     .then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];});
-  var voci=db.from("cervello_capitoli").select("id,titolo,livello,aperto_il")
+  var voci=!io.id?Promise.resolve([]):db.from("cervello_capitoli").select("id,titolo,livello,aperto_il")
     .gte("aperto_il",dI).lt("aperto_il",aI).not("livello","is",null).order("aperto_il",{ascending:true}).limit(20)
     .then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];});
   Promise.all([card,voci]).then(function(v){
@@ -4819,7 +4828,7 @@ function g4Cervello(da,a,questo){
 function g4Dirette(questo){
   var B=$("#g4-dir");if(!B||!db)return;
   if(questo!==0){B.innerHTML="";B.hidden=true;return;}
-  db.rpc("fm_dirette_in_programma").then(function(r){
+  diretteProgramma().then(function(d){var r={data:d};
     var B=$("#g4-dir");
     if(vista!=="giornale"||giorno!==questo||!B)return;
     var l=(r&&!r.error&&Array.isArray(r.data))?r.data.filter(function(d){return d&&d.id&&d.inizio_il;}):[];
@@ -4860,6 +4869,13 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
   ".g4-dir .g4-dir-punti i.su{background:rgb(var(--el,212,175,106));transform:scale(1.3)}"+
   "@media (min-width:700px){.g4-dir .g4-dir-sl{flex-basis:300px}}"+
   "</style>");
+/* 19/12 · il Giornale e la striscia di oggi chiedevano le dirette in programma nello stesso istante: una lettura sola, valida 2 s */
+function diretteProgramma(){
+  if(diretteProgramma.p)return diretteProgramma.p;
+  var p=diretteProgramma.p=db.rpc("fm_dirette_in_programma").then(function(r){return r&&!r.error&&Array.isArray(r.data)?r.data:[];},function(){return [];});
+  p.then(function(){setTimeout(function(){if(diretteProgramma.p===p)diretteProgramma.p=null;},2000);});
+  return p;
+}
 /* CERVELLO · il libro Felicitas e i cerchi
    19 ott 17:59, Gab: «Vorrei rendere così operativi i cerchi dei vicinati oggi coinvolti, in modo da dare ruoli tra logistica comunità e tecnologia».
    Schema da «Attiva il tuo cervello» (sezione 8): in cima il libro, sotto i cerchi; toccando un cerchio si entra.
@@ -7244,7 +7260,7 @@ function soMostra(l){
 }
 function soLeggi(){
   if(!db)return;var g=++so.giro;
-  var dir=db.rpc("fm_dirette_in_programma").then(function(r){return r&&!r.error&&Array.isArray(r.data)?r.data:[];},function(){return [];});
+  var dir=diretteProgramma();
   var ag=io.id?db.rpc("fm_agenda",{p_giorni:1}).then(function(r){return r&&!r.error&&Array.isArray(r.data)?r.data:[];},function(){return [];}):Promise.resolve([]);
   Promise.all([dir,ag]).then(function(v){
     if(g!==so.giro)return;

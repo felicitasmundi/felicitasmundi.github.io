@@ -2,7 +2,7 @@
 function g4Dirette(questo){
   var B=$("#g4-dir");if(!B||!db)return;
   if(questo!==0){B.innerHTML="";B.hidden=true;return;}
-  db.rpc("fm_dirette_in_programma").then(function(r){
+  diretteProgramma().then(function(d){var r={data:d};
     var B=$("#g4-dir");
     if(vista!=="giornale"||giorno!==questo||!B)return;
     var l=(r&&!r.error&&Array.isArray(r.data))?r.data.filter(function(d){return d&&d.id&&d.inizio_il;}):[];
@@ -43,3 +43,10 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
   ".g4-dir .g4-dir-punti i.su{background:rgb(var(--el,212,175,106));transform:scale(1.3)}"+
   "@media (min-width:700px){.g4-dir .g4-dir-sl{flex-basis:300px}}"+
   "</style>");
+/* 19/12 · il Giornale e la striscia di oggi chiedevano le dirette in programma nello stesso istante: una lettura sola, valida 2 s */
+function diretteProgramma(){
+  if(diretteProgramma.p)return diretteProgramma.p;
+  var p=diretteProgramma.p=db.rpc("fm_dirette_in_programma").then(function(r){return r&&!r.error&&Array.isArray(r.data)?r.data:[];},function(){return [];});
+  p.then(function(){setTimeout(function(){if(diretteProgramma.p===p)diretteProgramma.p=null;},2000);});
+  return p;
+}

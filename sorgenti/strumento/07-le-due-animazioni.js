@@ -32,7 +32,9 @@ function santo(){
 }
 function lezioni(){
   if(cache.lezioni||!db)return Promise.resolve(cache.lezioni||[]);
-  return db.rpc("fm_lezioni_prossime",{p_giorni:15}).then(function(r){cache.lezioni=(r&&!r.error&&r.data)||[];return cache.lezioni;},function(){return [];});
+  /* 19/12 · una sola lettura alla volta: il Giornale la chiedeva due volte nello stesso istante */
+  if(lezioni.p)return lezioni.p;
+  return lezioni.p=db.rpc("fm_lezioni_prossime",{p_giorni:15}).then(function(r){lezioni.p=null;cache.lezioni=(r&&!r.error&&r.data)||[];return cache.lezioni;},function(){lezioni.p=null;return [];});
 }
 /* 8/11 · dirette del team (SQL 221): fm_dirette_del_team, fm_attiva_diretta, fm_cancella_diretta. Senza le funzioni il riquadro non compare. */
 var DT_CSS='#tc-dt:empty{display:none}#tc-dt{margin:10px 0 0;display:grid;gap:8px}'+
@@ -141,11 +143,13 @@ function vaiDirettaLega(){mieDirette();var b=$("#vai-dir");if(!b)return;var tx=b
 document.head.insertAdjacentHTML("beforeend","<style>.vai-dir{display:block;width:100%;box-sizing:border-box;margin:6px 0 14px;padding:18px 16px;border:0;border-radius:18px;background:#D4AF6A;color:#0a1430;font:700 21px \"DM Sans\",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.35)}.vai-dir:disabled{opacity:.6}#ab-dir .dt-f .vai-dir{margin:8px 0 0}</style>");
 function dirette(){
   if(cache.dirette||!db)return Promise.resolve(cache.dirette||[]);
-  return db.rpc("fm_dirette_in_onda").then(function(r){cache.dirette=(r&&!r.error&&r.data)||[];return cache.dirette;},function(){return [];});
+  if(dirette.p)return dirette.p;
+  return dirette.p=db.rpc("fm_dirette_in_onda").then(function(r){dirette.p=null;cache.dirette=(r&&!r.error&&r.data)||[];return cache.dirette;},function(){dirette.p=null;return [];});
 }
 var CAMPI="id,titolo,contenuto,tipo,visibilita,momento,accaduto_il,inizio_il,persona_id,stadio,entro_il,orma_file(nome,indirizzo,tipo)";
 function ormeDelGiorno(da,a){
-  if(!db)return Promise.resolve([]);
+  /* 19/12 · chi non è entrato non può leggere «orme» (il database risponde 401): la lettura toglieva solo posto all'articolo */
+  if(!db||!io.id)return Promise.resolve([]);
   var A=new Date(da).toISOString(),B=new Date(a).toISOString();
   function q(col){return db.from("orme").select(CAMPI).in("tipo",TIPI_G).gte(col,A).lt(col,B).order(col).limit(200)
     .then(function(r){if(r&&!r.error)return r.data||[];
