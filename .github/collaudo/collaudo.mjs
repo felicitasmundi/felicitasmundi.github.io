@@ -209,8 +209,17 @@ async function giroArticolo(browser, larg, id) {
   if (!id) { avviso(dove, 'nessun articolo nel Giornale di oggi da provare'); return; }
   const { ctx, page } = await apri(browser, larg, dove);
   try {
+    const t0 = Date.now(), reti = [];
+    page.on('request', r => reti.push({ s: Date.now() - t0, u: r.method() + ' ' + r.url().replace(/\?.*/, '').slice(-60), r }));
+    page.on('requestfinished', r => { const x = reti.find(e => e.r === r); if (x) x.e = Date.now() - t0; });
+    page.on('requestfailed', r => { const x = reti.find(e => e.r === r); if (x) x.e = 'FALLITA ' + (r.failure() || {}).errorText; });
+    page.on('console', m => { if (m.type() === 'error') reti.push({ s: Date.now() - t0, u: 'CONSOLE ' + m.text().slice(0, 120), e: '' }); });
+    page.on('pageerror', e => reti.push({ s: Date.now() - t0, u: 'JS ' + String(e.message).slice(0, 120), e: '' }));
     await page.goto(`${BASE}/giornale/${id}.html`, { waitUntil: 'domcontentloaded', timeout: 45000 });
     await page.waitForURL(/strumento\.html/, { timeout: 20000 });
+    const pronto = await page.waitForFunction(() => document.getElementById('corpo')?.classList.contains('gz-solo') && !document.documentElement.classList.contains('gz-attesa'), null, { timeout: 20000 }).then(() => Date.now() - t0, () => -1);
+    console.log(`DIAGNOSI ${dove} id=${id.slice(0, 8)} articolo=${pronto} ms`);
+    if (pronto < 0 || pronto > 2500) { const st = await page.evaluate(() => ({ vista: window.vista, solo: !!(window.vGiornale && vGiornale.solo), primo: !!(window.vGiornale && vGiornale.primo), art: document.querySelectorAll('#g4-art article').length, att: document.documentElement.className })).catch(e => String(e)); console.log('   STATO ' + JSON.stringify(st)); reti.filter(x => /supabase|giornale|strumento|CONSOLE|JS /.test(x.u)).forEach(x => console.log(`   ${x.s} -> ${x.e ?? 'aperta'} ${x.u}`)); }
     await sleep(6500);
     await scorri(page);
     let s = await statoPagina(page);
