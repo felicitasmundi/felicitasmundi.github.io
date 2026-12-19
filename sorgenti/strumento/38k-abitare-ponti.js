@@ -11,6 +11,26 @@ function abpQuadri(){
     return '<button type="button" role="listitem" data-abp="'+(i+1)+'" style="--k:var(--fm-'+ABX_PONTI_EL[i]+')"><i>'+(i+1)+'</i><span>'+esc(n)+'</span></button>';}).join("")+'</div>';
 }
 function abpHTML(){return '<div class="exr abp">'+abpQuadri()+'<div id="abp-righe"></div></div>';}
+/* Gab 19/12 14:07: «metti tasto assistenza in basso che ci manda messaggio» → in fondo ad Abitare; il messaggio va al team Assistenza
+   comunitaria integrata come ogni richiesta (fm_assistenza_scrivi; chi non è entrato passa dall'accesso) */
+function abpAssHTML(){return '<div class="abx-az"><button type="button" id="abp-ass"><i aria-hidden="true">✉</i>Assistenza</button></div>';}
+function abpAss(){
+  /* Gab 19/12 14:12 «Si»: chi scrive è entrato nell'app; chi non è entrato passa prima dall'accesso */
+  if(!io.id){location.href="accesso.html?torna="+encodeURIComponent("strumento.html?v=obiettivi");return;}
+  var tema="[Abitare · "+ABP_VOCE+"] ";
+  abxFoglio("Assistenza comunitaria integrata",'<p class="abx-t">Ti risponde il team Assistenza comunitaria integrata.</p>'+
+    '<label class="ass-l" for="abp-t">Il tuo messaggio</label><textarea id="abp-t" class="ass-area" maxlength="1900"></textarea>'+
+    /* la spunta del consenso come nel modulo dei Percorsi (SQL 420) */
+    '<label class="ass-spunta"><input type="checkbox" id="abp-cons"><span>Accetto che le persone dell\u2019Assistenza leggano ciò che scrivo, anche sulla mia salute. <a href="privacy.html#s6h" target="_blank" rel="noopener">Privacy</a></span></label>'+
+    '<div class="abx-tasti"><button type="button" class="abx-oro" id="abp-invia">Invia</button></div><p class="ass-esito" id="abp-e" aria-live="polite"></p>',"fuoco");
+  $("#abp-invia").onclick=function(){var b=this,e=$("#abp-e"),t=$("#abp-t").value.trim();if(!t){e.textContent="Scrivi il messaggio.";return;}
+    if(!$("#abp-cons").checked){e.textContent="Per inviare serve la spunta.";return;}
+    b.disabled=true;e.textContent="Un momento…";
+    db.rpc("fm_assistenza_scrivi",{p_testo:tema+t,p_motivo:null,p_consenso:true}).then(function(r){b.disabled=false;
+      if(r&&!r.error&&r.data==="ok"){e.textContent="Inviata. Quando ti rispondiamo arriva una notifica.";$("#abp-t").value="";return;}
+      e.textContent=(r&&r.data&&!r.error)?r.data:"Non è partita. Si può riprovare.";},function(){b.disabled=false;e.textContent="Non è partita. Si può riprovare.";});};
+}
+
 /* le card della voce: «N · Nome» sono i Ponti, le altre spiegano cosa si propone */
 function abpRighe(l){
   var pr=[],po=[];
@@ -53,6 +73,7 @@ function abpLega(c){
   c.querySelectorAll("[data-abp]").forEach(function(b){b.onclick=function(){var n=b.getAttribute("data-abp"),s=$("#abp-p"+n),C=$("#abp-car");
     if(!s||!C){abxApri("ponti");return;}
     C.closest(".exr-rg").scrollIntoView({behavior:"smooth",block:"start"});C.scrollTo({left:s.offsetLeft-C.offsetLeft-16,behavior:"smooth"});};});
+  var a=$("#abp-ass");if(a)a.onclick=abpAss;
   abpCarica();
 }
 document.head.insertAdjacentHTML("beforeend","<style>"+

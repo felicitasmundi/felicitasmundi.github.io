@@ -104,7 +104,7 @@ function vObiettiviTutti(){
   var c=$("#corpo");
   /* 19/12 Gab: «togli l aspetto dei bisogni da dentro abitare, poi quello lo facciamo in un altra maniera»: chi non è entrato vede Abitare con i Ponti, senza obiettivi né bisogni */
   if(!io.id){c.innerHTML='<div class="abx"><div class="abx-testa"><div><h1>Abitare</h1></div></div>'+
-    abpHTML()+'</div>';
+    abpHTML()+abpAssHTML()+'</div>';
     abpLega(c);return;}
   /* 19 ott 23:29, Gab: «Obiettivi è pieno di roba, ma non si capisce come funziona obiettivi. Non c'è nulla che identifichi lo stato delle cose.»
      Come funziona: la frase già approvata della bacheca (bacheca-bozza.html). Lo stato: quanti da fare, in corso, fatti; ogni obiettivo con quanti l'hanno preso su quanti servono. */
