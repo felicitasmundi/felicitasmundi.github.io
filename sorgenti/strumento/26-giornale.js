@@ -8,14 +8,20 @@ var FEST_ID="bfff97a1-3431-4939-b15e-304f14087509";
 var VOCI_G4=[["pratiche_risveglio","Pratiche di risveglio",1],["bambini","Contenuti per bambini",2],["sapere_mondo","Sapere del mondo",5],["storie","Storie",3],["musica","Bella musica",4],["maestrie","Le maestrie",3],["insegnamenti","Insegnamenti",5],["creativita","Creatività",1],["notte","Programmi della notte",4],["tecnologia","Tecnologia",5],["economia","Economia",3]];
 var DATE_G4=[["2026-10-25","25 ottobre","L'incontro dei vicinati · Baratili · dalle 11"],["2026-11-21","21 novembre","Felicitas Festival · Baratili San Pietro · dalle 10:00"]]; /* dalla pagina del Festival */
 var g4Entro;
+/* l'animazione fissata in cima è anche un articolo «per tutti»: il suo link apre l'articolo, nell'elenco non si ripete */
+var G4_ANIM_ID="cae61d5f-16ed-4932-bd4b-0aedfc1d5d96";
 function g4Testa(g){
   var fest=Date.now()<new Date("2026-11-22T00:00:00").getTime(),L=luna();
   var giorni=Math.max(0,Math.ceil((new Date("2026-11-21T00:00:00").getTime()-new Date().setHours(0,0,0,0))/864e5));
   var ico=function(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true">'+d+'</svg>';};
   var s1=function(x){return ' g4-sale';};
-  return '<div class="gz"><div class="gz-riga"><span>'+esc(g.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric"}))+'</span><span>Edizione delle 9</span>'+(typeof scTasto==="function"?scTasto("gz-scarica"):"")+'</div><p class="gz-cielo" id="g4-cielo" hidden></p>'+
-      '<p class="gz-occ0">Giornale</p><p class="gz-nome">FelicitasMundi</p><div class="gz-doppio"></div><div id="g4-oggi" style="margin-top:16px"></div><p class="gz-quanti" id="gz-quanti" hidden></p>'+
-      '<div id="g4-dir" hidden></div><div id="g4-art"></div><div id="g4-cerv" hidden></div><div id="g4-arg" hidden></div><div class="gz-doppio"></div></div>'+
+  var gG=g.getDate(),gS=g.toLocaleDateString("it-IT",{weekday:"long"}),gM=g.toLocaleDateString("it-IT",{month:"long"});
+  var sc=typeof scTasto==="function"?scTasto("gz-scarica"):"",cond=gzCondividiB({id:G4_ANIM_ID,titolo:"Cervello Digitale Evoluto",visibilita:"pubblico"});
+  var frase="Sistema di Coscienza per aziende, gruppi di lavoro e Individui in cammino";
+  var testa='<section class="gzB-cielo"><p class="gzB-occ">Giornale</p><div class="gzB-giorno"><span class="gzB-num">'+gG+'</span><span class="gzB-mese">'+esc(gS)+'<br>'+esc(gM)+'<small>Edizione delle 9</small></span><span class="gzB-luna" title="'+esc(L.nome)+'">'+L.svg+'</span></div><p class="gzB-righe" id="g4-cielo" hidden></p></section>'+
+    '<div id="g4-onda" style="margin-top:16px"></div><section id="g4-anim" class="gzB-prima"><div class="gzB-vetro">'+videoHTML("cervello")+'</div><h2 class="gzB-tit">Cervello Digitale Evoluto</h2><p class="gzB-frase">'+frase+'</p><div class="gzB-tasti">'+cond+sc+'</div></section>';
+  return '<div class="gz">'+testa+'<p class="gz-quanti" id="gz-quanti" hidden></p>'+
+      '<div id="g4-dir" hidden></div><div id="g4-art"></div><div id="g4-cerv" hidden></div><div id="g4-arg" hidden></div><div id="g4-oggi" style="margin-top:22px"></div><div class="gz-doppio"></div></div>'+
     '<div class="g4-apre"><p class="grande" id="g4-mosse" hidden></p></div>'+
     '<div id="g4-radio"></div>'+
     (fest?'<div class="g4-t g4-prog'+s1()+'"><a href="/felicitas-festival-21-novembre-baratili/?c=10182300"><img src="casa/festival-trame-banda.jpg" alt="Felicitas Festival, TRAME, la forza di essere connessi, 21 novembre 2026, Baratili San Pietro"></a><div class="in">'+
@@ -147,6 +153,7 @@ function gzPoster(src,alt){if(!/^\/communitas-aeterna-prova\/documenti\/[\w.-]+\
   o.onclick=function(){o.remove();};document.body.appendChild(o);}
 function gzMetti(tutti,firme){
   var A=$("#g4-art");if(!A)return;
+  tutti=tutti.filter(function(x){return !(x&&x.o&&x.o.id===G4_ANIM_ID&&GZ_DEEP!==G4_ANIM_ID);});
   A.innerHTML=tutti.map(function(x,i){return gzArticolo(x,firme,i===0||(GZ_DEEP&&x.o.id===GZ_DEEP));}).join("");
   A.querySelectorAll("[data-gz-apri]").forEach(function(b){b.onclick=function(){var k="gz"+b.getAttribute("data-gz-apri"),art=b.closest("article");apriA[k]=!apriA[k];art.classList.toggle("aperta",apriA[k]);b.textContent=apriA[k]?"Chiudi":"Approfondisci";if(apriA[k]){gzAltri(art.querySelector("[data-gz-altri]"));gzExtra(art,b.getAttribute("data-gz-apri"));}};});
   A.querySelectorAll(".gz-card.aperta [data-gz-altri]").forEach(gzAltri);

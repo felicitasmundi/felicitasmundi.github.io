@@ -738,6 +738,26 @@ html.fm-scala .gz-occ0{zoom:calc(1/var(--fm-scala))}
 .g4-dir .g4-dir-s{margin:4px 0 0;font:400 18px/1.4 var(--sans);color:var(--inchiostro);opacity:.9}
 .g4-dir .g4-dir-e{display:inline-block;margin-top:8px;font:600 18px var(--sans);color:var(--oro)}
 .g4-dir .g4-dir-tutte{font-size:18px;margin-top:8px}
+
+/* parte alta del Giornale: la carta del giorno (scelta 19/12) */
+.gzB-cielo{position:relative;overflow:hidden;margin:10px 0 0;padding:28px 34px;border-radius:30px;border:1px solid rgba(255,255,255,.14);background:radial-gradient(120% 90% at 85% 0%,rgba(176,138,224,.55),rgba(111,168,214,.18) 45%,rgba(10,20,48,.4) 80%),rgba(255,255,255,.04);box-shadow:0 24px 60px rgba(5,11,31,.5)}
+.gzB-occ{margin:0;font-family:var(--sans);font-size:14px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--oro)}
+.gzB-giorno{display:flex;align-items:center;gap:16px;margin-top:6px}
+.gzB-num,.gzB-mese{flex:none;white-space:nowrap;overflow-wrap:normal;word-break:normal}
+.gzB-num{font-family:var(--serif);font-weight:500;font-size:clamp(88px,26vw,132px);line-height:1;color:var(--inchiostro)}
+.gzB-mese{font-family:var(--serif);font-style:italic;font-size:26px;line-height:1.15;color:#f3dca6}.gzB-mese::first-letter{text-transform:uppercase}
+.gzB-mese small{display:block;margin-top:8px;font-family:var(--sans);font-style:normal;font-size:16px;letter-spacing:.04em;color:var(--tenue)}
+.gzB-luna{flex:none;display:grid;place-items:center;width:84px;height:84px;margin-left:auto;border-radius:50%;color:#f3dca6;background:radial-gradient(circle at 50% 45%,rgba(243,220,166,.18),rgba(255,255,255,.03) 70%);border:1px solid rgba(243,220,166,.35);box-shadow:0 0 40px rgba(243,220,166,.25)}
+.gzB-luna svg{width:62%;height:62%;filter:drop-shadow(0 0 8px rgba(243,220,166,.6))}
+.gzB-righe{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;font-family:var(--sans);font-size:17px}.gzB-righe[hidden]{display:none}
+.gzB-righe span{padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);color:var(--inchiostro);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.gzB-righe .gz-c-luna{display:none}
+.gzB-prima{margin:22px 0 0}
+.gzB-vetro .vid169{margin:0!important;max-width:none!important;width:100%!important;border:0!important;border-radius:26px!important;box-shadow:0 30px 80px rgba(5,11,31,.6),0 0 90px rgba(176,138,224,.2)!important}
+.gzB-tit{margin:22px 0 0;font-family:var(--serif);font-weight:500;font-size:clamp(38px,10vw,60px);line-height:1;color:var(--inchiostro)}
+.gzB-frase{margin:10px 0 0;font-family:var(--sans);font-size:20px;line-height:1.4;color:var(--tenue)}
+.gzB-tasti{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+@media(max-width:599px){.gzB-cielo{padding:20px 18px}.gzB-giorno{gap:12px}.gzB-num{font-size:84px}.gzB-mese{font-size:22px}.gzB-mese small{font-size:15px}.gzB-luna{width:60px;height:60px}}
 </style>
 <style id="riordino-15-11">
 .esp-scorri,.tm-giro,.esp-riga{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:6px;scrollbar-width:none}
@@ -4187,14 +4207,20 @@ var FEST_ID="bfff97a1-3431-4939-b15e-304f14087509";
 var VOCI_G4=[["pratiche_risveglio","Pratiche di risveglio",1],["bambini","Contenuti per bambini",2],["sapere_mondo","Sapere del mondo",5],["storie","Storie",3],["musica","Bella musica",4],["maestrie","Le maestrie",3],["insegnamenti","Insegnamenti",5],["creativita","Creatività",1],["notte","Programmi della notte",4],["tecnologia","Tecnologia",5],["economia","Economia",3]];
 var DATE_G4=[["2026-10-25","25 ottobre","L'incontro dei vicinati · Baratili · dalle 11"],["2026-11-21","21 novembre","Felicitas Festival · Baratili San Pietro · dalle 10:00"]]; /* dalla pagina del Festival */
 var g4Entro;
+/* l'animazione fissata in cima è anche un articolo «per tutti»: il suo link apre l'articolo, nell'elenco non si ripete */
+var G4_ANIM_ID="cae61d5f-16ed-4932-bd4b-0aedfc1d5d96";
 function g4Testa(g){
   var fest=Date.now()<new Date("2026-11-22T00:00:00").getTime(),L=luna();
   var giorni=Math.max(0,Math.ceil((new Date("2026-11-21T00:00:00").getTime()-new Date().setHours(0,0,0,0))/864e5));
   var ico=function(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true">'+d+'</svg>';};
   var s1=function(x){return ' g4-sale';};
-  return '<div class="gz"><div class="gz-riga"><span>'+esc(g.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric"}))+'</span><span>Edizione delle 9</span>'+(typeof scTasto==="function"?scTasto("gz-scarica"):"")+'</div><p class="gz-cielo" id="g4-cielo" hidden></p>'+
-      '<p class="gz-occ0">Giornale</p><p class="gz-nome">FelicitasMundi</p><div class="gz-doppio"></div><div id="g4-oggi" style="margin-top:16px"></div><p class="gz-quanti" id="gz-quanti" hidden></p>'+
-      '<div id="g4-dir" hidden></div><div id="g4-art"></div><div id="g4-cerv" hidden></div><div id="g4-arg" hidden></div><div class="gz-doppio"></div></div>'+
+  var gG=g.getDate(),gS=g.toLocaleDateString("it-IT",{weekday:"long"}),gM=g.toLocaleDateString("it-IT",{month:"long"});
+  var sc=typeof scTasto==="function"?scTasto("gz-scarica"):"",cond=gzCondividiB({id:G4_ANIM_ID,titolo:"Cervello Digitale Evoluto",visibilita:"pubblico"});
+  var frase="Sistema di Coscienza per aziende, gruppi di lavoro e Individui in cammino";
+  var testa='<section class="gzB-cielo"><p class="gzB-occ">Giornale</p><div class="gzB-giorno"><span class="gzB-num">'+gG+'</span><span class="gzB-mese">'+esc(gS)+'<br>'+esc(gM)+'<small>Edizione delle 9</small></span><span class="gzB-luna" title="'+esc(L.nome)+'">'+L.svg+'</span></div><p class="gzB-righe" id="g4-cielo" hidden></p></section>'+
+    '<div id="g4-onda" style="margin-top:16px"></div><section id="g4-anim" class="gzB-prima"><div class="gzB-vetro">'+videoHTML("cervello")+'</div><h2 class="gzB-tit">Cervello Digitale Evoluto</h2><p class="gzB-frase">'+frase+'</p><div class="gzB-tasti">'+cond+sc+'</div></section>';
+  return '<div class="gz">'+testa+'<p class="gz-quanti" id="gz-quanti" hidden></p>'+
+      '<div id="g4-dir" hidden></div><div id="g4-art"></div><div id="g4-cerv" hidden></div><div id="g4-arg" hidden></div><div id="g4-oggi" style="margin-top:22px"></div><div class="gz-doppio"></div></div>'+
     '<div class="g4-apre"><p class="grande" id="g4-mosse" hidden></p></div>'+
     '<div id="g4-radio"></div>'+
     (fest?'<div class="g4-t g4-prog'+s1()+'"><a href="/felicitas-festival-21-novembre-baratili/?c=10182300"><img src="casa/festival-trame-banda.jpg" alt="Felicitas Festival, TRAME, la forza di essere connessi, 21 novembre 2026, Baratili San Pietro"></a><div class="in">'+
@@ -4326,6 +4352,7 @@ function gzPoster(src,alt){if(!/^\/communitas-aeterna-prova\/documenti\/[\w.-]+\
   o.onclick=function(){o.remove();};document.body.appendChild(o);}
 function gzMetti(tutti,firme){
   var A=$("#g4-art");if(!A)return;
+  tutti=tutti.filter(function(x){return !(x&&x.o&&x.o.id===G4_ANIM_ID&&GZ_DEEP!==G4_ANIM_ID);});
   A.innerHTML=tutti.map(function(x,i){return gzArticolo(x,firme,i===0||(GZ_DEEP&&x.o.id===GZ_DEEP));}).join("");
   A.querySelectorAll("[data-gz-apri]").forEach(function(b){b.onclick=function(){var k="gz"+b.getAttribute("data-gz-apri"),art=b.closest("article");apriA[k]=!apriA[k];art.classList.toggle("aperta",apriA[k]);b.textContent=apriA[k]?"Chiudi":"Approfondisci";if(apriA[k]){gzAltri(art.querySelector("[data-gz-altri]"));gzExtra(art,b.getAttribute("data-gz-apri"));}};});
   A.querySelectorAll(".gz-card.aperta [data-gz-altri]").forEach(gzAltri);
@@ -4490,7 +4517,8 @@ function g4VideoOggi(){
     var pre=(d?'<a class="sp-diretta" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'" style="display:flex;gap:10px;align-items:center;margin:0 0 14px;padding:16px;border:1px solid var(--oro,#D4AF6A);border-radius:18px;text-decoration:none;color:inherit"><span style="color:#ff6b6b;font-weight:600">● in onda</span><span>'+esc(d.titolo||"")+'</span><b style="margin-left:auto">Entra ›</b></a>':'')+(yl?'<p style="margin:0 0 8px"><span style="color:#ff6b6b;font-weight:600">● in onda</span>'+(yl.titolo?' · '+esc(yl.titolo):'')+'</p>'+
       '<div style="margin:0 0 14px">'+ytTasto(ytId("https://youtu.be/"+yl.video))+'</div>':'');
     {var tit=x.link_titolo||"";
-      B.innerHTML=pre+(y?'<div style="margin:0 0 10px">'+ytTasto(y)+'</div>':'')+
+      var On=$("#g4-onda");if(On)On.innerHTML=pre;
+      B.innerHTML=(On?"":pre)+(y?'<div style="margin:0 0 10px">'+ytTasto(y)+'</div>':'')+
       (y&&(tit||(io.nucleo&&x.id))?'<div id="g4-oggi-yt" style="margin:0 0 10px">'+(tit?'<p style="margin:0;font-size:18px"><b>'+esc(tit)+'</b>'+(x.link_canale?' · '+esc(x.link_canale):'')+'</p>':'')+
         (io.nucleo&&x.id?'<button type="button" class="mini" id="g4-oggi-ct" style="margin-top:6px">Correggi titolo</button>':'')+'</div>':'')+
       '<div id="g4-oggi-f"></div><div id="g4-oggi-a"></div>'+((x.testo||x.link_descrizione)?'<div id="g4-oggi-t" style="margin:0 0 6px">'+g4Desc(x.testo||x.link_descrizione)+'</div>':'')+'<p class="nota" id="g4-oggi-v" style="margin:0 0 14px" hidden></p>'+
