@@ -146,7 +146,7 @@ body{color:var(--testo);font-family:var(--sans);overflow:hidden;-webkit-font-smo
 .az{display:flex;gap:10px;margin-top:16px}
 .pri{flex:1;display:flex;align-items:center;justify-content:center;padding:13px;border-radius:999px;background:linear-gradient(135deg,var(--oro2),var(--oro));color:#0a1430;font-weight:600}
 .tondo{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--bordo);background:rgba(255,255,255,.08);font-size:20px}
-.rg.acceso{background:color-mix(in srgb,var(--acqua) 0%,transparent)}
+.rg.acceso{background:rgba(111,168,214,0)}
 .sc.on .rg.acceso.r{animation:su 1.1s var(--ease) .8s both,accendi .5s ease 3.3s forwards}
 @keyframes accendi{to{background:rgba(111,168,214,.22)}}
 /* 5 · cerca */
@@ -640,7 +640,7 @@ else if(prova){
     segs[cur].style.width=Math.min(100,t/dur(cur)*100)+'%';document.title='PRONTO';},60);
 }else if(!/[?&]video/.test(location.search)){
   go(0);wake();requestAnimationFrame(function(t){last=t;tick(t)});
-  if(PAGINA)setPlay(false);
+  if(PAGINA){setPlay(false);setTimeout(function(){document.getAnimations().forEach(function(a){try{a.pause();a.currentTime=3200}catch(e){}})},80);}
 }
 })();
 </script>
