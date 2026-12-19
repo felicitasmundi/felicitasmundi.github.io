@@ -49,7 +49,7 @@ function intGestionale(){
     abxCard("ob","etere","ob","Obiettivi",false)+
     '<span id="int-ge-conf" hidden></span>'+
     abxCard("libro","oro","libro","Libro contabile",false,true)+abxCard("ct","acqua","ct","Contatti",false)+
-    '<span id="int-ge-prod" hidden></span><span id="int-ge-cassa" hidden></span><span id="int-ge-voci" hidden></span><span id="int-ge-iscr" hidden></span>'+
+    '<span id="int-ge-prod" hidden></span><span id="int-ge-cassa" hidden></span><span id="int-ge-voci" hidden></span><span id="int-ge-iscr" hidden></span><span id="int-ge-ord" hidden></span><span id="int-ge-nl" hidden></span>'+
     (guido?abxCard("pers","aria","team","Persone e ruoli",false,true):'')+
     '</div>'+
     '<div class="abx-az"><button type="button" id="int-fissa"><i aria-hidden="true">◷</i>Fissa un incontro</button><button type="button" id="int-pub"><i aria-hidden="true">✎</i>Pubblica</button>'+
@@ -68,6 +68,7 @@ function intGestionale(){
     metti("#int-ge-cassa",'<button type="button" class="abx-cd" data-abx="cassa" style="--k:var(--fm-oro)"><span class="abx-su"><span class="int-ic">€</span><span class="abx-fr">›</span></span><b>Cassa</b></button>');
   if(io.nucleo||(io.ruoli||[]).some(function(r){return r.ruolo==="eventi";}))
     metti("#int-ge-iscr",'<button type="button" class="abx-cd" data-abx="iscr" style="--k:var(--fm-fuoco)"><span class="abx-su"><span class="int-ic">✦</span><span class="abx-fr">›</span></span><b>Iscritti Festival</b></button>');
+  geOrdiniNewsletter(metti); /* SQL 426: Ordini (nucleo e produttori) e Newsletter (nucleo) */
   var ok=function(r){return (r&&!r.error&&r.data)||[];};
   /* le richieste da seguire (prima in ESPANDI): team dell'Assistenza comunitaria integrata e nucleo; aprono la coda del team.
      18/12 Gab: «sposta richieste da seguire su gesionale» */
