@@ -444,6 +444,9 @@ window.FMCarrello=FMCarrello;
 (function(){
   var LINK="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=emporio";
   $("#e-cond").onclick=function(){var b=this;
+    /* 19/12 · nell'app Android (WebView) navigator.share non c'è: si usa la condivisione del telefono se l'app la offre */
+    var A=window.FelicitasApp||(window.parent&&window.parent!==window&&window.parent.FelicitasApp);
+    if(!navigator.share&&A&&typeof A.condividi==="function"){try{A.condividi("Emporio · FelicitasMundi",LINK,"");return;}catch(e){}}
     if(navigator.share){navigator.share({title:"Emporio · FelicitasMundi",url:LINK}).catch(function(){});return;}
     (navigator.clipboard?navigator.clipboard.writeText(LINK):Promise.reject()).then(function(){b.lastChild.textContent="Copiato";setTimeout(function(){b.lastChild.textContent="Condividi";},1600);},function(){foglio('<h3>Condividi</h3><div class="msg">'+esc(LINK)+'</div>');});};
   $("#e-carr").onclick=function(){FMCarrello.apri();};

@@ -195,13 +195,53 @@ async function giroApp(browser, larg) {
         if (s.ritagli.length) rotto(dove, `immagini ritagliate nel Giornale: ${s.ritagli.slice(0, 3).join(', ')}`);
         articolo = s.primoArticolo;
       } else if (s.ritagli.length) avviso(dove, `immagini ritagliate: ${s.ritagli.slice(0, 3).join(', ')}`);
-      if (!s.condividiAlto && v !== 'giornale') avviso(dove, 'manca «Condividi» in alto');
+      // 19/12 (Gab: «in alto nella home nn c è un tasto per far partire la condivisione»): i 5 tasti sono tutti nella veste nuova,
+      // quindi Condividi in alto ferma l'uscita in ogni pagina del menu, Giornale compreso (prima era solo un avviso e il Giornale non si guardava)
+      if (!s.condividiAlto) rotto(dove, 'manca «Condividi» in alto');
       await foto(page, `${VISTA}-${larg}-${nome}`);
       fatti.push(dove);
     }
   } catch (e) { rotto(D + ' · app', 'l\'app non si apre: ' + String(e.message).split('\n')[0].slice(0, 160)); await foto(page, `${VISTA}-${larg}-app-non-si-apre`); }
   await ctx.close();
   return articolo;
+}
+
+// 19/12: nell'app Android navigator.share non esiste. Si apre l'app come la vede il telefono (niente navigator.share, FelicitasApp.condividi
+// come nell'APK) e si tocca il Condividi in alto di ogni pagina del menu: deve partire la condivisione del telefono, non solo «Copiato».
+async function giroCondividiApp(browser) {
+  const D = `${VISTA}/telefono · app Android`;
+  const { ctx, page } = await apri(browser, 'telefono', D);
+  await ctx.addInitScript(() => {
+    try { delete Navigator.prototype.share; delete Navigator.prototype.canShare; } catch (e) {}
+    window.FelicitasApp = { condividi: (t, u) => { try { (window.top.__condivisi = window.top.__condivisi || []).push(u); } catch (e) {} } };
+  });
+  try {
+    await page.goto(BASE + '/communitas-aeterna-prova/strumento.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await page.locator('#nav button').first().waitFor({ timeout: 20000 });
+    await sleep(2500);
+    if (VISTE[VISTA] && !VISTE[VISTA].nucleo && !VISTE[VISTA].ruoli.length) await page.locator('.bk').first().waitFor({ timeout: 15000 }).catch(() => {});
+    await chiudiFinestre(page);
+    for (const [v, nome] of TASTI) {
+      const dove = `${D} · ${nome}`;
+      await chiudiFinestre(page);
+      try { await page.click(`#nav button[data-v="${v}"]`, { timeout: 8000 }); } catch { continue; }
+      await sleep(v === 'emporio' ? 4500 : 3000);
+      const prima = await page.evaluate(() => (window.__condivisi || []).length);
+      // il primo Condividi visibile nei primi 320 px (anche dentro la cornice dell'Emporio)
+      const toccato = await page.evaluate(() => {
+        const vede = (b, dy) => { const q = b.getBoundingClientRect(), st = getComputedStyle(b); return q.width > 0 && q.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && q.top + dy < 320 && /condividi/i.test((b.textContent || '') + ' ' + (b.getAttribute('aria-label') || '')); };
+        let b = [...document.querySelectorAll('button,a')].find(x => vede(x, scrollY));
+        if (!b) for (const f of document.querySelectorAll('iframe')) { try { const r = f.getBoundingClientRect(); if (r.width === 0) continue; b = [...f.contentDocument.querySelectorAll('button,a')].find(x => vede(x, r.top)); if (b) break; } catch (e) {} }
+        if (!b) return false; b.click(); return true;
+      });
+      if (!toccato) { rotto(dove, 'manca «Condividi» in alto'); continue; }
+      await sleep(800);
+      const dopo = await page.evaluate(() => (window.__condivisi || []).length);
+      if (dopo <= prima) rotto(dove, '«Condividi» non apre la condivisione del telefono (copia solo il link)');
+      else fatti.push(dove + ' · Condividi');
+    }
+  } catch (e) { rotto(D, 'percorso interrotto: ' + String(e.message).split('\n')[0].slice(0, 160)); }
+  await ctx.close();
 }
 
 async function giroArticolo(browser, larg, id) {
@@ -320,6 +360,7 @@ async function giroAcquista(browser) {
   const articoli = [];
   for (const l of lar) articoli.push(await giroApp(browser, l));
   for (const [i, l] of lar.entries()) await giroArticolo(browser, l, articoli[i] || articoli.find(Boolean));
+  await giroCondividiApp(browser);
   if (VISTA === 'ospite') { for (const l of lar) await giroPagine(browser, l); await giroAcquista(browser); }
   await browser.close();
 
