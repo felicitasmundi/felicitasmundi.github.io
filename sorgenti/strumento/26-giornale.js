@@ -82,7 +82,7 @@ function gzCondividi(id,tit,vis){var u=vis&&vis!=="pubblico"?"https://app.felici
   if(navigator.share){navigator.share({title:tit||"FelicitasMundi",url:u}).catch(function(){});return;}
   window.open("https://wa.me/?text="+encodeURIComponent((tit?tit+" ":"")+u),"_blank","noopener");}
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("#gz-cond");if(!b)return;
-  var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=giornale";
+  var u="https://app.felicitasmundi.com/pagine/giornale.html";
   if(navigator.share){navigator.share({title:"Giornale · FelicitasMundi",url:u}).catch(function(){});return;}
   if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){b.textContent="Copiato";setTimeout(function(){b.textContent="Condividi";},1500);},function(){});});
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-gz-cond]");if(!b)return;gzCondividi(b.getAttribute("data-gz-cond"),b.getAttribute("data-gz-cond-t"),b.getAttribute("data-gz-cond-v"));});

@@ -86,7 +86,7 @@ function vEspandiRighe(){
     '<div class="exr-fondo"><button type="button" class="exr-man" id="exr-man" hidden>Manuale ›</button>'+scTasto("exx-scarica")+'</div>'+
     '</div>';
   exrLega();
-  $("#exx-cond").onclick=function(){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=azione";
+  $("#exx-cond").onclick=function(){var u="https://app.felicitasmundi.com/pagine/espandi.html";
     if(navigator.share){navigator.share({title:"ESPANDI · FelicitasMundi",url:u}).catch(function(){});return;}
     if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){var b=$("#exx-cond");if(b){b.textContent="Copiato";setTimeout(function(){if($("#exx-cond"))$("#exx-cond").textContent="Condividi";},1500);}});};
   if($("#exx-mie"))$("#exx-mie").onclick=function(){abxFoglio("Le mie richieste",'<div id="ass-mie"><p class="nota">Un momento…</p></div>',"fuoco");assMie();};

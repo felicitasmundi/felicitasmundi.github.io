@@ -19,7 +19,7 @@ function vEspandiCard(){
       '<div class="abx-az"><button type="button" id="exx-pub"><i aria-hidden="true">✎</i>Pubblica</button></div>':'')+
     scTasto("exx-scarica")+
     '</div>';
-  $("#exx-cond").onclick=function(){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=azione";
+  $("#exx-cond").onclick=function(){var u="https://app.felicitasmundi.com/pagine/espandi.html";
     if(navigator.share){navigator.share({title:"ESPANDI · FelicitasMundi",url:u}).catch(function(){});return;}
     if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){var b=$("#exx-cond");if(b){b.textContent="Copiato";setTimeout(function(){if($("#exx-cond"))$("#exx-cond").textContent="Condividi";},1500);}});};
   c.querySelectorAll("[data-exp]").forEach(function(b){b.onclick=function(){exxPorta(b.getAttribute("data-exp"));};});
