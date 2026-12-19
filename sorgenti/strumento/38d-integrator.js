@@ -49,7 +49,7 @@ function intGestionale(){
     abxCard("ob","etere","ob","Obiettivi",false)+
     '<span id="int-ge-conf" hidden></span>'+
     abxCard("libro","oro","libro","Libro contabile",false,true)+abxCard("ct","acqua","ct","Contatti",false)+
-    '<span id="int-ge-prod" hidden></span><span id="int-ge-cassa" hidden></span><span id="int-ge-voci" hidden></span><span id="int-ge-iscr" hidden></span><span id="int-ge-ord" hidden></span><span id="int-ge-nl" hidden></span>'+
+    '<span id="int-ge-prod" hidden></span><span id="int-ge-cassa" hidden></span><span id="int-ge-voci" hidden></span><span id="int-ge-iscr" hidden></span><span id="int-ge-div" hidden></span><span id="int-ge-ord" hidden></span><span id="int-ge-nl" hidden></span>'+
     (guido?abxCard("pers","aria","team","Persone e ruoli",false,true):'')+
     '</div>'+
     '<div class="abx-az"><button type="button" id="int-fissa"><i aria-hidden="true">◷</i>Fissa un incontro</button><button type="button" id="int-pub"><i aria-hidden="true">✎</i>Pubblica</button>'+
@@ -68,7 +68,7 @@ function intGestionale(){
     metti("#int-ge-cassa",'<button type="button" class="abx-cd" data-abx="cassa" style="--k:var(--fm-oro)"><span class="abx-su"><span class="int-ic">€</span><span class="abx-fr">›</span></span><b>Cassa</b></button>');
   if(io.nucleo||(io.ruoli||[]).some(function(r){return r.ruolo==="eventi";}))
     metti("#int-ge-iscr",'<button type="button" class="abx-cd" data-abx="iscr" style="--k:var(--fm-fuoco)"><span class="abx-su"><span class="int-ic">✦</span><span class="abx-fr">›</span></span><b>Iscritti Festival</b></button>');
-  geOrdiniNewsletter(metti); /* SQL 426: Ordini (nucleo e produttori) e Newsletter (nucleo) */
+  geOrdiniNewsletter(metti);geDiventa(metti); /* SQL 425: proposte «Fai diventare…» del karma yoga, a nucleo e ruoli */ /* SQL 426: Ordini (nucleo e produttori) e Newsletter (nucleo) */
   var ok=function(r){return (r&&!r.error&&r.data)||[];};
   /* le richieste da seguire (prima in ESPANDI): team dell'Assistenza comunitaria integrata e nucleo; aprono la coda del team.
      18/12 Gab: «sposta richieste da seguire su gesionale» */
@@ -209,7 +209,7 @@ function intRiga(n,lv){
     if(mancano)h+='<p class="io-nota" style="--d:'+(lv+1)+'">Un momento…</p>';
     else h+=fig.map(function(x){return intRiga(x,lv+1);}).join("");
     if(INT.qui===n.id)h+='<div class="io-az" style="--d:'+(lv+1)+'">'+(fig.some(function(x){return x.tipo==="voce";})?'<button type="button" data-ramo="'+n.id+'">Apri il ramo</button>':'')+
-      (n.tipo==="voce"?'<button type="button" data-nuova="'+n.id+'">'+(intScrive()?'+ Card':'+ Proponi una card')+'</button><button type="button" data-nota="'+n.id+'">+ Nota</button>':'')+
+      (n.tipo==="voce"?'<button type="button" data-nuova="'+n.id+'">'+(intScrive()?'+ Card':'+ Proponi una card')+'</button><button type="button" data-nota="'+n.id+'">+ Nota</button>'+intDiventaTasto(n):'')+
       (intScrive()?'<button type="button" data-voce="'+n.id+'">+ Voce</button>':'')+
       (intScrive()&&n.tipo!=="parte"?'<button type="button" data-media="'+n.id+'">+ Media</button>'+intSposta(n):'')+
       (io.nucleo&&n.tipo==="voce"?'<button type="button" data-cestino="'+n.id+'">Cestino</button>':'')+'</div>';
@@ -244,7 +244,7 @@ function intCorpo(n,lv,ml){
   var scrive=intScrive(),mia=n.creato_da&&n.creato_da===io.id;
   return '<div class="io-corpo" style="--d:'+lv+'">'+pr.map(function(x){return '<p class="abx-t">'+intTestoP(x)+'</p>';}).join("")+intMediaHTML(ml)+intTogliMedia(ml)+
     (r?'<p class="int-quando">'+esc(intSigla(n))+' · cambiata il '+esc(new Date(r.modificata_il).toLocaleDateString("it-IT"))+'</p>':'')+
-    '<div class="io-az io-az0">'+(scrive&&n.riga_id?'<button type="button" data-mod="'+n.id+'">Modifica</button><button type="button" data-versioni="'+n.id+'">Versioni</button>':'')+
+    '<div class="io-az io-az0">'+intDiventaTasto(n)+(scrive&&n.riga_id?'<button type="button" data-mod="'+n.id+'">Modifica</button><button type="button" data-versioni="'+n.id+'">Versioni</button>':'')+
       (scrive?'<button type="button" data-media="'+n.id+'">+ Media</button>':'')+
       (n.stato==="proposta"&&scrive?'<button type="button" data-conf="'+n.id+'">Conferma</button>':'')+
       (scrive?intSposta(n):'')+
