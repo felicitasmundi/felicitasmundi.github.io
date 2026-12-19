@@ -35,9 +35,11 @@ function intControllo(nuovo){nuovo=nuovo===true;
     db.from("fm_lavori").select("*").order("aggiornato_il",{ascending:false}).then(ok,function(){return [];}),
     db.from("fm_sql_registro").select("*").order("numero",{ascending:false}).limit(40).then(ok,function(){return [];}),
     db.from("fm_stato").select("*").then(ok,function(){return [];}),
-    coSviluppo()
+    coSviluppo(),
+    /* SQL 427: i guasti che le funzioni hanno segnalato e il nucleo non ha ancora visto */
+    db.from("fm_guasti").select("id,dove,testo,volte,primo_il,ultimo_il").is("visto_il",null).order("ultimo_il",{ascending:false}).limit(30).then(ok,function(){return [];})
   ]).then(function(x){if(vista!=="integrator"||INT.spazio!=="co")return;
-    CO.dati={commit:x[0],pr:x[1],check:x[2],run:x[3],lavori:x[4],sql:x[5],stato:x[6],svil:x[7],il:new Date()};coDisegna();});
+    CO.dati={commit:x[0],pr:x[1],check:x[2],run:x[3],lavori:x[4],sql:x[5],stato:x[6],svil:x[7],segnalati:x[8]||[],il:new Date()};coDisegna();});
 }
 
 /* SVILUPPO: le card della voce «Sviluppo» del Cervello (analisi e aggiornamenti), le più nuove in cima.
@@ -120,23 +122,35 @@ function coDisegna(){
     (D.svil?'<section class="abx-v co-bl co-sv"><h2>Sviluppo <span class="co-n">'+D.svil.card.length+'</span></h2>'+(D.svil.card.length?D.svil.card.map(function(c,i){var x=coSvTitolo(c.testo);
       return '<button type="button" class="co-r co-cl" data-co-sv="'+i+'">'+coLuce("ok")+'<span class="co-tx"><b>'+esc(x.t)+'</b><span>'+esc(coQuando(c.scritta_il))+'</span></span><span class="abx-fr">›</span></button>';}).join(""):'<p class="co-vuoto">Ancora niente.</p>')+'</section>':'')+
     '<section class="abx-v co-bl"><h2>Lavori di oggi <span class="co-n">'+D.lavori.filter(function(l){return l.stato!=="fatto";}).length+'</span></h2>'+
-      (D.lavori.length?D.lavori.map(function(l){return '<div class="co-r">'+coLuce(luce[l.stato])+'<span class="co-tx"><b>'+esc(l.titolo)+'</b><span>'+esc(nomi[l.stato]+(l.cosa?" · "+l.cosa:"")+" · "+coQuando(l.aggiornato_il))+'</span></span></div>';}).join(""):'<p class="co-vuoto">Nessun lavoro scritto oggi.</p>')+'</section>'+
-    (guasti.length?'<section class="abx-v co-bl"><h2>Guasti</h2>'+guasti.map(function(g){return '<button type="button" class="co-r co-cl" data-co="'+g.p+'">'+coLuce("guasto")+'<span class="co-tx"><b>'+esc(P[g.p].t+" · "+g.r.t)+'</b><span>'+esc(g.r.d)+'</span></span><span class="abx-fr">›</span></button>';}).join("")+'</section>':'')+
+      (D.lavori.length?D.lavori.map(function(l,i){var piu=!!(l.dove||l.prima||l.dopo),dentro=coLuce(luce[l.stato])+'<span class="co-tx"><b>'+esc(l.titolo)+'</b><span>'+esc(nomi[l.stato]+(l.cosa?" · "+l.cosa:"")+" · "+coQuando(l.aggiornato_il))+'</span>'+(l.dove?'<span class="co-dove">'+esc(l.dove)+'</span>':'')+'</span>';
+        return piu?'<button type="button" class="co-r co-cl" data-co-l="'+i+'">'+dentro+'<span class="abx-fr">›</span></button>':'<div class="co-r">'+dentro+'</div>';}).join(""):'<p class="co-vuoto">Nessun lavoro scritto oggi.</p>')+'</section>'+
+    (guasti.length||D.segnalati.length?'<section class="abx-v co-bl"><h2>Guasti <span class="co-n">'+(guasti.length+D.segnalati.length)+'</span></h2>'+D.segnalati.map(function(g,i){
+        return '<div class="co-r">'+coLuce("guasto")+'<span class="co-tx"><b>'+esc(g.dove)+'</b><span>'+esc(g.testo)+'</span><span>'+esc((g.volte>1?g.volte+" volte · ":"")+coQuando(g.ultimo_il))+'</span></span><button type="button" class="co-az" data-co-g="'+i+'">Visto</button></div>';}).join("")+
+      guasti.map(function(g){return '<button type="button" class="co-r co-cl" data-co="'+g.p+'">'+coLuce("guasto")+'<span class="co-tx"><b>'+esc(P[g.p].t+" · "+g.r.t)+'</b><span>'+esc(g.r.d)+'</span></span><span class="abx-fr">›</span></button>';}).join("")+'</section>':'')+
     '</div>';
   $("#co-ricarica").onclick=function(){intControllo(true);};
   d.querySelectorAll("[data-co]").forEach(function(b){b.onclick=function(){coParte(P[b.getAttribute("data-co")]);};});
+  d.querySelectorAll("[data-co-l]").forEach(function(b){b.onclick=function(){coLavoro(D.lavori[+b.getAttribute("data-co-l")]);};});
+  d.querySelectorAll("[data-co-g]").forEach(function(b){b.onclick=function(){var g=D.segnalati[+b.getAttribute("data-co-g")];b.disabled=true;
+    db.rpc("fm_guasto_visto",{p_id:g.id}).then(function(r){if(r&&!r.error&&r.data==="ok"){D.segnalati=D.segnalati.filter(function(x){return x.id!==g.id;});coDisegna();return;}
+      b.disabled=false;b.textContent="Riprova";},function(){b.disabled=false;b.textContent="Riprova";});};});
   d.querySelectorAll("[data-co-sv]").forEach(function(b){b.onclick=function(){coSvApri(D.svil.card[+b.getAttribute("data-co-sv")]);};});
   d.querySelectorAll("[data-co-a]").forEach(function(b){b.onclick=function(){var x=A[+b.getAttribute("data-co-a")];
     if(x.u){window.open(x.u,"_blank","noopener");return;}
     if(x.sql){b.disabled=true;db.from("fm_sql_registro").update({stato:"lanciata"}).eq("numero",x.sql).select("numero").then(function(r){
       if(r.error||!r.data||!r.data.length){b.disabled=false;b.textContent="Riprova";return;}intControllo();});}};});
 }
+/* un lavoro di oggi: cosa è cambiato, dove si vede, com'era prima, com'è dopo (SQL 427) */
+function coLavoro(l){if(!l)return;
+  var riga=function(t,v){return v?'<div class="co-pd"><p class="et">'+t+'</p><p class="abx-t">'+esc(v)+'</p></div>':'';};
+  abxFoglio(l.titolo,riga("Cosa",l.cosa)+riga("Dove si vede",l.dove)+riga("Prima",l.prima)+riga("Dopo",l.dopo),"oro");}
 function coParte(p){if(!p)return;
   var w=abxFoglio(p.t,p.righe.map(function(r){var dentro=coLuce(r.s)+'<span class="co-tx"><b>'+esc(r.t)+'</b><span>'+esc(r.d)+'</span></span>';
       return r.u?'<a class="co-r co-cl" href="'+esc(r.u)+'" target="_blank" rel="noopener">'+dentro+'<span class="abx-fr">›</span></a>':'<div class="co-r">'+dentro+'</div>';}).join("")+
     (p.fuori?'<div class="abx-tasti"><a class="abx-oro co-fuori" href="'+esc(p.fuori[1])+'" target="_blank" rel="noopener">Apri '+esc(p.fuori[0])+'</a></div>':''),p.k);}
 
 document.head.insertAdjacentHTML("beforeend","<style>"+
+".co-dove{color:#f3dca6!important}.co-pd{margin:0 0 6px}.co-pd .et{margin:0 0 4px;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:#f3dca6}"+
 ".co-agg{margin:2px 4px 12px;font-size:14px;color:rgba(245,240,230,.65)}.co-link{border:0;background:none;color:#f3dca6;font:inherit;font-size:14px;text-decoration:underline;padding:0;cursor:pointer}"+
 ".co-tes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:14px}.co-t small{display:flex;align-items:center;gap:7px}"+
 ".co-due{display:grid;gap:14px}.co-bl{padding:18px 14px;display:flex;flex-direction:column;gap:9px}"+
