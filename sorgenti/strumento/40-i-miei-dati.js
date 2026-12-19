@@ -20,8 +20,10 @@ function vDati(){
       '<div class="azioni" style="margin-top:10px"><button class="btn pieno" id="d-pw-salva">Salva la password</button><span class="m" id="d-pw-esito"></span></div></div>':'')+
       /* 31/10: le notifiche del telefono stanno qui, non più in fondo a Espandi */'<div data-fm-notifiche style="margin-top:10px"></div>'+
       '<div class="card" style="margin-top:10px"><b>Segnala un problema tecnico</b><span class="m">Un pagamento che non si vede, una pagina che non si apre, una cosa che non funziona.</span><textarea id="d-segnala" style="min-height:70px"></textarea><div class="azioni"><button class="btn" id="d-manda">Manda</button><span class="m" id="d-segnala-esito"></span></div></div>'+
+      '<div id="d-privacy"></div>'+
       '<div class="card" style="margin-top:10px"><b>Account</b><span class="t">Entri con la tua mail e un codice.</span><div class="fine"><a class="mini" href="privacy.html" target="_blank">Privacy</a><a class="mini" href="privacy.html#condizioni" target="_blank">Condizioni</a><a class="mini" href="privacy.html#cookie" target="_blank">Cookie</a><button class="mini" id="d-esci">Esci</button></div></div>';
     if(window.fmNotifiche)fmNotifiche(db);
+    datiPrivacy(); /* SQL 428: Scarica i miei dati · Cancella l'account */
     $("#d-salva").onclick=function(){var b=this,riga={};["nome","cognome","biografia","telefono","lingua"].concat(io.luogoC?["luogo"]:[]).forEach(function(k){riga[k]=$("#d-"+k).value.trim()||null;});
       if(!riga.nome){$("#d-esito").textContent="Il nome serve.";return;}
       if(io.luogoC&&(!riga.cognome||!riga.luogo)){$("#d-esito").textContent="Servono nome, cognome e di dove sei.";return;}
