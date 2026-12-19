@@ -169,7 +169,11 @@ async function giroApp(browser, larg) {
   try {
     await page.goto(BASE + '/communitas-aeterna-prova/strumento.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
     await page.locator('#nav button').first().waitFor({ timeout: 20000 });
-    await sleep(2500); await chiudiFinestre(page);
+    await sleep(2500);
+    // 18/12: alla prima entrata chi non ha ruoli vede il Benvenuto, che si apre dopo una lettura (fm_karma_mio) e a volte
+    // arrivava dopo il primo controllo, coprendo il Giornale. Si aspetta che compaia (fino a 15 s) e lo si chiude, come farebbe la persona.
+    if (VISTE[VISTA] && !VISTE[VISTA].nucleo && !VISTE[VISTA].ruoli.length) await page.locator('.bk').first().waitFor({ timeout: 15000 }).catch(() => avviso(D + ' · app', 'il Benvenuto della prima entrata non si e\' aperto'));
+    await chiudiFinestre(page);
     for (const [v, nome] of TASTI) {
       const dove = `${D} · ${nome}`;
       await chiudiFinestre(page);
