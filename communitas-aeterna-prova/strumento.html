@@ -2362,7 +2362,7 @@ function vTeam(){
   c.innerHTML='<div class="tc-testa"><button type="button" class="tc-ind" id="tc-ind" aria-label="Torna ad Azione">‹</button><span class="tm-seg" aria-hidden="true">'+esc(iniziale(t.nome))+'</span>'+
       '<div class="tc-nome"><b>'+esc(t.nome)+'</b><small>'+(duo?"chat a due":"chat del team")+'</small></div>'+
       '<button type="button" class="tc-menu" id="tc-menu" aria-label="Argomenti e notifiche'+(duo?' e chiusura':'')+'">⋯</button></div>'+
-    '<div id="tc-stanze"></div><div id="tc-chatparte"><div id="tc-pres"></div><div id="tc-dt"></div>'+(t.nome==="Praticantato"?PRAT_TASTO:"")+'<div id="tc-agenda"></div><div id="tc-ass"></div><div id="tc-stfiss"></div><div id="tc-pv"></div><div id="tc-fiss"></div><div id="tc-dir"></div><div class="tc-msg" id="tc-msg"><p class="nota" style="text-align:center">Un momento…</p></div>'+
+    '<div id="tc-stanze"></div><div id="tc-chatparte">'+(duo?'':'<div id="tc-agg"></div>')+'<div id="tc-pres"></div><div id="tc-dt"></div>'+(t.nome==="Praticantato"?PRAT_TASTO:"")+'<div id="tc-agenda"></div><div id="tc-ass"></div><div id="tc-stfiss"></div><div id="tc-pv"></div><div id="tc-fiss"></div><div id="tc-dir"></div><div class="tc-msg" id="tc-msg"><p class="nota" style="text-align:center">Un momento…</p></div>'+
     '<p class="tc-err" id="tc-err" aria-live="polite"></p>'+
     '<div class="tc-piede"><button type="button" class="tc-piu" id="tc-piu" aria-label="Foto, vocale, file o posizione">+</button><input type="file" id="tc-file" accept="image/*" hidden>'+
       '<input type="file" id="tc-doc" accept=".pdf,.txt,.rtf,.doc,.docx,.odt,.xls,.xlsx,.ods,.ppt,.pptx,.odp,application/pdf" hidden>'+
@@ -2383,7 +2383,7 @@ function vTeam(){
   trascinaInChat();
   dirette().then(function(d){var e=$("#tc-dir");if(!e||!d||!d.length||$("#tc-prat"))return;
     e.innerHTML=d.map(function(x){return '<a class="sp-diretta" href="diretta-bozza.html?puntata='+encodeURIComponent(x.id)+'"><span class="sp-punto" aria-hidden="true"></span><span><b>In diretta</b> · '+esc(x.titolo||"")+'</span><span>entra ›</span></a>';}).join("");});
-  if(!duo)diretteTeam(id);team.evento=null;team.stanzeSu=false;team.inAlto=false;if(!duo){stanzeTeam(id);presTeam(id);}
+  if(!duo)diretteTeam(id);team.evento=null;team.stanzeSu=false;team.inAlto=false;if(!duo){stanzeTeam(id);presTeam(id);aggTeam(id);}
   team.msg=[];team.prop={};
   ricaricaTeam(true);team.guido=false;guidoChat(id);agendaTeam(id);ass.rispondo=null;ass.stat=false;assTeam(id);
   /* 16/11 SQL 283: proposte di vicinato come card nel team Vicinati del Cibo */
@@ -2570,6 +2570,69 @@ function modificaMsg(box,m){
   };
 }
 document.head.insertAdjacentHTML("beforeend","<style>"+MOD_CSS+"</style>");
+/* AGGIORNAMENTI DEL TEAM · SQL 426, scelta 4 di Gab 19/12 00:11 «ok tutto»:
+   lo mandano i ruoli del team (responsabile o capofila) e il nucleo; avvisa tutto il team; «Letto da» lo vede solo chi l'ha mandato.
+   Sta in cima allo spazio del team, sopra la chat. Senza la SQL 426 non compare niente. */
+var AGG={team:null,lista:[],letti:{},guido:false,scrivo:false};
+function aggTeam(id){
+  var box=$("#tc-agg");if(!box||!db)return;
+  AGG.team=id;
+  Promise.all([
+    db.from("team_aggiornamenti").select("id,testo,creato_da,creato_il").eq("squadra_id",id).order("creato_il",{ascending:false}).limit(5)
+      .then(function(r){return r&&!r.error?(r.data||[]):null;},function(){return null;}),
+    db.rpc("fm_guida_il_team",{p_squadra:id}).then(function(r){return !!(r&&!r.error&&r.data===true);},function(){return false;})
+  ]).then(function(v){
+    if(vista!=="team"||team.id!==id||v[0]===null)return;
+    AGG.lista=v[0];AGG.guido=v[1];
+    var ids=AGG.lista.map(function(a){return a.id;});
+    var letti=ids.length?db.from("team_aggiornamenti_letti").select("aggiornamento_id,persona_id").in("aggiornamento_id",ids)
+      .then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];}):Promise.resolve([]);
+    return Promise.all([letti,leggiNomi(AGG.lista.map(function(a){return a.creato_da;}))]).then(function(w){
+      if(vista!=="team"||team.id!==id)return;
+      AGG.letti={};w[0].forEach(function(x){(AGG.letti[x.aggiornamento_id]=AGG.letti[x.aggiornamento_id]||[]).push(x.persona_id);});
+      aggDisegna();
+    });
+  });
+}
+function aggDisegna(){
+  var box=$("#tc-agg");if(!box)return;
+  if(!AGG.lista.length&&!AGG.guido){box.innerHTML="";return;}
+  box.innerHTML='<div class="agg">'+
+    (AGG.guido?(AGG.scrivo?'<div class="agg-scrivi"><textarea id="agg-testo" maxlength="2000" rows="3" aria-label="Aggiornamento"></textarea>'+
+        '<div class="agg-az"><button type="button" class="agg-oro" id="agg-manda">Manda al team</button><button type="button" class="agg-vuoto" id="agg-annulla">Annulla</button></div><p class="agg-err" id="agg-err" aria-live="polite"></p></div>'
+      :'<button type="button" class="agg-oro agg-largo" id="agg-apri">Scrivi un aggiornamento</button>'):'')+
+    (AGG.lista.length?'<p class="agg-et">Aggiornamenti</p>'+AGG.lista.map(function(a){
+      var l=AGG.letti[a.id]||[],mio=a.creato_da===io.id,letto=l.indexOf(io.id)>=0;
+      return '<div class="agg-cd"><div class="agg-su"><b>'+esc(nomi[a.creato_da]||"")+'</b><span>'+esc(quandoTm(a.creato_il))+'</span><em>Aggiornamento</em></div>'+
+        '<p class="agg-t">'+esc(a.testo)+'</p>'+
+        (mio?'<p class="agg-letto">Letto da '+Math.max(0,l.filter(function(p){return p!==io.id;}).length)+'</p>'
+          :(letto?'':'<button type="button" class="agg-vuoto" data-agg-letto="'+esc(a.id)+'">Ho letto</button>'))+'</div>';
+    }).join(""):'')+'</div>';
+  var ap=$("#agg-apri");if(ap)ap.onclick=function(){AGG.scrivo=true;aggDisegna();var t=$("#agg-testo");if(t)t.focus();};
+  var an=$("#agg-annulla");if(an)an.onclick=function(){AGG.scrivo=false;aggDisegna();};
+  var m=$("#agg-manda");if(m)m.onclick=function(){var t=$("#agg-testo"),x=String(t.value||"").trim(),e=$("#agg-err");
+    if(!x){e.textContent="Scrivi l'aggiornamento.";t.focus();return;}
+    m.disabled=true;e.textContent="";
+    db.rpc("fm_team_aggiorna",{p_squadra:AGG.team,p_testo:x}).then(function(r){m.disabled=false;
+      if(r&&r.error){e.textContent=errore(r.error);return;}if(r.data!=="ok"){e.textContent=r.data;return;}
+      AGG.scrivo=false;aggTeam(AGG.team);},function(x2){m.disabled=false;e.textContent=errore(x2);});};
+  box.querySelectorAll("[data-agg-letto]").forEach(function(b){b.onclick=function(){b.disabled=true;
+    db.rpc("fm_team_aggiornamento_letto",{p_aggiornamento:b.getAttribute("data-agg-letto")}).then(function(){aggTeam(AGG.team);},function(){b.disabled=false;});};});
+}
+document.head.insertAdjacentHTML("beforeend","<style>"+
+"#tc-agg:empty{display:none}.agg{display:flex;flex-direction:column;gap:10px;margin:8px 0 12px}"+
+".agg-et{margin:6px 2px 0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#D4AF6A}"+
+".agg-cd{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(212,175,106,.28);border-radius:20px;padding:14px 16px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}"+
+".agg-su{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;font-size:15px;color:rgba(245,240,230,.7)}.agg-su b{color:#f3dca6}"+
+".agg-su em{margin-left:auto;font-style:normal;font-size:12px;letter-spacing:.12em;text-transform:uppercase;border:1px solid rgba(212,175,106,.55);border-radius:99px;padding:3px 10px;color:#f3dca6}"+
+".agg-t{margin:8px 0 6px;font-size:18px;line-height:1.45;color:#F5F0E6;white-space:pre-wrap;overflow-wrap:anywhere}"+
+".agg-letto{margin:0;font-size:15px;color:rgba(245,240,230,.65)}"+
+".agg-oro,.agg-vuoto{min-height:44px;padding:0 18px;border-radius:99px;font:inherit;font-size:16px;cursor:pointer}"+
+".agg-oro{border:0;background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430;font-weight:600}.agg-largo{width:100%;min-height:52px;font-size:17px}"+
+".agg-vuoto{border:1px solid rgba(212,175,106,.5);background:rgba(255,255,255,.04);color:#f3dca6}"+
+".agg-scrivi textarea{width:100%;box-sizing:border-box;min-height:96px;border-radius:16px;border:1px solid rgba(212,175,106,.4);background:rgba(10,20,48,.6);color:#F5F0E6;font:inherit;font-size:17px;padding:12px}"+
+".agg-az{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.agg-err{margin:6px 0 0;color:#E07A55;font-size:15px}"+
+"</style>");
 /* ═══ STANZE DELL'EVENTO in testa al team · SQL 225 (fm_evento_pagina, fm_passo_lascio, fm_evento_archivia) · thread «Mettere ordine a ruoli e team», 9/11/2026 ═══
    Gab 9/11 11:13 «creiamo un contesto visivo che faccia vedere le cose da fare per ogni stanza e permett di prendere gli obiettivi e segnare l avanzamento»
    · 11:16 «questo poi sarà la pagina concreta in primo piano nel team, prima della chat» · 11:20 «dopo il 21 quella parte della planimetria
@@ -4580,7 +4643,7 @@ function g4Cervello(da,a,questo){
     B.querySelectorAll("[data-cerv-voce]").forEach(function(b){b.onclick=function(){window.fmVoceIniziale=b.getAttribute("data-cerv-voce");vai("coscienza");};});
   });
 }
-/* Giornale: riquadro «Dirette in programma» (fm_dirette_in_programma, SQL 408): giorno e ora di ognuna, «Entra ›» solo quando è in onda. */
+/* Giornale: riquadro «Dirette in programma» (fm_dirette_in_programma, SQL 408): una slide per diretta col nome della puntata, giorno e ora, «Entra ›» solo quando è in onda. */
 function g4Dirette(questo){
   var B=$("#g4-dir");if(!B||!db)return;
   if(questo!==0){B.innerHTML="";B.hidden=true;return;}
@@ -4590,21 +4653,41 @@ function g4Dirette(questo){
     var l=(r&&!r.error&&Array.isArray(r.data))?r.data.filter(function(d){return d&&d.id&&d.inizio_il;}):[];
     if(!l.length){B.innerHTML="";B.hidden=true;return;}
     var ora=Date.now(),oggi=new Date();oggi.setHours(0,0,0,0);
-    var quando=function(t){var d=new Date(t),g=new Date(d);g.setHours(0,0,0,0);var n=Math.round((g-oggi)/864e5);
-      var h=d.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Rome"});
-      var gg=n===0?"Oggi":n===1?"Domani":d.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Rome"});
-      return gg.charAt(0).toUpperCase()+gg.slice(1)+" · ore "+h;};
+    var giornoSl=function(t){var d=new Date(t),g=new Date(d);g.setHours(0,0,0,0);var n=Math.round((g-oggi)/864e5);
+      var x=n===0?"Oggi":n===1?"Domani":d.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Rome"});return x.charAt(0).toUpperCase()+x.slice(1);};
+    var oraSl=function(t){return new Date(t).toLocaleTimeString("it-IT",{hour:"numeric",minute:"2-digit",timeZone:"Europe/Rome"});};
+    /* 18/12 · Gab: «vorrei delle slide col nome della puntata o dell argomento»: una slide per diretta, si scorre di lato.
+       In grande il sottotitolo (l'argomento della puntata; per le 13 notti «Arcano · segno»: l'Arcano in grande, il segno sotto), sopra il titolo, sotto giorno e ora. */
     B.innerHTML='<section class="gz-lastra g4-dir" style="--el:'+GZ_EL.fuoco+'" aria-label="Dirette in programma"><p class="gz-occ"><i></i>Dirette in programma</p>'+
-      l.map(function(d,i){var su=new Date(d.inizio_il).getTime()<=ora;
-        return '<div class="g4-dir-r"'+(i>=3?' hidden':'')+'><p class="g4-dir-q">'+(su?'<span class="g4-dir-on">In onda</span>':esc(quando(d.inizio_il)))+'</p>'+
-          '<p class="g4-dir-t">'+esc(d.titolo||"Diretta")+'</p>'+(d.sottotitolo?'<p class="g4-dir-s">'+esc(d.sottotitolo)+'</p>':'')+
-          (su?'<a class="g4-dir-e" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra ›</a>':'')+'</div>';}).join("")+
-      (l.length>3?'<button type="button" class="leggi g4-dir-tutte">Vedi tutte ('+l.length+')</button>':'')+'</section>';
+      '<div class="g4-dir-giro" tabindex="0">'+l.map(function(d){var su=new Date(d.inizio_il).getTime()<=ora,sot=String(d.sottotitolo||"").trim();
+        var pz=sot.split(" · "),nome=pz[0]||d.titolo||"Diretta",segno=pz.slice(1).join(" · "),sopra=sot?(d.titolo||""):"";
+        return '<article class="g4-dir-sl'+(su?' on':'')+'">'+
+          (sopra?'<p class="g4-dir-k">'+esc(sopra)+'</p>':'')+'<h4 class="g4-dir-n">'+esc(nome)+'</h4>'+(segno?'<p class="g4-dir-z">'+esc(segno)+'</p>':'')+
+          (su?'<p class="g4-dir-q"><span class="g4-dir-on">In onda</span></p>':'<p class="g4-dir-q">'+esc(giornoSl(d.inizio_il))+'<br><span>ore '+esc(oraSl(d.inizio_il))+'</span></p>')+
+          (su?'<a class="g4-dir-e" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra ›</a>':'')+'</article>';}).join("")+'</div>'+
+      (l.length>1?'<div class="g4-dir-punti" aria-hidden="true">'+l.map(function(_,i){return '<i'+(i?'':' class="su"')+'></i>';}).join("")+'</div>':'')+'</section>';
     B.hidden=false;
-    var tb=B.querySelector(".g4-dir-tutte");if(tb)tb.onclick=function(){var ap=tb.getAttribute("data-ap")!=="1";tb.setAttribute("data-ap",ap?"1":"0");
-      B.querySelectorAll(".g4-dir-r").forEach(function(r,i){if(i>=3)r.hidden=!ap;});tb.textContent=ap?"Mostra meno":"Vedi tutte ("+l.length+")";};
+    var gi=B.querySelector(".g4-dir-giro"),pu=B.querySelectorAll(".g4-dir-punti i");
+    if(gi&&pu.length)gi.addEventListener("scroll",function(){var sl=gi.querySelector(".g4-dir-sl");if(!sl)return;
+      var n=Math.round(gi.scrollLeft/(sl.offsetWidth+12));pu.forEach(function(x,i){x.classList.toggle("su",i===n);});},{passive:true});
   },function(){});
 }
+document.head.insertAdjacentHTML("beforeend","<style>"+
+  ".g4-dir .g4-dir-giro{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:2px 20px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}"+
+  ".g4-dir .g4-dir-giro::-webkit-scrollbar{display:none}"+
+  ".g4-dir .g4-dir-sl{flex:0 0 88%;max-width:340px;scroll-snap-align:center;display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:22px;"+
+  "background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}"+
+  ".g4-dir .g4-dir-sl.on{border-color:rgb(var(--el,212,175,106));box-shadow:0 0 22px rgba(var(--el,212,175,106),.35)}"+
+  ".g4-dir .g4-dir-k{margin:0;font:600 12px/1.3 var(--sans);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:rgb(var(--el,212,175,106))}"+
+  ".g4-dir .g4-dir-n{margin:0 0 4px;font:600 31px/1.05 'Cormorant Garamond',Georgia,serif;color:#f3dca6;overflow-wrap:anywhere}"+
+  ".g4-dir .g4-dir-z{margin:-2px 0 6px;font:italic 500 21px/1.2 'Cormorant Garamond',Georgia,serif;color:var(--inchiostro);opacity:.9}"+
+  ".g4-dir .g4-dir-sl .g4-dir-q{margin:auto 0 0;font:600 18px/1.35 var(--sans);color:var(--inchiostro)}.g4-dir .g4-dir-sl .g4-dir-q span{font-weight:400;opacity:.85}"+
+  ".g4-dir .g4-dir-sl .g4-dir-e{margin-top:2px}"+
+  ".g4-dir .g4-dir-punti{display:flex;justify-content:center;gap:6px;margin-top:8px}"+
+  ".g4-dir .g4-dir-punti i{width:6px;height:6px;border-radius:50%;background:rgba(245,240,230,.3);transition:background .2s,transform .2s}"+
+  ".g4-dir .g4-dir-punti i.su{background:rgb(var(--el,212,175,106));transform:scale(1.3)}"+
+  "@media (min-width:700px){.g4-dir .g4-dir-sl{flex-basis:300px}}"+
+  "</style>");
 /* CERVELLO · il libro Felicitas e i cerchi
    19 ott 17:59, Gab: «Vorrei rendere così operativi i cerchi dei vicinati oggi coinvolti, in modo da dare ruoli tra logistica comunità e tecnologia».
    Schema da «Attiva il tuo cervello» (sezione 8): in cima il libro, sotto i cerchi; toccando un cerchio si entra.
@@ -6222,6 +6305,7 @@ function intRiga(n,lv){
   if(!card&&aperta){
     var v=n.tipo==="voce"?(INT.capi[n.capitolo_id]||{}):{};
     if(v.descrizione)h+='<p class="io-nota" style="--d:'+(lv+1)+'">'+esc(v.descrizione)+'</p>';
+    if(n.tipo==="voce"&&n.capitolo_id)h+='<div class="io-dove" data-dove="'+esc(n.capitolo_id)+'" style="--d:'+(lv+1)+'">'+intDove(n)+'</div>';
     if(ml.length)h+='<div class="io-corpo" style="--d:'+(lv+1)+'">'+intMediaHTML(ml)+intTogliMedia(ml)+'</div>';
     var mancano=fig.some(function(x){return x.riga_id&&!INT.card[x.riga_id];});
     if(mancano)h+='<p class="io-nota" style="--d:'+(lv+1)+'">Un momento…</p>';
@@ -6236,6 +6320,24 @@ function intRiga(n,lv){
   return h;
 }
 /* la card aperta nella sua riga: testo intero, media, chi scrive la cambia qui */
+/* 18/12 elenco Integrator, «Tasti dalla voce al Giornale e alle pagine»: dalla voce aperta si va dove si legge.
+   Cervello (la voce), le pagine dell'indice dei link (FM_INDICE_LINK, guida solo per nucleo e ruoli), gli articoli del Giornale nati dalla voce (orme.capitolo_id). */
+function intDovePag(n){var t=String((INT.capi[n.capitolo_id]||{}).titolo||n.titolo||"").toLowerCase();
+  return (window.FM_INDICE_LINK||[]).filter(function(k){return k.voce&&t.indexOf(k.voce)>=0&&(!k.guida||io.nucleo||(io.ruoli||[]).length);});}
+function intDove(n){var cid=n.capitolo_id;INT.dove=INT.dove||{};
+  if(!(cid in INT.dove)){INT.dove[cid]=null;
+    db.from("orme").select("id,titolo,momento").eq("capitolo_id",cid).eq("tipo","articolo").order("momento",{ascending:false}).limit(6)
+      .then(function(r){INT.dove[cid]=(r&&!r.error&&r.data)||[];},function(){INT.dove[cid]=[];})
+      .then(function(){document.querySelectorAll('[data-dove="'+cid+'"]').forEach(function(e){e.innerHTML=intDove(n);});});}
+  var art=INT.dove[cid]||[],pag=intDovePag(n);
+  return '<span class="io-dove-t">Si legge in</span>'+
+    '<a class="io-dove-b" href="strumento.html?voce='+encodeURIComponent(cid)+'">Cervello ›</a>'+
+    pag.map(function(k){return '<button type="button" class="io-dove-b" data-dove-pag="'+esc(k.url)+'" data-dove-tit="'+esc(k.titolo)+'">'+esc(k.titolo)+' ›</button>';}).join("")+
+    art.map(function(o){return '<a class="io-dove-b io-dove-g" href="strumento.html?v=giornale&amp;articolo='+encodeURIComponent(o.id)+'">Giornale · '+esc(o.titolo||"articolo")+' ›</a>';}).join("");}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-dove-pag]");if(!b)return;
+  var c=$("#corpo");if(!c)return;
+  c.innerHTML='<div style="max-width:680px;margin:0 auto;padding:10px 16px 0"><button type="button" class="abx-torna" id="io-dove-torna">‹ Integrator</button></div><iframe class="cos-in" src="'+esc(b.getAttribute("data-dove-pag"))+'" title="'+esc(b.getAttribute("data-dove-tit"))+'"></iframe>';
+  $("#io-dove-torna").onclick=function(){vIntegrator();};window.scrollTo(0,0);});
 function intCorpo(n,lv,ml){
   if(INT.modifica&&INT.modifica.id===n.id)return intModulo(lv);
   var r=n.riga_id?INT.card[n.riga_id]:null;
@@ -6478,6 +6580,8 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".io-t em{font-style:normal;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:rgba(212,175,106,.18);color:#f3dca6;vertical-align:middle}"+
 ".io-m{flex:none;display:flex;align-items:center;gap:6px;padding-top:9px}.io-ms{font-style:normal;font-size:12px;color:#f3dca6;opacity:.85}.io-n{font-size:14px;color:rgba(245,240,230,.55)}"+
 ".io-nota{margin:0;padding:2px 14px 8px calc(60px + var(--d,0)*16px);font-size:15px;color:rgba(245,240,230,.65)}"+
+".io-dove{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px 12px 10px calc(60px + var(--d,0)*16px)}.io-dove-t{font-size:14px;color:rgba(245,240,230,.6);width:100%}"+
+".io-dove-b{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:99px;border:1px solid rgba(212,175,106,.45);background:rgba(255,255,255,.04);color:#f3dca6!important;font:inherit;font-size:15px;text-decoration:none;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.io-dove-g{border-color:rgba(201,161,90,.6)}"+
 ".io-corpo{margin:2px 12px 10px calc(44px + var(--d,0)*16px);padding:12px 14px;border-radius:16px;background:rgba(5,11,31,.45);border:1px solid rgba(255,255,255,.1)}"+
 ".io-corpo .abx-t{margin:0 0 10px}.io-corpo .video{margin:8px 0}.io-au,.io-vi{display:block;width:100%;margin:8px 0;border-radius:12px}"+
 ".io-az{display:flex;flex-wrap:wrap;gap:8px;padding:4px 12px 10px calc(44px + var(--d,0)*16px)}.io-az0{padding:8px 0 0}"+
@@ -6489,7 +6593,7 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".io-tc{display:flex;flex-direction:column;gap:2px;min-width:0}.io-tc small{font-size:13px;color:rgba(245,240,230,.65)}"+
 ".io-r.io-via{opacity:.45}.io-r.io-sopra{outline:2px solid #D4AF6A;outline-offset:-2px;border-radius:12px}"+
 ".int-ta1{min-height:48px}.int-ver{padding:14px;margin-bottom:10px}.int-ver b{font-size:18px}.int-dove{margin-bottom:6px}"+
-"@media(max-width:899px){.io-r{padding-left:calc(2px + var(--d,0)*12px)}.io-nota{padding-left:calc(40px + var(--d,0)*12px)}.io-corpo{margin-left:calc(10px + var(--d,0)*10px);margin-right:8px}.io-az{padding-left:calc(34px + var(--d,0)*12px)}.io-sg.int-pc{display:none!important}}"+
+"@media(max-width:899px){.io-r{padding-left:calc(2px + var(--d,0)*12px)}.io-nota{padding-left:calc(40px + var(--d,0)*12px)}.io-corpo{margin-left:calc(10px + var(--d,0)*10px);margin-right:8px}.io-az{padding-left:calc(34px + var(--d,0)*12px)}.io-dove{padding-left:calc(40px + var(--d,0)*12px)}.io-sg.int-pc{display:none!important}}"+
 "@media(min-width:900px){.abx.int{max-width:980px}}"+
 "</style>");
 /* ═══ RADIO IN INTEGRATOR · thread «Tecnico diretta» · 17/12/2026 ═══
