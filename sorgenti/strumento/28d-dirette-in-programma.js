@@ -1,4 +1,11 @@
 /* Giornale: riquadro «Dirette in programma» (fm_dirette_in_programma, SQL 408): una slide per diretta col nome della puntata, giorno e ora, «Entra ›» solo quando è in onda. */
+/* 19/12 · Gab: «io vorrei che ci fosse il tasto per prenotare la partecipazione e il tasto per fare la donazione».
+   10:31: «senza consapevole / preferirei un solo tasto di donazione e un solo tasto di prenota / una volta che uno schiaccia prenota non è necessario che specifichi a quale puntata».
+   Sotto le slide, una volta sola: «Prenota» (il modulo nell'articolo, vale per tutta la serie) e «Donazione» (Stripe). */
+var G4_SERIE=[{titolo:/^13 notti sante/i,
+  prenota:"strumento.html?v=giornale&articolo=66dd4af3-66f5-4f50-8e1c-fc553f16b200#prenota",
+  dona:"https://buy.stripe.com/aFadRa6IQ58ugF80EF5EY0A"}];
+function g4Serie(t){return G4_SERIE.filter(function(x){return x.titolo.test(String(t||""));})[0]||null;}
 function g4Dirette(questo){
   var B=$("#g4-dir");if(!B||!db)return;
   if(questo!==0){B.innerHTML="";B.hidden=true;return;}
@@ -20,7 +27,9 @@ function g4Dirette(questo){
           (sopra?'<p class="g4-dir-k">'+esc(sopra)+'</p>':'')+'<h4 class="g4-dir-n">'+esc(nome)+'</h4>'+(segno?'<p class="g4-dir-z">'+esc(segno)+'</p>':'')+
           (su?'<p class="g4-dir-q"><span class="g4-dir-on">In onda</span></p>':'<p class="g4-dir-q">'+esc(giornoSl(d.inizio_il))+'<br><span>ore '+esc(oraSl(d.inizio_il))+'</span></p>')+
           (su?'<a class="g4-dir-e" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra ›</a>':'')+'</article>';}).join("")+'</div>'+
-      (l.length>1?'<div class="g4-dir-punti" aria-hidden="true">'+l.map(function(_,i){return '<i'+(i?'':' class="su"')+'></i>';}).join("")+'</div>':'')+'</section>';
+      (l.length>1?'<div class="g4-dir-punti" aria-hidden="true">'+l.map(function(_,i){return '<i'+(i?'':' class="su"')+'></i>';}).join("")+'</div>':'')+
+      (function(se){return se?'<div class="g4-dir-tasti"><a class="g4-dir-pr" href="'+esc(se.prenota)+'">Prenota</a>'+
+        '<a class="g4-dir-do" href="'+esc(se.dona)+'" target="_blank" rel="noopener noreferrer">Donazione</a></div>':'';})(l.map(function(d){return g4Serie(d.titolo);}).filter(Boolean)[0])+'</section>';
     B.hidden=false;
     var gi=B.querySelector(".g4-dir-giro"),pu=B.querySelectorAll(".g4-dir-punti i");
     if(gi&&pu.length)gi.addEventListener("scroll",function(){var sl=gi.querySelector(".g4-dir-sl");if(!sl)return;
@@ -41,6 +50,10 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
   ".g4-dir .g4-dir-punti{display:flex;justify-content:center;gap:6px;margin-top:8px}"+
   ".g4-dir .g4-dir-punti i{width:6px;height:6px;border-radius:50%;background:rgba(245,240,230,.3);transition:background .2s,transform .2s}"+
   ".g4-dir .g4-dir-punti i.su{background:rgb(var(--el,212,175,106));transform:scale(1.3)}"+
+  ".g4-dir .g4-dir-tasti{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}"+
+  ".g4-dir .g4-dir-tasti a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 10px;border-radius:14px;font:600 16px var(--sans);text-decoration:none;text-align:center;white-space:nowrap}"+
+  ".g4-dir .g4-dir-pr{background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430}"+
+  ".g4-dir .g4-dir-do{border:1px solid rgba(212,175,106,.6);color:#f3dca6;background:rgba(255,255,255,.04)}"+
   "@media (min-width:700px){.g4-dir .g4-dir-sl{flex-basis:300px}}"+
   "</style>");
 /* 19/12 · il Giornale e la striscia di oggi chiedevano le dirette in programma nello stesso istante: una lettura sola, valida 2 s */
