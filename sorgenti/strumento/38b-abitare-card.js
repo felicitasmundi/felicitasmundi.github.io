@@ -42,11 +42,9 @@ function vObiettivi(){
   c.innerHTML='<div class="abx">'+
     '<div class="abx-testa"><div><span class="abx-sopra">Settimana dal '+esc(lun.toLocaleDateString("it-IT",gm))+' al '+esc(dom.toLocaleDateString("it-IT",gm))+'</span><h1>Abitare</h1></div>'+
       '<button type="button" class="abx-cond" id="abx-cond">Condividi</button></div>'+
-    '<div id="abx-op"></div>'+
+    '<div id="abx-op"></div>'+abpHTML()+
     '<button type="button" class="abx-ag abx-v" data-abx="ob"><span class="abx-ag-t"><b>Agenda</b><span aria-hidden="true">›</span></span><span class="abx-gg">'+
       giorni.map(function(d,k){return '<span'+(d===oggi?' class="oggi"':'')+' data-g="'+d+'">'+GG[k]+'<b>'+(+d.slice(8))+'</b><u></u></span>';}).join("")+'</span></button>'+
-    '<button type="button" class="abx-v exx-bl exx-ponti" data-abx="ponti" style="--k:var(--fm-oro)"><span class="exx-h"><b>Ponti per l\'autosufficienza</b><span aria-hidden="true">›</span></span>'+
-      '<span class="abx-p15">'+ABX_PONTI.map(function(n,i){return '<span style="--k:var(--fm-'+ABX_PONTI_EL[i]+')"><i>'+(i+1)+'</i>'+esc(n)+'</span>';}).join("")+'</span></button>'+
     (typeof intPuo==="function"&&intPuo()?'<div class="abx-bento" id="abx-bento"><button type="button" class="abx-cd larga" id="abx-int" style="--k:var(--fm-oro)"><span class="abx-su"><span class="int-ic">▤</span><span class="abx-fr">›</span></span><b>Integrator</b><small>Sistema informativo e gestionale</small></button></div>':'')+
     '</div>';
   legaVai(c);
@@ -55,7 +53,7 @@ function vObiettivi(){
      per sapere cosa c e in giro» · «ponti rimane su abitare». Libro contabile, Contatti, Contenuti, Obiettivi, I miei prodotti, Cassa,
      Da confermare, Voci dell'indice, Persone e le azioni sono in Integrator (38d-integrator.js). */
   var ib=$("#abx-int");if(ib)ib.onclick=function(){vai("integrator");};
-  abxOperativo(guido);
+  abxOperativo(guido);abpLega(c);
   /* i puntini della settimana: gli incontri in agenda */
   agLeggi().then(function(l){if(vista!=="obiettivi")return;(l||[]).forEach(function(x){abxPunto(x.giorno,"acqua");});},function(){});
   c.querySelectorAll("[data-abx]").forEach(function(b){b.onclick=function(){var k=b.getAttribute("data-abx");if(k==="ob"){intAgenda(false);return;}abxApri(k,guido);};});
