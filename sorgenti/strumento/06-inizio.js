@@ -9,6 +9,10 @@ var ENTRA="accesso.html?torna="+encodeURIComponent("strumento.html");
 document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href^="accesso.html?torna="]');if(!a||typeof vista==="undefined"||!vista)return;
   var h="accesso.html?torna="+encodeURIComponent("strumento.html?v="+vista)+(vista==="integrator"?"&modo=password":"");a.setAttribute("href",h);},true);
 
+/* 19/12/2026 · Gab: «in alto nella home nn c è un tasto per far partire la condivisione». Nell'app Android (WebView) navigator.share
+   non esiste: ogni «Condividi» copiava solo il link. Se l'app offre FelicitasApp.condividi (APK dal 2026.12.19), si apre la condivisione del telefono. */
+try{if(!navigator.share&&window.FelicitasApp&&typeof FelicitasApp.condividi==="function")Object.defineProperty(navigator,"share",{configurable:true,writable:true,value:function(d){d=d||{};
+  try{FelicitasApp.condividi(String(d.title||""),String(d.url||""),String(d.text||""));return Promise.resolve();}catch(e){return Promise.reject(e);}}});}catch(e){}
 function $(s){return document.querySelector(s);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 /* 18/12: val() la usavano Persone, Chi vede cosa, Aggiungi una persona, I miei dati e altri pezzi senza che esistesse fuori dal modulo d'ingresso:

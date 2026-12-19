@@ -741,6 +741,7 @@ html.fm-scala .gz-occ0{zoom:calc(1/var(--fm-scala))}
 
 /* parte alta del Giornale: la carta del giorno (scelta 19/12) */
 .gzB-cielo{position:relative;overflow:hidden;margin:10px 0 0;padding:28px 34px;border-radius:30px;border:1px solid rgba(255,255,255,.14);background:radial-gradient(120% 90% at 85% 0%,rgba(176,138,224,.55),rgba(111,168,214,.18) 45%,rgba(10,20,48,.4) 80%),rgba(255,255,255,.04);box-shadow:0 24px 60px rgba(5,11,31,.5)}
+.gzB-su{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .gzB-occ{margin:0;font-family:var(--sans);font-size:14px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--oro)}
 .gzB-giorno{display:flex;align-items:center;gap:16px;margin-top:6px}
 .gzB-num,.gzB-mese{flex:none;white-space:nowrap;overflow-wrap:normal;word-break:normal}
@@ -825,6 +826,10 @@ var ENTRA="accesso.html?torna="+encodeURIComponent("strumento.html");
 document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href^="accesso.html?torna="]');if(!a||typeof vista==="undefined"||!vista)return;
   var h="accesso.html?torna="+encodeURIComponent("strumento.html?v="+vista)+(vista==="integrator"?"&modo=password":"");a.setAttribute("href",h);},true);
 
+/* 19/12/2026 · Gab: «in alto nella home nn c è un tasto per far partire la condivisione». Nell'app Android (WebView) navigator.share
+   non esiste: ogni «Condividi» copiava solo il link. Se l'app offre FelicitasApp.condividi (APK dal 2026.12.19), si apre la condivisione del telefono. */
+try{if(!navigator.share&&window.FelicitasApp&&typeof FelicitasApp.condividi==="function")Object.defineProperty(navigator,"share",{configurable:true,writable:true,value:function(d){d=d||{};
+  try{FelicitasApp.condividi(String(d.title||""),String(d.url||""),String(d.text||""));return Promise.resolve();}catch(e){return Promise.reject(e);}}});}catch(e){}
 function $(s){return document.querySelector(s);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 /* 18/12: val() la usavano Persone, Chi vede cosa, Aggiungi una persona, I miei dati e altri pezzi senza che esistesse fuori dal modulo d'ingresso:
@@ -4217,7 +4222,8 @@ function g4Testa(g){
   var gG=g.getDate(),gS=g.toLocaleDateString("it-IT",{weekday:"long"}),gM=g.toLocaleDateString("it-IT",{month:"long"});
   var sc=typeof scTasto==="function"?scTasto("gz-scarica"):"",cond=gzCondividiB({id:G4_ANIM_ID,titolo:"Cervello Digitale Evoluto",visibilita:"pubblico"});
   var frase="Sistema di Coscienza per aziende, gruppi di lavoro e Individui in cammino";
-  var testa='<section class="gzB-cielo"><p class="gzB-occ">Giornale</p><div class="gzB-giorno"><span class="gzB-num">'+gG+'</span><span class="gzB-mese">'+esc(gS)+'<br>'+esc(gM)+'<small>Edizione delle 9</small></span><span class="gzB-luna" title="'+esc(L.nome)+'">'+L.svg+'</span></div><p class="gzB-righe" id="g4-cielo" hidden></p></section>'+
+  /* 19/12 · regola dell'11/12: «Condividi» in alto anche nel Giornale (prima c'era solo sotto l'animazione e dentro gli articoli) */
+  var testa='<section class="gzB-cielo"><div class="gzB-su"><p class="gzB-occ">Giornale</p><button type="button" class="abx-cond" id="gz-cond">Condividi</button></div><div class="gzB-giorno"><span class="gzB-num">'+gG+'</span><span class="gzB-mese">'+esc(gS)+'<br>'+esc(gM)+'<small>Edizione delle 9</small></span><span class="gzB-luna" title="'+esc(L.nome)+'">'+L.svg+'</span></div><p class="gzB-righe" id="g4-cielo" hidden></p></section>'+
     '<div id="g4-onda" style="margin-top:16px"></div><section id="g4-anim" class="gzB-prima"><div class="gzB-vetro">'+videoHTML("cervello")+'</div><h2 class="gzB-tit">Cervello Digitale Evoluto</h2><p class="gzB-frase">'+frase+'</p><div class="gzB-tasti">'+cond+sc+'</div></section>';
   return '<div class="gz">'+testa+'<p class="gz-quanti" id="gz-quanti" hidden></p>'+
       '<div id="g4-dir" hidden></div><div id="g4-art"></div><div id="g4-cerv" hidden></div><div id="g4-arg" hidden></div><div id="g4-oggi" style="margin-top:22px"></div><div class="gz-doppio"></div></div>'+
@@ -4279,6 +4285,10 @@ function gzCondividiB(o){return o&&o.id?'<button type="button" class="gz-cta gz-
 function gzCondividi(id,tit,vis){var u=vis&&vis!=="pubblico"?"https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=giornale":"https://app.felicitasmundi.com/giornale/"+encodeURIComponent(id)+".html";
   if(navigator.share){navigator.share({title:tit||"FelicitasMundi",url:u}).catch(function(){});return;}
   window.open("https://wa.me/?text="+encodeURIComponent((tit?tit+" ":"")+u),"_blank","noopener");}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("#gz-cond");if(!b)return;
+  var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=giornale";
+  if(navigator.share){navigator.share({title:"Giornale · FelicitasMundi",url:u}).catch(function(){});return;}
+  if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){b.textContent="Copiato";setTimeout(function(){b.textContent="Condividi";},1500);},function(){});});
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-gz-cond]");if(!b)return;gzCondividi(b.getAttribute("data-gz-cond"),b.getAttribute("data-gz-cond-t"),b.getAttribute("data-gz-cond-v"));});
 /* elemento e Festival si leggono a parte: se lo SQL 163 non c'è ancora, restano oro */
 /* 6/12/2026 · matrice degli articoli (SQL 367). Gab 15:43 «non ci sono parole chiave in grassetto, cioè parole culturali, che danno enfasi,
@@ -5869,9 +5879,9 @@ function mcAggiungi(x,f,es,fatto){
 function vObiettiviTutti(){
   var c=$("#corpo");
   /* 19/12 Gab: «togli l aspetto dei bisogni da dentro abitare, poi quello lo facciamo in un altra maniera»: chi non è entrato vede Abitare con i Ponti, senza obiettivi né bisogni */
-  if(!io.id){c.innerHTML='<div class="abx"><div class="abx-testa"><div><h1>Abitare</h1></div></div>'+
+  if(!io.id){c.innerHTML='<div class="abx"><div class="abx-testa"><div><h1>Abitare</h1></div><button type="button" class="abx-cond" id="abx-cond">Condividi</button></div>'+
     abpHTML()+abpAssHTML()+'</div>';
-    abpLega(c);return;}
+    abpLega(c);$("#abx-cond").onclick=abxCondividi;return;}
   /* 19 ott 23:29, Gab: «Obiettivi è pieno di roba, ma non si capisce come funziona obiettivi. Non c'è nulla che identifichi lo stato delle cose.»
      Come funziona: la frase già approvata della bacheca (bacheca-bozza.html). Lo stato: quanti da fare, in corso, fatti; ogni obiettivo con quanti l'hanno preso su quanti servono. */
   /* 17/12: i Ponti stanno in Abitare (Gab 16/12 «ponti rimane su abitare»), visibili anche a chi non è entrato */
