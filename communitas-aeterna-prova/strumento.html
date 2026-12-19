@@ -5870,9 +5870,8 @@ function vObiettiviTutti(){
   var c=$("#corpo");
   /* 19/12 Gab: «togli l aspetto dei bisogni da dentro abitare, poi quello lo facciamo in un altra maniera»: chi non è entrato vede Abitare con i Ponti, senza obiettivi né bisogni */
   if(!io.id){c.innerHTML='<div class="abx"><div class="abx-testa"><div><h1>Abitare</h1></div></div>'+
-    '<button type="button" class="abx-v exx-bl exx-ponti" id="ob-ponti" style="--k:var(--fm-oro)"><span class="exx-h"><b>Ponti per l\'autosufficienza</b><span aria-hidden="true">›</span></span>'+
-    '<span class="abx-p15">'+ABX_PONTI.map(function(n,i){return '<span style="--k:var(--fm-'+ABX_PONTI_EL[i]+')"><i>'+(i+1)+'</i>'+esc(n)+'</span>';}).join("")+'</span></button></div>';
-    $("#ob-ponti").onclick=function(){abxApri("ponti");};return;}
+    abpHTML()+abpAssHTML()+'</div>';
+    abpLega(c);return;}
   /* 19 ott 23:29, Gab: «Obiettivi è pieno di roba, ma non si capisce come funziona obiettivi. Non c'è nulla che identifichi lo stato delle cose.»
      Come funziona: la frase già approvata della bacheca (bacheca-bozza.html). Lo stato: quanti da fare, in corso, fatti; ogni obiettivo con quanti l'hanno preso su quanti servono. */
   /* 17/12: i Ponti stanno in Abitare (Gab 16/12 «ponti rimane su abitare»), visibili anche a chi non è entrato */
@@ -6026,20 +6025,18 @@ function vObiettivi(){
   c.innerHTML='<div class="abx">'+
     '<div class="abx-testa"><div><span class="abx-sopra">Settimana dal '+esc(lun.toLocaleDateString("it-IT",gm))+' al '+esc(dom.toLocaleDateString("it-IT",gm))+'</span><h1>Abitare</h1></div>'+
       '<button type="button" class="abx-cond" id="abx-cond">Condividi</button></div>'+
-    '<div id="abx-op"></div>'+
+    '<div id="abx-op"></div>'+abpHTML()+
     '<button type="button" class="abx-ag abx-v" data-abx="ob"><span class="abx-ag-t"><b>Agenda</b><span aria-hidden="true">›</span></span><span class="abx-gg">'+
       giorni.map(function(d,k){return '<span'+(d===oggi?' class="oggi"':'')+' data-g="'+d+'">'+GG[k]+'<b>'+(+d.slice(8))+'</b><u></u></span>';}).join("")+'</span></button>'+
-    '<button type="button" class="abx-v exx-bl exx-ponti" data-abx="ponti" style="--k:var(--fm-oro)"><span class="exx-h"><b>Ponti per l\'autosufficienza</b><span aria-hidden="true">›</span></span>'+
-      '<span class="abx-p15">'+ABX_PONTI.map(function(n,i){return '<span style="--k:var(--fm-'+ABX_PONTI_EL[i]+')"><i>'+(i+1)+'</i>'+esc(n)+'</span>';}).join("")+'</span></button>'+
     (typeof intPuo==="function"&&intPuo()?'<div class="abx-bento" id="abx-bento"><button type="button" class="abx-cd larga" id="abx-int" style="--k:var(--fm-oro)"><span class="abx-su"><span class="int-ic">▤</span><span class="abx-fr">›</span></span><b>Integrator</b><small>Sistema informativo e gestionale</small></button></div>':'')+
-    '</div>';
+    abpAssHTML()+'</div>';
   legaVai(c);
   $("#abx-cond").onclick=abxCondividi;
   /* 16/12 Gab: «abitare diventa sempre piu un area dedicata all autosufficienza» · «in abitare può esserci l agenda generica da guardare
      per sapere cosa c e in giro» · «ponti rimane su abitare». Libro contabile, Contatti, Contenuti, Obiettivi, I miei prodotti, Cassa,
      Da confermare, Voci dell'indice, Persone e le azioni sono in Integrator (38d-integrator.js). */
   var ib=$("#abx-int");if(ib)ib.onclick=function(){vai("integrator");};
-  abxOperativo(guido);
+  abxOperativo(guido);abpLega(c);
   /* i puntini della settimana: gli incontri in agenda */
   agLeggi().then(function(l){if(vista!=="obiettivi")return;(l||[]).forEach(function(x){abxPunto(x.giorno,"acqua");});},function(){});
   c.querySelectorAll("[data-abx]").forEach(function(b){b.onclick=function(){var k=b.getAttribute("data-abx");if(k==="ob"){intAgenda(false);return;}abxApri(k,guido);};});
@@ -7588,6 +7585,94 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".idx-r{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.05);margin:0 0 6px;font-size:17px}.idx-r span{font-size:16px;color:rgba(245,240,230,.8)}"+
 ".idx-az{display:flex;flex-wrap:wrap;gap:12px}.idx-togli{color:rgba(245,240,230,.6)!important}.idx-lega{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:16px}"+
 "@media(min-width:900px){.io-coltel{display:none}}"+
+"</style>");
+/* ═══ ABITARE · PONTI IN CIMA E SLIDE SOTTO · thread «Ridisegnare Abitare a card» · 19/12/2026 ═══
+   Gab 19/12: «abitare può essere sviluppato in modo che si vedano prima quei quadratini con i nomi dei ponti, e poi una sotto l altra
+   delle slide che spiegano cosa si propone». I testi sono le card del Cervello, voce «Ponti per l'autosufficienza» (Logistica > Abitare):
+   quello che cambia lì cambia qui. Due righe di slide, una sotto l'altra: cosa si propone, poi i 15 Ponti. Toccando un quadratino
+   la riga dei Ponti va a quella slide. */
+var ABP_VOCE="Ponti per l'autosufficienza";
+/* copia delle 20 card del Cervello (19/12): chi non è entrato non legge il Cervello, e la pagina parte subito con queste; per chi è entrato il Cervello le sostituisce */
+var ABP_RISERVA=[["Ponti per l'autosufficienza", "Intrecci di conoscenze e risorse per ritornare Umani.\n\nQualcosa si sta rompendo. Lo sentiamo tutti, anche chi non vuole ammetterlo. La civiltà dell'usa-e-getta ha consumato le sue risorse — materiali, umane, spirituali — e il fragore del crollo è già nell'aria.\nDi fronte a questo, ci sono due atteggiamenti possibili.\n• Il primo è difensivo: sopravvivere, proteggersi, aspettare che passi la tempesta.\n• Il secondo è generativo: costruire ora le fondamenta di qualcosa di nuovo, qualcosa che possa fiorire quando il vecchio avrà finito di cadere.\nQuesto documento nasce dal secondo atteggiamento.\nNon è un manuale di sopravvivenza. È un curriculum di civiltà — uno strumento per chi vuole costruire comunità autonome capaci di reggere nel tempo, trasmettere saperi, generare vita dignitosa e bella.\nMolte comunità nascono da impulso emotivo o ideologico, senza mai fermarsi a mappare sistematicamente ciò che serve per reggere nel lungo periodo. Entusiasmo, valori condivisi e buona volontà non bastano. Servono strutture, competenze, pratica quotidiana e soprattutto, una visione abbastanza lunga da pensare non solo alla propria sopravvivenza, ma a ciò che si lascia alle generazioni future.\nQuesta lista è il frutto di esperienza vissuta, non di teoria. Ogni punto è stato osservato, praticato, talvolta imparato a caro prezzo.\nFunziona come:\nStrumento diagnostico: confrontati con ogni punto e scopri dove la tua comunità ha lacune critiche.\nVademecum: linee guida che danno una direzione chiara su cosa costruire nel tempo, senza pretendere di fare tutto subito.\nGeneratore di conversazioni: ogni punto apre discussioni necessarie che spesso non vengono mai fatte esplicitamente.\nLinguaggio comune: un vocabolario condiviso per parlare di autonomia reale, al di là delle ideologie.\nNon è un documento da leggere e dimenticare. È uno specchio da tenere davanti alla propria comunità, periodicamente, per vedere dove si è cresciuti e dove si è ancora fragili.\n• Il momento di iniziare non è quando il sistema collassa. È adesso •"], ["1 · Governance e coesione sociale", "• Valori fondanti e visione e scopi comuni\n• Regole create e condivise, risoluzione dei conflitti, etica interna (come ci trattiamo)\n• Struttura decisionale (assemblee, ruoli, rotazione)\n• Protezione strutturale contro la concentrazione di potere in una sola persona\nRuoli\n– I saggi : Gruppo designato dalla comunità per prendere decisioni\n– Mediatore : conduce assemblee, gestisce il processo decisionale\n– Giurista : conosce le normative locali, redige regolamenti interni"], ["2 · Abitazione e territorio", "• Alloggi adeguati al clima e alle risorse locali (bio-architettura)\n• Cura del ambiente e prevenzione del degrado\n• Pianificazione degli spazi comuni\n• Igiene urbano: gestione rifiuti corporei e materiali\nRuoli\n– Bio-architetto : progetta e ristruttura con criteri ecologici\n– Geometra/topografo : mappatura del territorio, planimetrie, confini\n– Costruttore/muratore : esecuzione pratica dei lavori edilizi\n– Responsabile struttura e igiene urbana : gestione urbanistica, rifiuti, compostaggio, pulizia spazi comuni"], ["3 · Acqua", "• Fonte propria: sorgente, pozzo\n• Esame della potabilità dell’acqua\n• Sistema di filtraggio, potabilizzazione, purificazione energetica\n• Raccolta piovana per usi non alimentari\n• Gestione delle acque reflue e dei rifiuti liquidi\n• Irrigazione agricola\n• Scorte strategiche\nRuoli\n– Idrologo/gestore delle acque : fonti, pozzi, sorgenti, qualità\n– Idraulico : installazione e manutenzione reti, pompe, filtri\n– Analista dell'acqua : esami chimici e batteriologici periodici\n– Responsabile irrigazione : gestione dell'acqua agricola, sistemi a goccia"], ["4 · Cibo", "• Produzione agricola individuale o comune (orti, campi, frutteti)\n• Allevamento o pesca\n• Conservazione e trasformazione degli alimenti\n• Sementi proprie e biodiversità\n• Gestione campi e piante (semina, potatura, preparazione terreno, recinzioni)\n• Scorte strategiche\nRuoli\n– Agronomo : pianificazione colture, rotazioni, fertilità del suolo\n– Contadino/ortolano : lavoro quotidiano nei campi e negli orti\n– Allevatore : gestione animali, salute del bestiame\n– Conserviere/trasformatore alimentare : fermentazione, essiccazione, inscatolamento\n– Custode delle sementi : selezione, conservazione, banca sementi"], ["5 · Energia", "• Fonti rinnovabili (solare, eolico, idrico, biomassa)\n• Accumulo e distribuzione\n• Efficienza energetica\n• Scorte legna, carburante, pellet\nRuoli\n– Tecnico fotovoltaico : installazione e manutenzione pannelli solari\n– Elettricista : impianti, distribuzione, sicurezza elettrica\n– Tecnico eolico/idrico : microeolico, mulini, micro-idroelettrico\n– Responsabile biomassa : gestione legna, biodigestore, gas"], ["6 · Salute, Medicina", "• Conoscenze di primo soccorso e medicina di base\n• Erbe medicinali, cure ancestrali, farmaci essenziali\n• Igiene personale e collettiva, prevenzione delle malattie\n• Salute mentale e benessere psicologico\nRuoli\n– Medico o infermiere : diagnosi, cure, emergenze\n– Erborista/naturopata : coltivazione e preparazione rimedi vegetali\n– Ostetrica : salute riproduttiva, parti\n– Psicologo : salute mentale, supporto psicologico"], ["7 · Cultura, conoscenza e trasmissione", "• Educazione dei più giovani\n• Raccolta documentazione delle pratiche e dei saperi\n• Formazione continua dei membri in rete\nRuoli\n– Educatore/insegnante : formazione dei bambini e dei giovani\n– Archivista/documentarista : raccolta e organizzazione dei saperi comunitari\n– Gestore formazioni : organizza corsi, seminari, scambi con l'esterno"], ["8 · Lavoro", "• Produttività interna ed esterna\n• Collaborazioni e apprendistato\n• Artigianato e riparazione\n• Capacità di costruire, riparare e produrre strumenti, metallurgia di base\n• Attrezzatura, officine e laboratori interni\n• Produzione non alimentare\n• Fibre tessili\n• Piante per cosmetica e cura\n• Materiali per artigianato\n• Cere, oli, resine\n• Coloranti naturali\n• Bioedilizia\n\nRuoli\n– Responsabile della produzione : coordina lavoro interno ed esterno\n– Falegname : costruzione e riparazione in legno\n– Fabbro/saldatore : metallurgia, riparazione attrezzi, strutture metalliche\n– Meccanico : manutenzione motori, veicoli, macchinari agricoli\n– Tessitore/filandiere : lavorazione fibre, tessuti\n– Ecc… : Tanti altri mestieri indispensabili all’autonomia\n– Erborista/cosmetologo naturale : produzione cosmetici, saponi, oli\n– Responsabile produzione non alimentare : coordina artigianato, bioedilizia, coloranti"], ["9 · Economia interna e rapporti con l'esterno", "• Sistema di scambio o contribuzione interno (dono, baratto, moneta locale)\n• Cosa produrre in eccesso per scambio o vendita in esterno\n• Badare agli sprechi\nRuoli\n– Economo/amministratore : gestione risorse comuni, bilancio interno, moneta locale\n– Responsabile commerciale : scambi con l'esterno, vendita eccedenze, acquisti strategici"], ["10 · Locomozione, trasporto", "• Corta distanza, bicicletta\n• Lunga distanza, condivisione passaggi\n• Trasporto di cose pesanti\n• Gestione sentieri e piste ciclabili\nRuoli\n– Meccanico : manutenzione veicoli e biciclette\n– Responsabile logistica : coordinamento trasporti, gestione veicoli condivisi\n– Manutentore sentieri : cura di percorsi, piste ciclabili, accessi"], ["11 · Comunicazione", "• Informazione scritta, la bacheca e questo documento stesso stampato ed accessibile a tutti\n• Segnali non elettronici (campane, segnali ottici)\n• Comunicazione a distanza decentralizzata\n• CB (Citizen Band): corto raggio, semplice, senza licenza\n• PMR 446: walkie-talkie personali, uso libero in Europa, PrepperRadio\n• Radio amatoriale HF per lunghe distanze\n• Mesh: Libremesh, Darkmesh, MeshCore, Meshstastic…\n• Intranet locale come archivio/wiki interno\nRuoli\n– Responsabile bacheca\n– Radioamatore : gestione radio HF, licenza, formazione degli altri\n– Tecnico reti : installazione e manutenzione rete mesh, intranet locale\n– Responsabile comunicazione esterna : relazioni con l'esterno, sito web, social se necessario"], ["12 · Filosofia, spiritualità", "• Visione del mondo condivisa, etica ambientale, coscienza cosmica\n• Pratiche rituali collettive (celebrazioni, meditazione, preghiera)\n• Rapporto con la morte e i riti di passaggio\nRuoli\n– Custode della visione : mantiene viva la direzione filosofica e i valori fondanti della comunità\n– Celebrante : conduce riti, celebrazioni, momenti collettivi"], ["13 · Divertimento", "• Feste\n• Attività in Natura\n• Arte, musica e laboratori creativi\nRuoli\n– Animatore culturale : organizza feste, eventi, laboratori creativi\n– Artista/musicista : anima la vita culturale ed espressiva\n– Guida naturalistica : organizza uscite, escursioni, attività in natura"], ["14 · Resilienza, adattamento e sicurezza", "• Capacità di far fronte a crisi (siccità, malattia, conflitti)\n• Riserve strategiche (cibo, acqua, energia)\n• Casa e comunità sicura\n• Video sorveglianza, ecc...\n• Autodifesa\n• SOS, possibilità di richiedere aiuto immediato\nRuoli\n– Responsabile emergenze : piani di crisi, coordinamento in caso di emergenza\n– Responsabile sicurezza : sorveglianza, autodifesa, gestione armi\n– Responsabile scorte : inventario e rotazione riserve strategiche"], ["15 · Relazioni esterne e rete tra comunità", "• Ospitalità e accoglienza\n• Alleanze con altre comunità autonome\n• Partecipazione a reti più ampie (GAS, ecovillaggi, reti di resilienza)\n• Rapporto con le istituzioni locali (comune, ASL, protezione civile, ecc...)\nRuoli\n– Ambasciatore/portavoce : rappresenta la comunità verso l'esterno\n– Responsabile ospitalità : accoglienza visitatori e nuovi membri\n– Coordinatore reti : mantiene relazioni con altre comunità, GAS, eco-villaggi, istituzioni"], ["Il parallelo storico", "Non è la prima volta che succede. Ci sono precedenti illuminanti:\nI monasteri medievali. Quando l'Impero Romano collassò, furono i monasteri a conservare la conoscenza, le sementi, le tecniche agricole, la medicina, la scrittura. Erano esattamente quello che descrivi: comunità autonome con governance, cultura, lavoro, spiritualità e relazioni esterne.\nLe comunità Amish hanno praticato per secoli l'autonomia reale, non come ideologia ma come modo di vita trasmesso.\nI villaggi andini e mesoamericani sopravvissuti a collassi imperiali perché avevano strutture comunitarie radicate.\nIl filo comune è proprio questo: va praticato prima, non improvvisato durante."], ["Una riflessione", "La parola \"autonomia\" viene dal greco: autos (sé) + nomos (legge, norma). Letteralmente: darsi le proprie leggi.\nNon è isolamento. È autodeterminazione.\nE la cosa più rivoluzionaria che puoi fare oggi, in questa civiltà, è costruire silenziosamente qualcosa che funzioni secondo logiche diverse — non per opposizione, ma per sostituzione progressiva."], ["Chi parteciperà? I tipi umani", "Chi guida: visione lunga, capacità di tenere la rotta nei momenti difficili, sa motivare e mediare.\nRaro. Prezioso. Va riconosciuto e non sovraccaricato.\nChi lavora bene: la spina dorsale di ogni comunità. Non ha bisogno di guidare, ma ha competenze reali, affidabilità, etica del lavoro. Sono la maggioranza sana.\nChi è ancora in formazione: non ha competenze né direzione chiara, ma ha potenziale e volontà. Con guida giusta, possono diventare api. Non vanno scartati a priori.\nChi è tossico: non è questione di competenze mancanti, ma di carattere. Lamentele croniche, manipolazione, parassitismo, sabotaggio inconscio. Questi vanno riconosciuti presto, gestiti o rifiutati."], ["Il momento di iniziare", "Hai letto fin qui, questo significa che qualcosa in te risuona con questa visione. Ogni grande civiltà è iniziata con un piccolo gruppo di persone che ha deciso di vivere diversamente. Il momento di iniziare non è domani, non è quando saremo pronti, non è quando le condizioni saranno perfette. È adesso. Rimbocchiamoci le maniche, mettiamo il cuore in gioco, prendiamo tutto il coraggio necessario e iniziamo a costruire la civiltà che vogliamo lasciare a chi verrà dopo di noi."]];
+function abpQuadri(){
+  return '<div class="abp-q" role="list">'+ABX_PONTI.map(function(n,i){
+    return '<button type="button" role="listitem" data-abp="'+(i+1)+'" style="--k:var(--fm-'+ABX_PONTI_EL[i]+')"><i>'+(i+1)+'</i><span>'+esc(n)+'</span></button>';}).join("")+'</div>';
+}
+function abpHTML(){return '<div class="exr abp">'+abpQuadri()+'<div id="abp-righe"></div></div>';}
+/* Gab 19/12 14:07: «metti tasto assistenza in basso che ci manda messaggio» → in fondo ad Abitare; il messaggio va al team Assistenza
+   comunitaria integrata come ogni richiesta (fm_assistenza_scrivi; chi non è entrato passa dall'accesso) */
+function abpAssHTML(){return '<div class="abx-az"><button type="button" id="abp-ass"><i aria-hidden="true">✉</i>Assistenza</button></div>';}
+function abpAss(){
+  /* Gab 19/12 14:12 «Si»: chi scrive è entrato nell'app; chi non è entrato passa prima dall'accesso */
+  if(!io.id){location.href="accesso.html?torna="+encodeURIComponent("strumento.html?v=obiettivi");return;}
+  var tema="[Abitare · "+ABP_VOCE+"] ";
+  abxFoglio("Assistenza comunitaria integrata",'<p class="abx-t">Ti risponde il team Assistenza comunitaria integrata.</p>'+
+    '<label class="ass-l" for="abp-t">Il tuo messaggio</label><textarea id="abp-t" class="ass-area" maxlength="1900"></textarea>'+
+    /* la spunta del consenso come nel modulo dei Percorsi (SQL 420) */
+    '<label class="ass-spunta"><input type="checkbox" id="abp-cons"><span>Accetto che le persone dell\u2019Assistenza leggano ciò che scrivo, anche sulla mia salute. <a href="privacy.html#s6h" target="_blank" rel="noopener">Privacy</a></span></label>'+
+    '<div class="abx-tasti"><button type="button" class="abx-oro" id="abp-invia">Invia</button></div><p class="ass-esito" id="abp-e" aria-live="polite"></p>',"fuoco");
+  $("#abp-invia").onclick=function(){var b=this,e=$("#abp-e"),t=$("#abp-t").value.trim();if(!t){e.textContent="Scrivi il messaggio.";return;}
+    if(!$("#abp-cons").checked){e.textContent="Per inviare serve la spunta.";return;}
+    b.disabled=true;e.textContent="Un momento…";
+    db.rpc("fm_assistenza_scrivi",{p_testo:tema+t,p_motivo:null,p_consenso:true}).then(function(r){b.disabled=false;
+      if(r&&!r.error&&r.data==="ok"){e.textContent="Inviata. Quando ti rispondiamo arriva una notifica.";$("#abp-t").value="";return;}
+      e.textContent=(r&&r.data&&!r.error)?r.data:"Non è partita. Si può riprovare.";},function(){b.disabled=false;e.textContent="Non è partita. Si può riprovare.";});};
+}
+
+/* le card della voce: «N · Nome» sono i Ponti, le altre spiegano cosa si propone */
+function abpRighe(l){
+  var pr=[],po=[];
+  l.forEach(function(g){var m=/^(\d{1,2})\s*·\s*(.+)$/.exec(g.t);
+    if(m)po.push({n:+m[1],su:"Ponte "+m[1],t:m[2],x:g.x});
+    else pr.push({su:g.t===ABP_VOCE?"Cosa si propone":"",t:g.t===ABP_VOCE?(g.x.split("\n")[0]||g.t):g.t,x:g.t===ABP_VOCE?g.x.split("\n").slice(1).join("\n").trim():g.x});});
+  po.sort(function(a,b){return a.n-b.n;});
+  var R=[];
+  if(pr.length)R.push({el:"oro",t:ABP_VOCE,so:"Cosa si propone",s:pr});
+  if(po.length)R.push({el:"terra",t:"I 15 Ponti",so:"Uno per slide",s:po,ponti:true});
+  return R;
+}
+function abpSlide(s,ri,si,el){
+  var k=s.n?ABX_PONTI_EL[s.n-1]:el;
+  return '<article class="exr-sl abp-sl" style="--k:var(--fm-'+k+')" data-r="'+ri+'" data-s="'+si+'"'+(s.n?' id="abp-p'+s.n+'"':'')+'>'+
+    '<div class="exr-ico"><span class="abp-num">'+(s.n?s.n:'✦')+'</span></div><div class="exr-tx">'+(s.su?'<small>'+esc(s.su)+'</small>':'')+'<b>'+esc(s.t)+'</b>'+
+    (s.x?'<p>'+esc(s.x)+'</p><div class="exr-pie"><button type="button" class="exr-tb abp-leggi">Leggi</button></div>':'')+'</div></article>';
+}
+function abpMostra(l){
+  var b=$("#abp-righe");if(!b||!l.length)return;
+  var R=abpRighe(l);
+  b.innerHTML=R.map(function(r,ri){return '<section class="exr-rg" style="--k:var(--fm-'+r.el+')"><div class="exr-rt"><h2>'+esc(r.t)+'</h2><p>'+esc(r.so)+'</p></div>'+
+    '<div class="exr-car" tabindex="0" aria-label="'+esc(r.t)+'"'+(r.ponti?' id="abp-car"':'')+'>'+r.s.map(function(s,si){return abpSlide(s,ri,si,r.el);}).join("")+'</div>'+
+    '<div class="exr-pt">'+r.s.map(function(s,j){return '<button type="button" aria-label="'+(j+1)+'"'+(j?'':' class="on"')+'></button>';}).join("")+'</div></section>';}).join("");
+  b.querySelectorAll(".exr-rg").forEach(function(r){var C=r.querySelector(".exr-car"),P=[].slice.call(r.querySelectorAll(".exr-pt button"));
+    var W=function(){var s=C.querySelector(".exr-sl");return s?s.offsetWidth+12:1;};
+    C.addEventListener("scroll",function(){var i=C.scrollLeft+C.clientWidth>=C.scrollWidth-4?P.length-1:Math.min(P.length-1,Math.round(C.scrollLeft/W()));
+      P.forEach(function(p,j){p.classList.toggle("on",j===i);});},{passive:true});
+    P.forEach(function(p,j){p.onclick=function(){C.scrollTo({left:j*W(),behavior:"smooth"});};});
+    C.addEventListener("keydown",function(ev){if(ev.key==="ArrowRight")C.scrollBy({left:W(),behavior:"smooth"});if(ev.key==="ArrowLeft")C.scrollBy({left:-W(),behavior:"smooth"});});});
+  b.querySelectorAll(".abp-leggi").forEach(function(x){x.onclick=function(){var a=x.closest(".exr-sl"),r=R[+a.dataset.r],s=r.s[+a.dataset.s];
+    abxFoglio(s.t,'<p class="exr-lungo">'+esc(s.x).replace(/\n/g,"<br>")+'</p>',s.n?ABX_PONTI_EL[s.n-1]:r.el);};});
+}
+function abpCarica(){
+  abpMostra(ABP_RISERVA.map(function(c){return {t:c[0],x:c[1]};}));
+  if(!io.id||!db||typeof exrVoce!=="function")return;
+  exrVoce(ABP_VOCE).then(function(l){if(vista!=="obiettivi"||!l.length)return;var C=$("#abp-car"),x=C?C.scrollLeft:0;abpMostra(l);var C2=$("#abp-car");if(C2)C2.scrollLeft=x;});
+}
+function abpLega(c){
+  c.querySelectorAll("[data-abp]").forEach(function(b){b.onclick=function(){var n=b.getAttribute("data-abp"),s=$("#abp-p"+n),C=$("#abp-car");
+    if(!s||!C){abxApri("ponti");return;}
+    C.closest(".exr-rg").scrollIntoView({behavior:"smooth",block:"start"});C.scrollTo({left:s.offsetLeft-C.offsetLeft-16,behavior:"smooth"});};});
+  var a=$("#abp-ass");if(a)a.onclick=abpAss;
+  abpCarica();
+}
+document.head.insertAdjacentHTML("beforeend","<style>"+
+".abp-q{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}@media(min-width:560px){.abp-q{grid-template-columns:repeat(5,minmax(0,1fr))}}"+
+".abp-q button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:76px;padding:8px 2px;border-radius:16px;border:1px solid color-mix(in srgb,var(--k) 55%,transparent);"+
+"background:linear-gradient(160deg,color-mix(in srgb,var(--k) 30%,transparent),rgba(255,255,255,.04));color:#F5F0E6;font-size:15px;line-height:1.1;hyphens:manual;word-break:keep-all;overflow-wrap:normal;text-align:center}"+
+".abp-q i{font:600 22px/1 'Cormorant Garamond',serif;font-style:normal;color:var(--k);text-shadow:0 0 10px var(--k)}"+
+"@media(min-width:700px){.abp-q button{min-height:84px}}"+
+".abp .exr-rg:first-of-type{margin-top:22px}"+".abp .exr-tb{color:#0a1430!important}"+
+".abp-num{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;font:600 30px 'Cormorant Garamond',serif;color:#0a1430;"+
+"background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--k) 60%,#fff),var(--k) 55%,color-mix(in srgb,var(--k) 40%,#0a1430));box-shadow:0 0 22px color-mix(in srgb,var(--k) 70%,transparent)}"+
 "</style>");
 /* CARTELLE: i cinque elementi, con i file già mandati che chi guarda può leggere */
 var cartella="tutte";
