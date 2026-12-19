@@ -110,7 +110,7 @@ function intCarica(){
   if(!INT.aperti){INT.aperti={};INT.letti={};try{(JSON.parse(sessionStorage.getItem("fm-int-aperti")||"[]")).forEach(function(k){INT.aperti[k]=1;});}catch(e){}}
   var media=db.from("integrator_media").select("id,nodo_id,percorso,nome,tipo,creato_il").order("creato_il").limit(5000).then(function(r){
     INT.media={};((r&&!r.error&&r.data)||[]).forEach(function(m){(INT.media[m.nodo_id]=INT.media[m.nodo_id]||[]).push(m);});},function(){INT.media={};});
-  return db.from("integrator_nodi").select("id,padre_id,ordine,tipo,sezione,capitolo_id,riga_id,titolo,testo,nota,link,livello,stato,creato_da").order("ordine").limit(20000).then(function(r){
+  return db.from("integrator_nodi").select("id,padre_id,ordine,tipo,sezione,capitolo_id,riga_id,titolo,testo,nota,link,allegato,chi_id,livello,stato,creato_da").order("ordine").limit(20000).then(function(r){
     if(!r||r.error){INT.errore=(r&&r.error&&(r.error.code==="42P01"||r.error.code==="PGRST205"))?"pronto":"rete";INT.nodi=null;return;}
     INT.nodi={};INT.figli={};
     r.data.forEach(function(n){INT.nodi[n.id]=n;(INT.figli[n.padre_id||""]=INT.figli[n.padre_id||""]||[]).push(n);});
@@ -177,12 +177,13 @@ function intDisegna(){
   var su=window.scrollY;
   if(!$("#int-ol")){
     d.innerHTML='<input type="search" class="int-cerca" id="int-cerca" placeholder="Cerca" value="'+esc(INT.cerca)+'">'+
-      '<div class="io-cmd"><button type="button" id="int-tutto">Apri tutto</button><button type="button" id="int-chiudi">Chiudi tutto</button><button type="button" id="int-vuote" aria-pressed="false">Vuote</button></div>'+
+      '<div class="io-cmd"><button type="button" id="int-tutto">Apri tutto</button><button type="button" id="int-chiudi">Chiudi tutto</button><button type="button" id="int-vuote" aria-pressed="false">Vuote</button><button type="button" data-idx-apri="1">Indice analitico</button></div>'+
       '<div id="int-risu"></div><div class="io" id="int-ol" role="tree"></div>';
     var q=$("#int-cerca");q.oninput=function(){INT.cerca=q.value;intRisultati();};
     $("#int-tutto").onclick=function(){INT.qui=null;intApriTutto();};
     $("#int-chiudi").onclick=function(){INT.aperti={};INT.letti={};INT.modifica=null;INT.qui=null;intSalvaAperti();intDisegna();};
     $("#int-vuote").onclick=function(){INT.vuote=!INT.vuote;intRisultati();};}
+  colNomi(); /* SQL 425: i nomi della colonna «chi» */
   var h=intFigli("").map(function(p){return intRiga(p,0);}).join("")+intTeche()+intCestino();
   $("#int-ol").innerHTML=h;intLegaOl($("#int-ol"));intFirma($("#int-ol"));
   intRisultati();
@@ -198,18 +199,19 @@ function intRiga(n,lv){
     '<button type="button" class="io-tri" data-tri="'+n.id+'" aria-label="'+(aperta||letta?'Chiudi':'Apri')+'"'+(apribile||card?'':' disabled')+'>'+(apribile||card?'▸':'')+'</button>'+
     '<span class="io-sg int-pc">'+esc(intSigla(n))+'</span><span class="io-mk" aria-hidden="true">'+mk+'</span>'+
     '<button type="button" class="io-t" data-tri="'+n.id+'">'+esc(intTitolo(n))+(n.stato==="proposta"?' <em>Proposta</em>':'')+'</button>'+
-    '<span class="io-m">'+intSegni(ml)+(k?'<span class="io-n">'+k+'</span>':(n.tipo==="voce"?'<span class="io-vuota">vuota</span>':''))+'</span></div>';
+    '<span class="io-m">'+intSegni(ml)+(k?'<span class="io-n">'+k+'</span>':(n.tipo==="voce"?'<span class="io-vuota">vuota</span>':''))+'</span>'+intColonne(n)+'</div>';
   if(card&&letta)h+=intCorpo(n,lv+1,ml);
   if(!card&&aperta){
     var v=n.tipo==="voce"?(INT.capi[n.capitolo_id]||{}):{};
     if(v.descrizione)h+='<p class="io-nota" style="--d:'+(lv+1)+'">'+esc(v.descrizione)+'</p>';
+    if(n.tipo==="voce"){var ct=intColTel(n);if(ct)h+='<div class="io-corpo io-corpo-col" style="--d:'+(lv+1)+'">'+ct+'</div>';}
     if(n.tipo==="voce"&&n.capitolo_id)h+='<div class="io-dove" data-dove="'+esc(n.capitolo_id)+'" style="--d:'+(lv+1)+'">'+intDove(n)+'</div>';
     if(ml.length)h+='<div class="io-corpo" style="--d:'+(lv+1)+'">'+intMediaHTML(ml)+intTogliMedia(ml)+'</div>';
     var mancano=fig.some(function(x){return x.riga_id&&!INT.card[x.riga_id];});
     if(mancano)h+='<p class="io-nota" style="--d:'+(lv+1)+'">Un momento…</p>';
     else h+=fig.map(function(x){return intRiga(x,lv+1);}).join("");
     if(INT.qui===n.id)h+='<div class="io-az" style="--d:'+(lv+1)+'">'+(fig.some(function(x){return x.tipo==="voce";})?'<button type="button" data-ramo="'+n.id+'">Apri il ramo</button>':'')+
-      (n.tipo==="voce"?'<button type="button" data-nuova="'+n.id+'">'+(intScrive()?'+ Card':'+ Proponi una card')+'</button><button type="button" data-nota="'+n.id+'">+ Nota</button>'+intDiventaTasto(n):'')+
+      (n.tipo==="voce"?'<button type="button" data-nuova="'+n.id+'">'+(intScrive()?'+ Card':'+ Proponi una card')+'</button><button type="button" data-nota="'+n.id+'">+ Nota</button>'+intDiventaTasto(n)+intColTasto(n):'')+
       (intScrive()?'<button type="button" data-voce="'+n.id+'">+ Voce</button>':'')+
       (intScrive()&&n.tipo!=="parte"?'<button type="button" data-media="'+n.id+'">+ Media</button>'+intSposta(n):'')+
       (io.nucleo&&n.tipo==="voce"?'<button type="button" data-cestino="'+n.id+'">Cestino</button>':'')+'</div>';
@@ -242,9 +244,9 @@ function intCorpo(n,lv,ml){
   if(n.riga_id&&!r)return '<p class="io-nota" style="--d:'+lv+'">Un momento…</p>';
   var pr=intParagrafi(r?r.testo:((n.titolo||"")+"\n\n"+(n.testo||"")));pr.shift();
   var scrive=intScrive(),mia=n.creato_da&&n.creato_da===io.id;
-  return '<div class="io-corpo" style="--d:'+lv+'">'+pr.map(function(x){return '<p class="abx-t">'+intTestoP(x)+'</p>';}).join("")+intMediaHTML(ml)+intTogliMedia(ml)+
+  return '<div class="io-corpo" style="--d:'+lv+'">'+intColTel(n)+pr.map(function(x){return '<p class="abx-t">'+intTestoP(x)+'</p>';}).join("")+intMediaHTML(ml)+intTogliMedia(ml)+
     (r?'<p class="int-quando">'+esc(intSigla(n))+' · cambiata il '+esc(new Date(r.modificata_il).toLocaleDateString("it-IT"))+'</p>':'')+
-    '<div class="io-az io-az0">'+intDiventaTasto(n)+(scrive&&n.riga_id?'<button type="button" data-mod="'+n.id+'">Modifica</button><button type="button" data-versioni="'+n.id+'">Versioni</button>':'')+
+    '<div class="io-az io-az0">'+intDiventaTasto(n)+intColTasto(n)+(scrive&&n.riga_id?'<button type="button" data-mod="'+n.id+'">Modifica</button><button type="button" data-versioni="'+n.id+'">Versioni</button>':'')+
       (scrive?'<button type="button" data-media="'+n.id+'">+ Media</button>':'')+
       (n.stato==="proposta"&&scrive?'<button type="button" data-conf="'+n.id+'">Conferma</button>':'')+
       (scrive?intSposta(n):'')+
