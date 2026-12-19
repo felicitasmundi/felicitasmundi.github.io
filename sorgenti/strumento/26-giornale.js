@@ -8,13 +8,15 @@ var FEST_ID="bfff97a1-3431-4939-b15e-304f14087509";
 var VOCI_G4=[["pratiche_risveglio","Pratiche di risveglio",1],["bambini","Contenuti per bambini",2],["sapere_mondo","Sapere del mondo",5],["storie","Storie",3],["musica","Bella musica",4],["maestrie","Le maestrie",3],["insegnamenti","Insegnamenti",5],["creativita","Creatività",1],["notte","Programmi della notte",4],["tecnologia","Tecnologia",5],["economia","Economia",3]];
 var DATE_G4=[["2026-10-25","25 ottobre","L'incontro dei vicinati · Baratili · dalle 11"],["2026-11-21","21 novembre","Felicitas Festival · Baratili San Pietro · dalle 10:00"]]; /* dalla pagina del Festival */
 var g4Entro;
+/* l'animazione fissata in cima è anche un articolo «per tutti»: il suo link apre l'articolo, nell'elenco non si ripete */
+var G4_ANIM_ID="d13e3093-d8e0-446c-90fe-b1e7787c1d3a";
 function g4Testa(g){
   var fest=Date.now()<new Date("2026-11-22T00:00:00").getTime(),L=luna();
   var giorni=Math.max(0,Math.ceil((new Date("2026-11-21T00:00:00").getTime()-new Date().setHours(0,0,0,0))/864e5));
   var ico=function(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true">'+d+'</svg>';};
   var s1=function(x){return ' g4-sale';};
   return '<div class="gz"><div class="gz-riga"><span>'+esc(g.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric"}))+'</span><span>Edizione delle 9</span>'+(typeof scTasto==="function"?scTasto("gz-scarica"):"")+'</div><p class="gz-cielo" id="g4-cielo" hidden></p>'+
-      '<p class="gz-occ0">Giornale</p><p class="gz-nome">FelicitasMundi</p><div class="gz-doppio"></div><div id="g4-onda" style="margin-top:16px"></div><div id="g4-anim" style="margin:16px 0 0">'+videoHTML("cervello")+'</div><p class="gz-quanti" id="gz-quanti" hidden></p>'+
+      '<p class="gz-occ0">Giornale</p><p class="gz-nome">FelicitasMundi</p><div class="gz-doppio"></div><div id="g4-onda" style="margin-top:16px"></div><div id="g4-anim" style="margin:16px 0 0">'+videoHTML("cervello")+'<div class="gz-su" style="display:flex;justify-content:flex-end;margin-top:10px">'+gzCondividiB({id:G4_ANIM_ID,titolo:"Cervello Digitale Evoluto",visibilita:"pubblico"})+'</div></div><p class="gz-quanti" id="gz-quanti" hidden></p>'+
       '<div id="g4-dir" hidden></div><div id="g4-art"></div><div id="g4-cerv" hidden></div><div id="g4-arg" hidden></div><div id="g4-oggi" style="margin-top:22px"></div><div class="gz-doppio"></div></div>'+
     '<div class="g4-apre"><p class="grande" id="g4-mosse" hidden></p></div>'+
     '<div id="g4-radio"></div>'+
@@ -147,6 +149,7 @@ function gzPoster(src,alt){if(!/^\/communitas-aeterna-prova\/documenti\/[\w.-]+\
   o.onclick=function(){o.remove();};document.body.appendChild(o);}
 function gzMetti(tutti,firme){
   var A=$("#g4-art");if(!A)return;
+  tutti=tutti.filter(function(x){return !(x&&x.o&&x.o.id===G4_ANIM_ID&&GZ_DEEP!==G4_ANIM_ID);});
   A.innerHTML=tutti.map(function(x,i){return gzArticolo(x,firme,i===0||(GZ_DEEP&&x.o.id===GZ_DEEP));}).join("");
   A.querySelectorAll("[data-gz-apri]").forEach(function(b){b.onclick=function(){var k="gz"+b.getAttribute("data-gz-apri"),art=b.closest("article");apriA[k]=!apriA[k];art.classList.toggle("aperta",apriA[k]);b.textContent=apriA[k]?"Chiudi":"Approfondisci";if(apriA[k]){gzAltri(art.querySelector("[data-gz-altri]"));gzExtra(art,b.getAttribute("data-gz-apri"));}};});
   A.querySelectorAll(".gz-card.aperta [data-gz-altri]").forEach(gzAltri);
