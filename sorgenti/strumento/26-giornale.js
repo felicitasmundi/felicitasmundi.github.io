@@ -15,8 +15,10 @@ function g4Testa(g){
   var giorni=Math.max(0,Math.ceil((new Date("2026-11-21T00:00:00").getTime()-new Date().setHours(0,0,0,0))/864e5));
   var ico=function(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true">'+d+'</svg>';};
   var s1=function(x){return ' g4-sale';};
-  return '<div class="gz"><div class="gz-riga"><span>'+esc(g.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric"}))+'</span><span>Edizione delle 9</span>'+(typeof scTasto==="function"?scTasto("gz-scarica"):"")+'</div><p class="gz-cielo" id="g4-cielo" hidden></p>'+
-      '<p class="gz-occ0">Giornale</p><p class="gz-nome">FelicitasMundi</p><div class="gz-doppio"></div><div id="g4-onda" style="margin-top:16px"></div><div id="g4-anim" style="margin:16px 0 0">'+videoHTML("cervello")+'<div class="gz-su" style="display:flex;justify-content:flex-end;margin-top:10px">'+gzCondividiB({id:G4_ANIM_ID,titolo:"Cervello Digitale Evoluto",visibilita:"pubblico"})+'</div></div><p class="gz-quanti" id="gz-quanti" hidden></p>'+
+  return '<div class="gz"><div class="gz-testa"><span class="gz-t-nome">Giornale</span>'+(typeof scTasto==="function"?scTasto("gz-scarica"):"")+'</div>'+
+      '<p class="gz-viva"><span class="gz-t-data">'+esc(g.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"}))+'</span><span>Edizione delle 9</span><span class="gz-cielo" id="g4-cielo" hidden></span></p>'+
+      '<div id="g4-onda" style="margin-top:16px"></div><div id="g4-anim" class="gz-prima"><h2 class="gz-prima-tit">Cervello Digitale Evoluto</h2>'+videoHTML("cervello")+'<div class="gz-prima-sotto"><p>Sistema di Coscienza per aziende, gruppi di lavoro e Individui in cammino</p>'+gzCondividiB({id:G4_ANIM_ID,titolo:"Cervello Digitale Evoluto",visibilita:"pubblico"})+'</div></div>'+
+      '<p class="gz-firma">[ citazione del giorno ]<small>[ maestro · libro, capitolo, verso ]</small></p><p class="gz-quanti" id="gz-quanti" hidden></p>'+
       '<div id="g4-dir" hidden></div><div id="g4-art"></div><div id="g4-cerv" hidden></div><div id="g4-arg" hidden></div><div id="g4-oggi" style="margin-top:22px"></div><div class="gz-doppio"></div></div>'+
     '<div class="g4-apre"><p class="grande" id="g4-mosse" hidden></p></div>'+
     '<div id="g4-radio"></div>'+
