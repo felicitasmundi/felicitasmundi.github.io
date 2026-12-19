@@ -102,6 +102,11 @@ function mcAggiungi(x,f,es,fatto){
   }).catch(function(e){es.textContent=(e&&/row-level|policy|Unauthorized|403/i.test(String(e.message||e)))?"Per aggiungere file serve un ruolo.":"Non riesco adesso. Riprova.";});}
 function vObiettiviTutti(){
   var c=$("#corpo");
+  /* 19/12 Gab: «togli l aspetto dei bisogni da dentro abitare, poi quello lo facciamo in un altra maniera»: chi non è entrato vede Abitare con i Ponti, senza obiettivi né bisogni */
+  if(!io.id){c.innerHTML='<div class="abx"><div class="abx-testa"><div><h1>Abitare</h1></div></div>'+
+    '<button type="button" class="abx-v exx-bl exx-ponti" id="ob-ponti" style="--k:var(--fm-oro)"><span class="exx-h"><b>Ponti per l\'autosufficienza</b><span aria-hidden="true">›</span></span>'+
+    '<span class="abx-p15">'+ABX_PONTI.map(function(n,i){return '<span style="--k:var(--fm-'+ABX_PONTI_EL[i]+')"><i>'+(i+1)+'</i>'+esc(n)+'</span>';}).join("")+'</span></button></div>';
+    $("#ob-ponti").onclick=function(){abxApri("ponti");};return;}
   /* 19 ott 23:29, Gab: «Obiettivi è pieno di roba, ma non si capisce come funziona obiettivi. Non c'è nulla che identifichi lo stato delle cose.»
      Come funziona: la frase già approvata della bacheca (bacheca-bozza.html). Lo stato: quanti da fare, in corso, fatti; ogni obiettivo con quanti l'hanno preso su quanti servono. */
   /* 17/12: i Ponti stanno in Abitare (Gab 16/12 «ponti rimane su abitare»), visibili anche a chi non è entrato */
