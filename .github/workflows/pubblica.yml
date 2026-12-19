@@ -77,6 +77,13 @@ jobs:
         run: |
           mkdir -p _sito
           git ls-files -z | grep -zvE '^(\.github|sorgenti)/' | xargs -0 cp --parents -t _sito
+          # 19/12: impronta dell'app (pagine, script e stili dell'app, prima delle pagine generate).
+          # L'app aperta la confronta con versione-app.json e si ricarica da sola quando cambia
+          # (pezzo 43b-versione-nuova.js). Il giro della mezz'ora ha la stessa impronta: nessuna ricarica.
+          v=$(cd _sito && find communitas-aeterna-prova -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' \) -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
+          sed -i "s/__FM_VERSIONE_APP__/$v/" _sito/communitas-aeterna-prova/strumento.html
+          printf '{"v":"%s"}\n' "$v" > _sito/communitas-aeterna-prova/versione-app.json
+          grep -q "\"$v\"" _sito/communitas-aeterna-prova/strumento.html && echo "Versione dell'app: $v"
           export FM_SUPABASE_CHIAVE=$(grep -oE 'sb_publishable_[A-Za-z0-9_-]+' "$FM_SUPABASE_CHIAVE_FILE" | head -1)
           python3 .github/controlli/giornale.py _sito
           # 28/11: una pagina fissa per ogni pagina del Cervello visibile a tutti (/voci/), con sitemap

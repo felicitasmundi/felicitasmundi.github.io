@@ -35,7 +35,7 @@ function soMostra(l){
 }
 function soLeggi(){
   if(!db)return;var g=++so.giro;
-  var dir=db.rpc("fm_dirette_in_programma").then(function(r){return r&&!r.error&&Array.isArray(r.data)?r.data:[];},function(){return [];});
+  var dir=diretteProgramma();
   var ag=io.id?db.rpc("fm_agenda",{p_giorni:1}).then(function(r){return r&&!r.error&&Array.isArray(r.data)?r.data:[];},function(){return [];}):Promise.resolve([]);
   Promise.all([dir,ag]).then(function(v){
     if(g!==so.giro)return;
