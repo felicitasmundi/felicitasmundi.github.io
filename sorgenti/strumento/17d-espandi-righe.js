@@ -1,0 +1,168 @@
+/* ═══ ESPANDI A RIGHE DI SLIDE · thread «Rifare ESPANDI a slide per argomento» · 19/12/2026 ═══
+   Gab 18/12: «vorrei che fosse una riga con piu slide per ogni argomento» (Praticantato con animazioni 3D, cofanetto e prodotti extra,
+   assistenza spirituale con un corso per slide, Assistenza comunitaria integrata con operatori, servizi e costi; 18/12 23:35 «anche
+   mettiti al servizio ha le sue slide»). 19/12 «esatto i costi si vedono»: i costi sono quelli della pagina Piani (piani.html).
+   19/12 «ok sviluppa». Testi: parole di Gab; i corsi USCI e gli operatori si leggono dal Cervello (voci «Testi e centri spirituali di
+   riferimento» e «Operatori»): ciò che Gab aggiunge lì compare da solo. Tasto «Manuale» in fondo solo per chi ha un ruolo (19/12). */
+var EXR_IC={
+ cal:'<rect x="12" y="16" width="36" height="30" rx="6"/><path d="M12 25h36M21 11v8M39 11v8"/>',
+ loto:'<path d="M30 46c-10 0-18-6-20-14 6 0 12 2 16 6-2-8 0-16 4-22 4 6 6 14 4 22 4-4 10-6 16-6-2 8-10 14-20 14z"/>',
+ cuore:'<path d="M30 46c-11-7-17-14-17-21a8.5 8.5 0 0 1 17-3 8.5 8.5 0 0 1 17 3c0 7-6 14-17 21z"/>',
+ scatola:'<path d="M12 24l18-9 18 9v18l-18 9-18-9z M12 24l18 9 18-9 M30 33v18"/>',
+ goccia:'<path d="M30 12c8 11 13 18 13 25a13 13 0 0 1-26 0c0-7 5-14 13-25z"/>',
+ libro:'<path d="M30 18c-5-4-12-5-18-4v28c6-1 13 0 18 4 5-4 12-5 18-4V14c-6-1-13 0-18 4zM30 18v28"/>',
+ germoglio:'<path d="M30 48V28 M30 30c-8 0-12-5-12-12 8 0 12 5 12 12z M30 28c6 0 10-4 10-10-6 0-10 4-10 10z"/>',
+ stella:'<path d="M30 12l4.5 12.5L48 26l-10.5 8 4 13L30 39.5 18.5 47l4-13L12 26l13.5-1.5z"/>',
+ cerchio:'<circle cx="30" cy="30" r="18"/><circle cx="30" cy="30" r="6"/>',
+ mani:'<path d="M8 40c6-1 10-5 16-5h10a3 3 0 0 1 0 6H24 M34 41l12-6a3 3 0 0 1 3 5L34 50H8"/>',
+ casa:'<path d="M12 30l18-15 18 15v18H12z M25 48V36h10v12"/>'};
+var EXR_3D={
+ ascolto:'<div class="exr-pi"><i class="exr-sf"></i><i class="exr-ond"></i><i class="exr-ond o2"></i><i class="exr-ond o3"></i></div>',
+ centro:'<div class="exr-gi"><i class="exr-an g1"></i><i class="exr-an g2"></i><i class="exr-an g3"></i><i class="exr-nu"></i></div>',
+ testi:'<div class="exr-lb"><i class="exr-cop"></i><i class="exr-pg"></i><i class="exr-pg p2"></i><i class="exr-pg p3"></i><i class="exr-cop dx"></i></div>',
+ insieme:'<div class="exr-or"><i class="exr-sch"></i><i class="exr-nu"></i>'+[0,1,2,3,4,5].map(function(i){return '<span class="exr-ox" style="--d:'+(-i*2)+'s"><span class="exr-oy"><i class="exr-pe"></i></span></span>';}).join("")+'</div>'};
+var EXR_USCI=[["L'USCI", "Come sono gli incontri", "Gli incontri si svolgono settimanalmente su Zoom e sono interattivi. Attraverso presentazioni, riflessioni e momenti di confronto, i partecipanti sono invitati a condividere domande, esperienze e punti di vista, in un clima di rispetto e ascolto reciproco.", "Gratuiti"], ["Primo corso", "Power Series", "Il punto di partenza ideale. Serie di incontri dedicati ad accrescere la consapevolezza delle forze (power) che ci circondano, con l'obiettivo di imparare ad utilizzarle per favorire la nostra crescita personale.", "Gratuito"], ["Secondo corso", "Gita Manjari", "Il corso presenta l'approccio corretto alla Bhagavad-gita attraverso le narrazioni della Gita Mahatmya, una raccolta di 18 racconti associati ai 18 capitoli della Bhagavad-gita. Ogni racconto mette in luce le glorie e la potenza spirituale insita in ogni singola parola di questo antico testo sacro.", "Gratuito"], ["Terzo corso", "Tulasi Manjari", "Serie di incontri per conoscere e approfondire il significato spirituale della sacra pianta di Tulasi, Srimati Tulasi Devi, e il suo ruolo nella tradizione del Bhakti Yoga.", "Gratuito"], ["Quarto corso", "Bhakti Yoga", "Un percorso per approfondire i principi, la filosofia e la pratica del Bhakti Yoga, comprendendone il valore nella vita quotidiana.", "Gratuito"], ["Quinto corso", "Bhakti Vriksa", "Il Bhakti Vriksa è un percorso graduale composto da incontri interattivi, dove i partecipanti vengono guidati attraverso un programma di studio che copre vari aspetti della vita spirituale.", "Gratuito"]];
+function exrRighe(usci,oper){
+  var pren=function(){pagApri("praticantato.html?prenota=1");},emp=function(){vai("emporio");},ass=function(){vai("assistenza");};
+  return [
+  {el:"etere",su:"Inizia",t:"Praticantato Antaḥkaraṇa",so:"Cosa accade in un'ora",s:[
+   {d:"ascolto",n:"1",t:"L'ascolto"},
+   {d:"centro",n:"2",t:"L'accompagnamento nella focalizzazione, nella centratura"},
+   {d:"testi",n:"3",t:"La proposta di testi introspettivi e sacri"},
+   {d:"insieme",n:"4",t:"La possibilità di fare le pratiche o assieme o online"},
+   {i:"cal",n:"Costo",t:"Una lezione di un'ora",x:"Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20 · Da soli o in gruppo",c:"20 €",b:"Prenota una lezione",f:pren}]},
+  {el:"terra",su:"Produzioni evolutive",t:"Il cofanetto degli strumenti di coscienza",so:"e i prodotti extra",s:[
+   {i:"scatola",n:"Cofanetto",t:"Cofanetto degli strumenti di coscienza",b:"Emporio",f:emp},
+   {i:"goccia",n:"Prodotto extra",t:"Miele",b:"Emporio",f:emp},
+   {i:"goccia",n:"Prodotto extra",t:"Acqua ionizzata Kangen",b:"Emporio",f:emp},
+   {i:"stella",n:"Prodotto extra",t:"Candele e bracciali con cristalli",b:"Emporio",f:emp},
+   {i:"libro",n:"Prodotto extra",t:"Libri evolutivi",b:"Emporio",f:emp},
+   {i:"goccia",n:"Prodotto extra",t:"Argento colloidale",b:"Emporio",f:emp},
+   {i:"germoglio",n:"Prodotto extra",t:"Kit per iniziare col micro green",x:"Semi e terra",b:"Emporio",f:emp}]},
+  {el:"acqua",su:"Assistenza spirituale",t:"Con l'USCI",so:"Un corso per slide",s:usci},
+  {el:"fuoco",su:"Assistenza comunitaria integrata",t:"Percorsi e trattamenti",so:"Con gli operatori · Solo con operatori abilitati",s:[
+   {i:"cuore",n:"Per cominciare",t:"Primo ascolto",x:"20-30 minuti, con un Felicitatore",c:"Gratis",b:"Chiedi",f:ass},
+   {i:"mani",n:"Seduta",t:"Una seduta di un'ora",x:"Uguale per tutti gli operatori, dal vivo o al telefono · Percorsi a pacchetto dopo la prima seduta",c:"80 €",b:"Chiedi",f:ass},
+   {i:"stella",n:"Percorso",t:"Le 13 notti sante",x:"Esperienza mensile in Romagna",chi:"Monica Rav",b:"Scopri",f:function(){pagApri("../notti-sante/");}},
+   {i:"cerchio",n:"Trattamento",t:"Mappa natale astrologica",chi:"Laura Torri",b:"Chiedi",f:ass}].concat(oper)},
+  {el:"aria",su:"Mettiti al servizio",t:"Karma Yoga",so:"Il tuo servizio alla comunità",s:[
+   {i:"mani",n:"Cos'è",t:"Karma Yoga",x:"L'azione disinteressata, messa a disposizione per la comunità, attività che ripulisce dalle azioni del passato, ponendoti in un senso di servizio."},
+   {i:"casa",n:"Ricevi",t:"Ospitalità",x:"In comunità spirituali, rurali e contadine"},
+   {i:"stella",n:"Ricevi",t:"Formazione",x:"Percorso del praticantato compreso"},
+   {i:"germoglio",n:"Dai",t:"Servizio",x:"Con il gestionale e nei Vicinati del Cibo"},
+   {i:"cuore",n:"Inizia",t:"Dai il tuo tempo alla comunità",x:"Ricevi ospitalità, formazione e una rete di persone.",b:"Mettiti al servizio col Karma Yoga",f:function(){if(typeof comeFunzionaPrat==="function")comeFunzionaPrat();}}]}];
+}
+function exrSlide(s,ri,si){
+  var vis=s.d?'<div class="exr-sc">'+EXR_3D[s.d]+'</div>':'<div class="exr-ico"><svg viewBox="0 0 60 60" aria-hidden="true">'+EXR_IC[s.i||"stella"]+'</svg></div>';
+  return '<article class="exr-sl'+(s.d?' tre':'')+(s.lungo?' apre':'')+'" data-r="'+ri+'" data-s="'+si+'">'+vis+'<div class="exr-tx"><small>'+esc(s.n||"")+'</small><b>'+esc(s.t)+'</b>'+
+    (s.x?'<p>'+esc(s.x)+'</p>':'')+(s.chi?'<span class="exr-chi">'+esc(s.chi)+'</span>':'')+
+    ((s.c||s.b||s.lungo)?'<div class="exr-pie">'+(s.c?'<span class="exr-co">'+esc(s.c)+'</span>':'')+
+      (s.b?'<button type="button" class="exr-tb">'+esc(s.b)+'</button>':s.lungo?'<button type="button" class="exr-tb">Leggi</button>':'')+'</div>':'')+'</div></article>';
+}
+/* dal Cervello: le card di una voce (prima riga = titolo) */
+function exrVoce(titolo){
+  return db.from("cervello_capitoli").select("id").eq("titolo",titolo).limit(1).then(function(q){
+    var v=q&&!q.error&&q.data&&q.data[0];if(!v)return [];
+    return db.from("cervello_righe").select("testo,scritta_il").eq("capitolo_id",v.id).order("scritta_il").then(function(r){
+      return (r&&!r.error&&r.data||[]).map(function(g){var t=String(g.testo||"").trim(),k=t.indexOf("\n");
+        return {t:(k<0?t:t.slice(0,k)).trim(),x:(k<0?"":t.slice(k+1)).trim()};}).filter(function(g){return g.t;});});
+  }).catch(function(){return [];});
+}
+var exrDati=null;
+function vEspandiRighe(){
+  var c=$("#corpo");abxChiudi();
+  var usci=EXR_USCI.map(function(u,i){return {i:i?(["cal","libro","germoglio","loto","cerchio"][i-1]):"loto",n:u[0],t:u[1],x:u[2],c:u[3],chi:"USCI · ISKCON Italia"};});
+  var oggi=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Rome"}),ciclo=oggi>="2026-12-09"&&oggi<"2027-01-07";
+  var R=exrRighe(usci,[]);exrDati=R;
+  c.innerHTML='<div class="abx exx exr">'+
+    '<div class="abx-testa"><div><span class="abx-sopra">Espandi il modo in cui vivi</span><h1>KARMA YOGA</h1></div>'+
+      '<button type="button" class="abx-cond" id="exx-cond">Condividi</button></div>'+
+    (ciclo?'<div class="exr-ci"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="26" fill="#f3dca6" opacity=".18"/><path d="M48 16a26 26 0 1 0 0 48a20 20 0 0 1 0-48z" fill="#f3dca6"/></svg><div><small>Ciclo lunare di adesso</small><h2>Solstizio d\'inverno</h2><p>dal 9 dicembre al 7 gennaio</p></div></div>':'')+
+    '<div id="exr-righe">'+exrHtml(R)+'</div>'+
+    (io.id?'<div class="abx-v exx-bl" style="--k:var(--fm-fuoco)"><div class="exx-righe"><button type="button" class="exx-r" id="exx-mie" style="--k:var(--fm-fuoco)"><i></i><b>Le mie richieste</b><span aria-hidden="true">›</span></button></div></div>'+
+      '<div class="abx-v exx-bl" id="exx-team" style="--k:var(--fm-aria)"><h2>Team</h2><div class="exx-righe" id="exx-tm"><p class="nota">Un momento…</p></div></div>'+
+      '<div class="abx-az"><button type="button" id="exx-pub"><i aria-hidden="true">✎</i>Pubblica</button></div>':'')+
+    '<div class="exr-sot"><small>Come si cammina</small><p>Un ciclo lunare, da una Luna Nuova all\'altra, è un passo. Il ciclo è lo stesso per tutta la comunità: chi arriva entra in quello di adesso.</p></div>'+
+    '<div class="exr-fondo"><button type="button" class="exr-man" id="exr-man" hidden>Manuale ›</button>'+scTasto("exx-scarica")+'</div>'+
+    '</div>';
+  exrLega();
+  $("#exx-cond").onclick=function(){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=azione";
+    if(navigator.share){navigator.share({title:"ESPANDI · FelicitasMundi",url:u}).catch(function(){});return;}
+    if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){var b=$("#exx-cond");if(b){b.textContent="Copiato";setTimeout(function(){if($("#exx-cond"))$("#exx-cond").textContent="Condividi";},1500);}});};
+  if($("#exx-mie"))$("#exx-mie").onclick=function(){abxFoglio("Le mie richieste",'<div id="ass-mie"><p class="nota">Un momento…</p></div>',"fuoco");assMie();};
+  if($("#exx-pub"))$("#exx-pub").onclick=function(){M.tipo="";M.fatto=null;M.msg="";vai("megafono");};
+  if(io.id)exxTeam();
+  /* prima il contenuto: il Cervello arriva dopo e sostituisce solo le slide che cambiano */
+  if(db)Promise.all([exrVoce("Testi e centri spirituali di riferimento"),exrVoce("Operatori")]).then(function(v){
+    if(vista!=="azione"||!$("#exr-righe"))return;
+    var u=v[0].filter(function(g){return /USCI/.test(g.t);}),o=v[1];
+    var usci2=u.length?u.map(function(g,i){var pp=g.x.split(/\n\n+/),corpo=(pp[0]&&pp[0].length<40&&pp[1])?pp[1]:pp[0];
+      var nome=g.t.replace(/^.*USCI:\s*/,"").replace(/^Cos'è l'USCI e come sono gli incontri$/,"Come sono gli incontri");
+      return {i:["loto","cal","libro","germoglio","loto","cerchio","stella"][i%7],n:/^Cos/.test(g.t)?"L'USCI":/percorsi dell/i.test(g.t)?"I percorsi":"Corso",t:nome,x:corpo,c:/^Cos|percorsi dell/i.test(g.t)?"Gratuiti":"Gratuito",chi:"USCI · ISKCON Italia",lungo:g.x};}):usci;
+    var op=o.map(function(g){var p=g.x.split(/\n+/);return {i:"cuore",n:"Operatore",t:g.t,x:p[0]||"",lungo:g.x.length>(p[0]||"").length?g.x:"",b:"Chiedi",f:function(){vai("assistenza");}};});
+    if(!u.length&&!op.length)return;
+    var R2=exrRighe(usci2,op);exrDati=R2;$("#exr-righe").innerHTML=exrHtml(R2);exrLega();});
+  if(settGuido()&&db)db.from("cervello_capitoli").select("id,titolo").eq("titolo","Manuale d'uso").limit(1).then(function(q){
+    var m=q&&!q.error&&q.data&&q.data[0],b=$("#exr-man");if(!m||!b)return;b.hidden=false;
+    b.onclick=function(){window.fmCapDa="azione";if(typeof leggiCapLivello==="function")leggiCapLivello(m);};});
+  var q=null;try{q=new URLSearchParams(location.search);}catch(er){}
+  var qp=q&&q.get("porta"),qr=q&&+q.get("riga");
+  if(qp&&EP_NOME[qp]){exxPorta(qp);if(qr&&io.id)epVai(qp,qr);try{history.replaceState(history.state,"",location.pathname+"?v=azione");}catch(er){}}
+}
+function exrHtml(R){
+  return R.map(function(r,ri){return '<section class="exr-rg" style="--k:var(--fm-'+r.el+')"><div class="exr-rt"><small>'+esc(r.su)+'</small><h2>'+esc(r.t)+'</h2><p>'+esc(r.so)+'</p></div>'+
+    '<div class="exr-car" tabindex="0" aria-label="'+esc(r.t)+'">'+r.s.map(function(s,si){return exrSlide(s,ri,si);}).join("")+'</div>'+
+    '<div class="exr-pt">'+r.s.map(function(s,j){return '<button type="button" aria-label="'+(j+1)+'"'+(j?'':' class="on"')+'></button>';}).join("")+'</div></section>';}).join("");
+}
+function exrLega(){
+  document.querySelectorAll(".exr-rg").forEach(function(r){var C=r.querySelector(".exr-car"),P=[].slice.call(r.querySelectorAll(".exr-pt button"));
+    var W=function(){var s=C.querySelector(".exr-sl");return s?s.offsetWidth+12:1;};
+    C.addEventListener("scroll",function(){var i=C.scrollLeft+C.clientWidth>=C.scrollWidth-4?P.length-1:Math.min(P.length-1,Math.round(C.scrollLeft/W()));
+      P.forEach(function(p,j){p.classList.toggle("on",j===i);});},{passive:true});
+    P.forEach(function(p,j){p.onclick=function(){C.scrollTo({left:j*W(),behavior:"smooth"});};});
+    C.addEventListener("keydown",function(ev){if(ev.key==="ArrowRight")C.scrollBy({left:W(),behavior:"smooth"});if(ev.key==="ArrowLeft")C.scrollBy({left:-W(),behavior:"smooth"});});});
+  document.querySelectorAll(".exr-sl .exr-tb").forEach(function(b){b.onclick=function(ev){ev.stopPropagation();var a=b.closest(".exr-sl"),s=exrDati[+a.dataset.r].s[+a.dataset.s];
+    if(s.f){s.f();return;}if(s.lungo)abxFoglio(s.t,'<p class="exr-lungo">'+esc(s.lungo).replace(/\n/g,"<br>")+'</p>',exrDati[+a.dataset.r].el);};});
+}
+document.head.insertAdjacentHTML("beforeend","<style>"+
+".exr h1{font:600 46px/1 'Cormorant Garamond',serif}"+
+".exr-ci{display:flex;align-items:center;gap:14px;border-radius:26px;border:1px solid rgba(212,175,106,.45);padding:16px 18px;background:radial-gradient(110% 90% at 100% 0%,rgba(176,138,224,.4),transparent 70%),linear-gradient(170deg,rgba(255,255,255,.10),rgba(10,20,48,.85))}"+
+".exr-ci svg{width:54px;height:54px;flex:none}.exr-ci small,.exr-rt small,.exr-tx small,.exr-sot small{display:block;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#f3dca6}"+
+".exr-ci h2{font:600 30px/1.05 'Cormorant Garamond',serif;margin:2px 0 0;color:#F5F0E6}.exr-ci p{margin:2px 0 0;color:rgba(245,240,230,.72);font-size:16px}"+
+".exr-rg{margin-top:18px}.exr-rt small{color:var(--k)}.exr-rt h2{font:600 30px/1.05 'Cormorant Garamond',serif;margin:2px 0 0;color:#F5F0E6}.exr-rt p{margin:2px 0 8px;color:rgba(245,240,230,.72);font-size:16px}"+
+".exr-car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:4px 16px 8px;scroll-padding:0 16px;outline:0}.exr-car::-webkit-scrollbar{display:none}"+
+".exr-sl{position:relative;flex:0 0 80%;max-width:360px;min-height:340px;scroll-snap-align:start;border-radius:28px;border:1px solid rgba(255,255,255,.13);overflow:hidden;display:flex;flex-direction:column;color:#F5F0E6;"+
+"background:radial-gradient(120% 60% at 80% 0%,color-mix(in srgb,var(--k) 75%,transparent),transparent 72%),linear-gradient(170deg,rgba(255,255,255,.10),rgba(10,20,48,.92));box-shadow:0 20px 44px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12)}"+
+".exr{container-type:inline-size}@container (min-width:700px){.exr-sl{flex-basis:44%}}@container (min-width:1100px){.exr-sl{flex-basis:31%}}"+
+".exr-ico{height:110px;display:grid;place-items:center}.exr-ico svg{width:62px;height:62px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 12px var(--k))}"+
+".exr-tx{padding:4px 20px 18px;display:flex;flex-direction:column;flex:1}.exr-tx b{font:600 28px/1.08 'Cormorant Garamond',serif;margin:2px 0 6px}"+
+".exr-tx p{margin:0;font-size:17px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}.exr-chi{margin-top:10px;font-size:16px;color:#f3dca6}"+
+".exr-pie{margin-top:auto;padding-top:14px;display:flex;align-items:center;gap:10px}.exr-co{font:600 26px 'Cormorant Garamond',serif;color:#f3dca6}"+
+".exr-tb{margin-left:auto;flex:none;min-height:44px;padding:0 16px;border-radius:99px;border:0;background:linear-gradient(#f3dca6,#D4AF6A);color:#0a1430;font-weight:600;font-size:16px}"+
+".exr-pt{display:flex;justify-content:center;gap:4px}.exr-pt button{width:20px;height:24px;border:0;background:none;padding:0;display:grid;place-items:center}"+
+".exr-pt button::after{content:'';width:8px;height:8px;border-radius:99px;background:rgba(245,240,230,.3);transition:.3s}.exr-pt button.on{width:30px}.exr-pt button.on::after{width:22px;background:var(--k)}"+
+".exr-sot{margin-top:18px;border-radius:22px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.055);padding:16px 18px}.exr-sot p{margin:4px 0 0;font-size:17px}"+
+".exr-fondo{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}.exr-man{min-height:48px;padding:0 22px;border-radius:16px;border:1px solid rgba(212,175,106,.5);background:rgba(255,255,255,.055);color:#f3dca6;font-size:17px}"+
+".exr-lungo{font-size:18px;line-height:1.55}"+
+".exr-sc{height:160px;display:grid;place-items:center;perspective:600px}.exr-sc i{position:absolute;display:block}"+
+".exr-pi,.exr-gi,.exr-lb,.exr-or{position:relative;width:120px;height:120px;transform-style:preserve-3d}"+
+".exr-sf{inset:35px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--k) 45%,#1a2148);box-shadow:0 0 30px var(--k)}"+
+".exr-ond{inset:0;border-radius:50%;border:2px solid var(--k);transform:rotateX(68deg) scale(.3);opacity:0;animation:exrOnd 3.6s ease-out infinite}.exr-ond.o2{animation-delay:1.2s}.exr-ond.o3{animation-delay:2.4s}"+
+"@keyframes exrOnd{0%{transform:rotateX(68deg) scale(.3);opacity:.9}100%{transform:rotateX(68deg) scale(1.5);opacity:0}}"+
+".exr-gi{animation:exrGir 14s linear infinite}.exr-an{inset:0;border-radius:50%;border:2px solid var(--k);box-shadow:0 0 12px var(--k)}"+
+".exr-an.g1{animation:exrA1 6s ease-in-out infinite}.exr-an.g2{inset:12px;animation:exrA2 6s ease-in-out infinite}.exr-an.g3{inset:24px;animation:exrA3 6s ease-in-out infinite}"+
+".exr-gi .exr-nu{inset:52px;border-radius:50%;background:#fff;box-shadow:0 0 22px #fff,0 0 40px var(--k);animation:exrBat 6s ease-in-out infinite}"+
+"@keyframes exrGir{to{transform:rotateY(360deg)}}@keyframes exrA1{0%,100%{transform:rotateX(70deg)}50%{transform:rotateX(0)}}@keyframes exrA2{0%,100%{transform:rotateY(70deg)}50%{transform:rotateY(0)}}"+
+"@keyframes exrA3{0%,100%{transform:rotateX(-60deg) rotateY(40deg)}50%{transform:none}}@keyframes exrBat{0%,100%{transform:scale(.6);opacity:.6}50%{transform:scale(1.2);opacity:1}}"+
+".exr-lb{width:150px;height:96px;transform:rotateX(50deg) rotateZ(-8deg)}"+
+".exr-cop{left:0;top:0;width:75px;height:96px;border-radius:6px 0 0 6px;background:linear-gradient(90deg,#3a2a14,var(--k));box-shadow:0 10px 24px rgba(0,0,0,.5)}.exr-cop.dx{left:75px;border-radius:0 6px 6px 0;background:linear-gradient(90deg,var(--k),#3a2a14)}"+
+".exr-pg{left:75px;top:4px;width:70px;height:88px;border-radius:0 4px 4px 0;background:linear-gradient(90deg,#d9cfb8,#f5f0e6);transform-origin:0 50%;animation:exrPag 4.5s ease-in-out infinite}"+
+".exr-pg::after{content:'';position:absolute;left:10px;right:10px;top:16px;height:40px;background:repeating-linear-gradient(#0000 0 6px,rgba(26,33,72,.25) 6px 7px)}.exr-pg.p2{animation-delay:1.5s}.exr-pg.p3{animation-delay:3s}"+
+"@keyframes exrPag{0%,15%{transform:rotateY(0)}55%,100%{transform:rotateY(-178deg)}}"+
+".exr-or{width:160px}.exr-or .exr-nu{left:68px;top:48px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 0 22px #fff,0 0 40px var(--k);animation:exrBat 6s ease-in-out infinite}"+
+".exr-ox{position:absolute;left:72px;top:52px;animation:exrOx 6s ease-in-out infinite alternate;animation-delay:var(--d)}.exr-oy{display:block;animation:exrOy 6s ease-in-out infinite alternate;animation-delay:calc(var(--d) - 3s)}"+
+".exr-pe{position:relative!important;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--k));box-shadow:0 0 12px var(--k)}"+
+"@keyframes exrOx{from{transform:translateX(-66px)}to{transform:translateX(66px)}}@keyframes exrOy{from{transform:translateY(-22px) scale(.7);opacity:.6}to{transform:translateY(22px) scale(1.25);opacity:1}}"+
+".exr-sch{left:58px;top:-6px;width:44px;height:30px;border-radius:5px;border:2px solid #f3dca6;background:rgba(111,168,214,.25);box-shadow:0 0 14px #f3dca6;animation:exrBat 6s ease-in-out infinite}"+
+"@media(prefers-reduced-motion:reduce){.exr-sc *{animation:none!important}}"+
+"</style>");
