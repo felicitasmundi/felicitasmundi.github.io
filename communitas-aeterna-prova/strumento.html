@@ -6156,7 +6156,7 @@ function intGestionale(){
     abxCard("ob","etere","ob","Obiettivi",false)+
     '<span id="int-ge-conf" hidden></span>'+
     abxCard("libro","oro","libro","Libro contabile",false,true)+abxCard("ct","acqua","ct","Contatti",false)+
-    '<span id="int-ge-prod" hidden></span><span id="int-ge-cassa" hidden></span><span id="int-ge-voci" hidden></span><span id="int-ge-iscr" hidden></span>'+
+    '<span id="int-ge-prod" hidden></span><span id="int-ge-cassa" hidden></span><span id="int-ge-voci" hidden></span><span id="int-ge-iscr" hidden></span><span id="int-ge-div" hidden></span><span id="int-ge-ord" hidden></span><span id="int-ge-nl" hidden></span>'+
     (guido?abxCard("pers","aria","team","Persone e ruoli",false,true):'')+
     '</div>'+
     '<div class="abx-az"><button type="button" id="int-fissa"><i aria-hidden="true">◷</i>Fissa un incontro</button><button type="button" id="int-pub"><i aria-hidden="true">✎</i>Pubblica</button>'+
@@ -6175,6 +6175,7 @@ function intGestionale(){
     metti("#int-ge-cassa",'<button type="button" class="abx-cd" data-abx="cassa" style="--k:var(--fm-oro)"><span class="abx-su"><span class="int-ic">€</span><span class="abx-fr">›</span></span><b>Cassa</b></button>');
   if(io.nucleo||(io.ruoli||[]).some(function(r){return r.ruolo==="eventi";}))
     metti("#int-ge-iscr",'<button type="button" class="abx-cd" data-abx="iscr" style="--k:var(--fm-fuoco)"><span class="abx-su"><span class="int-ic">✦</span><span class="abx-fr">›</span></span><b>Iscritti Festival</b></button>');
+  geOrdiniNewsletter(metti);geDiventa(metti); /* SQL 425: proposte «Fai diventare…» del karma yoga, a nucleo e ruoli */ /* SQL 426: Ordini (nucleo e produttori) e Newsletter (nucleo) */
   var ok=function(r){return (r&&!r.error&&r.data)||[];};
   /* le richieste da seguire (prima in ESPANDI): team dell'Assistenza comunitaria integrata e nucleo; aprono la coda del team.
      18/12 Gab: «sposta richieste da seguire su gesionale» */
@@ -6216,7 +6217,7 @@ function intCarica(){
   if(!INT.aperti){INT.aperti={};INT.letti={};try{(JSON.parse(sessionStorage.getItem("fm-int-aperti")||"[]")).forEach(function(k){INT.aperti[k]=1;});}catch(e){}}
   var media=db.from("integrator_media").select("id,nodo_id,percorso,nome,tipo,creato_il").order("creato_il").limit(5000).then(function(r){
     INT.media={};((r&&!r.error&&r.data)||[]).forEach(function(m){(INT.media[m.nodo_id]=INT.media[m.nodo_id]||[]).push(m);});},function(){INT.media={};});
-  return db.from("integrator_nodi").select("id,padre_id,ordine,tipo,sezione,capitolo_id,riga_id,titolo,testo,nota,link,livello,stato,creato_da").order("ordine").limit(20000).then(function(r){
+  return db.from("integrator_nodi").select("id,padre_id,ordine,tipo,sezione,capitolo_id,riga_id,titolo,testo,nota,link,allegato,chi_id,livello,stato,creato_da").order("ordine").limit(20000).then(function(r){
     if(!r||r.error){INT.errore=(r&&r.error&&(r.error.code==="42P01"||r.error.code==="PGRST205"))?"pronto":"rete";INT.nodi=null;return;}
     INT.nodi={};INT.figli={};
     r.data.forEach(function(n){INT.nodi[n.id]=n;(INT.figli[n.padre_id||""]=INT.figli[n.padre_id||""]||[]).push(n);});
@@ -6283,12 +6284,13 @@ function intDisegna(){
   var su=window.scrollY;
   if(!$("#int-ol")){
     d.innerHTML='<input type="search" class="int-cerca" id="int-cerca" placeholder="Cerca" value="'+esc(INT.cerca)+'">'+
-      '<div class="io-cmd"><button type="button" id="int-tutto">Apri tutto</button><button type="button" id="int-chiudi">Chiudi tutto</button><button type="button" id="int-vuote" aria-pressed="false">Vuote</button></div>'+
+      '<div class="io-cmd"><button type="button" id="int-tutto">Apri tutto</button><button type="button" id="int-chiudi">Chiudi tutto</button><button type="button" id="int-vuote" aria-pressed="false">Vuote</button><button type="button" data-idx-apri="1">Indice analitico</button></div>'+
       '<div id="int-risu"></div><div class="io" id="int-ol" role="tree"></div>';
     var q=$("#int-cerca");q.oninput=function(){INT.cerca=q.value;intRisultati();};
     $("#int-tutto").onclick=function(){INT.qui=null;intApriTutto();};
     $("#int-chiudi").onclick=function(){INT.aperti={};INT.letti={};INT.modifica=null;INT.qui=null;intSalvaAperti();intDisegna();};
     $("#int-vuote").onclick=function(){INT.vuote=!INT.vuote;intRisultati();};}
+  colNomi(); /* SQL 425: i nomi della colonna «chi» */
   var h=intFigli("").map(function(p){return intRiga(p,0);}).join("")+intTeche()+intCestino();
   $("#int-ol").innerHTML=h;intLegaOl($("#int-ol"));intFirma($("#int-ol"));
   intRisultati();
@@ -6304,18 +6306,19 @@ function intRiga(n,lv){
     '<button type="button" class="io-tri" data-tri="'+n.id+'" aria-label="'+(aperta||letta?'Chiudi':'Apri')+'"'+(apribile||card?'':' disabled')+'>'+(apribile||card?'▸':'')+'</button>'+
     '<span class="io-sg int-pc">'+esc(intSigla(n))+'</span><span class="io-mk" aria-hidden="true">'+mk+'</span>'+
     '<button type="button" class="io-t" data-tri="'+n.id+'">'+esc(intTitolo(n))+(n.stato==="proposta"?' <em>Proposta</em>':'')+'</button>'+
-    '<span class="io-m">'+intSegni(ml)+(k?'<span class="io-n">'+k+'</span>':(n.tipo==="voce"?'<span class="io-vuota">vuota</span>':''))+'</span></div>';
+    '<span class="io-m">'+intSegni(ml)+(k?'<span class="io-n">'+k+'</span>':(n.tipo==="voce"?'<span class="io-vuota">vuota</span>':''))+'</span>'+intColonne(n)+'</div>';
   if(card&&letta)h+=intCorpo(n,lv+1,ml);
   if(!card&&aperta){
     var v=n.tipo==="voce"?(INT.capi[n.capitolo_id]||{}):{};
     if(v.descrizione)h+='<p class="io-nota" style="--d:'+(lv+1)+'">'+esc(v.descrizione)+'</p>';
+    if(n.tipo==="voce"){var ct=intColTel(n);if(ct)h+='<div class="io-corpo io-corpo-col" style="--d:'+(lv+1)+'">'+ct+'</div>';}
     if(n.tipo==="voce"&&n.capitolo_id)h+='<div class="io-dove" data-dove="'+esc(n.capitolo_id)+'" style="--d:'+(lv+1)+'">'+intDove(n)+'</div>';
     if(ml.length)h+='<div class="io-corpo" style="--d:'+(lv+1)+'">'+intMediaHTML(ml)+intTogliMedia(ml)+'</div>';
     var mancano=fig.some(function(x){return x.riga_id&&!INT.card[x.riga_id];});
     if(mancano)h+='<p class="io-nota" style="--d:'+(lv+1)+'">Un momento…</p>';
     else h+=fig.map(function(x){return intRiga(x,lv+1);}).join("");
     if(INT.qui===n.id)h+='<div class="io-az" style="--d:'+(lv+1)+'">'+(fig.some(function(x){return x.tipo==="voce";})?'<button type="button" data-ramo="'+n.id+'">Apri il ramo</button>':'')+
-      (n.tipo==="voce"?'<button type="button" data-nuova="'+n.id+'">'+(intScrive()?'+ Card':'+ Proponi una card')+'</button><button type="button" data-nota="'+n.id+'">+ Nota</button>':'')+
+      (n.tipo==="voce"?'<button type="button" data-nuova="'+n.id+'">'+(intScrive()?'+ Card':'+ Proponi una card')+'</button><button type="button" data-nota="'+n.id+'">+ Nota</button>'+intDiventaTasto(n)+intColTasto(n):'')+
       (intScrive()?'<button type="button" data-voce="'+n.id+'">+ Voce</button>':'')+
       (intScrive()&&n.tipo!=="parte"?'<button type="button" data-media="'+n.id+'">+ Media</button>'+intSposta(n):'')+
       (io.nucleo&&n.tipo==="voce"?'<button type="button" data-cestino="'+n.id+'">Cestino</button>':'')+'</div>';
@@ -6348,9 +6351,9 @@ function intCorpo(n,lv,ml){
   if(n.riga_id&&!r)return '<p class="io-nota" style="--d:'+lv+'">Un momento…</p>';
   var pr=intParagrafi(r?r.testo:((n.titolo||"")+"\n\n"+(n.testo||"")));pr.shift();
   var scrive=intScrive(),mia=n.creato_da&&n.creato_da===io.id;
-  return '<div class="io-corpo" style="--d:'+lv+'">'+pr.map(function(x){return '<p class="abx-t">'+intTestoP(x)+'</p>';}).join("")+intMediaHTML(ml)+intTogliMedia(ml)+
+  return '<div class="io-corpo" style="--d:'+lv+'">'+intColTel(n)+pr.map(function(x){return '<p class="abx-t">'+intTestoP(x)+'</p>';}).join("")+intMediaHTML(ml)+intTogliMedia(ml)+
     (r?'<p class="int-quando">'+esc(intSigla(n))+' · cambiata il '+esc(new Date(r.modificata_il).toLocaleDateString("it-IT"))+'</p>':'')+
-    '<div class="io-az io-az0">'+(scrive&&n.riga_id?'<button type="button" data-mod="'+n.id+'">Modifica</button><button type="button" data-versioni="'+n.id+'">Versioni</button>':'')+
+    '<div class="io-az io-az0">'+intDiventaTasto(n)+intColTasto(n)+(scrive&&n.riga_id?'<button type="button" data-mod="'+n.id+'">Modifica</button><button type="button" data-versioni="'+n.id+'">Versioni</button>':'')+
       (scrive?'<button type="button" data-media="'+n.id+'">+ Media</button>':'')+
       (n.stato==="proposta"&&scrive?'<button type="button" data-conf="'+n.id+'">Conferma</button>':'')+
       (scrive?intSposta(n):'')+
@@ -6778,9 +6781,11 @@ function intControllo(nuovo){nuovo=nuovo===true;
     db.from("fm_lavori").select("*").order("aggiornato_il",{ascending:false}).then(ok,function(){return [];}),
     db.from("fm_sql_registro").select("*").order("numero",{ascending:false}).limit(40).then(ok,function(){return [];}),
     db.from("fm_stato").select("*").then(ok,function(){return [];}),
-    coSviluppo()
+    coSviluppo(),
+    /* SQL 427: i guasti che le funzioni hanno segnalato e il nucleo non ha ancora visto */
+    db.from("fm_guasti").select("id,dove,testo,volte,primo_il,ultimo_il").is("visto_il",null).order("ultimo_il",{ascending:false}).limit(30).then(ok,function(){return [];})
   ]).then(function(x){if(vista!=="integrator"||INT.spazio!=="co")return;
-    CO.dati={commit:x[0],pr:x[1],check:x[2],run:x[3],lavori:x[4],sql:x[5],stato:x[6],svil:x[7],il:new Date()};coDisegna();});
+    CO.dati={commit:x[0],pr:x[1],check:x[2],run:x[3],lavori:x[4],sql:x[5],stato:x[6],svil:x[7],segnalati:x[8]||[],il:new Date()};coDisegna();});
 }
 
 /* SVILUPPO: le card della voce «Sviluppo» del Cervello (analisi e aggiornamenti), le più nuove in cima.
@@ -6863,23 +6868,35 @@ function coDisegna(){
     (D.svil?'<section class="abx-v co-bl co-sv"><h2>Sviluppo <span class="co-n">'+D.svil.card.length+'</span></h2>'+(D.svil.card.length?D.svil.card.map(function(c,i){var x=coSvTitolo(c.testo);
       return '<button type="button" class="co-r co-cl" data-co-sv="'+i+'">'+coLuce("ok")+'<span class="co-tx"><b>'+esc(x.t)+'</b><span>'+esc(coQuando(c.scritta_il))+'</span></span><span class="abx-fr">›</span></button>';}).join(""):'<p class="co-vuoto">Ancora niente.</p>')+'</section>':'')+
     '<section class="abx-v co-bl"><h2>Lavori di oggi <span class="co-n">'+D.lavori.filter(function(l){return l.stato!=="fatto";}).length+'</span></h2>'+
-      (D.lavori.length?D.lavori.map(function(l){return '<div class="co-r">'+coLuce(luce[l.stato])+'<span class="co-tx"><b>'+esc(l.titolo)+'</b><span>'+esc(nomi[l.stato]+(l.cosa?" · "+l.cosa:"")+" · "+coQuando(l.aggiornato_il))+'</span></span></div>';}).join(""):'<p class="co-vuoto">Nessun lavoro scritto oggi.</p>')+'</section>'+
-    (guasti.length?'<section class="abx-v co-bl"><h2>Guasti</h2>'+guasti.map(function(g){return '<button type="button" class="co-r co-cl" data-co="'+g.p+'">'+coLuce("guasto")+'<span class="co-tx"><b>'+esc(P[g.p].t+" · "+g.r.t)+'</b><span>'+esc(g.r.d)+'</span></span><span class="abx-fr">›</span></button>';}).join("")+'</section>':'')+
+      (D.lavori.length?D.lavori.map(function(l,i){var piu=!!(l.dove||l.prima||l.dopo),dentro=coLuce(luce[l.stato])+'<span class="co-tx"><b>'+esc(l.titolo)+'</b><span>'+esc(nomi[l.stato]+(l.cosa?" · "+l.cosa:"")+" · "+coQuando(l.aggiornato_il))+'</span>'+(l.dove?'<span class="co-dove">'+esc(l.dove)+'</span>':'')+'</span>';
+        return piu?'<button type="button" class="co-r co-cl" data-co-l="'+i+'">'+dentro+'<span class="abx-fr">›</span></button>':'<div class="co-r">'+dentro+'</div>';}).join(""):'<p class="co-vuoto">Nessun lavoro scritto oggi.</p>')+'</section>'+
+    (guasti.length||D.segnalati.length?'<section class="abx-v co-bl"><h2>Guasti <span class="co-n">'+(guasti.length+D.segnalati.length)+'</span></h2>'+D.segnalati.map(function(g,i){
+        return '<div class="co-r">'+coLuce("guasto")+'<span class="co-tx"><b>'+esc(g.dove)+'</b><span>'+esc(g.testo)+'</span><span>'+esc((g.volte>1?g.volte+" volte · ":"")+coQuando(g.ultimo_il))+'</span></span><button type="button" class="co-az" data-co-g="'+i+'">Visto</button></div>';}).join("")+
+      guasti.map(function(g){return '<button type="button" class="co-r co-cl" data-co="'+g.p+'">'+coLuce("guasto")+'<span class="co-tx"><b>'+esc(P[g.p].t+" · "+g.r.t)+'</b><span>'+esc(g.r.d)+'</span></span><span class="abx-fr">›</span></button>';}).join("")+'</section>':'')+
     '</div>';
   $("#co-ricarica").onclick=function(){intControllo(true);};
   d.querySelectorAll("[data-co]").forEach(function(b){b.onclick=function(){coParte(P[b.getAttribute("data-co")]);};});
+  d.querySelectorAll("[data-co-l]").forEach(function(b){b.onclick=function(){coLavoro(D.lavori[+b.getAttribute("data-co-l")]);};});
+  d.querySelectorAll("[data-co-g]").forEach(function(b){b.onclick=function(){var g=D.segnalati[+b.getAttribute("data-co-g")];b.disabled=true;
+    db.rpc("fm_guasto_visto",{p_id:g.id}).then(function(r){if(r&&!r.error&&r.data==="ok"){D.segnalati=D.segnalati.filter(function(x){return x.id!==g.id;});coDisegna();return;}
+      b.disabled=false;b.textContent="Riprova";},function(){b.disabled=false;b.textContent="Riprova";});};});
   d.querySelectorAll("[data-co-sv]").forEach(function(b){b.onclick=function(){coSvApri(D.svil.card[+b.getAttribute("data-co-sv")]);};});
   d.querySelectorAll("[data-co-a]").forEach(function(b){b.onclick=function(){var x=A[+b.getAttribute("data-co-a")];
     if(x.u){window.open(x.u,"_blank","noopener");return;}
     if(x.sql){b.disabled=true;db.from("fm_sql_registro").update({stato:"lanciata"}).eq("numero",x.sql).select("numero").then(function(r){
       if(r.error||!r.data||!r.data.length){b.disabled=false;b.textContent="Riprova";return;}intControllo();});}};});
 }
+/* un lavoro di oggi: cosa è cambiato, dove si vede, com'era prima, com'è dopo (SQL 427) */
+function coLavoro(l){if(!l)return;
+  var riga=function(t,v){return v?'<div class="co-pd"><p class="et">'+t+'</p><p class="abx-t">'+esc(v)+'</p></div>':'';};
+  abxFoglio(l.titolo,riga("Cosa",l.cosa)+riga("Dove si vede",l.dove)+riga("Prima",l.prima)+riga("Dopo",l.dopo),"oro");}
 function coParte(p){if(!p)return;
   var w=abxFoglio(p.t,p.righe.map(function(r){var dentro=coLuce(r.s)+'<span class="co-tx"><b>'+esc(r.t)+'</b><span>'+esc(r.d)+'</span></span>';
       return r.u?'<a class="co-r co-cl" href="'+esc(r.u)+'" target="_blank" rel="noopener">'+dentro+'<span class="abx-fr">›</span></a>':'<div class="co-r">'+dentro+'</div>';}).join("")+
     (p.fuori?'<div class="abx-tasti"><a class="abx-oro co-fuori" href="'+esc(p.fuori[1])+'" target="_blank" rel="noopener">Apri '+esc(p.fuori[0])+'</a></div>':''),p.k);}
 
 document.head.insertAdjacentHTML("beforeend","<style>"+
+".co-dove{color:#f3dca6!important}.co-pd{margin:0 0 6px}.co-pd .et{margin:0 0 4px;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:#f3dca6}"+
 ".co-agg{margin:2px 4px 12px;font-size:14px;color:rgba(245,240,230,.65)}.co-link{border:0;background:none;color:#f3dca6;font:inherit;font-size:14px;text-decoration:underline;padding:0;cursor:pointer}"+
 ".co-tes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:14px}.co-t small{display:flex;align-items:center;gap:7px}"+
 ".co-due{display:grid;gap:14px}.co-bl{padding:18px 14px;display:flex;flex-direction:column;gap:9px}"+
@@ -6972,6 +6989,254 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
   ".so-piu{flex:none;padding:2px 9px;border-radius:99px;border:1px solid rgba(255,255,255,.18);font-size:16px;color:rgba(245,240,230,.8)}"+
   ".so-va{flex:none;color:#D4AF6A;font-weight:600;white-space:nowrap}"+
   "</style>");
+/* ORDINI E NEWSLETTER NEL GESTIONALE · SQL 426, scelte 7 e 8 di Gab 19/12 00:11 «ok tutto»:
+   «Ordini»: il nucleo vede tutti gli ordini dell'Emporio (anche chi ha comprato) e li segna spediti; il produttore vede solo le sue righe.
+   «Newsletter»: solo il nucleo, solo i numeri e «Esporta» (un file da scaricare, niente elenco a schermo).
+   Le tessere compaiono nel Gestionale di Integrator solo a chi ha qualcosa da vedere. */
+var ORD={lista:[],filtro:"da"};
+var ORD_STATO={pagato:"Pagato",spedito:"Spedito",annullato:"Annullato"};
+function ordEuro(n){return (Number(n)||0).toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";}
+function ordDaSpedire(o){return o.stato==="pagato";}
+function geOrdiniNewsletter(metti){
+  if(!db)return;
+  db.rpc("fm_ordini_gestionale",{p_giorni:90}).then(function(r){
+    if(vista!=="integrator"||!r||r.error)return;var l=r.data||[];
+    if(!l.length&&!io.nucleo)return;
+    ORD.lista=l;var n=l.filter(ordDaSpedire).length;
+    metti("#int-ge-ord",'<button type="button" class="abx-cd'+(n?' int-pieno':'')+'" id="int-ord" style="--k:var(--fm-terra)"><span class="abx-su"><strong class="int-n">'+n+'</strong><span class="abx-fr">›</span></span><b>Ordini</b><small>Da spedire</small></button>');
+    var b=$("#int-ord");if(b)b.onclick=ordApri;
+  },function(){});
+  if(io.nucleo)db.rpc("fm_newsletter_conta").then(function(r){
+    if(vista!=="integrator"||!r||r.error||!r.data)return;var c=r.data;
+    metti("#int-ge-nl",'<button type="button" class="abx-cd" id="int-nl" style="--k:var(--fm-acqua)"><span class="abx-su"><strong class="int-n">'+(Number(c.iscritti)||0)+'</strong><span class="abx-fr">›</span></span><b>Newsletter</b><small>Iscritti</small></button>');
+    var b=$("#int-nl");if(b)b.onclick=function(){nlApri(c);};
+  },function(){});
+}
+function ordApri(){
+  abxFoglio("Ordini",'<div class="ord-filtri" role="tablist" aria-label="Quali ordini"><button type="button" role="tab" data-ord-f="da">Da spedire</button><button type="button" role="tab" data-ord-f="tutti">Tutti</button></div><div id="ord-l"></div>',"terra");
+  document.querySelectorAll("[data-ord-f]").forEach(function(b){b.onclick=function(){ORD.filtro=b.getAttribute("data-ord-f");ordDisegna();};});
+  ordDisegna();
+}
+function ordIndirizzo(x){
+  if(!x)return "";if(typeof x==="string")return x;
+  if(typeof x==="object"){var p=[x.line1,x.line2,[x.postal_code,x.city].filter(Boolean).join(" "),x.state,x.country].filter(Boolean);
+    return p.length?p.join(", "):Object.keys(x).map(function(k){return x[k];}).filter(function(v){return typeof v==="string"&&v;}).join(", ");}
+  return "";
+}
+function ordDisegna(){
+  var e=$("#ord-l");if(!e)return;
+  document.querySelectorAll("[data-ord-f]").forEach(function(b){b.setAttribute("aria-selected",String(b.getAttribute("data-ord-f")===ORD.filtro));});
+  var l=ORD.filtro==="da"?ORD.lista.filter(ordDaSpedire):ORD.lista;
+  if(!l.length){e.innerHTML='<p class="abx-t">'+(ORD.filtro==="da"?"Niente da spedire.":"Nessun ordine negli ultimi 90 giorni.")+'</p>';return;}
+  e.innerHTML=l.map(function(o){
+    var righe=(o.righe||[]).map(function(r){return '<li>'+esc(String(r.quantita||1))+' × '+esc(r.nome||"")+(r.prezzo!=null?' · '+ordEuro(r.prezzo):'')+'</li>';}).join("");
+    var c=o.compratore||null,chi="";
+    if(c)chi='<div class="ord-chi">'+[c.nome,c.mail,c.telefono,ordIndirizzo(c.indirizzo)].filter(Boolean).map(function(v){return '<span>'+esc(String(v))+'</span>';}).join("")+'</div>';
+    return '<article class="ord-c'+(ordDaSpedire(o)?' ord-da':'')+'"><div class="ord-su"><b>N. '+esc(String(o.numero))+'</b><span>'+esc(quandoTm(o.creato_il))+'</span></div>'+
+      '<p class="ord-st">'+esc(ORD_STATO[o.stato]||o.stato)+(o.consegna?' · '+(o.consegna==="ritiro"?"Ritiro":"Spedizione"):'')+(o.totale!=null?' · '+ordEuro(o.totale):'')+'</p>'+
+      '<ul class="ord-r">'+righe+'</ul>'+chi+
+      (io.nucleo&&o.stato==="pagato"?'<button type="button" class="abx-oro ord-sped" data-ord-sp="'+esc(o.id)+'">Segna spedito</button><p class="ord-err" aria-live="polite"></p>':'')+
+    '</article>';}).join("");
+  e.querySelectorAll("[data-ord-sp]").forEach(function(b){b.onclick=function(){
+    var id=b.getAttribute("data-ord-sp"),err=b.nextElementSibling;b.disabled=true;
+    db.rpc("fm_ordine_spedito",{p_ordine:id}).then(function(r){
+      var t=r&&!r.error?r.data:"Non è andato, riprova tra poco.";
+      if(t==="ok"){ORD.lista.forEach(function(o){if(o.id===id)o.stato="spedito";});ordDisegna();var n=$("#int-ord .int-n");if(n)n.textContent=ORD.lista.filter(ordDaSpedire).length;return;}
+      b.disabled=false;if(err)err.textContent=t;
+    },function(){b.disabled=false;if(err)err.textContent="Non è andato, riprova tra poco.";});};});
+}
+function nlApri(c){
+  abxFoglio("Newsletter",'<div class="nl-n"><div><strong>'+(Number(c.iscritti)||0)+'</strong><span>Iscritti</span></div><div><strong>'+(Number(c.ultimi_30_giorni)||0)+'</strong><span>Ultimi 30 giorni</span></div><div><strong>'+(Number(c.disiscritti)||0)+'</strong><span>Disiscritti</span></div></div>'+
+    '<div class="abx-tasti"><button type="button" class="abx-oro" id="nl-esp">Esporta</button></div><p class="ord-err" id="nl-err" aria-live="polite"></p>',"acqua");
+  $("#nl-esp").onclick=function(){var b=this,err=$("#nl-err");b.disabled=true;
+    db.rpc("fm_newsletter_esporta").then(function(r){b.disabled=false;
+      if(!r||r.error){if(err)err.textContent="Non è andato, riprova tra poco.";return;}
+      var q=function(v){v=String(v==null?"":v);return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+      var csv="nome;mail;iscritto il\n"+(r.data||[]).map(function(x){return [x.nome,x.mail,x.iscritto_il?giornoRoma(x.iscritto_il):""].map(q).join(";");}).join("\n");
+      var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));
+      a.download="newsletter-"+new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Rome"})+".csv";document.body.appendChild(a);a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);
+    },function(){b.disabled=false;if(err)err.textContent="Non è andato, riprova tra poco.";});};
+}
+document.head.insertAdjacentHTML("beforeend","<style>"+
+".ord-filtri{display:flex;gap:8px;margin:0 0 12px}.ord-filtri button{min-height:44px;padding:0 18px;border-radius:99px;border:1px solid rgba(212,175,106,.45);background:rgba(255,255,255,.04);color:#f3dca6;font:inherit;font-size:16px;cursor:pointer}"+
+".ord-filtri button[aria-selected=true]{background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430;border-color:transparent;font-weight:600}"+
+".ord-c{border:1px solid rgba(255,255,255,.13);border-radius:20px;padding:14px;margin:0 0 10px;background:rgba(255,255,255,.05)}.ord-c.ord-da{border-color:rgba(212,175,106,.55)}"+
+".ord-su{display:flex;justify-content:space-between;gap:8px;font-size:18px}.ord-su span{color:rgba(245,240,230,.7);font-size:16px}"+
+".ord-st{margin:4px 0 8px;font-size:16px;color:#f3dca6}.ord-r{margin:0 0 8px;padding-left:20px;font-size:17px;line-height:1.45}"+
+".ord-chi{display:flex;flex-direction:column;gap:2px;font-size:16px;color:rgba(245,240,230,.85);margin:0 0 10px;overflow-wrap:anywhere}"+
+".ord-sped{width:100%}.ord-err{margin:6px 0 0;color:#E07A55;font-size:15px}"+
+".nl-n{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.nl-n div{border:1px solid rgba(255,255,255,.13);border-radius:20px;padding:14px 8px;text-align:center;background:rgba(255,255,255,.05)}"+
+".nl-n strong{display:block;font:600 34px/1 'Cormorant Garamond',serif;color:#6FA8D6}.nl-n span{font-size:15px;color:rgba(245,240,230,.8)}"+
+"</style>");
+/* «FAI DIVENTARE…» · SQL 425, scelta 1 di Gab 19/12 00:11 «ok tutto».
+   18/12 18:17 Gab: una voce deve poter «diventare» articolo del Giornale o prodotto dell'Emporio.
+   Nucleo e ruoli lo fanno subito: l'articolo nasce bozza (lo vede solo chi lo fa), il prodotto nasce «Da confermare».
+   Chi è entrato e non è ospite (karma yoga) lo propone; la proposta arriva nel Gestionale a nucleo e ruoli. */
+var DIV={prop:[]};
+function intDiventaTasto(n){return n&&n.tipo!=="parte"&&intPuo()?'<button type="button" data-diventa="'+n.id+'">Fai diventare…</button>':"";}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-diventa]");if(!b)return;
+  var n=INT.nodi&&INT.nodi[b.getAttribute("data-diventa")];if(n)divApri(n);});
+function divApri(n){
+  var scrive=intScrive();
+  var c=abxFoglio("Fai diventare…",'<p class="abx-t div-tit">'+esc(intTitolo(n))+'</p>'+
+    '<div class="div-scelte"><button type="button" class="abx-cd div-sc" data-div-c="articolo" style="--k:var(--fm-acqua)"><b>Articolo del Giornale</b><small>'+(scrive?"Nasce bozza":"Lo propone")+'</small></button>'+
+    '<button type="button" class="abx-cd div-sc" data-div-c="prodotto" style="--k:var(--fm-terra)"><b>Prodotto dell\'Emporio</b><small>'+(scrive?"Da confermare":"Lo propone")+'</small></button></div>'+
+    '<p class="div-esito" id="div-esito" aria-live="polite"></p>',"oro");
+  c.querySelectorAll("[data-div-c]").forEach(function(b){b.onclick=function(){var cosa=b.getAttribute("data-div-c"),es=$("#div-esito");
+    c.querySelectorAll("[data-div-c]").forEach(function(x){x.disabled=true;});es.textContent="Un momento…";
+    db.rpc("fm_integrator_diventa",{p_nodo:n.id,p_cosa:cosa}).then(function(r){
+      var t=r&&!r.error?r.data:(r&&r.error?errore(r.error):"Non è andato, riprova tra poco.");
+      if(t==="proposta"){es.innerHTML='Proposta mandata.';return;}
+      if(t!=="ok"){es.textContent=t;c.querySelectorAll("[data-div-c]").forEach(function(x){x.disabled=false;});return;}
+      if(cosa==="prodotto"){es.innerHTML='Fatto: il prodotto è in «Da confermare».';return;}
+      es.textContent="Fatto: l'articolo è in bozza.";
+      db.from("integrator_diventa").select("orma_id").eq("nodo_id",n.id).eq("cosa","articolo").eq("stato","fatto").order("fatto_il",{ascending:false}).limit(1).then(function(q){
+        var o=q&&!q.error&&q.data&&q.data[0]&&q.data[0].orma_id;if(!o||!$("#div-esito"))return;
+        $("#div-esito").innerHTML='Fatto: l\'articolo è in bozza. <a class="div-link" href="strumento.html?v=giornale&amp;articolo='+encodeURIComponent(o)+'">Apri l\'articolo ›</a>';});
+    },function(e){es.textContent=errore(e);c.querySelectorAll("[data-div-c]").forEach(function(x){x.disabled=false;});});};});
+}
+/* nel Gestionale, a nucleo e ruoli: le proposte del karma yoga da confermare */
+function geDiventa(metti){
+  if(!db||!intScrive())return;
+  db.from("integrator_diventa").select("id,nodo_id,cosa,creato_da,creato_il").eq("stato","proposta").order("creato_il",{ascending:false}).limit(50).then(function(r){
+    if(vista!=="integrator"||!r||r.error)return;DIV.prop=r.data||[];if(!DIV.prop.length)return;
+    metti("#int-ge-div",'<button type="button" class="abx-cd int-pieno" id="int-div" style="--k:var(--fm-oro)"><span class="abx-su"><strong class="int-n">'+DIV.prop.length+'</strong><span class="abx-fr">›</span></span><b>Fai diventare</b><small>Proposte</small></button>');
+    var b=$("#int-div");if(b)b.onclick=divProposte;
+  },function(){});
+}
+function divProposte(){
+  var c=abxFoglio("Fai diventare",'<div id="div-l"><p class="nota">Un momento…</p></div>',"oro");
+  var pronti=INT.nodi&&!INT.errore?Promise.resolve():intCarica();
+  Promise.all([pronti,leggiNomi(DIV.prop.map(function(p){return p.creato_da;}))]).then(function(){
+    var nodiCard=DIV.prop.map(function(p){return INT.nodi&&INT.nodi[p.nodo_id];}).filter(function(n){return n&&n.riga_id&&!INT.card[n.riga_id];});
+    var padri={};nodiCard.forEach(function(n){var v=INT.nodi[n.padre_id];if(v)padri[v.id]=v;});
+    return Promise.all(Object.keys(padri).map(function(k){return intCaricaCard(padri[k]);}));
+  }).then(divDisegna,divDisegna);
+}
+function divDisegna(){
+  var e=$("#div-l");if(!e)return;
+  if(!DIV.prop.length){e.innerHTML='<p class="abx-t">Niente da confermare.</p>';return;}
+  e.innerHTML=DIV.prop.map(function(p,i){var n=INT.nodi&&INT.nodi[p.nodo_id];
+    return '<article class="ord-c"><div class="ord-su"><b>'+(p.cosa==="articolo"?"Articolo":"Prodotto")+'</b><span>'+esc(quandoTm(p.creato_il))+'</span></div>'+
+      '<p class="abx-t">'+esc(n?intTitolo(n):"Riga del sistema informativo")+'</p>'+(nomi[p.creato_da]?'<p class="ord-st">'+esc(nomi[p.creato_da])+'</p>':'')+
+      '<div class="abx-tasti"><button type="button" class="abx-oro" data-div-si="'+i+'">Conferma</button><button type="button" class="abx-vuoto" data-div-no="'+i+'">Togli</button></div><p class="ord-err" aria-live="polite"></p></article>';}).join("");
+  e.querySelectorAll("[data-div-si],[data-div-no]").forEach(function(b){b.onclick=function(){
+    var si=b.hasAttribute("data-div-si"),p=DIV.prop[+b.getAttribute(si?"data-div-si":"data-div-no")],err=b.parentNode.nextElementSibling;
+    b.parentNode.querySelectorAll("button").forEach(function(x){x.disabled=true;});
+    db.rpc("fm_integrator_diventa_conferma",{p_id:p.id,p_si:si}).then(function(r){
+      var t=r&&!r.error?r.data:(r&&r.error?errore(r.error):"Non è andato, riprova tra poco.");
+      if(t==="ok"){DIV.prop=DIV.prop.filter(function(x){return x.id!==p.id;});divDisegna();var k=$("#int-div .int-n");if(k)k.textContent=DIV.prop.length;return;}
+      b.parentNode.querySelectorAll("button").forEach(function(x){x.disabled=false;});if(err)err.textContent=t;
+    },function(e){b.parentNode.querySelectorAll("button").forEach(function(x){x.disabled=false;});if(err)err.textContent=errore(e);});};});
+}
+document.head.insertAdjacentHTML("beforeend","<style>"+
+".div-tit{font-weight:600}.div-scelte{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:4px 0 10px}"+
+".div-sc{cursor:pointer;color:#F5F0E6;font:inherit}.div-sc b{font:600 24px/1.1 'Cormorant Garamond',serif}.div-sc small{font-size:15px;color:rgba(245,240,230,.75)}.div-sc:disabled{opacity:.55}"+
+".div-esito{margin:6px 2px 0;font-size:17px;color:#f3dca6}.div-link{color:#f3dca6;font-weight:600}"+
+"@media(max-width:420px){.div-scelte{grid-template-columns:1fr}}"+
+"</style>");
+/* COLONNE E INDICE ANALITICO DEL SISTEMA INFORMATIVO · SQL 425, scelte 2 e 3 di Gab 19/12 00:11 «ok tutto».
+   2 · chi, link e allegato su ogni riga: in colonna da computer, dentro la riga aperta da telefono; li cambiano nucleo e ruoli (fm_integrator_colonne).
+   3 · indice analitico (Termini, Enti, Persone, Media, Sigle) come nei manuali (OmniOutliner, 16/12): «Persone» lo vedono solo nucleo e ruoli. */
+var COL={persone:null},IDX={tipo:"termini",lista:null};
+var IDX_TIPI=[["termini","Termini"],["enti","Enti"],["persone","Persone"],["media","Media"],["sigle","Sigle"]];
+function colLink(u){return /^https:\/\//.test(u||"")?u:"";}
+function colAll(a){return String(a||"");}
+/* da computer: tre colonne in fondo alla riga */
+function intColonne(n){if(n.tipo==="parte")return "";
+  var chi=n.chi_id?(nomi[n.chi_id]||""):"",l=colLink(n.link),a=colAll(n.allegato);
+  return '<span class="io-cols"><span class="io-col io-col-chi">'+esc(chi)+'</span>'+
+    '<span class="io-col io-col-l">'+(l?'<a href="'+esc(l)+'" target="_blank" rel="noopener" aria-label="Link">↗</a>':'')+'</span>'+
+    '<span class="io-col io-col-a">'+(a?(colLink(a)?'<a href="'+esc(a)+'" target="_blank" rel="noopener" title="'+esc(a)+'">⎘</a>':'<span title="'+esc(a)+'">⎘</span>'):'')+'</span></span>';}
+/* da telefono, e nel modulo: dentro la riga aperta */
+function intColTel(n){if(n.tipo==="parte")return "";
+  if(INT.colmod===n.id)return colModulo(n);
+  var chi=n.chi_id?(nomi[n.chi_id]||""):"",l=colLink(n.link),a=colAll(n.allegato);
+  if(!chi&&!l&&!a)return "";
+  return '<div class="io-coltel">'+(chi?'<span><b>Chi</b> '+esc(chi)+'</span>':'')+
+    (l?'<span><b>Link</b> <a href="'+esc(l)+'" target="_blank" rel="noopener">'+esc(l.replace(/^https:\/\//,"").slice(0,40))+' ↗</a></span>':'')+
+    (a?'<span><b>Allegato</b> '+(colLink(a)?'<a href="'+esc(a)+'" target="_blank" rel="noopener">'+esc(a.replace(/^https:\/\//,"").slice(0,40))+' ↗</a>':esc(a))+'</span>':'')+
+'</div>';}
+function intColTasto(n){return n&&n.tipo!=="parte"&&intScrive()?'<button type="button" data-col-mod="'+n.id+'">Chi · link · allegato</button>':"";}
+function colModulo(n){var P=COL.persone;
+  return '<div class="io-colform" id="col-form"><label class="int-et" for="col-chi">Chi</label>'+
+    (P?'<select id="col-chi" class="int-ta int-ta1"><option value="">Nessuno</option>'+P.map(function(p){return '<option value="'+esc(p.persona_id)+'"'+(p.persona_id===n.chi_id?' selected':'')+'>'+esc(p.nome||"")+'</option>';}).join("")+'</select>':'<p class="nota">Un momento…</p>')+
+    '<label class="int-et" for="col-l">Link</label><input type="url" id="col-l" class="int-ta int-ta1" maxlength="1000" placeholder="https://" value="'+esc(n.link||"")+'">'+
+    '<label class="int-et" for="col-a">Allegato</label><input type="text" id="col-a" class="int-ta int-ta1" maxlength="1000" value="'+esc(n.allegato||"")+'">'+
+    '<div class="io-az io-az0"><button type="button" class="io-oro" data-col-salva="'+n.id+'">Salva</button><button type="button" data-col-annulla="1">Annulla</button><span class="nota" id="col-esito" aria-live="polite"></span></div></div>';}
+function colNomi(){var ids=Object.keys(INT.nodi||{}).map(function(k){return INT.nodi[k].chi_id;}).filter(Boolean);
+  var prima=ids.filter(function(x){return !(x in nomi);}).length;
+  if(!prima)return;leggiNomi(ids).then(function(){if(vista==="integrator"&&INT.spazio==="si"&&$("#int-ol"))intDisegna();});}
+document.addEventListener("click",function(ev){var t=ev.target.closest&&ev.target.closest("[data-col-mod],[data-col-salva],[data-col-annulla],[data-idx-apri]");if(!t)return;
+  if(t.hasAttribute("data-idx-apri")){idxApri();return;}
+  if(t.hasAttribute("data-col-annulla")){INT.colmod=null;intDisegna();return;}
+  if(t.hasAttribute("data-col-mod")){INT.colmod=t.getAttribute("data-col-mod");intDisegna();
+    if(!COL.persone)db.rpc("fm_persone_lavoro").then(function(r){COL.persone=((r&&!r.error&&r.data)||[]).slice().sort(function(a,b){return String(a.nome||"").localeCompare(String(b.nome||""),"it");});
+      if(INT.colmod)intDisegna();},function(){COL.persone=[];if(INT.colmod)intDisegna();});
+    return;}
+  var id=t.getAttribute("data-col-salva"),n=INT.nodi[id],es=$("#col-esito");if(!n)return;
+  var chi=$("#col-chi")?$("#col-chi").value||null:n.chi_id||null,l=$("#col-l").value.trim(),a=$("#col-a").value.trim();
+  if(l&&!/^https:\/\//.test(l)){es.textContent="Il link deve cominciare con https://";return;}
+  t.disabled=true;es.textContent="Salvo…";
+  db.rpc("fm_integrator_colonne",{p_nodo:id,p_chi:chi,p_link:l||null,p_allegato:a||null}).then(function(r){
+    var x=r&&!r.error?r.data:(r&&r.error?errore(r.error):"Non è andato, riprova tra poco.");
+    if(x!=="ok"){t.disabled=false;es.textContent=x;return;}
+    n.chi_id=chi;n.link=l||null;n.allegato=a||null;INT.colmod=null;
+    if(chi&&!(chi in nomi)){var p=(COL.persone||[]).filter(function(y){return y.persona_id===chi;})[0];if(p)nomi[chi]=p.nome||"";}
+    intDisegna();},function(e){t.disabled=false;es.textContent=errore(e);});});
+
+/* l'indice analitico, in un foglio che si apre dalla barra del Sistema informativo */
+function idxApri(){
+  if(IDX.tipo==="persone"&&!intScrive())IDX.tipo="termini";
+  var tipi=IDX_TIPI.filter(function(t){return t[0]!=="persone"||intScrive();});
+  var c=abxFoglio("Indice analitico",'<div class="ord-filtri idx-tab" role="tablist" aria-label="Indice analitico">'+tipi.map(function(t){return '<button type="button" role="tab" data-idx-t="'+t[0]+'">'+t[1]+'</button>';}).join("")+'</div>'+
+    '<div id="idx-l"><p class="nota">Un momento…</p></div>'+(intScrive()?'<div id="idx-nuovo"></div>':''),"etere");
+  c.querySelectorAll("[data-idx-t]").forEach(function(b){b.onclick=function(){IDX.tipo=b.getAttribute("data-idx-t");idxDisegna();};});
+  db.from("integrator_indice").select("id,tipo,termine,spiega,nodo_id").order("termine").limit(3000).then(function(r){
+    IDX.lista=r&&!r.error?(r.data||[]):null;IDX.errore=!r||!!r.error;idxDisegna();},function(){IDX.lista=null;IDX.errore=true;idxDisegna();});
+}
+function idxDisegna(){
+  var e=$("#idx-l");if(!e)return;
+  document.querySelectorAll("[data-idx-t]").forEach(function(b){b.setAttribute("aria-selected",String(b.getAttribute("data-idx-t")===IDX.tipo));});
+  if(IDX.errore){e.innerHTML='<p class="abx-t">Non risponde, riprova tra poco.</p>';return;}
+  var l=(IDX.lista||[]).filter(function(x){return x.tipo===IDX.tipo;}).sort(function(a,b){return a.termine.localeCompare(b.termine,"it",{sensitivity:"base"});});
+  var ini="";
+  e.innerHTML=l.length?l.map(function(x){var n=x.nodo_id&&INT.nodi&&INT.nodi[x.nodo_id],L=x.termine.charAt(0).toUpperCase(),h="";
+    if(L!==ini){ini=L;h+='<p class="idx-let">'+esc(L)+'</p>';}
+    return h+'<div class="idx-r"><b>'+esc(x.termine)+'</b>'+(x.spiega?'<span>'+esc(x.spiega)+'</span>':'')+
+      '<span class="idx-az">'+(n?'<button type="button" class="co-link" data-idx-vai="'+esc(x.nodo_id)+'">'+esc(intSigla(n)+" · "+intTitolo(n))+' ›</button>':'')+
+      (intScrive()?'<button type="button" class="co-link idx-togli" data-idx-togli="'+esc(x.id)+'">Togli</button>':'')+'</span></div>';}).join(""):'<p class="abx-t">Ancora niente.</p>';
+  e.querySelectorAll("[data-idx-vai]").forEach(function(b){b.onclick=function(){abxChiudi();intMostra(b.getAttribute("data-idx-vai"));};});
+  e.querySelectorAll("[data-idx-togli]").forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-idx-togli");b.disabled=true;
+    db.from("integrator_indice").delete().eq("id",id).then(function(r){if(r&&r.error){b.disabled=false;b.textContent="Riprova";return;}
+      IDX.lista=IDX.lista.filter(function(x){return x.id!==id;});idxDisegna();},function(){b.disabled=false;b.textContent="Riprova";});};});
+  var f=$("#idx-nuovo");if(!f)return;
+  var qui=INT.qui&&INT.nodi&&INT.nodi[INT.qui];
+  f.innerHTML='<h3 class="abx-sotto">Aggiungi a '+esc((IDX_TIPI.filter(function(t){return t[0]===IDX.tipo;})[0]||["",""])[1])+'</h3>'+
+    '<label class="int-et" for="idx-ter">Termine</label><input type="text" id="idx-ter" class="int-ta int-ta1" maxlength="160">'+
+    '<label class="int-et" for="idx-sp">Spiegazione</label><textarea id="idx-sp" class="int-ta" rows="3" maxlength="600"></textarea>'+
+    (qui?'<label class="idx-lega"><input type="checkbox" id="idx-qui" checked> Collega a '+esc(intSigla(qui)+" · "+intTitolo(qui))+'</label>':'')+
+    '<div class="abx-tasti"><button type="button" class="abx-oro" id="idx-salva">Aggiungi</button></div><p class="ord-err" id="idx-err" aria-live="polite"></p>';
+  $("#idx-salva").onclick=function(){var t=$("#idx-ter").value.trim(),s=$("#idx-sp").value.trim(),err=$("#idx-err"),b=this;
+    if(!t){err.textContent="Scrivi il termine.";return;}
+    b.disabled=true;err.textContent="";
+    db.from("integrator_indice").insert({tipo:IDX.tipo,termine:t,spiega:s||null,nodo_id:qui&&$("#idx-qui")&&$("#idx-qui").checked?qui.id:null}).select("id,tipo,termine,spiega,nodo_id").then(function(r){
+      b.disabled=false;if(!r||r.error){err.textContent=r&&r.error&&r.error.code==="23505"?"C'è già.":errore(r&&r.error);return;}
+      IDX.lista=(IDX.lista||[]).concat(r.data||[]);idxDisegna();},function(e){b.disabled=false;err.textContent=errore(e);});};
+}
+document.head.insertAdjacentHTML("beforeend","<style>"+
+".io-cols{display:none}"+
+"@media(min-width:900px){.io-cols{flex:none;display:grid;grid-template-columns:120px 26px 26px;gap:6px;align-items:center;padding-top:8px;font-size:14px;color:rgba(245,240,230,.7)}"+
+".io-col{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.io-col a,.io-col span{color:#f3dca6;text-decoration:none}}"+
+".io-coltel{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:6px 0 8px;font-size:16px;color:rgba(245,240,230,.85)}.io-coltel b{font-weight:600;color:#f3dca6;margin-right:4px}.io-coltel a{color:#f3dca6;overflow-wrap:anywhere}"+
+".io-colb{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid rgba(212,175,106,.45);background:rgba(255,255,255,.04);color:#f3dca6;font:inherit;font-size:15px;cursor:pointer}"+
+".io-colform{margin:6px 0 10px}"+
+".idx-tab{flex-wrap:wrap}.idx-let{margin:14px 2px 4px;font:600 22px/1 'Cormorant Garamond',serif;color:#B08AE0}"+
+".idx-r{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.05);margin:0 0 6px;font-size:17px}.idx-r span{font-size:16px;color:rgba(245,240,230,.8)}"+
+".idx-az{display:flex;flex-wrap:wrap;gap:12px}.idx-togli{color:rgba(245,240,230,.6)!important}.idx-lega{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:16px}"+
+"@media(min-width:900px){.io-coltel{display:none}}"+
+"</style>");
 /* CARTELLE: i cinque elementi, con i file già mandati che chi guarda può leggere */
 var cartella="tutte";
 /* I MIEI DATI · 19 ott 12:37, Gab: «i dati account va inserita […] mostrami la finestra e all ok rendi tutto operativo, nessuna voce deve portare al vuoto».
