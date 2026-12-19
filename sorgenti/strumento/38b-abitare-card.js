@@ -29,7 +29,7 @@ function abxFoglio(tit,dentro,el){
 function abxChiudi(){var f=$("#abx-foglio");if(f)f.remove();document.body.classList.remove("abx-aperto");}
 document.addEventListener("keydown",function(ev){if(ev.key==="Escape"&&$("#abx-foglio"))abxChiudi();});
 document.addEventListener("click",function(ev){if(ev.target.closest&&ev.target.closest("#nav button"))abxChiudi();},true);
-function abxCondividi(){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=obiettivi";
+function abxCondividi(){var u="https://app.felicitasmundi.com/pagine/abitare.html";
   if(navigator.share){navigator.share({title:"Abitare · FelicitasMundi",url:u}).catch(function(){});return;}
   if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){var b=$("#abx-cond");if(b){b.textContent="Copiato";setTimeout(function(){if($("#abx-cond"))$("#abx-cond").textContent="Condividi";},1500);}});}
 

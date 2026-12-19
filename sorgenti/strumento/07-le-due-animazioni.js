@@ -271,7 +271,7 @@ function vCoscienza(){
   var CONDIVIDI_IC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>';
   c.innerHTML='<div class="cv-testa"><span class="cv-sopra">Cervello Digitale Evoluto</span><button type="button" class="cv-cond" id="cv-cond">'+CONDIVIDI_IC+'Condividi</button></div>'+
     '<h1 class="cv-h1">Coscienza</h1><div class="cv-cerca" style="max-width:680px;margin:0 auto;padding:0 16px">'+(typeof cercaHTML==="function"?cercaHTML():'')+'</div><div id="lc-box"></div>';
-  $("#cv-cond").onclick=function(){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=coscienza",t="Cervello · FelicitasMundi";
+  $("#cv-cond").onclick=function(){var u="https://app.felicitasmundi.com/pagine/coscienza.html",t="Coscienza · FelicitasMundi";
     if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
     window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");};
   /* la mappa della Coscienza dentro Base filosofica: si apre dentro l'app, con «‹ Indice» per tornare */

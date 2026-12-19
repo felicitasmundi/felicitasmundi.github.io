@@ -237,8 +237,29 @@ async function giroCondividiApp(browser) {
       if (!toccato) { rotto(dove, 'manca «Condividi» in alto'); continue; }
       await sleep(800);
       const dopo = await page.evaluate(() => (window.__condivisi || []).length);
-      if (dopo <= prima) rotto(dove, '«Condividi» non apre la condivisione del telefono (copia solo il link)');
-      else fatti.push(dove + ' · Condividi');
+      if (dopo <= prima) { rotto(dove, '«Condividi» non apre la condivisione del telefono (copia solo il link)'); continue; }
+      fatti.push(dove + ' · Condividi');
+      // 19/12 · Gab: «se io sono sul giornale e condivido il giornale, esce quello come pagina e non la pagina espandi».
+      // Il link condiviso deve avere nell'anteprima il nome della pagina e la copertina, e chi lo apre deve arrivare su quella pagina.
+      const link = await page.evaluate(() => window.__condivisi[window.__condivisi.length - 1]);
+      const { ctx: c2, page: p2 } = await apri(browser, 'telefono', dove + ' · link');
+      try {
+        // la pagina del link si legge prima di aprirla (apre subito l'app e il suo testo non si legge piu'): dallo stesso sito, con fetch
+        await p2.goto(BASE + '/robots.txt', { waitUntil: 'domcontentloaded', timeout: 30000 });
+        const testa = await p2.evaluate(u => fetch(u, { cache: 'no-store' }).then(r => r.ok ? r.text() : '', () => ''), link);
+        await p2.goto(link, { waitUntil: 'domcontentloaded', timeout: 30000 });
+        const ogT = (testa.match(/property="og:title" content="([^"]*)"/) || [])[1] || '';
+        const ogI = (testa.match(/property="og:image" content="([^"]*)"/) || [])[1] || '';
+        if (!ogI) rotto(dove, `il link condiviso (${link}) non ha la copertina`);
+        if (!ogT.toLowerCase().includes(nome.toLowerCase())) rotto(dove, `l'anteprima del link condiviso dice «${ogT || 'niente'}» invece di «${nome}»`);
+        await p2.waitForURL(/strumento\.html/, { timeout: 15000 }).catch(() => {});
+        await p2.locator('#nav button').first().waitFor({ timeout: 20000 }).catch(() => {});
+        await sleep(2500);
+        const arrivo = await p2.evaluate(() => { const a = [...document.querySelectorAll('#nav button')].find(b => b.getAttribute('aria-current')); return a ? a.textContent.trim() : ''; });
+        if (arrivo !== nome) rotto(dove, `chi apre il link condiviso arriva su «${arrivo || 'niente'}» invece di «${nome}»`);
+        else fatti.push(dove + ' · link condiviso porta a ' + nome);
+      } catch (e) { rotto(dove, 'il link condiviso non si apre: ' + String(e.message).split('\n')[0].slice(0, 120)); }
+      await c2.close();
     }
   } catch (e) { rotto(D, 'percorso interrotto: ' + String(e.message).split('\n')[0].slice(0, 160)); }
   await ctx.close();
