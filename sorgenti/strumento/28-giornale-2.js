@@ -31,6 +31,9 @@ if(GZ_DEEP){apriA["gz"+GZ_DEEP]=true;
   /* se il Giornale si ridisegna mentre l'articolo è aperto, si rimette subito l'articolo da solo (senza un attimo vuoto) */
   try{mo=new MutationObserver(passo);var oss=function(){var c=document.getElementById("corpo");if(c)mo.observe(c,{childList:true,subtree:true});else setTimeout(oss,100);};oss();}catch(e){}
   })();}
+/* l'articolo aperto da link, appena letto, si rimette anche se il Giornale si ridisegna prima di avere tutto */
+function gzSoloMetti(){var x=vGiornale.solo,A=$("#g4-art");
+  if(!x||!GZ_DEEP||x.o.id!==GZ_DEEP||vista!=="giornale"||giorno!==0||!A||A.querySelector('[data-gz-apri]'))return;gzMetti([x],{});}
 function vGiornale(){
   var c=$("#corpo"),g=new Date();g.setHours(0,0,0,0);g.setDate(g.getDate()+giorno);
   var da=g.getTime(),a=da+864e5;
@@ -48,6 +51,23 @@ function vGiornale(){
   /* 1/12/2026, Gab: «perchè nel giormale non c e piu l avvento?deve rimanere fino a domenica» → gli articoli in evidenza (SQL 340)
      restano nel Giornale di oggi fino al giorno scelto, anche dopo il giorno in cui sono usciti */
   var evRpc=(db&&giorno===0)?db.rpc("fm_giornale_in_evidenza").then(function(r){return r&&!r.error&&Array.isArray(r.data)?r.data:[];},function(){return [];}):Promise.resolve([]);
+  /* 18/12 · prima il contenuto (Gab 14/12 8:12, «Ok per i punti» 8:26): l'articolo aperto da link esce appena arrivano
+     le due letture degli articoli, l'autore e il contenuto in più, senza aspettare le altre parti del Giornale che restano nascoste dietro */
+  if(GZ_DEEP&&giorno===0&&!vGiornale.primo){vGiornale.primo=1;var idp=GZ_DEEP;
+    /* 19/12 · con tante persone insieme il database mette in fila le letture: le altre parti del Giornale partono
+       solo quando l'articolo è arrivato (al massimo dopo 4 s), così l'articolo non fa la fila dietro di loro */
+    var arrivato;vGiornale.attesa=new Promise(function(ok){arrivato=ok;setTimeout(ok,4000);});
+    var exP=GZ_EXTRA[idp]!==undefined?Promise.resolve():fetch("/giornale/extra/"+idp+".html",{cache:"no-cache"}).then(function(r){return r.ok?r.text():"";},function(){return "";}).then(function(h){if(GZ_EXTRA[idp]===undefined)GZ_EXTRA[idp]=/^\s*<!doctype|<html/i.test(h||"")?"":(h||"");});
+    Promise.all([evRpc,artRpc,gzLeggiParole(),exP,db?db.rpc("fm_giornale_autori",{p_ids:[idp]}).then(function(r){return r&&!r.error&&Array.isArray(r.data)?r.data:[];},function(){return [];}):[]]).then(function(v){
+      if(GZ_DEEP!==idp)return;
+      var ev=(v[0]||[]).map(function(o,i){return o.id===idp?(o.ordine||50+i):0;}).filter(Boolean)[0];
+      var o=(v[0]||[]).concat(v[1]||[]).filter(function(o){return o&&o.id===idp&&o.tipo==="articolo";})[0];
+      if(!o||(o.visibilita!=="pubblico"&&!io.id))return;
+      (v[4]||[]).forEach(function(z){if(z.id===idp&&z.autore)o.autore=z.autore;});o.orma_file=o.orma_file||[];
+      vGiornale.solo={o:o,t:new Date(o.inizio_il||o.momento).getTime(),ev:ev};gzSoloMetti();
+    }).then(function(){requestAnimationFrame(function(){arrivato();});},function(){arrivato();});}
+  gzSoloMetti();
+  (vGiornale.attesa||Promise.resolve()).then(function(){if(vista!=="giornale"||giorno!==questo||!document.body.contains(c.firstChild))return;
   Promise.all([ormeDelGiorno(da,a),lezioni(),artRpc,dirette(),evRpc]).then(function(v){
     if(vista!=="giornale"||giorno!==questo)return;
     var voci=v[0].map(function(o){return {o:o,t:new Date(o.inizio_il||o.momento).getTime()};}).filter(function(x){return x.t>=da&&x.t<a;});
@@ -84,6 +104,7 @@ function vGiornale(){
   });
   g4Riempi(da,a,questo);
   g4VideoOggi();g4Cielo();g4Cervello(da,a,questo);g4Dirette(questo);g4Argomenti();g4Emporio(da,questo);
+  });
 }
 function mediaHTML(o,firme){
   return (o.orma_file||[]).map(function(f){var u=firme[f.indirizzo];if(!u)return "";
