@@ -7,7 +7,7 @@ function g4Cervello(da,a,questo){
   var card=db.from("cervello_righe").select("id,testo,scritta_il,capitolo_id,cervello_capitoli(id,titolo,livello)")
     .gte("scritta_il",dI).lt("scritta_il",aI).order("scritta_il",{ascending:true}).limit(60)
     .then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];});
-  var voci=db.from("cervello_capitoli").select("id,titolo,livello,aperto_il")
+  var voci=!io.id?Promise.resolve([]):db.from("cervello_capitoli").select("id,titolo,livello,aperto_il")
     .gte("aperto_il",dI).lt("aperto_il",aI).not("livello","is",null).order("aperto_il",{ascending:true}).limit(20)
     .then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];});
   Promise.all([card,voci]).then(function(v){

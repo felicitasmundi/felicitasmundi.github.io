@@ -54,6 +54,9 @@ function vGiornale(){
   /* 18/12 · prima il contenuto (Gab 14/12 8:12, «Ok per i punti» 8:26): l'articolo aperto da link esce appena arrivano
      le due letture degli articoli, l'autore e il contenuto in più, senza aspettare le altre parti del Giornale che restano nascoste dietro */
   if(GZ_DEEP&&giorno===0&&!vGiornale.primo){vGiornale.primo=1;var idp=GZ_DEEP;
+    /* 19/12 · con tante persone insieme il database mette in fila le letture: le altre parti del Giornale partono
+       solo quando l'articolo è arrivato (al massimo dopo 4 s), così l'articolo non fa la fila dietro di loro */
+    var arrivato;vGiornale.attesa=new Promise(function(ok){arrivato=ok;setTimeout(ok,4000);});
     var exP=GZ_EXTRA[idp]!==undefined?Promise.resolve():fetch("/giornale/extra/"+idp+".html",{cache:"no-cache"}).then(function(r){return r.ok?r.text():"";},function(){return "";}).then(function(h){if(GZ_EXTRA[idp]===undefined)GZ_EXTRA[idp]=/^\s*<!doctype|<html/i.test(h||"")?"":(h||"");});
     Promise.all([evRpc,artRpc,gzLeggiParole(),exP,db?db.rpc("fm_giornale_autori",{p_ids:[idp]}).then(function(r){return r&&!r.error&&Array.isArray(r.data)?r.data:[];},function(){return [];}):[]]).then(function(v){
       if(GZ_DEEP!==idp)return;
@@ -62,8 +65,9 @@ function vGiornale(){
       if(!o||(o.visibilita!=="pubblico"&&!io.id))return;
       (v[4]||[]).forEach(function(z){if(z.id===idp&&z.autore)o.autore=z.autore;});o.orma_file=o.orma_file||[];
       vGiornale.solo={o:o,t:new Date(o.inizio_il||o.momento).getTime(),ev:ev};gzSoloMetti();
-    });}
+    }).then(function(){requestAnimationFrame(function(){arrivato();});},function(){arrivato();});}
   gzSoloMetti();
+  (vGiornale.attesa||Promise.resolve()).then(function(){if(vista!=="giornale"||giorno!==questo||!document.body.contains(c.firstChild))return;
   Promise.all([ormeDelGiorno(da,a),lezioni(),artRpc,dirette(),evRpc]).then(function(v){
     if(vista!=="giornale"||giorno!==questo)return;
     var voci=v[0].map(function(o){return {o:o,t:new Date(o.inizio_il||o.momento).getTime()};}).filter(function(x){return x.t>=da&&x.t<a;});
@@ -100,6 +104,7 @@ function vGiornale(){
   });
   g4Riempi(da,a,questo);
   g4VideoOggi();g4Cielo();g4Cervello(da,a,questo);g4Dirette(questo);g4Argomenti();g4Emporio(da,questo);
+  });
 }
 function mediaHTML(o,firme){
   return (o.orma_file||[]).map(function(f){var u=firme[f.indirizzo];if(!u)return "";

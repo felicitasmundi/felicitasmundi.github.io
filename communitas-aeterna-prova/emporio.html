@@ -162,6 +162,7 @@ h2.sez{font:600 32px/1.1 "Cormorant Garamond",serif;margin:0 4px 12px}
 /* copertina: il video del giro, intero, mai ritagliato */
 .cop{position:relative;border-radius:30px;overflow:hidden;border:1px solid rgba(212,175,106,.45);box-shadow:0 20px 50px rgba(201,161,90,.22);background:#0b1434;cursor:pointer;display:block;width:100%;padding:0;color:inherit;text-align:left}
 .cop .fondo{position:absolute;inset:-30px;background:url(emporio-giro/copertina.jpg?v=2) center/cover;filter:blur(28px) brightness(.55)}
+.giro-fondo{margin-top:22px}
 .cop video{position:relative;display:block;height:440px;max-width:100%;margin:0 auto;object-fit:contain}
 .cop .su{position:absolute;left:0;right:0;bottom:0;padding:18px;display:flex;justify-content:space-between;align-items:flex-end;background:linear-gradient(transparent,rgba(5,11,31,.85))}
 .cop small{display:block;font-size:16px;letter-spacing:.16em;text-transform:uppercase;color:var(--oro2)}
@@ -214,9 +215,6 @@ h2.sez{font:600 32px/1.1 "Cormorant Garamond",serif;margin:0 4px 12px}
     <div class="tasti-e"><button type="button" class="cond" id="e-cond"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Condividi</button><button type="button" class="tondo" id="e-carr" aria-label="Carrello"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><span class="num" id="e-num" hidden>0</span></button></div></div>
   <p class="esito" id="pagato" hidden>Pagamento ricevuto.</p>
   <div class="apri-e">
-    <button type="button" class="cop" id="e-giro" aria-label="Guarda il giro dell'Emporio"><span class="fondo"></span>
-      <video src="emporio-giro/copertina.mp4?v=2" poster="emporio-giro/copertina.jpg?v=2" autoplay muted loop playsinline preload="metadata"></video>
-      <span class="su"><span><small>Emporio</small><b>Il giro</b></span><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></span></span></button>
     <div id="e-cassette"></div>
   </div>
   <p class="et sez">Categorie</p><h2 class="sez">Tutto l'Emporio</h2>
@@ -242,6 +240,12 @@ h2.sez{font:600 32px/1.1 "Cormorant Garamond",serif;margin:0 4px 12px}
     </div>
   </section>
   <div id="corpo"><p class="nota">Un momento…</p></div>
+  <!-- 19/12 Gab: «su emporio il video mettilo nella parte finale della pagina»: prima i prodotti, il video in fondo; parte quando si vede -->
+  <div class="giro-fondo">
+    <button type="button" class="cop" id="e-giro" aria-label="Guarda il giro dell'Emporio"><span class="fondo"></span>
+      <video src="emporio-giro/copertina.mp4?v=2" poster="emporio-giro/copertina.jpg?v=2" muted loop playsinline preload="none"></video>
+      <span class="su"><span><small>Emporio</small><b>Il giro</b></span><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></span></span></button>
+  </div>
 </div>
 <div class="pannello" id="pannello" hidden>
   <div class="pagina">
@@ -445,6 +449,8 @@ window.FMCarrello=FMCarrello;
   $("#e-carr").onclick=function(){FMCarrello.apri();};
   var sch=$("#e-schermo"),gv=sch.querySelector("video");
   function chiudi(){gv.pause();sch.hidden=true;document.body.style.overflow="";}
+  (function(){var cv=document.querySelector("#e-giro video");if(!cv)return;if(!("IntersectionObserver" in window)){cv.preload="metadata";return;}
+    new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){var p=cv.play();if(p&&p.catch)p.catch(function(){});}else cv.pause();});},{rootMargin:"200px"}).observe(cv);})();
   $("#e-giro").onclick=function(){sch.hidden=false;document.body.style.overflow="hidden";gv.currentTime=0;var p=gv.play();if(p&&p.catch)p.catch(function(){});};
   $("#e-chiudi").onclick=chiudi;document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!sch.hidden)chiudi();});
   /* 13/12 Gab «Pubblica»: icone disegnate per categoria (stampante, spiga, foglia, flacone, vaso, maglietta, sedia, candela, libro, campana tibetana, schermo) */
