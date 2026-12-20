@@ -741,7 +741,7 @@ html.fm-scala .gz-occ0{zoom:calc(1/var(--fm-scala))}
 
 /* parte alta del Giornale: la carta del giorno (scelta 19/12) */
 .gzB-cielo{position:relative;overflow:hidden;margin:10px 0 0;padding:28px 34px;border-radius:30px;border:1px solid rgba(255,255,255,.14);background:radial-gradient(120% 90% at 85% 0%,rgba(176,138,224,.55),rgba(111,168,214,.18) 45%,rgba(10,20,48,.4) 80%),rgba(255,255,255,.04);box-shadow:0 24px 60px rgba(5,11,31,.5)}
-.gzB-su{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.gzB-su{display:flex;justify-content:space-between;align-items:center;gap:12px}.gzB-su .gzB-occ{white-space:nowrap}.gzB-su-t{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 .gzB-occ{margin:0;font-family:var(--sans);font-size:14px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--oro)}
 .gzB-giorno{display:flex;align-items:center;gap:16px;margin-top:6px}
 .gzB-num,.gzB-mese{flex:none;white-space:nowrap;overflow-wrap:normal;word-break:normal}
@@ -4291,9 +4291,10 @@ function g4Testa(g){
   var gG=g.getDate(),gS=g.toLocaleDateString("it-IT",{weekday:"long"}),gM=g.toLocaleDateString("it-IT",{month:"long"});
   var sc=typeof scTasto==="function"?scTasto("gz-scarica"):"",cond=gzCondividiB({id:G4_ANIM_ID,titolo:"Cervello Digitale Evoluto",visibilita:"pubblico"});
   var frase="Sistema di Coscienza per aziende, gruppi di lavoro e Individui in cammino";
+  /* 20/12 Gab: «e lì in quel design che va aggiunto il tasto app» → «Scarica l'app» sale nella testata, accanto a Condividi (prima era sotto l'animazione) */
   /* 19/12 · regola dell'11/12: «Condividi» in alto anche nel Giornale (prima c'era solo sotto l'animazione e dentro gli articoli) */
-  var testa='<section class="gzB-cielo"><div class="gzB-su"><p class="gzB-occ">Giornale</p><button type="button" class="abx-cond" id="gz-cond">Condividi</button></div><div class="gzB-giorno"><span class="gzB-num">'+gG+'</span><span class="gzB-mese">'+esc(gS)+'<br>'+esc(gM)+'<small>Edizione delle 9</small></span><span class="gzB-luna" title="'+esc(L.nome)+'">'+L.svg+'</span></div><p class="gzB-righe" id="g4-cielo" hidden></p></section>'+
-    '<div id="g4-onda" style="margin-top:16px"></div><section id="g4-anim" class="gzB-prima"><div class="gzB-vetro">'+videoHTML("cervello")+'</div><h2 class="gzB-tit">Cervello Digitale Evoluto</h2><p class="gzB-frase">'+frase+'</p><div class="gzB-tasti">'+cond+sc+'</div></section>';
+  var testa='<section class="gzB-cielo"><div class="gzB-su"><p class="gzB-occ">Giornale</p><span class="gzB-su-t">'+sc+'<button type="button" class="abx-cond" id="gz-cond">Condividi</button></span></div><div class="gzB-giorno"><span class="gzB-num">'+gG+'</span><span class="gzB-mese">'+esc(gS)+'<br>'+esc(gM)+'<small>Edizione delle 9</small></span><span class="gzB-luna" title="'+esc(L.nome)+'">'+L.svg+'</span></div><p class="gzB-righe" id="g4-cielo" hidden></p></section>'+
+    '<div id="g4-onda" style="margin-top:16px"></div><section id="g4-anim" class="gzB-prima"><div class="gzB-vetro">'+videoHTML("cervello")+'</div><h2 class="gzB-tit">Cervello Digitale Evoluto</h2><p class="gzB-frase">'+frase+'</p><div class="gzB-tasti">'+cond+'</div></section>';
   return '<div class="gz">'+testa+'<p class="gz-quanti" id="gz-quanti" hidden></p>'+
       '<div id="g4-dir" hidden></div><div id="g4-art"></div><div id="g4-cerv" hidden></div><div id="g4-arg" hidden></div><div id="g4-oggi" style="margin-top:22px"></div><div class="gz-doppio"></div></div>'+
     '<div class="g4-apre"><p class="grande" id="g4-mosse" hidden></p></div>'+
