@@ -6051,28 +6051,17 @@ function abxCondividi(){var u="https://app.felicitasmundi.com/pagine/abitare.htm
 
 function vObiettivi(){
   if(!io.id||window.fmObTutti){vObiettiviTutti();return;}
-  var c=$("#corpo"),guido=settGuido(),fmt={timeZone:"Europe/Rome"},oggi=new Date().toLocaleDateString("sv-SE",fmt);
-  var d0=new Date(oggi+"T12:00"),lun=new Date(d0);lun.setDate(d0.getDate()-((d0.getDay()+6)%7));var dom=new Date(lun);dom.setDate(lun.getDate()+6);
-  var domS=dom.toLocaleDateString("sv-SE"),gm={day:"numeric",month:"long"},GG=["lun","mar","mer","gio","ven","sab","dom"],giorni=[];
-  for(var i=0;i<7;i++){var g=new Date(lun);g.setDate(lun.getDate()+i);giorni.push(g.toLocaleDateString("sv-SE"));}
+  var c=$("#corpo"),guido=settGuido();
+  /* 20/12 Gab: in Abitare restano solo i Ponti e il contatto per l'assistenza. L'Agenda è in Integrator (Comunicare)
+     e nella striscia di oggi in alto; Integrator si apre dall'icona accanto all'iniziale. */
   c.innerHTML='<div class="abx">'+
-    '<div class="abx-testa"><div><span class="abx-sopra">Settimana dal '+esc(lun.toLocaleDateString("it-IT",gm))+' al '+esc(dom.toLocaleDateString("it-IT",gm))+'</span><h1>Abitare</h1></div>'+
+    '<div class="abx-testa"><div><h1>Abitare</h1></div>'+
       '<button type="button" class="abx-cond" id="abx-cond">Condividi</button></div>'+
-    '<div id="abx-op"></div>'+abpHTML()+
-    '<button type="button" class="abx-ag abx-v" data-abx="ob"><span class="abx-ag-t"><b>Agenda</b><span aria-hidden="true">›</span></span><span class="abx-gg">'+
-      giorni.map(function(d,k){return '<span'+(d===oggi?' class="oggi"':'')+' data-g="'+d+'">'+GG[k]+'<b>'+(+d.slice(8))+'</b><u></u></span>';}).join("")+'</span></button>'+
-    (typeof intPuo==="function"&&intPuo()?'<div class="abx-bento" id="abx-bento"><button type="button" class="abx-cd larga" id="abx-int" style="--k:var(--fm-oro)"><span class="abx-su"><span class="int-ic">▤</span><span class="abx-fr">›</span></span><b>Integrator</b><small>Sistema informativo e gestionale</small></button></div>':'')+
-    abpAssHTML()+'</div>';
+    abpHTML()+abpAssHTML()+'</div>';
   legaVai(c);
   $("#abx-cond").onclick=abxCondividi;
-  /* 16/12 Gab: «abitare diventa sempre piu un area dedicata all autosufficienza» · «in abitare può esserci l agenda generica da guardare
-     per sapere cosa c e in giro» · «ponti rimane su abitare». Libro contabile, Contatti, Contenuti, Obiettivi, I miei prodotti, Cassa,
-     Da confermare, Voci dell'indice, Persone e le azioni sono in Integrator (38d-integrator.js). */
-  var ib=$("#abx-int");if(ib)ib.onclick=function(){vai("integrator");};
-  abxOperativo(guido);abpLega(c);
-  /* i puntini della settimana: gli incontri in agenda */
-  agLeggi().then(function(l){if(vista!=="obiettivi")return;(l||[]).forEach(function(x){abxPunto(x.giorno,"acqua");});},function(){});
-  c.querySelectorAll("[data-abx]").forEach(function(b){b.onclick=function(){var k=b.getAttribute("data-abx");if(k==="ob"){intAgenda(false);return;}abxApri(k,guido);};});
+  abpLega(c);
+  c.querySelectorAll("[data-abx]").forEach(function(b){b.onclick=function(){abxApri(b.getAttribute("data-abx"),guido);};});
 }
 function abxPunto(g,el){var u=document.querySelector('.abx-gg [data-g="'+g+'"] u');if(!u||u.children.length>=3)return;u.insertAdjacentHTML("beforeend",'<i style="--k:var(--fm-'+el+')"></i>');}
 function abxBento(guido,puoi){
