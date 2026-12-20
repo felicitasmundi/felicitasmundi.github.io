@@ -7,14 +7,19 @@ var CP_PAG={
   giornale:[
     ["Leggi e condividi gli articoli",0],
     ["Entri nelle dirette per tutti",0],
-    ["Proponi un articolo al team",1,"pubblica"],
+    ["Proponi un articolo al team",1,"pubblica",1],
     ["Pubblichi un articolo",2,"pubblica"],
-    ["Pubblichi nel Giornale una diretta che coordini",2,"radio"]]
+    ["Pubblichi nel Giornale una diretta che coordini",2,"radio"]],
+  /* «L'utente NON aggiunge nel Cervello» (SQL 242 ferma): il Karma Yoga propone un vocale al team da Pubblica, chi ha un ruolo scrive in Integrator */
+  cervello:[
+    ["Leggi e cerchi nell'indice",0],
+    ["Proponi un vocale al team",1,"pubblica",1],
+    ["Scrivi e riordini le voci in Integrator",2,"sistema"]]
 };
 function cpLiv(){return typeof exrLiv==="function"?exrLiv():0;}
 function cpCard(pag){
   var L=CP_PAG[pag];if(!L)return "";
-  var lv=cpLiv(),si=L.filter(function(x){return x[1]<=lv&&!(lv>=2&&x[1]===1);}),
+  var lv=cpLiv(),si=L.filter(function(x){return x[1]<=lv&&!(x[3]!=null&&lv>x[3]);}),
       dopo=L.filter(function(x){return x[1]===lv+1||(lv===0&&x[1]===1);});
   var riga=function(x){
     return x[2]?'<button type="button" class="cp-r" data-cp="'+x[2]+'"><i></i><span>'+esc(x[0])+'</span><b aria-hidden="true">›</b></button>'
@@ -28,6 +33,7 @@ function cpLega(root){
   (root||document).querySelectorAll("[data-cp]").forEach(function(b){b.onclick=function(){
     var a=b.getAttribute("data-cp");
     if(a==="pubblica")vai("megafono");
+    else if(a==="sistema"){INT.spazio="si";try{localStorage.setItem("fm-int-spazio","si");}catch(e){}vai("integrator");}
     else if(a==="radio"){INT.spazio="ge";try{localStorage.setItem("fm-int-spazio","ge");}catch(e){}vai("integrator");}
   };});
 }
