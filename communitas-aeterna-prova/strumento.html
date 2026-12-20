@@ -1286,10 +1286,11 @@ function testa(){
 /* ── disegno ── */
 /* 27/11/2026, Gab: «sistema anche il problema del tasto per tornare indietro che mi fa uscire dall app» → ogni cambio di pagina
    lascia una traccia nella cronologia (history.pushState), così il tasto indietro del telefono (e del browser) torna alla pagina
-   di prima; dalla prima pagina aperta esce come prima. L'app Android usa già canGoBack/goBack della pagina. */
+   di prima; dalla prima pagina aperta esce come prima. L'app Android usa già canGoBack/goBack della pagina.
+   20/12: i fogli aperti sopra la pagina sono passi anche loro (pezzo 07a-indietro.js): indietro chiude prima quelli. */
 var fmIndietro=false;
-window.addEventListener("popstate",function(e){var v=e.state&&e.state.fmv;if(!v)return;fmIndietro=true;try{vai(v);}finally{fmIndietro=false;}});
-function vai(v){if(!fmIndietro&&v!==vista){try{if(!(history.state&&history.state.fmv))history.replaceState({fmv:vista},"",location.href);history.pushState({fmv:v},"",location.href);}catch(e){}}window.fmObTutti=false;window.fmCapDa=v==="coscienza"?"coscienza":"cervello";if(typeof spazioFerma==="function")spazioFerma();if(typeof cassaFerma==="function")cassaFerma();if(typeof teamFerma==="function")teamFerma();if(typeof abxChiudi==="function")abxChiudi();if(v!=="team"&&v!=="integrator")team.torna=null;vista=v;if(v!=="cerchio")cerchio=null;if(v==="giornale")giorno=0;disegna();window.scrollTo(0,0);}
+window.addEventListener("popstate",function(e){if(typeof fmPasso!=="undefined"&&fmPasso.pop(e))return;var v=e.state&&e.state.fmv;if(!v)return;fmIndietro=true;try{vai(v);}finally{fmIndietro=false;}});
+function vai(v){if(!fmIndietro&&!(typeof fmPasso!=="undefined"&&fmPasso.vai(v))&&v!==vista){try{if(!(history.state&&history.state.fmv))history.replaceState({fmv:vista},"",location.href);history.pushState({fmv:v},"",location.href);}catch(e){}}window.fmObTutti=false;window.fmCapDa=v==="coscienza"?"coscienza":"cervello";if(typeof spazioFerma==="function")spazioFerma();if(typeof cassaFerma==="function")cassaFerma();if(typeof teamFerma==="function")teamFerma();if(typeof abxChiudi==="function")abxChiudi();if(v!=="team"&&v!=="integrator")team.torna=null;vista=v;if(v!=="cerchio")cerchio=null;if(v==="giornale")giorno=0;disegna();window.scrollTo(0,0);}
 /* 25/10, Gab: «coscienza non ha l'impostazione visiva su cui avevamo lavorato» → il menu Coscienza apre la pagina della Coscienza; il suo tasto porta al Cervello */
 document.querySelectorAll("#nav button").forEach(function(b){b.onclick=function(){var v=b.getAttribute("data-v");vai(v==="cervello"?"coscienza":v);};});
 /* 31/10, Gab: «coscienza è una pagina che esce fuori» → Coscienza si apre dentro l'app, con la barra in basso che resta */
@@ -1395,6 +1396,73 @@ function disegna(){
   ({emporio:vEmporio,coscienza:vCoscienza,azione:vAzione,team:vTeam,cassa:vCassa,assistenza:vAssistenza,giornale:vGiornale,megafono:vMegafono,obiettivi:vObiettivi,cartelle:vCartelle,dati:vDati,cervello:vCoscienza,staff:vStaffPagina,createam:vCreaTeam,plancia:vPlancia,persone:vPersone,strumenti:vStrumenti,scarica:vScarica,integrator:vIntegrator}[vista]||vAzione)();
 }
 
+/* ═══ INDIETRO PASSO PER PASSO · thread «Collaudare ogni funzione prima di uscire» · 20/12/2026 ═══
+   Gab 20/12 13:14: «se col telefono tu per esempio apri una slide e leggi uno dei quadranti di abitare, poi torni indietro, col tasto
+   torna indietro, lui non esce fuori dalla slide, torna proprio a giornale… basterebbe schiacciare il tasto torna indietro e torna alla
+   sequenza precedente, non indietro in tutto il sito.» · 13:28 «Vai».
+   Come nelle app ufficiali: ogni cosa che si apre sopra la pagina (foglio, finestra, pagina del sito dentro l'app, poster) diventa un passo
+   nella cronologia; il tasto indietro del telefono (e del browser) chiude prima quella, poi torna alla pagina di prima, poi esce.
+   Vale per tutte le pagine in un posto solo: un osservatore vede i fogli che si aprono, così anche quelli nuovi entrano da soli
+   se usano uno dei modi qui sotto. Chi salta dentro la stessa pagina (i quadratini dei Ponti) segna il passo con fmPasso.segna(). */
+var FM_STRATI=[
+  /* [trova gli aperti, chiudi] */
+  [function(){return $("#abx-foglio");},function(){abxChiudi();}],
+  [function(){var b=$("#pag-box");return b&&!b.hidden?b:null;},function(){pagChiudi();}],
+  [function(){return $("#cs-foglio");},function(){cassaFerma();}],
+  [function(){return $("#cmp-f");},function(el){var b=$("#cmp-chiudi");if(b)b.click();else el.remove();}],
+  [function(){return $("#fp-velo");},function(el){var b=el.querySelector("#fp-chiudi");if(b)b.click();else el.remove();}],
+  [function(){return [].slice.call(document.querySelectorAll('[id="tc-foglio"]')).filter(function(f){return f.querySelector(":scope>.tc-foglio");});},
+   function(el){var b=el.querySelector(":scope>[data-chiudi-f]");if(b)b.click();else el.remove();}],
+  [function(){return [].slice.call(document.querySelectorAll(".ag-foglio-w"));},function(el){var b=el.querySelector("[data-ag-chiudi]");if(b)b.click();else el.remove();}],
+  [function(){return [].slice.call(document.querySelectorAll(".gz-poster"));},function(el){el.remove();}]
+];
+var fmPasso=(function(){
+  var S=[],salta=0,inGiro=false;
+  function aperti(){var o=[];FM_STRATI.forEach(function(k,i){var r=null;try{r=k[0]();}catch(e){}
+    (Array.isArray(r)?r:r?[r]:[]).forEach(function(el){o.push({el:el,k:i});});});return o;}
+  function spingi(p){S.push(p);try{history.pushState({fmv:vista,fmp:S.length},"",location.href);}catch(e){}}
+  function torna(n){if(n<1)return;salta++;try{history.go(-n);}catch(e){salta--;}}
+  /* chiude il passo in cima (dal tasto indietro): il foglio si chiude, il passo fuori dalla pagina rimette la posizione */
+  function chiudiCima(){var p=S.pop();if(!p)return;inGiro=true;
+    try{if(p.torna)p.torna();else if(p.el.isConnected||p.k===1)FM_STRATI[p.k][1](p.el);}catch(e){}finally{inGiro=false;}
+    rimetti();}
+  /* sotto c'era un foglio messo da parte da quello nuovo: torna com'era */
+  function rimetti(){var p=S[S.length-1];if(!p||!p.via)return;p.via=false;
+    if(!p.el.isConnected&&p.k===0){document.body.appendChild(p.el);document.body.classList.add("abx-aperto");}}
+  function guarda(){if(inGiro)return;
+    var A=aperti(),nuovi=A.filter(function(a){return !S.some(function(p){return p.el===a.el;});}),
+        chiusi=S.filter(function(p){return !p.torna&&!p.via&&!A.some(function(a){return a.el===p.el;});});
+    if(!nuovi.length&&!chiusi.length)return;
+    if(nuovi.length){
+      /* un foglio rifatto con lo stesso titolo è lo stesso passo, non uno nuovo */
+      chiusi.forEach(function(p){var n=nuovi.filter(function(a){return a.k===p.k&&a.el.getAttribute("aria-label")&&a.el.getAttribute("aria-label")===p.el.getAttribute("aria-label");})[0];
+        if(n){p.el=n.el;nuovi.splice(nuovi.indexOf(n),1);}else p.via=true;});
+      nuovi.forEach(function(a){spingi({el:a.el,k:a.k});});return;}
+    /* chiuso dal suo tasto: il passo va via anche dalla cronologia */
+    var n=0;while(S.length&&chiusi.indexOf(S[S.length-1])>=0){S.pop();n++;}
+    S=S.filter(function(p){return chiusi.indexOf(p)<0;});
+    rimetti();torna(n);}
+  function avvia(){if(!document.body)return;new MutationObserver(guarda).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});}
+  if(document.body)avvia();else document.addEventListener("DOMContentLoaded",avvia);
+  return {
+    /* il tasto indietro: true se ha chiuso un passo (la pagina resta quella) */
+    pop:function(e){if(salta>0){salta--;return true;}
+      var d=(e.state&&e.state.fmp)||0;
+      if(d>S.length){try{history.go(S.length-d);}catch(x){}return true;}  /* passo di un foglio già chiuso: si salta */
+      if(S.length>d){while(S.length>d)chiudiCima();return !e.state||!e.state.fmv||e.state.fmv===vista;}
+      return false;},
+    /* cambio di pagina con fogli aperti: la nuova pagina prende il posto del passo, i fogli si chiudono */
+    vai:function(v){if(!S.length)return false;var n=S.length;
+      S.slice().reverse().forEach(function(p){if(p.torna)return;inGiro=true;try{if(p.el.isConnected||p.k===1)FM_STRATI[p.k][1](p.el);}catch(e){}finally{inGiro=false;}});
+      S=[];
+      if(v===vista)torna(n);else try{history.replaceState({fmv:v},"",location.href);}catch(e){}
+      return true;},
+    /* salto dentro la stessa pagina: indietro rimette com'era */
+    segna:function(torna){spingi({torna:torna});},
+    quanti:function(){return S.length;}
+  };
+})();
+window.fmPasso=fmPasso; /* il collaudo conta i passi */
 /* AZIONE · 29/10/2026, SQL 128 (thread «Chat interna dei team in Azione»; disegno azione-chat/bozza-azione, Gab 28/10: «Comunque per me va bene / fai sql e pubblichiamo»;
    29/10 07:52: «voglio che rendi operative le info chat, oggi attivo il team festival»).
    Sopra i team dove sei (fm_miei_team: il team base «Praticantato» per primo), sotto le azioni: per tutti Emporio, Assistenza comunitaria integrata, Stampa;
@@ -3556,7 +3624,9 @@ document.head.insertAdjacentHTML("beforeend","<style>.ep-leggi{margin:14px 0 0;f
 var PAG_FUORI=/^(strumento|accesso|index|emporio|accoglienza)\.html/; /* 6/12: accoglienza porta all'app (niente più landing) */
 function pagMisura(){var b=$("#pag-box");if(!b||b.hidden)return;var t=document.querySelector("header.top"),n=$("#nav");
   b.style.top=(t?Math.max(0,t.getBoundingClientRect().bottom):0)+"px";b.style.bottom=(n?n.offsetHeight:0)+"px";}
-function pagChiudi(){var b=$("#pag-box");if(b&&!b.hidden){b.hidden=true;b.querySelector("iframe").src="about:blank";}}
+/* 20/12 · aprire e chiudere la cornice non lascia passi in più nella cronologia (location.replace): il tasto indietro chiude la pagina al primo colpo */
+function pagVai(f,u){try{f.contentWindow.location.replace(u);}catch(e){f.src=u;}}
+function pagChiudi(){var b=$("#pag-box");if(b&&!b.hidden){b.hidden=true;pagVai(b.querySelector("iframe"),"about:blank");}}
 function pagApri(url){
   if(typeof abxChiudi==="function")abxChiudi();
   var b=$("#pag-box");
@@ -3578,7 +3648,7 @@ function pagApri(url){
         if(nome==="accoglienza.html"||nome===""){ev.preventDefault();pagChiudi();vai("azione");return;}
         if(nome==="strumento.html"){ev.preventDefault();var v=u.searchParams.get("v");pagChiudi();if(v&&v!==vista)vai(v);return;}
         if(PAG_FUORI.test(nome)){ev.preventDefault();location.href=u.href;}},true);}catch(e){}});}
-  b.hidden=false;b.querySelector("iframe").src=url;pagMisura();
+  b.hidden=false;pagVai(b.querySelector("iframe"),url);pagMisura();
 }
 /* ogni link dell'app verso un'altra pagina del sito si apre dentro l'app; restano fuori accesso, l'app stessa, l'Emporio (ha la sua vista) e i siti esterni */
 document.addEventListener("click",function(ev){var a=ev.target.closest&&ev.target.closest("a[href]");if(!a||a.target==="_blank"||ev.ctrlKey||ev.metaKey)return;
@@ -7682,6 +7752,8 @@ function abpCarica(){
 function abpLega(c){
   c.querySelectorAll("[data-abp]").forEach(function(b){b.onclick=function(){var n=b.getAttribute("data-abp"),s=$("#abp-p"+n),C=$("#abp-car");
     if(!s||!C){abxApri("ponti");return;}
+    /* 20/12 · indietro torna dov'eri prima del salto (07a-indietro.js) */
+    var y=window.scrollY,x=C.scrollLeft;if(typeof fmPasso!=="undefined")fmPasso.segna(function(){if(!C.isConnected)return;C.scrollLeft=x;window.scrollTo(0,y);});
     C.closest(".exr-rg").scrollIntoView({behavior:"smooth",block:"start"});C.scrollTo({left:s.offsetLeft-C.offsetLeft-16,behavior:"smooth"});};});
   var a=$("#abp-ass");if(a)a.onclick=abpAss;
   abpCarica();

@@ -72,6 +72,8 @@ function abpCarica(){
 function abpLega(c){
   c.querySelectorAll("[data-abp]").forEach(function(b){b.onclick=function(){var n=b.getAttribute("data-abp"),s=$("#abp-p"+n),C=$("#abp-car");
     if(!s||!C){abxApri("ponti");return;}
+    /* 20/12 · indietro torna dov'eri prima del salto (07a-indietro.js) */
+    var y=window.scrollY,x=C.scrollLeft;if(typeof fmPasso!=="undefined")fmPasso.segna(function(){if(!C.isConnected)return;C.scrollLeft=x;window.scrollTo(0,y);});
     C.closest(".exr-rg").scrollIntoView({behavior:"smooth",block:"start"});C.scrollTo({left:s.offsetLeft-C.offsetLeft-16,behavior:"smooth"});};});
   var a=$("#abp-ass");if(a)a.onclick=abpAss;
   abpCarica();

@@ -77,7 +77,9 @@ document.head.insertAdjacentHTML("beforeend","<style>.ep-leggi{margin:14px 0 0;f
 var PAG_FUORI=/^(strumento|accesso|index|emporio|accoglienza)\.html/; /* 6/12: accoglienza porta all'app (niente più landing) */
 function pagMisura(){var b=$("#pag-box");if(!b||b.hidden)return;var t=document.querySelector("header.top"),n=$("#nav");
   b.style.top=(t?Math.max(0,t.getBoundingClientRect().bottom):0)+"px";b.style.bottom=(n?n.offsetHeight:0)+"px";}
-function pagChiudi(){var b=$("#pag-box");if(b&&!b.hidden){b.hidden=true;b.querySelector("iframe").src="about:blank";}}
+/* 20/12 · aprire e chiudere la cornice non lascia passi in più nella cronologia (location.replace): il tasto indietro chiude la pagina al primo colpo */
+function pagVai(f,u){try{f.contentWindow.location.replace(u);}catch(e){f.src=u;}}
+function pagChiudi(){var b=$("#pag-box");if(b&&!b.hidden){b.hidden=true;pagVai(b.querySelector("iframe"),"about:blank");}}
 function pagApri(url){
   if(typeof abxChiudi==="function")abxChiudi();
   var b=$("#pag-box");
@@ -99,7 +101,7 @@ function pagApri(url){
         if(nome==="accoglienza.html"||nome===""){ev.preventDefault();pagChiudi();vai("azione");return;}
         if(nome==="strumento.html"){ev.preventDefault();var v=u.searchParams.get("v");pagChiudi();if(v&&v!==vista)vai(v);return;}
         if(PAG_FUORI.test(nome)){ev.preventDefault();location.href=u.href;}},true);}catch(e){}});}
-  b.hidden=false;b.querySelector("iframe").src=url;pagMisura();
+  b.hidden=false;pagVai(b.querySelector("iframe"),url);pagMisura();
 }
 /* ogni link dell'app verso un'altra pagina del sito si apre dentro l'app; restano fuori accesso, l'app stessa, l'Emporio (ha la sua vista) e i siti esterni */
 document.addEventListener("click",function(ev){var a=ev.target.closest&&ev.target.closest("a[href]");if(!a||a.target==="_blank"||ev.ctrlKey||ev.metaKey)return;
