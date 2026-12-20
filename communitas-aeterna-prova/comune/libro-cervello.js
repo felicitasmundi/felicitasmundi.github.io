@@ -101,7 +101,7 @@ window.libroCervello=function(box,fonte){
   function riempi(id,dentro){
     var v=righe.filter(function(r){return r.id===id;})[0]||{},sub=figli[id]||[];
     /* 11/12/2026 · Gab: «è obbligatorio il tasto condividi in alto, in ogni pagina e articolo» → Condividi in cima a ogni voce aperta */
-    dentro.innerHTML=(fonte.condividi?'<div class="lc-cond-r"><button type="button" class="mini oro lc-cond">Condividi</button></div>':'')+(v.descrizione?'<p class="lc-desc">'+esc(v.descrizione)+'</p>':'')+collH(v)+sub.map(voceH).join("")+'<div class="lc-carte"><p class="lc-vuoto">Un momento…</p></div>';
+    dentro.innerHTML='<div class="lc-cond-r">'+(fonte.condividi?'<button type="button" class="lc-cond"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>Condividi</button>':'')+'</div>'+(v.descrizione?'<p class="lc-desc">'+esc(v.descrizione)+'</p>':'')+collH(v)+sub.map(voceH).join("")+'<div class="lc-carte"><p class="lc-vuoto">Un momento…</p></div>';
     legaVoci(dentro);
     var cb=dentro.querySelector(".lc-cond");if(cb&&cb.parentNode.parentNode===dentro)cb.onclick=function(){fonte.condividi(v,cb);};
     dentro.querySelectorAll("[data-link]").forEach(function(a){a.onclick=function(ev){var k=coll(v)[+a.getAttribute("data-link")];if(!k||!fonte.apri)return;ev.preventDefault();fonte.apri(k);};});
@@ -109,8 +109,10 @@ window.libroCervello=function(box,fonte){
     carte(id).then(function(l){
       if(!l.length){box.innerHTML=sub.length?'':'';return;}
       box.innerHTML='<ol class="lc-gloss">'+l.map(function(k,i){
-        var t=k.titolo||"",prima=t.charAt(0);
-        return '<li><label class="lc-sp" title="Metti nella raccolta"><input type="checkbox" data-sp="'+esc(k.id)+'" data-i="'+i+'" aria-label="Metti nella raccolta: '+esc(t)+'"><span class="lc-sp-n"></span></label><button data-carta="'+esc(k.id)+'" data-cap="'+esc(id)+'" data-i="'+i+'"><b class="lc-ini">'+esc(prima)+'</b>'+esc(t.slice(1))+'</button></li>';}).join("")+'</ol>';
+        var t=k.titolo||"";
+        return '<li><label class="lc-sp" title="Metti nella raccolta"><input type="checkbox" data-sp="'+esc(k.id)+'" data-i="'+i+'" aria-label="Metti nella raccolta: '+esc(t)+'"><span class="lc-sp-n"></span></label><button data-carta="'+esc(k.id)+'" data-cap="'+esc(id)+'" data-i="'+i+'"><span class="lc-ct">'+esc(t)+'</span><span class="lc-cf" aria-hidden="true">›</span></button></li>';}).join("")+'</ol><div class="lc-pdf-r"><button type="button" class="lc-scegli-b">Scegli per il PDF</button></div>';
+      /* 20/12: la scelta per il PDF (raccolta del 28/11) si apre col tasto, le caselle non stanno sempre in vista */
+      var sb=box.querySelector(".lc-pdf-r .lc-scegli-b");if(sb){sb.onclick=function(){var on=!box.classList.contains("lc-scegli");box.classList.toggle("lc-scegli",on);sb.textContent=on?"Fatto":"Scegli per il PDF";sb.classList.toggle("lc-on",on);};}
       box.querySelectorAll("[data-carta]").forEach(function(b){b.onclick=function(){apriPagina(id,+b.getAttribute("data-i"));};});
       box.querySelectorAll("[data-sp]").forEach(function(x){x.onchange=function(){var cid=x.getAttribute("data-sp");
         racc=racc.filter(function(r){return r.id!==cid;});if(x.checked){var k=l[+x.getAttribute("data-i")];racc.push({id:cid,capId:id,titolo:k.titolo});}segnaRacc();};});
