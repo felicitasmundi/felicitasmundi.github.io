@@ -283,7 +283,7 @@ function euro(n){return (+n||0).toLocaleString("it-IT",{style:"currency",currenc
 function slug(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-");}
 function maiuscola(s){s=String(s||"");return s.charAt(0).toUpperCase()+s.slice(1);}
 function foto(p){if(!p.foto)return "";return /^https?:\/\//.test(p.foto)?p.foto:FOTO_BASE+p.foto;}
-var stato={prodotti:[],vicinati:[],dentro:false,nome:"",vicino:true,gestisce:false,uid:null};
+var stato={prodotti:[],vicinati:[],dentro:false,nome:"",vicino:true,gestisce:false,uid:null,karma:false};
 
 function scelta(p){return p.tip&&p.tip[p.sel||0]||p;}
 function nomeTipo(t){return [t.tipologia,t.confezione].filter(Boolean).join(" · ");}
@@ -311,7 +311,7 @@ function carta(p){
     (stato.gestisce?'<div class="gest"><button type="button" class="g-btn" data-mod="'+esc(scelta(p).id)+'">Modifica</button><button type="button" class="g-btn no" data-canc="'+esc(scelta(p).id)+'">Cancella</button></div>':'')+'</div></div>';
 }
 function cartaInvita(titolo,frase,corta){
-  return '<div class="invita'+(corta?' corta':'')+'"><b>'+esc(titolo)+'</b>'+(frase?'<p>'+esc(frase)+'</p>':'')+'<button type="button" class="inv" data-invita>Invita un produttore</button></div>';
+  return '<div class="invita'+(corta?' corta':'')+'">'+(titolo?'<b>'+esc(titolo)+'</b>':'')+(frase?'<p>'+esc(frase)+'</p>':'')+'<button type="button" class="inv" data-invita>Invita un produttore</button></div>';
 }
 function disegna(){
   var l=stato.prodotti,h="";
@@ -337,7 +337,7 @@ function disegna(){
   SCAFFALI.forEach(function(s){var dentro=l.filter(function(p){return p.scaffale===s;});(dentro.length?pieni:vuoti).push([s,dentro]);});
   l.forEach(function(p){if(p.scaffale&&SCAFFALI.indexOf(p.scaffale)<0&&!pieni.some(function(x){return x[0]===p.scaffale;}))pieni.push([p.scaffale,l.filter(function(q){return q.scaffale===p.scaffale;})]);});
   pieni.forEach(function(x){
-    h+='<div class="testa" id="sc-'+slug(x[0])+'"><p class="et">'+esc(x[0])+'</p></div><div class="fila">'+x[1].map(carta).join("")+cartaInvita("Porti anche tu qualcosa qui?","",true)+'</div>';
+    h+='<div class="testa" id="sc-'+slug(x[0])+'"><p class="et">'+esc(x[0])+'</p></div><div class="fila">'+x[1].map(carta).join("")+cartaInvita(stato.karma?"Porti anche tu qualcosa qui?":"","",true)+'</div>';
   });
   vuoti.forEach(function(x){
     h+='<div class="testa" id="sc-'+slug(x[0])+'"><p class="et">'+esc(x[0])+'</p></div><div class="fila">'+cartaInvita("Questo scaffale aspetta il primo produttore","",false)+'</div>';
@@ -548,7 +548,10 @@ db.auth.getSession().then(function(r){
     leggiProdotti(true).then(function(x){if(x&&x.error)return leggiProdotti(false);return x;}),
     u?db.rpc("fm_miei_vicinati").then(function(x){return x;},function(){return null;}):Promise.resolve(null),
     u?db.from("persone_pubbliche").select("nome").eq("id",u.id).then(function(x){return x;},function(){return null;}):Promise.resolve(null),
-    u?db.rpc("fm_conferma_prodotti").then(function(x){return x;},function(){return null;}):Promise.resolve(null)
+    u?db.rpc("fm_conferma_prodotti").then(function(x){return x;},function(){return null;}):Promise.resolve(null),
+    /* SQL 434 · Gab 20/12: «ospite in realtà non può proporre un prodotto, solo karma yoga +» · 22:04 «togli il punto 6»:
+       «Porti anche tu qualcosa qui?» solo da Karma Yoga in su; l'ospite vede solo «Invita un produttore» */
+    u?db.rpc("fm_non_ospite").then(function(x){return x;},function(){return null;}):Promise.resolve(null)
   ];
   return Promise.all(passi);
 }).then(function(v){
@@ -558,6 +561,7 @@ db.auth.getSession().then(function(r){
   var vv=v[1]&&!v[1].error&&v[1].data||[];stato.vicinati=vv.map(function(y){return typeof y==="string"?y:(y.fm_miei_vicinati||y.id||y.vicinato_id);}).filter(Boolean);
   var n=v[2]&&!v[2].error&&v[2].data&&v[2].data[0];stato.nome=n&&n.nome||"";
   stato.gestisce=!!(v[3]&&!v[3].error&&v[3].data===true);
+  stato.karma=!!(v[4]&&!v[4].error&&v[4].data===true);
   if(!stato.dentro)stato.vicino=false;
   disegna();
 },function(){$("#corpo").innerHTML='<p class="nota">I prodotti non si caricano. Ricarica la pagina.</p>';});
