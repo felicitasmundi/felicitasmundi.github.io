@@ -3855,6 +3855,9 @@ var EXR_3D={
  testi:'<div class="exr-lb"><i class="exr-cop"></i><i class="exr-pg"></i><i class="exr-pg p2"></i><i class="exr-pg p3"></i><i class="exr-cop dx"></i></div>',
  insieme:'<div class="exr-or"><i class="exr-sch"></i><i class="exr-nu"></i>'+[0,1,2,3,4,5].map(function(i){return '<span class="exr-ox" style="--d:'+(-i*2)+'s"><span class="exr-oy"><i class="exr-pe"></i></span></span>';}).join("")+'</div>'};
 var EXR_USCI=[["L'USCI", "Come sono gli incontri", "Gli incontri si svolgono settimanalmente su Zoom e sono interattivi. Attraverso presentazioni, riflessioni e momenti di confronto, i partecipanti sono invitati a condividere domande, esperienze e punti di vista, in un clima di rispetto e ascolto reciproco.", "Gratuiti"], ["Primo corso", "Power Series", "Il punto di partenza ideale. Serie di incontri dedicati ad accrescere la consapevolezza delle forze (power) che ci circondano, con l'obiettivo di imparare ad utilizzarle per favorire la nostra crescita personale.", "Gratuito"], ["Secondo corso", "Gita Manjari", "Il corso presenta l'approccio corretto alla Bhagavad-gita attraverso le narrazioni della Gita Mahatmya, una raccolta di 18 racconti associati ai 18 capitoli della Bhagavad-gita. Ogni racconto mette in luce le glorie e la potenza spirituale insita in ogni singola parola di questo antico testo sacro.", "Gratuito"], ["Terzo corso", "Tulasi Manjari", "Serie di incontri per conoscere e approfondire il significato spirituale della sacra pianta di Tulasi, Srimati Tulasi Devi, e il suo ruolo nella tradizione del Bhakti Yoga.", "Gratuito"], ["Quarto corso", "Bhakti Yoga", "Un percorso per approfondire i principi, la filosofia e la pratica del Bhakti Yoga, comprendendone il valore nella vita quotidiana.", "Gratuito"], ["Quinto corso", "Bhakti Vriksa", "Il Bhakti Vriksa è un percorso graduale composto da incontri interattivi, dove i partecipanti vengono guidati attraverso un programma di studio che copre vari aspetti della vita spirituale.", "Gratuito"]];
+/* 21/12 00:10 · Gab: «Togli la visibilità del costo praticantato da espandi / Domani definiamo bene i costi».
+   Sospeso solo il costo del Praticantato in ESPANDI: per rimetterlo basta true (Piani e pagina Praticantato non cambiano). */
+var EXR_PRAT_COSTO=false;
 function exrRighe(usci,oper){
   var pren=function(){pagApri("praticantato.html?prenota=1");},emp=function(){vai("emporio");},ass=function(){vai("assistenza");};
   return [
@@ -3863,7 +3866,7 @@ function exrRighe(usci,oper){
    {d:"centro",n:"2",t:"L'accompagnamento nella focalizzazione, nella centratura"},
    {d:"testi",n:"3",t:"La proposta di testi introspettivi e sacri"},
    {d:"insieme",n:"4",t:"La possibilità di fare le pratiche o assieme o online"},
-   {i:"cal",n:"Costo",t:"Una lezione di un'ora",x:"Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20 · Da soli o in gruppo",c:"20 €",b:"Prenota una lezione",f:pren}]},
+   {i:"cal",n:EXR_PRAT_COSTO?"Costo":"Quando",t:"Una lezione di un'ora",x:"Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20 · Da soli o in gruppo",c:EXR_PRAT_COSTO?"20 €":"",b:"Prenota una lezione",f:pren}]},
   {el:"terra",su:"Produzioni evolutive",t:"Il cofanetto degli strumenti di coscienza",so:"e i prodotti extra",s:[
    {i:"scatola",n:"Cofanetto",t:"Cofanetto degli strumenti di coscienza",b:"Emporio",f:emp},
    {i:"goccia",n:"Prodotto extra",t:"Miele",b:"Emporio",f:emp},
@@ -4011,8 +4014,8 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".exr-ico{height:110px;display:grid;place-items:center}.exr-ico svg{width:62px;height:62px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 12px var(--k))}"+
 ".exr-tx{padding:4px 20px 18px;display:flex;flex-direction:column;flex:1}.exr-tx b{font:600 28px/1.08 'Cormorant Garamond',serif;margin:2px 0 6px}"+
 ".exr-tx p{margin:0;font-size:17px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}.exr-chi{margin-top:10px;font-size:16px;color:#f3dca6}"+
-".exr-pie{margin-top:auto;padding-top:14px;display:flex;align-items:center;gap:10px}.exr-co{font:600 26px 'Cormorant Garamond',serif;color:#f3dca6}"+
-".exr-tb{margin-left:auto;flex:none;min-height:44px;padding:0 16px;border-radius:99px;border:0;background:linear-gradient(#f3dca6,#D4AF6A);color:#0a1430;font-weight:600;font-size:16px}"+
+".exr-pie{margin-top:auto;padding-top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}.exr-co{white-space:nowrap;font:600 26px 'Cormorant Garamond',serif;color:#f3dca6}"+
+".exr .exr-tb{margin-left:auto;flex:0 1 auto;max-width:100%;min-height:44px;padding:0 16px;border-radius:99px;border:0;background:linear-gradient(#f3dca6,#D4AF6A);color:#0a1430;font-weight:600;font-size:16px}"+
 ".exr-pt{display:flex;justify-content:center;gap:4px}.exr-pt button{width:20px;height:24px;border:0;background:none;padding:0;display:grid;place-items:center}"+
 ".exr-pt button::after{content:'';width:8px;height:8px;border-radius:99px;background:rgba(245,240,230,.3);transition:.3s}.exr-pt button.on{width:30px}.exr-pt button.on::after{width:22px;background:var(--k)}"+
 ".exr-sot{margin-top:18px;border-radius:22px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.055);padding:16px 18px}.exr-sot p{margin:4px 0 0;font-size:17px}"+
