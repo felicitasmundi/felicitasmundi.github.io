@@ -3857,7 +3857,8 @@ function vEspandiRighe(){
     var R2=exrRighe(usci2,op);exrDati=R2;$("#exr-righe").innerHTML=exrHtml(R2);exrLega();});
   if(settGuido()&&db)db.from("cervello_capitoli").select("id,titolo").eq("titolo","Manuale d'uso").limit(1).then(function(q){
     var m=q&&!q.error&&q.data&&q.data[0],b=$("#exr-man");if(!m||!b)return;b.hidden=false;
-    b.onclick=function(){window.fmCapDa="azione";if(typeof leggiCapLivello==="function")leggiCapLivello(m);};});
+    /* 20/12: il Manuale sta nelle sue 8 voci interne: si apre il libro del Cervello su questa voce, che le mostra; la lettura a card piatta la lasciava vuota */
+    b.onclick=function(){window.fmVoceIniziale=m.id;vai("coscienza");};});
   var q=null;try{q=new URLSearchParams(location.search);}catch(er){}
   var qp=q&&q.get("porta"),qr=q&&+q.get("riga");
   if(qp&&EP_NOME[qp]){exxPorta(qp);if(qr&&io.id)epVai(qp,qr);try{history.replaceState(history.state,"",location.pathname+"?v=azione");}catch(er){}}
