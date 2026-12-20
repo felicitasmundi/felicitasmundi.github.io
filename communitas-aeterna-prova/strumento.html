@@ -4039,7 +4039,7 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".exr-pa,.exr-do{position:relative;overflow:hidden;margin-top:16px;border-radius:26px;border:1px solid color-mix(in srgb,var(--k) 55%,transparent);padding:20px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.04));box-shadow:0 24px 50px rgba(0,0,0,.35)}"+
 ".exr-pa::before{content:'';position:absolute;width:220px;height:220px;border-radius:50%;right:-70px;top:-90px;background:var(--k);filter:blur(50px);opacity:.45;pointer-events:none}"+
 ".exr-pa small,.exr-do small{position:relative;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--k)}.exr-pa b{position:relative;font:600 32px/1.05 'Cormorant Garamond',serif}"+
-".exr-pa p{position:relative;margin:0;color:rgba(245,240,230,.72);font-size:17px}.exr-pb{position:relative;align-self:flex-start;min-height:50px;padding:0 22px;border-radius:16px;border:0;background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430;font-weight:600;font-size:17px}"+
+".exr-pa p{position:relative;margin:0;color:rgba(245,240,230,.72);font-size:17px}.exr .exr-pb{position:relative;align-self:flex-start;min-height:50px;padding:0 22px;border-radius:16px;border:0;background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430;font-weight:600;font-size:17px}"+
 ".exr-og1{display:flex;align-items:baseline;gap:10px;font-size:18px;color:#F5F0E6!important}.exr-og1 b{font:600 34px/1 'Cormorant Garamond',serif;color:var(--k)}"+
 ".exr-do{border-style:dashed}.exr-do h2{font:600 28px/1.1 'Cormorant Garamond',serif;margin:0;color:#F5F0E6}.exr-dl{display:flex;gap:10px;align-items:baseline;margin:0;font-size:17px}"+
 ".exr-dl i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--k);box-shadow:0 0 10px var(--k);transform:translateY(-2px)}.exr-dn{margin:4px 0 0;color:rgba(245,240,230,.72);font-size:16px}"+
@@ -4854,8 +4854,10 @@ function vGiornale(){
   /* 30/11 · Gab: «nulla deve essere visibile prima del titolo del giornale» · i promemoria vanno in fondo al foglio */
   c.innerHTML=g4Testa(g)+'<div id="g4-fissi"><a class="gr" href="praticantato.html"><span class="et">Praticantato</span><span class="tx">Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20&nbsp;&gt;</span></a><a class="gr-s" href="strumento.html?v=assistenza&amp;motivo=karma_yoga">Oppure mettiti al servizio col Karma Yoga&nbsp;&gt;</a><a class="gr" href="attiva-un-vicinato.html#serve"><span class="et">Attiva un vicinato</span><span class="tx">Aderisci col vicinato in cui vivi&nbsp;&gt;</span></a></div>'+'<p class="g4-occ" style="margin:8px 6px 0">La giornata</p><div class="foglio-g"><div class="testata"><h4>GIORNALE FELICITAS</h4><p>'+(nome?esc(nome)+" · ":"")+esc(data)+'</p></div><div id="g-corpo"><p class="nota" style="padding:14px 0;text-align:center">Un momento…</p></div></div>'+
     (io.id?'':'<div class="chiuso">Il nexus apre la piazza: qui si legge quello che è per tutti. Le notizie dei vicinati si aprono dopo l\'ingresso nel vicinato.</div>')+
+    (typeof cpCard==="function"?cpCard("giornale"):"")+
     '<div class="giro"><button class="btn" data-giorno="-1">← Giorno prima</button>'+(giorno!==0?'<button class="mini" data-giorno="0">Oggi</button>':'')+'<button class="btn" data-giorno="1" '+(giorno>=14?"disabled":"")+'>Giorno dopo →</button></div>'+
     '<div class="g4-vid" style="margin-top:18px">'+videoHTML("villaggi")+'</div>';
+  if(typeof cpLega==="function")cpLega(c);
   c.querySelectorAll("[data-giorno]").forEach(function(b){b.onclick=function(){var n=+b.getAttribute("data-giorno");giorno=n===0?0:giorno+n;vGiornale();window.scrollTo(0,0);};});
   var questo=giorno;
   var artRpc=db?db.rpc("fm_giornale_articoli",{p_da:new Date(da).toISOString(),p_a:new Date(a).toISOString()}).then(function(r){return r&&!r.error&&Array.isArray(r.data)?r.data:null;},function(){return null;}):Promise.resolve(null);
@@ -5079,6 +5081,48 @@ function diretteProgramma(){
   p.then(function(){setTimeout(function(){if(diretteProgramma.p===p)diretteProgramma.p=null;},2000);});
   return p;
 }
+/* «Cosa puoi fare qui», una card per livello nelle pagine (prima il Giornale).
+   20/12 · Gab: «tutte le pagine vanno fatte per livello, non solo espandi» · «abitare è ancora da definire bene in generale, / tutto il resto procedi e pubblica».
+   Livelli come in ESPANDI (exrLiv): 0 ospite o fuori, 1 Karma Yoga, 2 ruolo o chi coordina, 3 nucleo.
+   Ciò che si apre dopo si vede come anteprima, senza lucchetti; i tasti portano solo a funzioni che esistono già. */
+var CP_LIV=["Per tutti","Col Karma Yoga","Con un ruolo","Nel nucleo"];
+var CP_PAG={
+  giornale:[
+    ["Leggi e condividi gli articoli",0],
+    ["Entri nelle dirette per tutti",0],
+    ["Proponi un articolo al team",1,"pubblica"],
+    ["Pubblichi un articolo",2,"pubblica"],
+    ["Pubblichi nel Giornale una diretta che coordini",2,"radio"]]
+};
+function cpLiv(){return typeof exrLiv==="function"?exrLiv():0;}
+function cpCard(pag){
+  var L=CP_PAG[pag];if(!L)return "";
+  var lv=cpLiv(),si=L.filter(function(x){return x[1]<=lv&&!(lv>=2&&x[1]===1);}),
+      dopo=L.filter(function(x){return x[1]===lv+1||(lv===0&&x[1]===1);});
+  var riga=function(x){
+    return x[2]?'<button type="button" class="cp-r" data-cp="'+x[2]+'"><i></i><span>'+esc(x[0])+'</span><b aria-hidden="true">›</b></button>'
+               :'<p class="cp-r"><i></i><span>'+esc(x[0])+'</span></p>';};
+  return '<section class="cp" style="--k:var(--fm-oro,#D4AF6A)"><small>Cosa puoi fare qui</small>'+si.map(riga).join("")+
+    (dopo.length?'<div class="cp-do"><small>'+esc(CP_LIV[dopo[0][1]])+'</small>'+
+      dopo.map(function(x){return '<p class="cp-r cp-fu"><i></i><span>'+esc(x[0])+'</span></p>';}).join("")+'</div>':'')+
+  '</section>';
+}
+function cpLega(root){
+  (root||document).querySelectorAll("[data-cp]").forEach(function(b){b.onclick=function(){
+    var a=b.getAttribute("data-cp");
+    if(a==="pubblica")vai("megafono");
+    else if(a==="radio"){INT.spazio="ge";try{localStorage.setItem("fm-int-spazio","ge");}catch(e){}vai("integrator");}
+  };});
+}
+document.head.insertAdjacentHTML("beforeend","<style>"+
+".cp{position:relative;margin:22px 0 0;border-radius:26px;border:1px solid color-mix(in srgb,var(--k) 45%,transparent);padding:20px;display:flex;flex-direction:column;gap:6px;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.035));color:#F5F0E6}"+
+".cp small{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--k);margin-bottom:4px}"+
+".cp-r{display:flex;align-items:center;gap:12px;margin:0;min-height:44px;font-size:18px;line-height:1.3;color:#F5F0E6;text-align:left;width:100%;background:none;border:0;padding:0;font-family:inherit}"+
+"button.cp-r{cursor:pointer;border-radius:12px}button.cp-r span{flex:1}button.cp-r b{font-size:24px;color:var(--k);font-weight:400}"+
+".cp-r i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--k);box-shadow:0 0 10px var(--k)}"+
+".cp-do{margin-top:10px;padding-top:14px;border-top:1px dashed color-mix(in srgb,var(--k) 40%,transparent);display:flex;flex-direction:column;gap:6px}"+
+".cp-fu{color:rgba(245,240,230,.72)}.cp-fu i{background:transparent;border:1.5px solid var(--k);box-shadow:none}"+
+"</style>");
 /* CERVELLO · il libro Felicitas e i cerchi
    19 ott 17:59, Gab: «Vorrei rendere così operativi i cerchi dei vicinati oggi coinvolti, in modo da dare ruoli tra logistica comunità e tecnologia».
    Schema da «Attiva il tuo cervello» (sezione 8): in cima il libro, sotto i cerchi; toccando un cerchio si entra.
