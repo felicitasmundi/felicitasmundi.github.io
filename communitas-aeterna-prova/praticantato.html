@@ -153,7 +153,7 @@ h2{margin:8px 0 0;font-family:'Cormorant Garamond',serif;font-size:34px;line-hei
   function inizia(){
     if(!db||!window.FMPrenota){location.href=STRIPE;return;}
     db.auth.getSession().then(function(r){var s=r&&r.data&&r.data.session;
-      if(!s){location.href="accesso.html?torna="+encodeURIComponent("praticantato.html?prenota=1");return;}
+      if(!s){location.replace("accesso.html?torna="+encodeURIComponent("praticantato.html?prenota=1"));return;}
       calendario(s.user&&s.user.email||"");},function(){location.href=STRIPE;});}
   document.querySelectorAll("[data-prenota]").forEach(function(b){b.onclick=inizia;});
   try{if(new URLSearchParams(location.search).get("prenota")==="1")inizia();}catch(e){}

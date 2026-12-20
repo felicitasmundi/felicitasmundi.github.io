@@ -265,6 +265,65 @@ async function giroCondividiApp(browser) {
   await ctx.close();
 }
 
+// 20/12 · Gab: «se col telefono apri una slide e leggi uno dei quadranti di abitare, poi torni indietro, col tasto torna indietro,
+// lui non esce fuori dalla slide, torna proprio a giornale». Ogni cosa aperta sopra la pagina e' un passo: indietro chiude prima quella.
+async function giroIndietro(browser) {
+  const D = `${VISTA}/telefono · tasto indietro`;
+  const { ctx, page } = await apri(browser, 'telefono', D);
+  const stato = () => page.evaluate(() => ({ vista: ((document.querySelector('#nav button[aria-current]') || { getAttribute: () => null }).getAttribute('data-v')), foglio: !!document.getElementById('abx-foglio'),
+    passi: window.fmPasso ? window.fmPasso.quanti() : -1, fmp: (history.state && history.state.fmp) || 0 }));
+  const indietro = async () => { await page.evaluate(() => history.back()); await sleep(900); return stato(); };
+  try {
+    await page.goto(BASE + '/communitas-aeterna-prova/strumento.html?v=giornale', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await page.locator('#nav button').first().waitFor({ timeout: 20000 });
+    await sleep(2500);
+    if (VISTE[VISTA] && !VISTE[VISTA].nucleo && !VISTE[VISTA].ruoli.length) await page.locator('.bk').first().waitFor({ timeout: 15000 }).catch(() => {});
+    await chiudiFinestre(page);
+    if ((await stato()).passi < 0) { rotto(D, 'manca il tasto indietro passo per passo (fmPasso)'); await ctx.close(); return; }
+    // le finestre chiuse col loro tasto non lasciano passi vuoti
+    { const s = await stato(); if (s.passi !== s.fmp) rotto(D, `finestre chiuse ma la cronologia ha ancora ${s.fmp - s.passi} passi vuoti`); }
+    await page.click('#nav button[data-v="obiettivi"]'); await sleep(3000);
+    const q = page.locator('[data-abp]').first();
+    if (!(await q.count())) { avviso(D, 'Abitare senza quadratini dei Ponti: indietro non provato'); await ctx.close(); return; }
+    await q.click(); await sleep(1500);
+    const leggi = page.locator('.abp-leggi').filter({ visible: true }).first();
+    await leggi.click({ timeout: 8000 }); await sleep(800);
+    let s = await stato();
+    if (!s.foglio) { rotto(D, '«Leggi» dei Ponti non apre il foglio'); await ctx.close(); return; }
+    await foto(page, `${VISTA}-telefono-indietro-foglio`);
+    s = await indietro();
+    if (s.foglio) rotto(D, 'Abitare › Leggi: il tasto indietro non chiude il foglio');
+    else if (s.vista !== 'obiettivi') rotto(D, `Abitare › Leggi: il tasto indietro esce dal foglio e va su «${s.vista}» invece di restare su Abitare`);
+    else fatti.push(D + ' · Abitare › Leggi › indietro chiude il foglio');
+    s = await indietro();
+    if (s.vista !== 'obiettivi') rotto(D, `Abitare: dopo il quadratino il tasto indietro va su «${s.vista}» invece di tornare dov'eri su Abitare`);
+    s = await indietro();
+    if (s.vista !== 'giornale') rotto(D, `Abitare: il tasto indietro va su «${s.vista}» invece di tornare al Giornale`);
+    else fatti.push(D + ' · Abitare › indietro torna al Giornale');
+    // chiuso col suo tasto «‹ Abitare»: niente passo vuoto, il primo indietro dopo cambia davvero qualcosa
+    await page.click('#nav button[data-v="obiettivi"]'); await sleep(2500);
+    await page.locator('.abp-leggi').filter({ visible: true }).first().click({ timeout: 8000 }); await sleep(800);
+    await page.click('#abx-torna'); await sleep(900);
+    s = await stato();
+    if (s.foglio || s.passi !== s.fmp) rotto(D, 'Abitare › Leggi chiuso col suo tasto: resta un passo vuoto nella cronologia');
+    s = await indietro();
+    if (s.vista !== 'giornale') rotto(D, `Abitare › Leggi chiuso col suo tasto: poi indietro va su «${s.vista}» invece del Giornale`);
+    else fatti.push(D + ' · foglio chiuso col suo tasto, niente passo vuoto');
+    // ESPANDI: il primo tasto delle slide che apre qualcosa sopra (foglio o pagina dentro l'app); indietro lo chiude e resta su ESPANDI
+    await page.click('#nav button[data-v="azione"]'); await sleep(2500);
+    const sopra = () => page.evaluate(() => !!document.getElementById('abx-foglio') || !!(document.getElementById('pag-box') && !document.getElementById('pag-box').hidden));
+    const tb = page.locator('.exr-sl .exr-tb'); let aperto = false;
+    for (let i = 0, n = await tb.count(); i < n && !aperto; i++) { const t = tb.nth(i); if (!(await t.isVisible())) continue; await t.click().catch(() => {}); await sleep(1500);
+      if ((await stato()).vista !== 'azione') break; aperto = await sopra(); }
+    if (!aperto) avviso(D, 'ESPANDI: nessun tasto delle slide apre qualcosa sopra la pagina, indietro non provato');
+    else { s = await indietro();
+      if (await sopra()) rotto(D, 'ESPANDI: il tasto indietro non chiude quello che si e\' aperto dalla slide (al primo colpo)');
+      else if (s.vista !== 'azione') rotto(D, `ESPANDI: il tasto indietro va su «${s.vista}» invece di chiudere e restare su ESPANDI`);
+      else fatti.push(D + ' · ESPANDI › slide › indietro chiude'); }
+  } catch (e) { rotto(D, 'percorso interrotto: ' + String(e.message).split('\n')[0].slice(0, 160)); }
+  await ctx.close();
+}
+
 // 20/12: il link di un articolo uscito in un giorno passato (l'animazione del 19/12 aperta il 20) apriva il Giornale di oggi.
 // Si prende l'articolo per tutti piu' recente uscito prima di oggi e si apre dal suo link, come gli altri.
 async function articoloPassato() {
@@ -399,6 +458,7 @@ async function giroAcquista(browser) {
   for (const [i, l] of lar.entries()) await giroArticolo(browser, l, articoli[i] || articoli.find(Boolean));
   { const passato = await articoloPassato(); if (passato) await giroArticolo(browser, 'telefono', passato, 'articolo di un giorno passato da link'); else avviso(VISTA, 'nessun articolo di un giorno passato da provare'); }
   await giroCondividiApp(browser);
+  await giroIndietro(browser);
   if (VISTA === 'ospite') { for (const l of lar) await giroPagine(browser, l); await giroAcquista(browser); }
   await browser.close();
 
