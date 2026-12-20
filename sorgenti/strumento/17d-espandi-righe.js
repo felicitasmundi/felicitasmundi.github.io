@@ -3,7 +3,7 @@
    assistenza spirituale con un corso per slide, Assistenza comunitaria integrata con operatori, servizi e costi; 18/12 23:35 «anche
    mettiti al servizio ha le sue slide»). 19/12 «esatto i costi si vedono»: i costi sono quelli della pagina Piani (piani.html).
    19/12 «ok sviluppa». Testi: parole di Gab; i corsi USCI e gli operatori si leggono dal Cervello (voci «Testi e centri spirituali di
-   riferimento» e «Operatori»): ciò che Gab aggiunge lì compare da solo. Tasto «Manuale» in fondo solo per chi ha un ruolo (19/12). */
+   riferimento» e «Operatori»): ciò che Gab aggiunge lì compare da solo. Tasto «Manuale» in fondo per tutti: apre la pagina del manuale (20/12). */
 var EXR_IC={
  cal:'<rect x="12" y="16" width="36" height="30" rx="6"/><path d="M12 25h36M21 11v8M39 11v8"/>',
  loto:'<path d="M30 46c-10 0-18-6-20-14 6 0 12 2 16 6-2-8 0-16 4-22 4 6 6 14 4 22 4-4 10-6 16-6-2 8-10 14-20 14z"/>',
@@ -102,10 +102,8 @@ function vEspandiRighe(){
     var op=o.map(function(g){var p=g.x.split(/\n+/);return {i:"cuore",n:"Operatore",t:g.t,x:p[0]||"",lungo:g.x.length>(p[0]||"").length?g.x:"",b:"Chiedi",f:function(){vai("assistenza");}};});
     if(!u.length&&!op.length)return;
     var R2=exrRighe(usci2,op);exrDati=R2;$("#exr-righe").innerHTML=exrHtml(R2);exrLega();});
-  if(settGuido()&&db)db.from("cervello_capitoli").select("id,titolo").eq("titolo","Manuale d'uso").limit(1).then(function(q){
-    var m=q&&!q.error&&q.data&&q.data[0],b=$("#exr-man");if(!m||!b)return;b.hidden=false;
-    /* 20/12: il Manuale sta nelle sue 8 voci interne: si apre il libro del Cervello su questa voce, che le mostra; la lettura a card piatta la lasciava vuota */
-    b.onclick=function(){window.fmVoceIniziale=m.id;vai("coscienza");};});
+  /* 20/12: il manuale d'uso è pubblico e ha la sua pagina (38l-manuale.js): il tasto lo vedono tutti */
+  if($("#exr-man")){$("#exr-man").hidden=false;$("#exr-man").onclick=function(){vai("manuale");};}
   var q=null;try{q=new URLSearchParams(location.search);}catch(er){}
   var qp=q&&q.get("porta"),qr=q&&+q.get("riga");
   if(qp&&EP_NOME[qp]){exxPorta(qp);if(qr&&io.id)epVai(qp,qr);try{history.replaceState(history.state,"",location.pathname+"?v=azione");}catch(er){}}
