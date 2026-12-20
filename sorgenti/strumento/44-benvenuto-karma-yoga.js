@@ -129,7 +129,7 @@ chiSono().then(function(){
   finestraPraticantato();
   prodottoDaLink();
   try{var q=new URLSearchParams(location.search).get("v");if(q==="espandi")q="azione";/* 3/12: gli avvisi delle iscrizioni (SQL 344) aprono ?v=espandi */
-    if(q&&/^(oggi|giornale|megafono|obiettivi|cartelle|dati|cervello|coscienza|azione|compra|assistenza|staff|persone|strumenti|emporio|scarica|integrator)$/.test(q))vista=(q==="oggi"?"obiettivi":q);}catch(e){}
+    if(q&&/^(oggi|giornale|megafono|obiettivi|cartelle|dati|cervello|coscienza|azione|compra|assistenza|staff|persone|strumenti|emporio|scarica|integrator|manuale)$/.test(q))vista=(q==="oggi"?"obiettivi":q);}catch(e){}
   /* 11/12/2026 · il link di una voce del Cervello (?voce=<id>, e i vecchi ?v=cervello&cap=<id> del Giornale e di «Invia») apre il libro su quella voce */
   try{var qv=new URLSearchParams(location.search),vv=qv.get("voce")||qv.get("cap");if(vv&&/^[0-9a-f-]{36}$/i.test(vv)){window.fmVoceIniziale=vv;vista="coscienza";}}catch(e){}
   /* le notifiche della chat aprono strumento.html?v=azione&team=<id> (SQL 128) */

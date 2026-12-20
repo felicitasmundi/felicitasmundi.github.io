@@ -11,5 +11,7 @@ window.FM_INDICE_LINK=[
   /* Logistica › Punti di ritiro (Gab 24/11 «ok bacheca» · «esatto solo team e nucleo»). guida:true = il link lo vedono solo nucleo e ruoli */
   {voce:"punti di ritiro",       titolo:"Distribuzione",         url:"/communitas-aeterna-prova/distribuzione.html", guida:true},
   /* Sviluppo (Gab 6/12 15:01 «registra in cervello, in sviluppo.. deve essere una pagina pubblica») */
-  {voce:"sviluppo",              titolo:"L'impaginazione da maggio a dicembre 2026", url:"/communitas-aeterna-prova/fasi-impaginazione.html"}
+  {voce:"sviluppo",              titolo:"L'impaginazione da maggio a dicembre 2026", url:"/communitas-aeterna-prova/fasi-impaginazione.html"},
+  /* Tecnologia › Manuale d'uso (20/12: il link pubblico del manuale è una pagina dell'app) */
+  {voce:"manuale d'uso",         titolo:"Manuale d'uso · la pagina", url:"/pagine/manuale.html"}
 ];
