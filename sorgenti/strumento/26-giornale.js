@@ -18,9 +18,10 @@ function g4Testa(g){
   var gG=g.getDate(),gS=g.toLocaleDateString("it-IT",{weekday:"long"}),gM=g.toLocaleDateString("it-IT",{month:"long"});
   var sc=typeof scTasto==="function"?scTasto("gz-scarica"):"",cond=gzCondividiB({id:G4_ANIM_ID,titolo:"Cervello Digitale Evoluto",visibilita:"pubblico"});
   var frase="Sistema di Coscienza per aziende, gruppi di lavoro e Individui in cammino";
+  /* 20/12 Gab: «e lì in quel design che va aggiunto il tasto app» → «Scarica l'app» sale nella testata, accanto a Condividi (prima era sotto l'animazione) */
   /* 19/12 · regola dell'11/12: «Condividi» in alto anche nel Giornale (prima c'era solo sotto l'animazione e dentro gli articoli) */
-  var testa='<section class="gzB-cielo"><div class="gzB-su"><p class="gzB-occ">Giornale</p><button type="button" class="abx-cond" id="gz-cond">Condividi</button></div><div class="gzB-giorno"><span class="gzB-num">'+gG+'</span><span class="gzB-mese">'+esc(gS)+'<br>'+esc(gM)+'<small>Edizione delle 9</small></span><span class="gzB-luna" title="'+esc(L.nome)+'">'+L.svg+'</span></div><p class="gzB-righe" id="g4-cielo" hidden></p></section>'+
-    '<div id="g4-onda" style="margin-top:16px"></div><section id="g4-anim" class="gzB-prima"><div class="gzB-vetro">'+videoHTML("cervello")+'</div><h2 class="gzB-tit">Cervello Digitale Evoluto</h2><p class="gzB-frase">'+frase+'</p><div class="gzB-tasti">'+cond+sc+'</div></section>';
+  var testa='<section class="gzB-cielo"><div class="gzB-su"><p class="gzB-occ">Giornale</p><span class="gzB-su-t">'+sc+'<button type="button" class="abx-cond" id="gz-cond">Condividi</button></span></div><div class="gzB-giorno"><span class="gzB-num">'+gG+'</span><span class="gzB-mese">'+esc(gS)+'<br>'+esc(gM)+'<small>Edizione delle 9</small></span><span class="gzB-luna" title="'+esc(L.nome)+'">'+L.svg+'</span></div><p class="gzB-righe" id="g4-cielo" hidden></p></section>'+
+    '<div id="g4-onda" style="margin-top:16px"></div><section id="g4-anim" class="gzB-prima"><div class="gzB-vetro">'+videoHTML("cervello")+'</div><h2 class="gzB-tit">Cervello Digitale Evoluto</h2><p class="gzB-frase">'+frase+'</p><div class="gzB-tasti">'+cond+'</div></section>';
   return '<div class="gz">'+testa+'<p class="gz-quanti" id="gz-quanti" hidden></p>'+
       '<div id="g4-dir" hidden></div><div id="g4-art"></div><div id="g4-cerv" hidden></div><div id="g4-arg" hidden></div><div id="g4-oggi" style="margin-top:22px"></div><div class="gz-doppio"></div></div>'+
     '<div class="g4-apre"><p class="grande" id="g4-mosse" hidden></p></div>'+
