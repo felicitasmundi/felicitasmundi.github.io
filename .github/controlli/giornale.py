@@ -170,6 +170,12 @@ def altri_html(a, tutti):
 
 def pagina(a, tutti=()):
     aid = a["id"]
+    # 20/12 · il giorno di uscita va all'app, che così trova anche gli articoli dei giorni passati (?quando=AAAA-MM-GG)
+    try:
+        giorno_uscita = datetime.fromisoformat(str(a.get("momento"))).astimezone(ZoneInfo("Europe/Rome")).strftime("%Y-%m-%d")
+    except Exception:
+        giorno_uscita = ""
+    quando = "&quando=" + giorno_uscita if re.match(r"^\d{4}-\d{2}-\d{2}$", giorno_uscita) else ""
     link = (a.get("link") or "").strip()
     yt = youtube_id(link) or youtube_id(a.get("contenuto"))
     testo = a.get("contenuto") or ""
@@ -217,7 +223,7 @@ def pagina(a, tutti=()):
     return f"""<!doctype html>
 <html lang="it"><head>
 <meta charset="utf-8">
-<script>location.replace("/communitas-aeterna-prova/strumento.html?v=giornale&articolo={aid}"+(location.hash==="#prenota"?"#prenota":""));</script>
+<script>location.replace("/communitas-aeterna-prova/strumento.html?v=giornale&articolo={aid}{quando}"+(location.hash==="#prenota"?"#prenota":""));</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>{E(titolo)} · FelicitasMundi</title>

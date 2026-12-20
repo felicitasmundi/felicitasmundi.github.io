@@ -265,8 +265,24 @@ async function giroCondividiApp(browser) {
   await ctx.close();
 }
 
-async function giroArticolo(browser, larg, id) {
-  const dove = `${VISTA}/${larg} · articolo da link`;
+// 20/12: il link di un articolo uscito in un giorno passato (l'animazione del 19/12 aperta il 20) apriva il Giornale di oggi.
+// Si prende l'articolo per tutti piu' recente uscito prima di oggi e si apre dal suo link, come gli altri.
+async function articoloPassato() {
+  try {
+    const app = SITO ? fs.readFileSync(path.join(SITO, 'communitas-aeterna-prova/strumento.html'), 'utf8') : await (await fetch(BASE + '/communitas-aeterna-prova/strumento.html')).text();
+    const chiave = (app.match(/sb_publishable_[A-Za-z0-9_-]+/) || [])[0];
+    const url = (app.match(/https:\/\/[a-z0-9]+\.supabase\.co/) || [])[0];
+    if (!chiave || !url) return null;
+    const r = await fetch(url + '/rest/v1/rpc/fm_giornale_articoli_pubblici', { method: 'POST', headers: { apikey: chiave, Authorization: 'Bearer ' + chiave, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_limite: 50 }) });
+    const l = await r.json();
+    const giorno = t => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }), oggi = giorno(Date.now());
+    const x = (Array.isArray(l) ? l : []).filter(a => a && a.id && a.momento && giorno(a.momento) < oggi).sort((p, q) => String(q.momento).localeCompare(String(p.momento)))[0];
+    return x ? x.id : null;
+  } catch (e) { return null; }
+}
+
+async function giroArticolo(browser, larg, id, cosa = 'articolo da link') {
+  const dove = `${VISTA}/${larg} · ${cosa}`;
   if (!id) { avviso(dove, 'nessun articolo nel Giornale di oggi da provare'); return; }
   const { ctx, page } = await apri(browser, larg, dove);
   try {
@@ -381,6 +397,7 @@ async function giroAcquista(browser) {
   const articoli = [];
   for (const l of lar) articoli.push(await giroApp(browser, l));
   for (const [i, l] of lar.entries()) await giroArticolo(browser, l, articoli[i] || articoli.find(Boolean));
+  { const passato = await articoloPassato(); if (passato) await giroArticolo(browser, 'telefono', passato, 'articolo di un giorno passato da link'); else avviso(VISTA, 'nessun articolo di un giorno passato da provare'); }
   await giroCondividiApp(browser);
   if (VISTA === 'ospite') { for (const l of lar) await giroPagine(browser, l); await giroAcquista(browser); }
   await browser.close();

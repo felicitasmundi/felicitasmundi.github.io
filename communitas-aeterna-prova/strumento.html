@@ -4684,7 +4684,10 @@ if(GZ_DEEP){apriA["gz"+GZ_DEEP]=true;
     /* per chi è entrato l'app parte su un'altra parte e passa al Giornale solo dopo aver letto chi è: si aspetta, senza perdere l'articolo */
     if(!GZ_DEEP){corpo.classList.remove("gz-solo");gzPronto();clearInterval(k);if(mo)mo.disconnect();return;}
     if(typeof vista!=="undefined"&&vista!=="giornale"){corpo.classList.remove("gz-solo");return;}
-    var b=document.querySelector('[data-gz-apri="'+GZ_DEEP+'"]'),art=b&&b.closest("article");if(!art)return;
+    var b=document.querySelector('[data-gz-apri="'+GZ_DEEP+'"]'),art=b&&b.closest("article");
+    /* 20/12: un articolo di un giorno passato non è tra quelli che il Giornale di oggi ridisegna: si rimette appena sparisce */
+    if(!art&&typeof gzSoloMetti==="function"){gzSoloMetti();b=document.querySelector('[data-gz-apri="'+GZ_DEEP+'"]');art=b&&b.closest("article");}
+    if(!art)return;
     corpo.classList.add("gz-solo");art.classList.add("gz-solo-art");
     if(!art.classList.contains("aperta"))b.click();
     gzPronto();
@@ -4699,7 +4702,19 @@ if(GZ_DEEP){apriA["gz"+GZ_DEEP]=true;
   })();}
 /* l'articolo aperto da link, appena letto, si rimette anche se il Giornale si ridisegna prima di avere tutto */
 function gzSoloMetti(){var x=vGiornale.solo,A=$("#g4-art");
-  if(!x||!GZ_DEEP||x.o.id!==GZ_DEEP||vista!=="giornale"||giorno!==0||!A||A.querySelector('[data-gz-apri]'))return;gzMetti([x],{});}
+  /* 20/12: si guarda se c'è proprio quell'articolo (un articolo di un giorno passato non è tra quelli di oggi che il Giornale ridisegna) */
+  if(!x||!GZ_DEEP||x.o.id!==GZ_DEEP||vista!=="giornale"||giorno!==0||!A||A.querySelector('[data-gz-apri="'+GZ_DEEP+'"]'))return;gzMetti([x],{});}
+/* 20/12 · il link di un articolo uscito in un giorno passato (es. l'animazione del 19/12 aperta il 20) apriva il Giornale di oggi:
+   l'articolo si cerca nei giorni intorno alla sua uscita. La pagina giornale/<id>.html passa il giorno (?quando=AAAA-MM-GG);
+   senza, si chiede prima quando è uscito (fm_giornale_articoli_pubblici, solo articoli per tutti) */
+/* fm_giornale_articoli risponde un giorno alla volta: si chiedono il giorno di uscita e i due vicini (fusi orari), insieme */
+function gzGiorniIntorno(q){var p=String(q).split("-");if(!db||p.length!==3)return Promise.resolve([]);
+  return Promise.all([-1,0,1].map(function(k){var d=new Date(+p[0],+p[1]-1,+p[2]+k),e=new Date(+p[0],+p[1]-1,+p[2]+k+1);
+    return db.rpc("fm_giornale_articoli",{p_da:d.toISOString(),p_a:e.toISOString()}).then(function(r){return r&&!r.error&&Array.isArray(r.data)?r.data:[];},function(){return [];});}))
+    .then(function(v){return [].concat.apply([],v);});}
+function gzCercaPassato(id){if(!db)return Promise.resolve([]);
+  return db.rpc("fm_giornale_articoli_pubblici",{p_limite:500}).then(function(r){var x=r&&!r.error&&Array.isArray(r.data)?r.data.filter(function(a){return a&&a.id===id;})[0]:null;
+    return x&&x.momento?gzGiorniIntorno(new Date(x.momento).toLocaleDateString("sv-SE",{timeZone:"Europe/Rome"})):[];},function(){return [];});}
 function vGiornale(){
   var c=$("#corpo"),g=new Date();g.setHours(0,0,0,0);g.setDate(g.getDate()+giorno);
   var da=g.getTime(),a=da+864e5;
@@ -4724,11 +4739,18 @@ function vGiornale(){
        solo quando l'articolo è arrivato (al massimo dopo 4 s), così l'articolo non fa la fila dietro di loro */
     var arrivato;vGiornale.attesa=new Promise(function(ok){arrivato=ok;setTimeout(ok,4000);});
     var exP=GZ_EXTRA[idp]!==undefined?Promise.resolve():fetch("/giornale/extra/"+idp+".html",{cache:"no-cache"}).then(function(r){return r.ok?r.text():"";},function(){return "";}).then(function(h){if(GZ_EXTRA[idp]===undefined)GZ_EXTRA[idp]=/^\s*<!doctype|<html/i.test(h||"")?"":(h||"");});
-    Promise.all([evRpc,artRpc,gzLeggiParole(),exP,db?db.rpc("fm_giornale_autori",{p_ids:[idp]}).then(function(r){return r&&!r.error&&Array.isArray(r.data)?r.data:[];},function(){return [];}):[]]).then(function(v){
+    var qn=null;try{qn=new URLSearchParams(location.search).get("quando");if(!/^\d{4}-\d{2}-\d{2}$/.test(qn||""))qn=null;}catch(e){qn=null;}
+    var passato=qn?gzGiorniIntorno(qn):Promise.resolve([]);
+    var trova=function(l){return (l||[]).filter(function(o){return o&&o.id===idp&&o.tipo==="articolo";})[0];};
+    Promise.all([evRpc,artRpc,gzLeggiParole(),exP,db?db.rpc("fm_giornale_autori",{p_ids:[idp]}).then(function(r){return r&&!r.error&&Array.isArray(r.data)?r.data:[];},function(){return [];}):[],passato]).then(function(v){
       if(GZ_DEEP!==idp)return;
+      var o=trova((v[0]||[]).concat(v[1]||[],v[5]||[]));
+      return o||qn?[v,o]:gzCercaPassato(idp).then(function(l){return [v,trova(l)];});
+    }).then(function(w){
+      if(!w||GZ_DEEP!==idp)return;var v=w[0],o=w[1];
       var ev=(v[0]||[]).map(function(o,i){return o.id===idp?(o.ordine||50+i):0;}).filter(Boolean)[0];
-      var o=(v[0]||[]).concat(v[1]||[]).filter(function(o){return o&&o.id===idp&&o.tipo==="articolo";})[0];
-      if(!o||(o.visibilita!=="pubblico"&&!io.id))return;
+      /* articolo che non c'è (o non è per tutti): si mostra subito il Giornale invece di lasciare il centro vuoto */
+      if(!o||(o.visibilita!=="pubblico"&&!io.id)){if(typeof gzPronto==="function")gzPronto();return;}
       (v[4]||[]).forEach(function(z){if(z.id===idp&&z.autore)o.autore=z.autore;});o.orma_file=o.orma_file||[];
       vGiornale.solo={o:o,t:new Date(o.inizio_il||o.momento).getTime(),ev:ev};gzSoloMetti();
     }).then(function(){requestAnimationFrame(function(){arrivato();});},function(){arrivato();});}
