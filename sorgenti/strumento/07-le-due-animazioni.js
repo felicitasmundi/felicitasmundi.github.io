@@ -259,7 +259,7 @@ function vEmporio(){
   var b=$("#emporio-box");
   if(!b){b=document.createElement("div");b.id="emporio-box";var ex="";try{var pg=new URLSearchParams(location.search).get("pagato");if(pg)ex+="&pagato="+encodeURIComponent(pg);if(/^#[a-z-]+$/.test(location.hash))ex+=location.hash;}catch(e){}
     /* 12/12 «è già tutto app»: emporio.html aperto da solo porta qui (?v=emporio), col pagamento ricevuto e la famiglia della Stampa */
-    b.innerHTML='<iframe class="emp-in" src="emporio.html?c=12202210'+ex+'" title="Emporio"></iframe>';document.body.appendChild(b);window.addEventListener("resize",empMisura);}
+    b.innerHTML='<iframe class="emp-in" src="emporio.html?c=12202300'+ex+'" title="Emporio"></iframe>';document.body.appendChild(b);window.addEventListener("resize",empMisura);}
   b.style.display="";empMisura();
 }
 /* i link dell'app che portavano alla pagina emporio.html ora aprono l'Emporio dentro l'app */
@@ -271,7 +271,9 @@ function vCoscienza(){
   /* 16/12/2026 · veste nuova del Cervello (anteprima approvata da Gab il 18/12): testa con Condividi, Cerca, indice sulle quattro parti */
   var CONDIVIDI_IC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>';
   c.innerHTML='<div class="cv-testa"><span class="cv-sopra">Cervello Digitale Evoluto</span><button type="button" class="cv-cond" id="cv-cond">'+CONDIVIDI_IC+'Condividi</button></div>'+
-    '<h1 class="cv-h1">Coscienza</h1><div class="cv-cerca" style="max-width:680px;margin:0 auto;padding:0 16px">'+(typeof cercaHTML==="function"?cercaHTML():'')+'</div><div id="lc-box"></div>';
+    '<h1 class="cv-h1">Coscienza</h1><div class="cv-cerca" style="max-width:680px;margin:0 auto;padding:0 16px">'+(typeof cercaHTML==="function"?cercaHTML():'')+'</div><div id="lc-box"></div>'+
+    (typeof cpCard==="function"?'<div style="width:100%;max-width:680px;box-sizing:border-box;margin:0 auto 24px;padding:0 16px;text-align:left">'+cpCard("cervello")+'</div>':'');
+  if(typeof cpLega==="function")cpLega(c);
   $("#cv-cond").onclick=function(){var u="https://app.felicitasmundi.com/pagine/coscienza.html",t="Coscienza · FelicitasMundi";
     if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
     window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");};
