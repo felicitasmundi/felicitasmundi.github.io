@@ -27,7 +27,7 @@
   /* i video già nella pagina (l'intervista, le due animazioni): il tocco entra nel video e la pagina perde il fuoco */
   window.addEventListener("blur",function(){setTimeout(function(){
     var f=document.activeElement;if(vista!=="giornale"||!f||f.tagName!=="IFRAME")return;var c=$("#corpo");if(!c||!c.contains(f))return;
-    conta("contenuto",f.getAttribute("title")&&f.getAttribute("title")!=="video"?f.getAttribute("title"):"Video del Giornale");
+    conta("contenuto",f.getAttribute("title")&&f.getAttribute("title")!=="video"?f.getAttribute("title"):"Video del Lunario");
   },0);});
 })();
 

@@ -9,7 +9,7 @@ document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.targe
 function divApri(n){
   var scrive=intScrive();
   var c=abxFoglio("Fai diventare…",'<p class="abx-t div-tit">'+esc(intTitolo(n))+'</p>'+
-    '<div class="div-scelte"><button type="button" class="abx-cd div-sc" data-div-c="articolo" style="--k:var(--fm-acqua)"><b>Articolo del Giornale</b><small>'+(scrive?"Nasce bozza":"Lo propone")+'</small></button>'+
+    '<div class="div-scelte"><button type="button" class="abx-cd div-sc" data-div-c="articolo" style="--k:var(--fm-acqua)"><b>Articolo del Lunario</b><small>'+(scrive?"Nasce bozza":"Lo propone")+'</small></button>'+
     '<button type="button" class="abx-cd div-sc" data-div-c="prodotto" style="--k:var(--fm-terra)"><b>Prodotto dell\'Emporio</b><small>'+(scrive?"Da confermare":"Lo propone")+'</small></button></div>'+
     '<p class="div-esito" id="div-esito" aria-live="polite"></p>',"oro");
   c.querySelectorAll("[data-div-c]").forEach(function(b){b.onclick=function(){var cosa=b.getAttribute("data-div-c"),es=$("#div-esito");

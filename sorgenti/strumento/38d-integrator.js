@@ -301,7 +301,7 @@ function intDove(n){var cid=n.capitolo_id;INT.dove=INT.dove||{};
   return '<span class="io-dove-t">Si legge in</span>'+
     '<a class="io-dove-b" href="strumento.html?voce='+encodeURIComponent(cid)+'">Cervello ›</a>'+
     pag.map(function(k){return '<button type="button" class="io-dove-b" data-dove-pag="'+esc(k.url)+'" data-dove-tit="'+esc(k.titolo)+'">'+esc(k.titolo)+' ›</button>';}).join("")+
-    art.map(function(o){return '<a class="io-dove-b io-dove-g" href="strumento.html?v=giornale&amp;articolo='+encodeURIComponent(o.id)+'">Giornale · '+esc(o.titolo||"articolo")+' ›</a>';}).join("");}
+    art.map(function(o){return '<a class="io-dove-b io-dove-g" href="strumento.html?v=giornale&amp;articolo='+encodeURIComponent(o.id)+'">Lunario · '+esc(o.titolo||"articolo")+' ›</a>';}).join("");}
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-dove-pag]");if(!b)return;
   var c=$("#corpo");if(!c)return;
   c.innerHTML='<div style="max-width:680px;margin:0 auto;padding:10px 16px 0"><button type="button" class="abx-torna" id="io-dove-torna">‹ Integrator</button></div><iframe class="cos-in" src="'+esc(b.getAttribute("data-dove-pag"))+'" title="'+esc(b.getAttribute("data-dove-tit"))+'"></iframe>';
@@ -331,7 +331,7 @@ function intAltroVoce(n){var v=n.tipo==="voce",scrive=intScrive();
     (scrive&&v?'<button type="button" data-voce="'+n.id+'">Voce dentro</button>':'')+
     (scrive&&n.tipo!=="parte"?'<button type="button" data-media="'+n.id+'">Foto e video</button>'+intSposta(n):'')+
     (io.nucleo&&v?'<button type="button" data-cestino="'+n.id+'">Cestino</button>':'');}
-var INT_MENU=[["data-diventa","stella","Fai diventare","Articolo del Giornale o prodotto"],["data-col-mod","graffetta","Chi · link · allegato","Chi la segue e i file"],
+var INT_MENU=[["data-diventa","stella","Fai diventare","Articolo del Lunario o prodotto"],["data-col-mod","graffetta","Chi · link · allegato","Chi la segue e i file"],
   ["data-versioni","orologio","Versioni","Torna a com'era prima"],["data-media","foto","Foto e video","Anche audio e PDF"],["data-su","su","Più su","Tra le righe vicine"],
   ["data-giu","giu","Più giù","Tra le righe vicine"],["data-sposta","sposta","Sposta","In un'altra voce"],["data-cestino","cestino","Cestino","Si può rimettere"],
   ["data-ramo","ramo","Apri il ramo","Tutto quello che c'è sotto"],["data-nota","nota","Nota","Per chi lavora"],["data-voce","indice","Voce dentro","Una voce in questa"],
