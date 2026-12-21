@@ -767,6 +767,25 @@ html.fm-scala .gz-occ0{zoom:calc(1/var(--fm-scala))}
 .gzB-frase{margin:10px 0 0;font-family:var(--sans);font-size:20px;line-height:1.4;color:var(--tenue)}
 .gzB-tasti{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
 @media(max-width:599px){.gzB-cielo{padding:20px 18px}.gzB-giorno{gap:12px}.gzB-num{font-size:84px}.gzB-mese{font-size:22px}.gzB-mese small{font-size:15px}.gzB-luna{width:60px;height:60px}}
+
+/* ═══ LUNARIO · 21/12/2026: titolo disegnato, fascia delle fasi, frase, luna sulle card ═══ */
+.gzB-su.lunB-su{justify-content:flex-end}
+.lunT{margin:14px auto 0;padding:0;line-height:0;text-align:center}
+.lunT-svg{display:inline-block;width:min(420px,82%);height:auto;overflow:visible;filter:drop-shadow(0 2px 14px rgba(243,220,166,.22))}
+.gzB-cielo::after{content:"";position:absolute;width:260px;height:260px;right:-90px;top:-110px;border-radius:50%;background:radial-gradient(circle,rgba(243,220,166,.20),rgba(243,220,166,0) 65%);pointer-events:none}
+.lunB-fasi{display:flex;justify-content:space-between;align-items:center;gap:4px;margin:22px 0 0;padding:12px 14px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+.lunB-f{display:grid;place-items:center;width:30px;height:30px;color:rgba(243,220,166,.55)}
+.lunB-f svg{width:22px;height:22px}
+.lunB-f.qui{width:40px;height:40px;border-radius:50%;color:#f3dca6;border:1px solid rgba(243,220,166,.7);box-shadow:0 0 18px rgba(243,220,166,.45)}
+.lunB-f.qui svg{width:28px;height:28px;filter:drop-shadow(0 0 6px rgba(243,220,166,.7))}
+.lunB-frase{margin:14px 2px 0;font-family:var(--serif);font-style:italic;font-size:22px;line-height:1.3;color:#f3dca6}
+.lunB-tg{display:inline-grid;place-items:center;padding:4px 9px;color:#f3dca6}
+.lunB-tg svg{width:18px;height:18px;display:block}
+@media(min-width:900px){.lunB-fasi{max-width:620px}.lunB-f{width:40px;height:40px}.lunB-f svg{width:28px;height:28px}.lunB-f.qui{width:52px;height:52px}.lunB-f.qui svg{width:36px;height:36px}}
+/* testo grande del telefono: la testata (tasti, titolo, data, fasi) fa parte del marchio e resta della sua misura; frase e santo si ingrandiscono */
+html.fm-scala .gzB-su,html.fm-scala .lunT,html.fm-scala .gzB-giorno,html.fm-scala .lunB-fasi{zoom:calc(1/(1.12*var(--fm-scala)))}
+@media (min-width:700px){html.fm-scala .gzB-su,html.fm-scala .lunT,html.fm-scala .gzB-giorno,html.fm-scala .lunB-fasi{zoom:calc(1/(1.22*var(--fm-scala)))}}
+@media(max-width:360px){.gzB-num{font-size:66px}.gzB-mese{font-size:19px}.gzB-mese small{font-size:14px}.gzB-luna{width:46px;height:46px}.gzB-giorno{gap:10px}}
 </style>
 <style id="riordino-15-11">
 .esp-scorri,.tm-giro,.esp-riga{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:6px;scrollbar-width:none}
@@ -816,7 +835,7 @@ html:has(body.cosmo-az) body.notte.cosmo-az{background:transparent!important}
 <header class="top"><span class="marchio">FelicitasMundi</span><span class="chi"><span class="chi" id="alto"></span><span class="chi" id="testa"></span></span></header>
 <main class="corpo" id="corpo" aria-live="polite"><p class="nota">Un momento…</p></main>
 <nav class="nav" id="nav" aria-label="Parti dell'app">
-  <button data-v="giornale"><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2l9 10-9 10-9-10z"/><path d="M3 12l7.5 3L21 12M12 2l-1.5 13L12 22" opacity=".7"/></svg></span>Giornale</button>
+  <button data-v="giornale"><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2l9 10-9 10-9-10z"/><path d="M3 12l7.5 3L21 12M12 2l-1.5 13L12 22" opacity=".7"/></svg></span>Lunario</button>
   <button data-v="obiettivi"><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/><path d="M3.3 7L12 12l8.7-5M12 12v10" opacity=".7"/></svg></span>Abitare</button>
   <button data-v="azione" class="console" aria-label="Espandi"><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2.5L21.5 19.5H2.5z"/><path d="M12 2.5l1.6 12.2L21.5 19.5M13.6 14.7L2.5 19.5" opacity=".7"/></svg></span>Espandi</button>
   <button data-v="emporio"><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/><path d="M12 7.5l4.8 8.3H7.2z"/><path d="M12 2v5.5M3.3 7l8.7.5 8.7-.5M3.3 7l3.9 8.8M20.7 7l-3.9 8.8M3.3 17l3.9-1.2M20.7 17l-3.9-1.2M12 22l-4.8-6.2M12 22l4.8-6.2" opacity=".7"/></svg></span>Emporio</button>
@@ -1072,7 +1091,7 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-ric]
 function luna(){
   var f=(((Date.now()-Date.UTC(2000,0,6,18,14))/864e5)/29.530588853)%1;if(f<0)f+=1;
   var nome=f<.034||f>.966?"luna nuova":f<.466?"luna crescente":f<.534?"luna piena":"luna calante"; /* 19 ott 23:30, Gab: «metti solo luna piena nuova calante crescente» */
-  var r=15,cos=Math.cos(2*Math.PI*f),rx=Math.abs(cos)*r,s1=f<.5?1:0,s2=cos>0?s1:1-s1;
+  var r=15,cos=Math.cos(2*Math.PI*f),rx=Math.abs(cos)*r,s1=f<.5?1:0,s2=cos>0?1-s1:s1 /* 21/12: crescente e gibbosa erano invertite */;
   var d="M20 "+(20-r)+" A "+r+" "+r+" 0 0 "+s1+" 20 "+(20+r)+" A "+rx.toFixed(2)+" "+r+" 0 0 "+s2+" 20 "+(20-r);
   return {nome:nome,svg:'<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15.5" fill="none" stroke="currentColor" stroke-opacity=".35"/><path d="'+d+'" fill="currentColor"/></svg>'};
 }
@@ -2600,7 +2619,7 @@ function disegnaFissati(){
 function azioniRuolo(m){
   var mio=m.scritto_da===io.id,g=team.tipo==="team"&&team.guido,base=(team.lista||[]).some(function(t){return t.team_id===team.id&&t.nome==="Praticantato";});
   return (mio?'<button type="button" data-az="modifica">Modifica</button>':'')+(g?(m.fissato_il?'<button type="button" data-az="sfissa">Togli da in alto</button>':'<button type="button" data-az="fissa">Fissa in alto</button>'):'')+
-    (g&&String(m.testo||"").trim()?'<button type="button" data-az="giornale">Pubblica nel Giornale</button>':'')+
+    (g&&String(m.testo||"").trim()?'<button type="button" data-az="giornale">Pubblica nel Lunario</button>':'')+
     (mio||g?'<button type="button" class="el" data-az="elimina">Elimina</button>':'')+
     (g&&!mio&&!base&&m.scritto_da?'<button type="button" data-az="esci">Fai uscire '+esc(nomi[m.scritto_da]||"")+'</button>':'');
 }
@@ -2618,14 +2637,14 @@ function legaAzioniRuolo(box,m){
   /* 8/11 · SQL 214 · Gab 09:58 «ok pubblica nel giornale tasto»: il messaggio diventa un articolo del Giornale, per i vicinati o per tutti */
   su("giornale",function(b){b.onclick=function(){
     var w=document.createElement("span");w.className="tc-gio";
-    w.innerHTML='<b>Nel Giornale, per chi?</b><button type="button" data-gv="vicinato">Vicinati</button><button type="button" data-gv="pubblico">Tutti</button><button type="button" data-gv="">Annulla</button>';
+    w.innerHTML='<b>Nel Lunario, per chi?</b><button type="button" data-gv="vicinato">Vicinati</button><button type="button" data-gv="pubblico">Tutti</button><button type="button" data-gv="">Annulla</button>';
     b.replaceWith(w);
     w.querySelectorAll("[data-gv]").forEach(function(x){x.onclick=function(){var v=x.getAttribute("data-gv");
       if(!v){team.scelto=null;disegnaTeam();return;}
       w.querySelectorAll("button").forEach(function(y){y.disabled=true;});$("#tc-err").textContent="Un momento…";
       db.rpc("fm_giornale_dal_messaggio",{p_messaggio:m.id,p_vis:v}).then(function(q){
         if(q&&q.error){w.querySelectorAll("button").forEach(function(y){y.disabled=false;});$("#tc-err").textContent=(q.error.message&&!/PGRST|function|schema/i.test(q.error.message))?q.error.message:errore(q.error);return;}
-        w.innerHTML='<b>È nel Giornale di oggi · '+(v==="pubblico"?"per tutti":"per i vicinati")+'</b>';$("#tc-err").textContent="";
+        w.innerHTML='<b>È nel Lunario di oggi · '+(v==="pubblico"?"per tutti":"per i vicinati")+'</b>';$("#tc-err").textContent="";
       },function(x2){w.querySelectorAll("button").forEach(function(y){y.disabled=false;});$("#tc-err").textContent=errore(x2);});};});
   };});
 }
@@ -3579,7 +3598,7 @@ var EP_RISERVA={
  educazione:[[1,"Leggi","I 15 Ponti per l'autosufficienza e le loro nozioni","ospite"],[2,"Partecipa","Workshop di coscienza e tecnologia e formazioni","ospite"],[3,"Chiedi","Aiuto sui Ponti del tuo vicinato","ospite"],[4,"Offri","Proponi una formazione","ospite"],[5,"Opera","Lo specchio dei Ponti del vicinato · le richieste, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","I Ponti di tutti i vicinati, in numeri","nucleo","solo nucleo"]],
  alimentazione:[[1,"Leggi","I Vicinati del Cibo e i prodotti dell'Emporio","ospite"],[2,"Partecipa","Ordina e componi il paniere","ospite"],[3,"Attiva","Un punto di ritiro o un vicinato","ospite"],[4,"Offri","Proponi un prodotto","karma_yoga","serve il Karma Yoga"],[5,"Opera","I prodotti del team dei vicinati, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Da confermare: prodotti nuovi, in Abitare","nucleo","solo nucleo"]],
  salute:[[1,"Leggi","Cos'è l'Assistenza comunitaria integrata","ospite"],[2,"Chiedi","Ascolto e assistenza terapeutica","ospite"],[3,"Partecipa","Trattamenti e rimedi naturali","ospite"],[4,"Offri","Proponi trattamenti o rimedi","ospite"],[5,"Opera","Le richieste del tuo vicinato, primo e secondo livello, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Esiti in numeri, mai nomi","nucleo","solo nucleo"]],
- conoscenza:[[1,"Leggi","Il Cervello, versione «per tutti», e il Giornale","ospite"],[2,"Cerca","La ricerca per parole nel Cervello","ospite"],[3,"Salva","Il tuo spazio privato nel Cervello","ospite"],[4,"Offri","Proponi una ricerca","ospite"],[5,"Opera","La versione «per chi opera» e le voci del tuo team da modificare, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Voci da confermare, in Abitare","nucleo","solo nucleo"]],
+ conoscenza:[[1,"Leggi","Il Cervello, versione «per tutti», e il Lunario","ospite"],[2,"Cerca","La ricerca per parole nel Cervello","ospite"],[3,"Salva","Il tuo spazio privato nel Cervello","ospite"],[4,"Offri","Proponi una ricerca","ospite"],[5,"Opera","La versione «per chi opera» e le voci del tuo team da modificare, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Voci da confermare, in Abitare","nucleo","solo nucleo"]],
  edizione:[[1,"Leggi","Stampa e libri · le puntate radio registrate","ospite"],[2,"Partecipa","Ordina una stampa col kit","ospite"],[3,"Ascolta","Le dirette in onda","ospite"],[4,"Offri","Proponi puntate radio","ospite"],[5,"Opera","Vai in diretta dal tuo team, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Edizione e programmazione","nucleo","solo nucleo"]]};
 /* dove porta ogni riga: v = vista dell'app · h = pagina · m = richiesta d'assistenza con la voce · niente = richiesta d'assistenza col tema scritto */
 var EP_VA={
@@ -4361,7 +4380,7 @@ function g4Testa(g){
   var frase="Sistema di Coscienza per aziende, gruppi di lavoro e Individui in cammino";
   /* 20/12 Gab: «e lì in quel design che va aggiunto il tasto app» → «Scarica l'app» sale nella testata, accanto a Condividi (prima era sotto l'animazione) */
   /* 19/12 · regola dell'11/12: «Condividi» in alto anche nel Giornale (prima c'era solo sotto l'animazione e dentro gli articoli) */
-  var testa='<section class="gzB-cielo"><div class="gzB-su"><p class="gzB-occ">Giornale</p><span class="gzB-su-t">'+sc+'<button type="button" class="abx-cond" id="gz-cond">Condividi</button></span></div><div class="gzB-giorno"><span class="gzB-num">'+gG+'</span><span class="gzB-mese">'+esc(gS)+'<br>'+esc(gM)+'<small>Edizione delle 9</small></span><span class="gzB-luna" title="'+esc(L.nome)+'">'+L.svg+'</span></div><p class="gzB-righe" id="g4-cielo" hidden></p></section>'+
+  var testa='<section class="gzB-cielo"><div class="gzB-su lunB-su"><span class="gzB-su-t">'+sc+'<button type="button" class="abx-cond" id="gz-cond">Condividi</button></span></div>'+lunTitolo()+'<div class="gzB-giorno"><span class="gzB-num">'+gG+'</span><span class="gzB-mese">'+esc(gS)+'<br>'+esc(gM)+'<small>Edizione delle 9</small></span><span class="gzB-luna" title="'+esc(L.nome)+'">'+L.svg+'</span></div>'+lunStriscia()+'<p class="gzB-righe" id="g4-cielo" hidden></p></section>'+
     '<div id="g4-onda" style="margin-top:16px"></div><section id="g4-anim" class="gzB-prima"><div class="gzB-vetro">'+videoHTML("cervello")+'</div><h2 class="gzB-tit">Cervello Digitale Evoluto</h2><p class="gzB-frase">'+frase+'</p><div class="gzB-tasti">'+cond+'</div></section>';
   return '<div class="gz">'+testa+'<p class="gz-quanti" id="gz-quanti" hidden></p>'+
       '<div id="g4-dir" hidden></div><div id="g4-art"></div><div id="g4-cerv" hidden></div><div id="g4-arg" hidden></div><div id="g4-oggi" style="margin-top:22px"></div><div class="gz-doppio"></div></div>'+
@@ -4405,7 +4424,7 @@ function gzArticolo(x,firme,apre){
   var el=GZ_EL[o.elemento]?o.elemento:"";
   /* 11/12 · stile della piattaforma (esempio 04-articolo): etichette a pastiglia, titolo in Cormorant, autore col cerchio, capolettera, tasti dorati.
      Gab 11/12: «questa modalità di design deve essere sviluppata in ogni contenuto, anche in quelli passati» */
-  var occ=(el?'<span class="gz-tg gz-tg-el">'+esc(el.charAt(0).toUpperCase()+el.slice(1))+'</span>':'')+(o.orma_madre_id===FEST_ID?'<span class="gz-tg">Felicitas Festival</span>':'')+'<span class="gz-tg">'+(o.visibilita==="pubblico"?"🌐 Per tutti":"🏡 Solo per i vicinati")+'</span>';
+  var occ=(el?'<span class="gz-tg gz-tg-el">'+esc(el.charAt(0).toUpperCase()+el.slice(1))+'</span>':'')+(o.orma_madre_id===FEST_ID?'<span class="gz-tg">Felicitas Festival</span>':'')+lunTg(o)+'<span class="gz-tg">'+(o.visibilita==="pubblico"?"🌐 Per tutti":"🏡 Solo per i vicinati")+'</span>';
   var imm=o.immagine_url&&/^(https:\/\/|giornale\/img\/)[^\s"'<>]+$/.test(o.immagine_url)?'<img class="gz-img" src="'+esc(o.immagine_url)+'" alt="'+esc(o.immagine_alt||"")+'" decoding="async">':'';
   var usate={};var t=par.map(function(p){return '<p class="gz-t">'+gzParole(esc(p).replace(/«([^«»]{1,800})»/g,"<strong>«$1»</strong>"),usate)+'</p>';}).join("");
   /* 3/12 · Gab: «quando apro nn ho il tasto in alto per condividere / Va inserito in ogni apertura di ogni articolo» → «Condividi» in alto su ogni card, chiusa o aperta (3/12 17:16 «Condividi lo voglio come tasto in alto») */
@@ -4425,7 +4444,7 @@ function gzCondividi(id,tit,vis){var u=vis&&vis!=="pubblico"?"https://app.felici
   window.open("https://wa.me/?text="+encodeURIComponent((tit?tit+" ":"")+u),"_blank","noopener");}
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("#gz-cond");if(!b)return;
   var u="https://app.felicitasmundi.com/pagine/giornale.html";
-  if(navigator.share){navigator.share({title:"Giornale · FelicitasMundi",url:u}).catch(function(){});return;}
+  if(navigator.share){navigator.share({title:"Lunario · FelicitasMundi",url:u}).catch(function(){});return;}
   if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){b.textContent="Copiato";setTimeout(function(){b.textContent="Condividi";},1500);},function(){});});
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-gz-cond]");if(!b)return;gzCondividi(b.getAttribute("data-gz-cond"),b.getAttribute("data-gz-cond-t"),b.getAttribute("data-gz-cond-v"));});
 /* elemento e Festival si leggono a parte: se lo SQL 163 non c'è ancora, restano oro */
@@ -4544,6 +4563,21 @@ function g4Cielo(){
   };
   db.rpc("fm_giornale_cielo_del_giorno",{}).then(function(r){metti(r&&!r.error&&Array.isArray(r.data)?r.data.slice():[]);},function(){metti([]);});
 }
+/* ═══ LUNARIO · 21/12/2026 (thread «Rinominare il Giornale in Lunario») ═══
+   Il Giornale si chiama Lunario: cambia la parola che si vede, i nomi interni (vista «giornale», /giornale/, funzioni) restano,
+   così i link già condivisi si aprono ancora. Titolo disegnato (carattere Tillana trasformato in disegno: si vede uguale ovunque),
+   fascia delle 8 fasi con quella di oggi accesa, frase di spiegazione, luna del giorno su ogni card. */
+var LUN_TITOLO='<svg class="lunT-svg" xmlns="http://www.w3.org/2000/svg" viewBox="8 -956 4367 996" role="img" aria-label="Lunario"><defs><linearGradient id="lunT-o" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff8e6"/><stop offset=".6" stop-color="#f3dca6"/><stop offset="1" stop-color="#D4AF6A"/></linearGradient><linearGradient id="lunT-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e6"/><stop offset="1" stop-color="#e8cd8f"/></linearGradient><radialGradient id="lunT-m" cx=".4" cy=".38" r=".7"><stop offset="0" stop-color="#fffdf5"/><stop offset=".6" stop-color="#f3dca6"/><stop offset="1" stop-color="#d9b874"/></radialGradient><filter id="lunT-a" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="70"/></filter></defs><g fill="url(#lunT-o)"><path transform="translate(0 0) scale(1 -1)" d="M150 711Q209 741 266.0 747.0Q323 753 366 732L269 416L223 108Q348 129 494 171Q521 160 529.0 134.0Q537 108 530.0 82.5Q523 57 509 40L163 0Q48 37 28 111Q102 308 147 528Z"/><path transform="translate(576 0) scale(1 -1)" d="M94 299 82 546Q135 565 196.5 554.0Q258 543 288 503Q284 395 200 178Q210 146 271 128Q364 217 401 272Q433 456 464 548Q549 561 594.0 551.0Q639 541 657 504L570 338Q566 200 581 22Q549 -6 480.5 1.5Q412 9 366 48L411 151L399 162Q360 110 259 0Q53 24 24 142Z"/><path transform="translate(1249 0) scale(1 -1)" d="M638 415 594 278Q588 150 606 22Q573 -6 506.0 1.5Q439 9 394 48Q407 190 457 375Q448 412 418 428Q351 393 263 307Q258 188 237 22Q190 -6 117.5 3.5Q45 13 25 47Q85 208 121 350L88 504Q166 570 270 554Q282 514 277 462L243 416L253 401Q341 494 443 555Q521 549 571.0 508.0Q621 467 638 415Z"/><path transform="translate(2127 0) scale(1 -1)" d="M695 504 603 338Q596 201 605 22Q574 -6 504.5 2.0Q435 10 391 49L434 146L419 161Q299 43 270 14Q151 19 93.0 74.5Q35 130 34 217Q33 338 136.0 444.5Q239 551 393 555Q441 522 488 440Q485 513 506 550Q590 564 634.5 554.0Q679 544 695 504ZM271 132Q357 199 449 274L464 357Q433 421 382 453Q311 419 270.0 355.0Q229 291 229.0 225.0Q229 159 271 132Z"/><path transform="translate(2825 0) scale(1 -1)" d="M244 416 256 399Q302 446 413 555Q477 542 517.0 494.0Q557 446 560 370Q524 336 476.0 330.5Q428 325 387 347Q388 378 369 416Q358 405 323.0 373.0Q288 341 265 319Q259 172 238 22Q191 -6 119.0 3.5Q47 13 26 47Q81 191 123 350L90 504Q129 538 178.5 549.5Q228 561 271 554Q283 519 278 462Z"/><path transform="translate(3374 0) scale(1 -1)" d="M110 337 103 523Q230 581 299 532L250 365Q241 271 229 22Q186 -6 117.5 4.0Q49 14 19 49Q81 203 110 337Z"/><path transform="translate(3731 0) scale(1 -1)" d="M27 244Q27 289 53.0 344.0Q79 399 122.5 449.0Q166 499 230.5 532.5Q295 566 366.5 566.0Q438 566 510.5 476.0Q583 386 585 306Q585 237 536.5 165.5Q488 94 409.5 47.0Q331 0 252.0 0.0Q173 0 100.0 76.5Q27 153 27 244ZM343 482Q283 435 244.5 369.5Q206 304 200 238Q202 149 267 87Q390 161 421 281Q413 399 343 482Z"/></g><g fill="url(#lunT-r)"><rect x="556" y="-748" width="1351" height="80" rx="12"/><rect x="2147" y="-748" width="1296" height="80" rx="12"/><rect x="3741" y="-748" width="614" height="80" rx="12"/><circle cx="3563" cy="-708" r="70"/></g><circle cx="2027" cy="-708" r="208" fill="#f3dca6" opacity=".35" filter="url(#lunT-a)"/><circle cx="2027" cy="-708" r="130" fill="url(#lunT-m)"/></svg>';
+function lunTitolo(){return '<h1 class="lunT">'+LUN_TITOLO+'</h1>';}
+function lunF(t){var f=(((t-Date.UTC(2000,0,6,18,14))/864e5)/29.530588853)%1;return f<0?f+1:f;}
+function lunSvg(f){var r=15,cos=Math.cos(2*Math.PI*f),rx=Math.abs(cos)*r,s1=f<.5?1:0,s2=cos>0?1-s1:s1;
+  var d="M20 "+(20-r)+" A "+r+" "+r+" 0 0 "+s1+" 20 "+(20+r)+" A "+rx.toFixed(2)+" "+r+" 0 0 "+s2+" 20 "+(20-r);
+  return '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15.5" fill="none" stroke="currentColor" stroke-opacity=".35"/><path d="'+d+'" fill="currentColor"/></svg>';}
+function lunStriscia(){var q=Math.round(lunF(Date.now())*8)%8,h="";
+  for(var i=0;i<8;i++)h+='<span class="lunB-f'+(i===q?' qui':'')+'">'+lunSvg(i/8)+'</span>';
+  return '<div class="lunB-fasi" aria-hidden="true">'+h+'</div><p class="lunB-frase">Un numero per luna, che si arricchisce giorno per giorno.</p>';}
+function lunTg(o){var t=new Date(o.inizio_il||o.momento||Date.now()).getTime();if(!t)return "";
+  return '<span class="gz-tg lunB-tg" aria-hidden="true">'+lunSvg(lunF(t))+'</span>';}
 /* CHI CI LAVORA · SQL 94 (thread «Giornale e logistica insieme»)
    20 ott 23:51, Gab: «quando potrò vedere anche il riferimento dei team sotto gli articoli con le task e lo sviluppo?» · 23:52 «ok94».
    Sotto ogni articolo le righe del registro legate, coi permessi di chi guarda. Lega una riga chi l'ha scritta, il nucleo o chi coordina.
@@ -4716,7 +4750,7 @@ function g4DalCervello(){
     '<div id="g4-dc-c" style="display:flex;flex-direction:column;gap:6px"></div>'+
     '<fieldset style="border:0;padding:0;margin:0;display:flex;gap:14px;flex-wrap:wrap"><legend style="margin-bottom:4px">Dove</legend><label><input type="radio" name="g4-dc-d" value="cima" checked> In cima</label><label><input type="radio" name="g4-dc-d" value="articolo"> Tra gli articoli di oggi</label></fieldset>'+
     '<fieldset style="border:0;padding:0;margin:0;display:flex;gap:14px;flex-wrap:wrap"><legend style="margin-bottom:4px">Per chi</legend><label><input type="radio" name="g4-dc-p" value="vicinato" checked> Vicinati</label><label><input type="radio" name="g4-dc-p" value="pubblico"> Tutti</label></fieldset>'+
-    '<div style="display:flex;gap:10px"><button type="button" class="btn" id="g4-dc-s">Porta nel Giornale</button><button type="button" class="mini" id="g4-dc-x">Annulla</button></div><p class="nota" id="g4-dc-e" aria-live="polite"></p></div>';
+    '<div style="display:flex;gap:10px"><button type="button" class="btn" id="g4-dc-s">Porta nel Lunario</button><button type="button" class="mini" id="g4-dc-x">Annulla</button></div><p class="nota" id="g4-dc-e" aria-live="polite"></p></div>';
   db.rpc("fm_cervello_indice").then(function(r){var S=$("#g4-dc-v");if(!S)return;var l=(r&&!r.error&&r.data)||[],per={},ord=[];
     l.forEach(function(c){var k=c.sezione_nome||"Altre voci";if(!per[k]){per[k]=[];ord.push([k,c.sezione_ordine||99]);}per[k].push(c);});
     ord.sort(function(a,b){return a[1]-b[1];});
@@ -4860,7 +4894,7 @@ function vGiornale(){
   var data=g.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
   /* 25/11 · Gab: «questi due quadranti potrebbero essere molto piu piccoli, un remind va piu che bene» */
   /* 30/11 · Gab: «nulla deve essere visibile prima del titolo del giornale» · i promemoria vanno in fondo al foglio */
-  c.innerHTML=g4Testa(g)+'<div id="g4-fissi"><a class="gr" href="praticantato.html"><span class="et">Praticantato</span><span class="tx">Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20&nbsp;&gt;</span></a><a class="gr-s" href="strumento.html?v=assistenza&amp;motivo=karma_yoga">Oppure mettiti al servizio col Karma Yoga&nbsp;&gt;</a><a class="gr" href="attiva-un-vicinato.html#serve"><span class="et">Attiva un vicinato</span><span class="tx">Aderisci col vicinato in cui vivi&nbsp;&gt;</span></a></div>'+'<p class="g4-occ" style="margin:8px 6px 0">La giornata</p><div class="foglio-g"><div class="testata"><h4>GIORNALE FELICITAS</h4><p>'+(nome?esc(nome)+" · ":"")+esc(data)+'</p></div><div id="g-corpo"><p class="nota" style="padding:14px 0;text-align:center">Un momento…</p></div></div>'+
+  c.innerHTML=g4Testa(g)+'<div id="g4-fissi"><a class="gr" href="praticantato.html"><span class="et">Praticantato</span><span class="tx">Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20&nbsp;&gt;</span></a><a class="gr-s" href="strumento.html?v=assistenza&amp;motivo=karma_yoga">Oppure mettiti al servizio col Karma Yoga&nbsp;&gt;</a><a class="gr" href="attiva-un-vicinato.html#serve"><span class="et">Attiva un vicinato</span><span class="tx">Aderisci col vicinato in cui vivi&nbsp;&gt;</span></a></div>'+'<p class="g4-occ" style="margin:8px 6px 0">La giornata</p><div class="foglio-g"><div class="testata"><h4>LUNARIO FELICITAS</h4><p>'+(nome?esc(nome)+" · ":"")+esc(data)+'</p></div><div id="g-corpo"><p class="nota" style="padding:14px 0;text-align:center">Un momento…</p></div></div>'+
     (io.id?'':'<div class="chiuso">Il nexus apre la piazza: qui si legge quello che è per tutti. Le notizie dei vicinati si aprono dopo l\'ingresso nel vicinato.</div>')+
     (typeof cpCard==="function"?cpCard("giornale"):"")+
     '<div class="giro"><button class="btn" data-giorno="-1">← Giorno prima</button>'+(giorno!==0?'<button class="mini" data-giorno="0">Oggi</button>':'')+'<button class="btn" data-giorno="1" '+(giorno>=14?"disabled":"")+'>Giorno dopo →</button></div>'+
@@ -5100,7 +5134,7 @@ var CP_PAG={
     ["Entri nelle dirette per tutti",0],
     ["Proponi un articolo al team",1,"pubblica",1],
     ["Pubblichi un articolo",2,"pubblica"],
-    ["Pubblichi nel Giornale una diretta che coordini",2,"radio"]],
+    ["Pubblichi nel Lunario una diretta che coordini",2,"radio"]],
   /* «L'utente NON aggiunge nel Cervello» (SQL 242 ferma): il Karma Yoga propone un vocale al team da Pubblica, chi ha un ruolo scrive in Integrator */
   cervello:[
     ["Leggi e cerchi nell'indice",0],
@@ -5273,7 +5307,7 @@ function cercaLega(){
 }
 /* 18/12/2026 · ricerca allargata (SQL 396, Gab «si» 15/12): Terra Vicinati · Acqua Emporio · Fuoco Espandi · Aria Giornale · Etere Scuola */
 var CV_EL={terra:["#C9A15A","Terra","Vicinati","dove"],acqua:["#6FA8D6","Acqua","Emporio","prodotti"],fuoco:["#E07A55","Fuoco","Espandi","assistenza, operatori"],
-  aria:["#8DBF5E","Aria","Giornale","articoli, dirette"],etere:["#B08AE0","Etere","Scuola","conoscenze, libri"]};
+  aria:["#8DBF5E","Aria","Lunario","articoli, dirette"],etere:["#B08AE0","Etere","Scuola","conoscenze, libri"]};
 var CV_TIPO={vicinato:"Vicinato",prodotto:"Prodotto",servizio:"Servizio",articolo:"Articolo",diretta:"Diretta",voce:"Voce",card:"Voce"};
 function cvPulito(t){t=String(t||"").replace(/[«»]/g,"").replace(/\s+/g," ").trim();return t.length>120?t.slice(0,118)+"…":t;}
 function cercaElementi(e,t){
@@ -5646,7 +5680,7 @@ function vMegafono(){
   var qui=passi[M.passo-1],tot=passi.length;
   var tit=M.tipo==="karma_yoga"?"Dono · scambio":"Nuovo articolo";
   var nomi={foto:["Copertina","La foto"],parole:["Parole","Titolo e testo"],cervello:["Cervello","Dove si ritrova"],chi:["Chi lo legge","Per chi è"],anteprima:["Anteprima","Così esce"],dono:["Cosa offri","Foto e descrizione"]};
-  var h='<div class="abx pb">'+pbTesta("Giornale",tit,'<button type="button" class="pb-chiudi" id="pb-chiudi">Chiudi</button>')+
+  var h='<div class="abx pb">'+pbTesta("Lunario",tit,'<button type="button" class="pb-chiudi" id="pb-chiudi">Chiudi</button>')+
     '<div class="pb-passi" aria-hidden="true">'+passi.map(function(x,i){return '<i'+(i<M.passo?' class="f"':'')+'></i>';}).join("")+'</div>'+
     '<p class="pb-quale">'+M.passo+' di '+tot+' · '+esc(nomi[qui][0])+'</p><h2 class="pb-dom">'+esc(nomi[qui][1])+'</h2>'+
     '<div id="pb-corpo"></div><p class="pb-msg" id="pb-msg" role="status" aria-live="polite"'+(M.msg?'':' hidden')+'>'+esc(M.msg)+'</p>'+
@@ -5696,7 +5730,7 @@ function pbListaProposte(l,posso){
     function fai(fn,ok){d.querySelectorAll("button").forEach(function(b){b.disabled=true;});
       db.rpc(fn,{p_orma:id}).then(function(r){if(r&&r.error){d.querySelectorAll("button").forEach(function(b){b.disabled=false;});m.textContent=errore(r.error);m.hidden=false;return;}
         d.querySelector(".pb-piede").innerHTML='<b class="pb-ok">'+ok+'</b>';cache.obiettivi=null;},function(e){d.querySelectorAll("button").forEach(function(b){b.disabled=false;});m.textContent=errore(e);m.hidden=false;});}
-    var si=d.querySelector("[data-si]");if(si)si.onclick=function(){fai("fm_conferma_proposta","Nel Giornale di oggi");};
+    var si=d.querySelector("[data-si]");if(si)si.onclick=function(){fai("fm_conferma_proposta","Nel Lunario di oggi");};
     d.querySelector("[data-no]").onclick=function(){fai("fm_proposta_non_ora",posso?"Torna a chi l'ha scritta":"Ritirata");};});
 }
 
@@ -5868,8 +5902,8 @@ function pbFatto(c){
   var f=M.fatto,art=M.tipo==="articolo";
   var u=f.id?"https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=giornale&articolo="+encodeURIComponent(f.id):"";
   var tit=f.team?"Nel team":f.proposta?"Proposto":"Uscito";
-  var sotto=f.team?"È nella chat del team.":f.proposta?"Lo conferma chi ha un ruolo nel team.":"Nel Giornale di oggi · "+(M.vis==="vicinato"?"Solo vicinati":"Per tutti")+".";
-  c.innerHTML='<div class="abx pb">'+pbTesta("Giornale",tit,(u&&!f.proposta&&M.vis==="pubblico")?'<button type="button" class="abx-cond" id="pb-cond">Condividi</button>':'')+
+  var sotto=f.team?"È nella chat del team.":f.proposta?"Lo conferma chi ha un ruolo nel team.":"Nel Lunario di oggi · "+(M.vis==="vicinato"?"Solo vicinati":"Per tutti")+".";
+  c.innerHTML='<div class="abx pb">'+pbTesta("Lunario",tit,(u&&!f.proposta&&M.vis==="pubblico")?'<button type="button" class="abx-cond" id="pb-cond">Condividi</button>':'')+
     '<div class="pb-fatto abx-v"><span class="pb-seg" aria-hidden="true">✓</span><b>'+esc(M.tit||String(M.tx).slice(0,60))+'</b><small>'+esc(sotto)+(f.male?' '+(f.male===1?'Un allegato non è passato.':f.male+' allegati non sono passati.'):'')+'</small></div>'+
     '<div class="pb-piede">'+(u&&!f.proposta?'<button type="button" class="pb-dopo vuoto" id="pb-apri">Apri</button>':'')+'<button type="button" class="abx-oro pb-avanti" id="pb-ancora">'+(art?'Scrivi un altro':'Pubblica ancora')+'</button></div></div>';
   var cd=$("#pb-cond");if(cd)cd.onclick=function(){if(navigator.share){navigator.share({title:M.tit||"FelicitasMundi",url:u}).catch(function(){});return;}
@@ -6844,7 +6878,7 @@ function intDove(n){var cid=n.capitolo_id;INT.dove=INT.dove||{};
   return '<span class="io-dove-t">Si legge in</span>'+
     '<a class="io-dove-b" href="strumento.html?voce='+encodeURIComponent(cid)+'">Cervello ›</a>'+
     pag.map(function(k){return '<button type="button" class="io-dove-b" data-dove-pag="'+esc(k.url)+'" data-dove-tit="'+esc(k.titolo)+'">'+esc(k.titolo)+' ›</button>';}).join("")+
-    art.map(function(o){return '<a class="io-dove-b io-dove-g" href="strumento.html?v=giornale&amp;articolo='+encodeURIComponent(o.id)+'">Giornale · '+esc(o.titolo||"articolo")+' ›</a>';}).join("");}
+    art.map(function(o){return '<a class="io-dove-b io-dove-g" href="strumento.html?v=giornale&amp;articolo='+encodeURIComponent(o.id)+'">Lunario · '+esc(o.titolo||"articolo")+' ›</a>';}).join("");}
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-dove-pag]");if(!b)return;
   var c=$("#corpo");if(!c)return;
   c.innerHTML='<div style="max-width:680px;margin:0 auto;padding:10px 16px 0"><button type="button" class="abx-torna" id="io-dove-torna">‹ Integrator</button></div><iframe class="cos-in" src="'+esc(b.getAttribute("data-dove-pag"))+'" title="'+esc(b.getAttribute("data-dove-tit"))+'"></iframe>';
@@ -6874,7 +6908,7 @@ function intAltroVoce(n){var v=n.tipo==="voce",scrive=intScrive();
     (scrive&&v?'<button type="button" data-voce="'+n.id+'">Voce dentro</button>':'')+
     (scrive&&n.tipo!=="parte"?'<button type="button" data-media="'+n.id+'">Foto e video</button>'+intSposta(n):'')+
     (io.nucleo&&v?'<button type="button" data-cestino="'+n.id+'">Cestino</button>':'');}
-var INT_MENU=[["data-diventa","stella","Fai diventare","Articolo del Giornale o prodotto"],["data-col-mod","graffetta","Chi · link · allegato","Chi la segue e i file"],
+var INT_MENU=[["data-diventa","stella","Fai diventare","Articolo del Lunario o prodotto"],["data-col-mod","graffetta","Chi · link · allegato","Chi la segue e i file"],
   ["data-versioni","orologio","Versioni","Torna a com'era prima"],["data-media","foto","Foto e video","Anche audio e PDF"],["data-su","su","Più su","Tra le righe vicine"],
   ["data-giu","giu","Più giù","Tra le righe vicine"],["data-sposta","sposta","Sposta","In un'altra voce"],["data-cestino","cestino","Cestino","Si può rimettere"],
   ["data-ramo","ramo","Apri il ramo","Tutto quello che c'è sotto"],["data-nota","nota","Nota","Per chi lavora"],["data-voce","indice","Voce dentro","Una voce in questa"],
@@ -7638,7 +7672,7 @@ document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.targe
 function divApri(n){
   var scrive=intScrive();
   var c=abxFoglio("Fai diventare…",'<p class="abx-t div-tit">'+esc(intTitolo(n))+'</p>'+
-    '<div class="div-scelte"><button type="button" class="abx-cd div-sc" data-div-c="articolo" style="--k:var(--fm-acqua)"><b>Articolo del Giornale</b><small>'+(scrive?"Nasce bozza":"Lo propone")+'</small></button>'+
+    '<div class="div-scelte"><button type="button" class="abx-cd div-sc" data-div-c="articolo" style="--k:var(--fm-acqua)"><b>Articolo del Lunario</b><small>'+(scrive?"Nasce bozza":"Lo propone")+'</small></button>'+
     '<button type="button" class="abx-cd div-sc" data-div-c="prodotto" style="--k:var(--fm-terra)"><b>Prodotto dell\'Emporio</b><small>'+(scrive?"Da confermare":"Lo propone")+'</small></button></div>'+
     '<p class="div-esito" id="div-esito" aria-live="polite"></p>',"oro");
   c.querySelectorAll("[data-div-c]").forEach(function(b){b.onclick=function(){var cosa=b.getAttribute("data-div-c"),es=$("#div-esito");
@@ -8042,7 +8076,7 @@ function vDati(){
     e.innerHTML='<div class="card"><b>Chi sono</b>'+campo("nome","Nome")+campo("cognome","Cognome")+(io.luogoC?campo("luogo","Di dove sei"):"")+campo("biografia","Biografia","area")+campo("telefono","Telefono","tel")+campo("lingua","Che lingua parli")+
       '<div class="azioni" style="margin-top:10px"><button class="btn pieno" id="d-salva">Salva</button><span class="m" id="d-esito"></span></div></div>'+
       '<div class="card" style="margin-top:10px"><b>Il mio villaggio e il mio vicinato</b><span class="t" id="d-luoghi">Un momento…</span><div class="fine"><a class="mini" href="cervello.html?c=10182300#ingresso">Come si entra in un vicinato</a></div></div>'+
-      '<div class="card" style="margin-top:10px"><b>Mail</b><label class="t" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="d-avvisi"'+(d.avvisi_mail===false?'':' checked')+'> Avvisi</label><label class="t" id="d-mg-r" hidden style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="d-mg" checked> Giornale la mattina</label><label class="t" id="d-ms-r" hidden style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="d-ms" checked> Resoconto serale</label><span class="m" id="d-avvisi-esito"></span></div>'+
+      '<div class="card" style="margin-top:10px"><b>Mail</b><label class="t" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="d-avvisi"'+(d.avvisi_mail===false?'':' checked')+'> Avvisi</label><label class="t" id="d-mg-r" hidden style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="d-mg" checked> Lunario la mattina</label><label class="t" id="d-ms-r" hidden style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="d-ms" checked> Resoconto serale</label><span class="m" id="d-avvisi-esito"></span></div>'+
       /* ⭐ 16/12/2026, Gab: «è giusto che laura acceda con una password». Facoltativa: il codice per mail resta sempre. Parole confermate col «pubblica» del 17/12. */
       /* 17/12 Gab: password per chi entra in Integrator (nucleo, ruoli, operatori, karma yoga); l'ospite resta col codice */
       ((io.nucleo||d.nucleo||(d.grado||io.grado||"ospite")!=="ospite")?'<div class="card" style="margin-top:10px"><b>Password</b><span class="t">Con una password entri senza aspettare il codice. Se la dimentichi, entri col codice.</span>'+
@@ -8651,7 +8685,7 @@ function vRuoli(){
   /* i video già nella pagina (l'intervista, le due animazioni): il tocco entra nel video e la pagina perde il fuoco */
   window.addEventListener("blur",function(){setTimeout(function(){
     var f=document.activeElement;if(vista!=="giornale"||!f||f.tagName!=="IFRAME")return;var c=$("#corpo");if(!c||!c.contains(f))return;
-    conta("contenuto",f.getAttribute("title")&&f.getAttribute("title")!=="video"?f.getAttribute("title"):"Video del Giornale");
+    conta("contenuto",f.getAttribute("title")&&f.getAttribute("title")!=="video"?f.getAttribute("title"):"Video del Lunario");
   },0);});
 })();
 
@@ -8760,7 +8794,7 @@ function benvenutoKarma(){
     f0.remove();
     var f=document.createElement("div");f.id="tc-foglio";document.body.appendChild(f);
     if(!document.getElementById("bk-css")){var st=document.createElement("style");st.id="bk-css";st.textContent='.bk{list-style:none;margin:18px 0 22px;padding:0}.bk li{display:flex;gap:14px;align-items:flex-start;margin:0 0 16px}.bk svg{flex:0 0 34px;width:34px;height:34px;stroke:#D4AF6A;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.bk b{display:block;font-size:19px;color:#F5F0E6;font-weight:600}.bk span{display:block;font-size:18px;color:rgba(245,240,230,.72)}.bk-sotto{font-size:18px;color:rgba(245,240,230,.72);margin:0 0 14px}.bk a.bk-va{display:flex;gap:14px;align-items:flex-start;color:inherit;text-decoration:none;width:100%}';document.head.appendChild(st);}
-    f.innerHTML='<div class="tc-velo" data-chiudi-f></div><div class="tc-foglio" role="dialog" aria-modal="true"><div class="tc-presa"></div><h2>Benvenuto in FelicitasMundi</h2><ul class="bk"><li><a class="bk-va" href="praticantato.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg><div><b>Praticantato</b><span>Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20</span></div></a></li><li><a class="bk-va" href="strumento.html?v=giornale"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 12h7M7 15h4"/></svg><div><b>Giornale</b><span>Gli aggiornamenti</span></div></a></li><li><a class="bk-va" href="cervello-digitale-evoluto.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="6" r="1.6"/><circle cx="5" cy="18" r="1.6"/><circle cx="19" cy="18" r="1.6"/><path d="M6.3 7l4 3.6M17.7 7l-4 3.6M6.3 17l4-3.6M17.7 17l-4-3.6"/></svg><div><b>Cervello Digitale Evoluto</b><span>Partecipa all\'espansione</span></div></a></li></ul>'+(karma?'<p class="bk-sotto">Segui gli obiettivi attivamente.</p>':'')+'<button type="button" class="tc-btn" data-chiudi-f>Continua</button></div>';
+    f.innerHTML='<div class="tc-velo" data-chiudi-f></div><div class="tc-foglio" role="dialog" aria-modal="true"><div class="tc-presa"></div><h2>Benvenuto in FelicitasMundi</h2><ul class="bk"><li><a class="bk-va" href="praticantato.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg><div><b>Praticantato</b><span>Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20</span></div></a></li><li><a class="bk-va" href="strumento.html?v=giornale"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 12h7M7 15h4"/></svg><div><b>Lunario</b><span>Gli aggiornamenti</span></div></a></li><li><a class="bk-va" href="cervello-digitale-evoluto.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="6" r="1.6"/><circle cx="5" cy="18" r="1.6"/><circle cx="19" cy="18" r="1.6"/><path d="M6.3 7l4 3.6M17.7 7l-4 3.6M6.3 17l4-3.6M17.7 17l-4-3.6"/></svg><div><b>Cervello Digitale Evoluto</b><span>Partecipa all\'espansione</span></div></a></li></ul>'+(karma?'<p class="bk-sotto">Segui gli obiettivi attivamente.</p>':'')+'<button type="button" class="tc-btn" data-chiudi-f>Continua</button></div>';
     f.querySelectorAll("[data-chiudi-f]").forEach(function(b){b.onclick=function(){f.remove();};});
   },function(){});
 }

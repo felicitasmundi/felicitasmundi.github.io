@@ -134,7 +134,7 @@ function cercaLega(){
 }
 /* 18/12/2026 · ricerca allargata (SQL 396, Gab «si» 15/12): Terra Vicinati · Acqua Emporio · Fuoco Espandi · Aria Giornale · Etere Scuola */
 var CV_EL={terra:["#C9A15A","Terra","Vicinati","dove"],acqua:["#6FA8D6","Acqua","Emporio","prodotti"],fuoco:["#E07A55","Fuoco","Espandi","assistenza, operatori"],
-  aria:["#8DBF5E","Aria","Giornale","articoli, dirette"],etere:["#B08AE0","Etere","Scuola","conoscenze, libri"]};
+  aria:["#8DBF5E","Aria","Lunario","articoli, dirette"],etere:["#B08AE0","Etere","Scuola","conoscenze, libri"]};
 var CV_TIPO={vicinato:"Vicinato",prodotto:"Prodotto",servizio:"Servizio",articolo:"Articolo",diretta:"Diretta",voce:"Voce",card:"Voce"};
 function cvPulito(t){t=String(t||"").replace(/[«»]/g,"").replace(/\s+/g," ").trim();return t.length>120?t.slice(0,118)+"…":t;}
 function cercaElementi(e,t){
