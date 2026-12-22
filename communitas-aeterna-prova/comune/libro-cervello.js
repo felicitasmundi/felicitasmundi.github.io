@@ -5,7 +5,7 @@
      fonte.indice()        → Promise di righe fm_cervello_indice (id, titolo, sezione, sezione_nome, sezione_ordine, padre_id, profondita, ordine, elemento, descrizione, card, ultima)
      fonte.carte(capId)    → Promise di righe fm_capitolo_indice (id, titolo, scritta_il, modificata_il, chi)
      fonte.pagina(cardId)  → Promise di {testo, media:[{tipo:'foto'|'video'|'audio', url, didascalia}], uscite:[{dove, url}]}
-     fonte.vai(url)        → facoltativo, apre un'uscita (Giornale, Emporio…) */
+     fonte.vai(url)        → facoltativo, apre un'uscita (Lunario, Emporio…) */
 (function(){
 var COL={terra:"#C9A15A",acqua:"#6FA8D6",fuoco:"#E07A55",aria:"#8DBF5E",etere:"#B08AE0"};
 /* Gab 8/11 21:30: «da definire nella parte iniziale che il nostro lavoro è prevalentemente quello di guidare lo sviluppo del cervello digitale evoluto, realizzato con l'intento in comune di partecipare a FelicitasMundi» (sue parole, nomi con le maiuscole delle sue regole) */

@@ -170,7 +170,7 @@ function g4DalCervello(){
     '<div id="g4-dc-c" style="display:flex;flex-direction:column;gap:6px"></div>'+
     '<fieldset style="border:0;padding:0;margin:0;display:flex;gap:14px;flex-wrap:wrap"><legend style="margin-bottom:4px">Dove</legend><label><input type="radio" name="g4-dc-d" value="cima" checked> In cima</label><label><input type="radio" name="g4-dc-d" value="articolo"> Tra gli articoli di oggi</label></fieldset>'+
     '<fieldset style="border:0;padding:0;margin:0;display:flex;gap:14px;flex-wrap:wrap"><legend style="margin-bottom:4px">Per chi</legend><label><input type="radio" name="g4-dc-p" value="vicinato" checked> Vicinati</label><label><input type="radio" name="g4-dc-p" value="pubblico"> Tutti</label></fieldset>'+
-    '<div style="display:flex;gap:10px"><button type="button" class="btn" id="g4-dc-s">Porta nel Giornale</button><button type="button" class="mini" id="g4-dc-x">Annulla</button></div><p class="nota" id="g4-dc-e" aria-live="polite"></p></div>';
+    '<div style="display:flex;gap:10px"><button type="button" class="btn" id="g4-dc-s">Porta nel Lunario</button><button type="button" class="mini" id="g4-dc-x">Annulla</button></div><p class="nota" id="g4-dc-e" aria-live="polite"></p></div>';
   db.rpc("fm_cervello_indice").then(function(r){var S=$("#g4-dc-v");if(!S)return;var l=(r&&!r.error&&r.data)||[],per={},ord=[];
     l.forEach(function(c){var k=c.sezione_nome||"Altre voci";if(!per[k]){per[k]=[];ord.push([k,c.sezione_ordine||99]);}per[k].push(c);});
     ord.sort(function(a,b){return a[1]-b[1];});

@@ -22,6 +22,9 @@ var EXR_3D={
  testi:'<div class="exr-lb"><i class="exr-cop"></i><i class="exr-pg"></i><i class="exr-pg p2"></i><i class="exr-pg p3"></i><i class="exr-cop dx"></i></div>',
  insieme:'<div class="exr-or"><i class="exr-sch"></i><i class="exr-nu"></i>'+[0,1,2,3,4,5].map(function(i){return '<span class="exr-ox" style="--d:'+(-i*2)+'s"><span class="exr-oy"><i class="exr-pe"></i></span></span>';}).join("")+'</div>'};
 var EXR_USCI=[["L'USCI", "Come sono gli incontri", "Gli incontri si svolgono settimanalmente su Zoom e sono interattivi. Attraverso presentazioni, riflessioni e momenti di confronto, i partecipanti sono invitati a condividere domande, esperienze e punti di vista, in un clima di rispetto e ascolto reciproco.", "Gratuiti"], ["Primo corso", "Power Series", "Il punto di partenza ideale. Serie di incontri dedicati ad accrescere la consapevolezza delle forze (power) che ci circondano, con l'obiettivo di imparare ad utilizzarle per favorire la nostra crescita personale.", "Gratuito"], ["Secondo corso", "Gita Manjari", "Il corso presenta l'approccio corretto alla Bhagavad-gita attraverso le narrazioni della Gita Mahatmya, una raccolta di 18 racconti associati ai 18 capitoli della Bhagavad-gita. Ogni racconto mette in luce le glorie e la potenza spirituale insita in ogni singola parola di questo antico testo sacro.", "Gratuito"], ["Terzo corso", "Tulasi Manjari", "Serie di incontri per conoscere e approfondire il significato spirituale della sacra pianta di Tulasi, Srimati Tulasi Devi, e il suo ruolo nella tradizione del Bhakti Yoga.", "Gratuito"], ["Quarto corso", "Bhakti Yoga", "Un percorso per approfondire i principi, la filosofia e la pratica del Bhakti Yoga, comprendendone il valore nella vita quotidiana.", "Gratuito"], ["Quinto corso", "Bhakti Vriksa", "Il Bhakti Vriksa è un percorso graduale composto da incontri interattivi, dove i partecipanti vengono guidati attraverso un programma di studio che copre vari aspetti della vita spirituale.", "Gratuito"]];
+/* 21/12 00:10 · Gab: «Togli la visibilità del costo praticantato da espandi / Domani definiamo bene i costi».
+   Sospeso solo il costo del Praticantato in ESPANDI: per rimetterlo basta true (Piani e pagina Praticantato non cambiano). */
+var EXR_PRAT_COSTO=false;
 function exrRighe(usci,oper){
   var pren=function(){pagApri("praticantato.html?prenota=1");},emp=function(){vai("emporio");},ass=function(){vai("assistenza");};
   return [
@@ -30,7 +33,7 @@ function exrRighe(usci,oper){
    {d:"centro",n:"2",t:"L'accompagnamento nella focalizzazione, nella centratura"},
    {d:"testi",n:"3",t:"La proposta di testi introspettivi e sacri"},
    {d:"insieme",n:"4",t:"La possibilità di fare le pratiche o assieme o online"},
-   {i:"cal",n:"Costo",t:"Una lezione di un'ora",x:"Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20 · Da soli o in gruppo",c:"20 €",b:"Prenota una lezione",f:pren}]},
+   {i:"cal",n:EXR_PRAT_COSTO?"Costo":"Quando",t:"Una lezione di un'ora",x:"Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20 · Da soli o in gruppo",c:EXR_PRAT_COSTO?"20 €":"",b:"Prenota una lezione",f:pren}]},
   {el:"terra",su:"Produzioni evolutive",t:"Il cofanetto degli strumenti di coscienza",so:"e i prodotti extra",s:[
    {i:"scatola",n:"Cofanetto",t:"Cofanetto degli strumenti di coscienza",b:"Emporio",f:emp},
    {i:"goccia",n:"Prodotto extra",t:"Miele",b:"Emporio",f:emp},
@@ -73,19 +76,24 @@ function vEspandiRighe(){
   var c=$("#corpo");abxChiudi();
   var usci=EXR_USCI.map(function(u,i){return {i:i?(["cal","libro","germoglio","loto","cerchio"][i-1]):"loto",n:u[0],t:u[1],x:u[2],c:u[3],chi:"USCI · ISKCON Italia"};});
   var oggi=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Rome"}),ciclo=oggi>="2026-12-09"&&oggi<"2027-01-07";
-  var R=exrRighe(usci,[]);exrDati=R;
+  var R=exrRighe(usci,[]),lv=exrLiv();exrDati=R;
   c.innerHTML='<div class="abx exx exr">'+
     '<div class="abx-testa"><div><span class="abx-sopra">Espandi il modo in cui vivi</span><h1>KARMA YOGA</h1></div>'+
       '<button type="button" class="abx-cond" id="exx-cond">Condividi</button></div>'+
     (ciclo?'<div class="exr-ci"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="26" fill="#f3dca6" opacity=".18"/><path d="M48 16a26 26 0 1 0 0 48a20 20 0 0 1 0-48z" fill="#f3dca6"/></svg><div><small>Ciclo lunare di adesso</small><h2>Solstizio d\'inverno</h2><p>dal 9 dicembre al 7 gennaio</p></div></div>':'')+
-    '<div id="exr-righe">'+exrHtml(R)+'</div>'+
-    (io.id?'<div class="abx-v exx-bl" style="--k:var(--fm-fuoco)"><div class="exx-righe"><button type="button" class="exx-r" id="exx-mie" style="--k:var(--fm-fuoco)"><i></i><b>Le mie richieste</b><span aria-hidden="true">›</span></button></div></div>'+
+    exrPasso(lv)+
+    (lv>=2?    (io.id?'<div class="abx-v exx-bl" style="--k:var(--fm-fuoco)"><div class="exx-righe"><button type="button" class="exx-r" id="exx-mie" style="--k:var(--fm-fuoco)"><i></i><b>Le mie richieste</b><span aria-hidden="true">›</span></button></div></div>'+
       '<div class="abx-v exx-bl" id="exx-team" style="--k:var(--fm-aria)"><h2>Team</h2><div class="exx-righe" id="exx-tm"><p class="nota">Un momento…</p></div></div>'+
-      '<div class="abx-az"><button type="button" id="exx-pub"><i aria-hidden="true">✎</i>Pubblica</button></div>':'')+
+      '<div class="abx-az"><button type="button" id="exx-pub"><i aria-hidden="true">✎</i>Pubblica</button></div>':'')+'<p class="exr-vt">La vetrina</p>':'')+
+    '<div id="exr-righe" class="'+(lv>=2?'exr-pic':'')+'">'+exrHtml(R)+'</div>'+
+    (lv<2?    (io.id?'<div class="abx-v exx-bl" style="--k:var(--fm-fuoco)"><div class="exx-righe"><button type="button" class="exx-r" id="exx-mie" style="--k:var(--fm-fuoco)"><i></i><b>Le mie richieste</b><span aria-hidden="true">›</span></button></div></div>'+
+      '<div class="abx-v exx-bl" id="exx-team" style="--k:var(--fm-aria)"><h2>Team</h2><div class="exx-righe" id="exx-tm"><p class="nota">Un momento…</p></div></div>'+
+      '<div class="abx-az"><button type="button" id="exx-pub"><i aria-hidden="true">✎</i>Pubblica</button></div>':''):'')+
+    exrDopo(lv)+
     '<div class="exr-sot"><small>Come si cammina</small><p>Un ciclo lunare, da una Luna Nuova all\'altra, è un passo. Il ciclo è lo stesso per tutta la comunità: chi arriva entra in quello di adesso.</p></div>'+
     '<div class="exr-fondo"><button type="button" class="exr-man" id="exr-man" hidden>Manuale ›</button>'+scTasto("exx-scarica")+'</div>'+
     '</div>';
-  exrLega();
+  exrLega();exrPassoLega(lv);
   $("#exx-cond").onclick=function(){var u="https://app.felicitasmundi.com/pagine/espandi.html";
     if(navigator.share){navigator.share({title:"ESPANDI · FelicitasMundi",url:u}).catch(function(){});return;}
     if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){var b=$("#exx-cond");if(b){b.textContent="Copiato";setTimeout(function(){if($("#exx-cond"))$("#exx-cond").textContent="Condividi";},1500);}});};
@@ -107,6 +115,43 @@ function vEspandiRighe(){
   var q=null;try{q=new URLSearchParams(location.search);}catch(er){}
   var qp=q&&q.get("porta"),qr=q&&+q.get("riga");
   if(qp&&EP_NOME[qp]){exxPorta(qp);if(qr&&io.id)epVai(qp,qr);try{history.replaceState(history.state,"",location.pathname+"?v=azione");}catch(er){}}
+}
+/* ═══ ESPANDI PER LIVELLO · thread «Provare l'esperienza per tipo di utente» · 20/12/2026 ═══
+   Gab 20/12 17:55: «il modo in cui io vedo oggi espandi è piu adatto a chi entra come ospite che per me che sono nel nucleo»;
+   18:05 «il tuo prossimo passo karma yoga è il cofanetto»; 18:08 «per il resto ok pubblica» (sulla prova a quattro viste).
+   Ospite: il prossimo passo è il Praticantato, in fondo «Il passo dopo · Col Karma Yoga». Karma Yoga: il prossimo passo è il cofanetto.
+   Ruolo e nucleo: in cima «Oggi» con ciò che aspetta (gli stessi numeri del Gestionale di Integrator, dove si lavora: 18/12 Gab
+   «sposta richieste da seguire su gesionale»), poi i propri strumenti e sotto la vetrina più piccola. Prima il contenuto: i numeri arrivano dopo. */
+function exrLiv(){if(!io.id)return 0;if(io.nucleo)return 3;if((io.ruoli||[]).length||io.coordina)return 2;return io.grado&&io.grado!=="ospite"?1:0;}
+function exrPasso(lv){
+  if(lv>=2)return '<div class="exr-pa" style="--k:var(--fm-oro)"><small>Oggi</small><div id="exr-og"><p class="exr-og0">Un momento…</p></div>'+
+    '<button type="button" class="exr-pb" id="exr-pa-b">Apri il Gestionale</button></div>';
+  var k=lv===1?["terra","Il tuo prossimo passo","Cofanetto degli strumenti di coscienza","","Emporio"]:
+    ["etere","Il tuo prossimo passo","Una lezione di un'ora","Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20 · Da soli o in gruppo","Prenota una lezione"];
+  return '<div class="exr-pa" style="--k:var(--fm-'+k[0]+')"><small>'+k[1]+'</small><b>'+esc(k[2])+'</b>'+(k[3]?'<p>'+esc(k[3])+'</p>':'')+
+    '<button type="button" class="exr-pb" id="exr-pa-b">'+esc(k[4])+'</button></div>';
+}
+function exrDopo(lv){
+  var d=lv===0?["aria","Col Karma Yoga",["Ospitalità · In comunità spirituali, rurali e contadine","Formazione · Percorso del praticantato compreso","Servizio · Con il gestionale e nei Vicinati del Cibo","Proponi un prodotto nell'Emporio"],"Il Karma Yoga lo attiva il nucleo, a chi dà un aiuto reale."]:
+    lv===1?["fuoco","Con un ruolo",["Pubblichi senza aspettare la conferma","Confermi le proposte del tuo team","Scrivi nel Cervello","Vai in diretta"],"I ruoli li conferma Gab."]:null;
+  if(!d)return "";
+  return '<div class="exr-do" style="--k:var(--fm-'+d[0]+')"><small>Il passo dopo</small><h2>'+esc(d[1])+'</h2>'+
+    d[2].map(function(x){return '<p class="exr-dl"><i></i>'+esc(x)+'</p>';}).join("")+'<p class="exr-dn">'+esc(d[3])+'</p></div>';
+}
+function exrPassoLega(lv){
+  var b=$("#exr-pa-b");if(!b)return;
+  if(lv===0){b.onclick=function(){pagApri("praticantato.html?prenota=1");};return;}
+  if(lv===1){b.onclick=function(){vai("emporio");};return;}
+  b.onclick=function(){INT.spazio="ge";INT.area=null;try{localStorage.setItem("fm-int-spazio","ge");}catch(e){}vai("integrator");};
+  if(!db)return;
+  var ok=function(r){return (r&&!r.error&&r.data)||[];},no=function(){return [];},righe=[];
+  var p=[Promise.all([db.rpc("fm_prodotti_proposte").then(ok,no),db.rpc("fm_ingressi_da_confermare").then(ok,no)]).then(function(x){var n=x[0].length+x[1].length;if(n)righe.push([n,n===1?"da confermare":"da confermare"]);}),
+    Promise.all([db.rpc("fm_team_mutuo_aiuto"),leggiTeam()]).then(function(v){var tid=v[0]&&!v[0].error&&v[0].data,l=v[1]||[];
+      if(!tid||!(io.nucleo||l.some(function(t){return t.team_id===tid;})))return;
+      return db.rpc("fm_assistenza_coda").then(function(r){var n=ok(r).filter(function(x){return !x.seguita_da&&!x.letta;}).length;if(n)righe.unshift([n,n===1?"richiesta da seguire":"richieste da seguire"]);});}).catch(function(){})];
+  if(lv===3)p.push(db.from("cervello_proposte").select("id",{count:"exact",head:true}).eq("stato","in_attesa").is("squadra_id",null).then(function(r){var n=(r&&!r.error&&r.count)||0;if(n)righe.push([n,n===1?"voce dell'indice da guardare":"voci dell'indice da guardare"]);},function(){}));
+  Promise.all(p).then(function(){var o=$("#exr-og");if(!o||vista!=="azione")return;
+    o.innerHTML=righe.length?righe.map(function(x){return '<p class="exr-og1"><b>'+x[0]+'</b>'+esc(x[1])+'</p>';}).join(""):'<p class="exr-og0">Niente in attesa.</p>';});
 }
 function exrHtml(R){
   return R.map(function(r,ri){return '<section class="exr-rg" style="--k:var(--fm-'+r.el+')"><div class="exr-rt"><small>'+esc(r.su)+'</small><h2>'+esc(r.t)+'</h2><p>'+esc(r.so)+'</p></div>'+
@@ -136,8 +181,8 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".exr-ico{height:110px;display:grid;place-items:center}.exr-ico svg{width:62px;height:62px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 12px var(--k))}"+
 ".exr-tx{padding:4px 20px 18px;display:flex;flex-direction:column;flex:1}.exr-tx b{font:600 28px/1.08 'Cormorant Garamond',serif;margin:2px 0 6px}"+
 ".exr-tx p{margin:0;font-size:17px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}.exr-chi{margin-top:10px;font-size:16px;color:#f3dca6}"+
-".exr-pie{margin-top:auto;padding-top:14px;display:flex;align-items:center;gap:10px}.exr-co{font:600 26px 'Cormorant Garamond',serif;color:#f3dca6}"+
-".exr-tb{margin-left:auto;flex:none;min-height:44px;padding:0 16px;border-radius:99px;border:0;background:linear-gradient(#f3dca6,#D4AF6A);color:#0a1430;font-weight:600;font-size:16px}"+
+".exr-pie{margin-top:auto;padding-top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}.exr-co{white-space:nowrap;font:600 26px 'Cormorant Garamond',serif;color:#f3dca6}"+
+".exr .exr-tb{margin-left:auto;flex:0 1 auto;max-width:100%;min-height:44px;padding:0 16px;border-radius:99px;border:0;background:linear-gradient(#f3dca6,#D4AF6A);color:#0a1430;font-weight:600;font-size:16px}"+
 ".exr-pt{display:flex;justify-content:center;gap:4px}.exr-pt button{width:20px;height:24px;border:0;background:none;padding:0;display:grid;place-items:center}"+
 ".exr-pt button::after{content:'';width:8px;height:8px;border-radius:99px;background:rgba(245,240,230,.3);transition:.3s}.exr-pt button.on{width:30px}.exr-pt button.on::after{width:22px;background:var(--k)}"+
 ".exr-sot{margin-top:18px;border-radius:22px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.055);padding:16px 18px}.exr-sot p{margin:4px 0 0;font-size:17px}"+
@@ -163,5 +208,15 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".exr-pe{position:relative!important;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--k));box-shadow:0 0 12px var(--k)}"+
 "@keyframes exrOx{from{transform:translateX(-66px)}to{transform:translateX(66px)}}@keyframes exrOy{from{transform:translateY(-22px) scale(.7);opacity:.6}to{transform:translateY(22px) scale(1.25);opacity:1}}"+
 ".exr-sch{left:58px;top:-6px;width:44px;height:30px;border-radius:5px;border:2px solid #f3dca6;background:rgba(111,168,214,.25);box-shadow:0 0 14px #f3dca6;animation:exrBat 6s ease-in-out infinite}"+
+".exr-pa,.exr-do{position:relative;overflow:hidden;margin-top:16px;border-radius:26px;border:1px solid color-mix(in srgb,var(--k) 55%,transparent);padding:20px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.04));box-shadow:0 24px 50px rgba(0,0,0,.35)}"+
+".exr-pa::before{content:'';position:absolute;width:220px;height:220px;border-radius:50%;right:-70px;top:-90px;background:var(--k);filter:blur(50px);opacity:.45;pointer-events:none}"+
+".exr-pa small,.exr-do small{position:relative;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--k)}.exr-pa b{position:relative;font:600 32px/1.05 'Cormorant Garamond',serif}"+
+".exr-pa p{position:relative;margin:0;color:rgba(245,240,230,.72);font-size:17px}.exr .exr-pb{position:relative;align-self:flex-start;min-height:50px;padding:0 22px;border-radius:16px;border:0;background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430;font-weight:600;font-size:17px}"+
+".exr-og1{display:flex;align-items:baseline;gap:10px;font-size:18px;color:#F5F0E6!important}.exr-og1 b{font:600 34px/1 'Cormorant Garamond',serif;color:var(--k)}"+
+".exr-do{border-style:dashed}.exr-do h2{font:600 28px/1.1 'Cormorant Garamond',serif;margin:0;color:#F5F0E6}.exr-dl{display:flex;gap:10px;align-items:baseline;margin:0;font-size:17px}"+
+".exr-dl i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--k);box-shadow:0 0 10px var(--k);transform:translateY(-2px)}.exr-dn{margin:4px 0 0;color:rgba(245,240,230,.72);font-size:16px}"+
+".exr-vt{margin:22px 4px -6px;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#f3dca6}"+
+".exr-pic .exr-sl{flex-basis:56%;max-width:250px;min-height:230px}.exr-pic .exr-ico{height:74px}.exr-pic .exr-sc{height:110px;transform:scale(.75)}.exr-pic .exr-tx b{font-size:22px}.exr-pic .exr-tx p{-webkit-line-clamp:3}"+
+"@container (min-width:700px){.exr-pic .exr-sl{flex-basis:30%}}@container (min-width:1100px){.exr-pic .exr-sl{flex-basis:22%}}"+
 "@media(prefers-reduced-motion:reduce){.exr-sc *{animation:none!important}}"+
 "</style>");

@@ -76,6 +76,13 @@ h1{font-family:'Cinzel',serif;font-weight:500;font-size:34px;margin:2px 0 4px}
 .compra{min-height:52px;border-radius:14px;border:0;background:var(--oro);color:#0a1430;font:600 18px 'DM Sans',sans-serif;padding:0 22px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .compra.presto{background:transparent;color:var(--tenue);border:1px solid var(--riga);cursor:default}
 .prod .compra{margin-top:8px;width:100%;padding:0 8px;min-height:48px;font-size:17px}
+.cp{margin:30px 0 8px;border-radius:26px;border:1px solid rgba(212,175,106,.45);padding:20px;display:flex;flex-direction:column;gap:6px;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.035))}
+.cp small{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--oro);margin-bottom:4px}
+.cp-r{display:flex;align-items:center;gap:12px;margin:0;min-height:44px;font-size:18px;line-height:1.3;color:var(--testo);text-decoration:none}
+.cp-r span{flex:1}.cp-r b{font-size:24px;color:var(--oro);font-weight:400}
+.cp-r i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--oro);box-shadow:0 0 10px var(--oro)}
+.cp-do{margin-top:10px;padding-top:14px;border-top:1px dashed rgba(212,175,106,.4);display:flex;flex-direction:column;gap:6px}
+.cp-fu{color:var(--tenue)}.cp-fu i{background:transparent;border:1.5px solid var(--oro);box-shadow:none}
 .invita{flex:0 0 72%;max-width:330px;scroll-snap-align:start;border:1px dashed rgba(212,175,106,.55);border-radius:18px;background:rgba(26,33,72,.75);padding:18px;display:flex;flex-direction:column;justify-content:center;gap:8px}
 .invita.corta{flex:0 0 46%;max-width:230px}
 .invita b{font-size:19px;font-weight:600;line-height:1.3}
@@ -258,7 +265,7 @@ h2.sez{font:600 32px/1.1 "Cormorant Garamond",serif;margin:0 4px 12px}
 </div>
 <div class="schermo" id="e-schermo" hidden><button type="button" class="tondo" id="e-chiudi" aria-label="Chiudi">✕</button><video src="emporio-giro/giro.mp4?v=2" controls playsinline preload="none"></video></div>
 <nav class="barra" aria-label="Parti dell'app">
-  <a href="strumento.html?v=giornale"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2l9 10-9 10-9-10z"/><path d="M3 12l7.5 3L21 12M12 2l-1.5 13L12 22" opacity=".7"/></svg></i>Giornale</a>
+  <a href="strumento.html?v=giornale"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2l9 10-9 10-9-10z"/><path d="M3 12l7.5 3L21 12M12 2l-1.5 13L12 22" opacity=".7"/></svg></i>Lunario</a>
   <a href="strumento.html?v=obiettivi"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/><path d="M3.3 7L12 12l8.7-5M12 12v10" opacity=".7"/></svg></i>Abitare</a>
   <a href="strumento.html?v=azione" class="centro"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2.5L21.5 19.5H2.5z"/><path d="M12 2.5l1.6 12.2L21.5 19.5M13.6 14.7L2.5 19.5" opacity=".7"/></svg></i>Espandi</a>
   <a href="emporio.html?c=10182300" aria-current="page"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/><path d="M12 7.5l4.8 8.3H7.2z"/><path d="M12 2v5.5M3.3 7l8.7.5 8.7-.5M3.3 7l3.9 8.8M20.7 7l-3.9 8.8M3.3 17l3.9-1.2M20.7 17l-3.9-1.2M12 22l-4.8-6.2M12 22l4.8-6.2" opacity=".7"/></svg></i>Emporio</a>
@@ -283,7 +290,7 @@ function euro(n){return (+n||0).toLocaleString("it-IT",{style:"currency",currenc
 function slug(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-");}
 function maiuscola(s){s=String(s||"");return s.charAt(0).toUpperCase()+s.slice(1);}
 function foto(p){if(!p.foto)return "";return /^https?:\/\//.test(p.foto)?p.foto:FOTO_BASE+p.foto;}
-var stato={prodotti:[],vicinati:[],dentro:false,nome:"",vicino:true,gestisce:false,uid:null};
+var stato={prodotti:[],vicinati:[],dentro:false,nome:"",vicino:true,gestisce:false,uid:null,karma:false};
 
 function scelta(p){return p.tip&&p.tip[p.sel||0]||p;}
 function nomeTipo(t){return [t.tipologia,t.confezione].filter(Boolean).join(" · ");}
@@ -310,8 +317,18 @@ function carta(p){
     '<span class="prezzo">'+euro(scelta(p).prezzo)+'</span>'+spedizione(p)+tastoCompra(p)+
     (stato.gestisce?'<div class="gest"><button type="button" class="g-btn" data-mod="'+esc(scelta(p).id)+'">Modifica</button><button type="button" class="g-btn no" data-canc="'+esc(scelta(p).id)+'">Cancella</button></div>':'')+'</div></div>';
 }
+/* 20/12 · Gab: «tutte le pagine vanno fatte per livello» · «tutto il resto procedi e pubblica»: in fondo «Cosa puoi fare qui»,
+   come nel Lunario; ciò che si apre dopo si vede senza lucchetti (SQL 434: proporre un prodotto da Karma Yoga in su) */
+function cosaPuoi(){
+  var r=function(t,href,fut){return href?'<a class="cp-r" href="'+href+'"'+(href.indexOf("integrator")>0?' data-cp-ge':'')+'><i></i><span>'+esc(t)+'</span><b aria-hidden="true">›</b></a>'
+                                       :'<p class="cp-r'+(fut?' cp-fu':'')+'"><i></i><span>'+esc(t)+'</span></p>';};
+  return '<section class="cp"><small>Cosa puoi fare qui</small>'+r("Guardi i prodotti e ordini")+
+    (stato.karma?r("Proponi un prodotto","strumento.html?prodotto=1"):'')+
+    (stato.gestisce?r("Confermi i prodotti proposti","strumento.html?v=integrator"):'')+
+    (!stato.karma?'<div class="cp-do"><small>Col Karma Yoga</small>'+r("Proponi un prodotto","",1)+'</div>':'')+'</section>';
+}
 function cartaInvita(titolo,frase,corta){
-  return '<div class="invita'+(corta?' corta':'')+'"><b>'+esc(titolo)+'</b>'+(frase?'<p>'+esc(frase)+'</p>':'')+'<button type="button" class="inv" data-invita>Invita un produttore</button></div>';
+  return '<div class="invita'+(corta?' corta':'')+'">'+(titolo?'<b>'+esc(titolo)+'</b>':'')+(frase?'<p>'+esc(frase)+'</p>':'')+'<button type="button" class="inv" data-invita>Invita un produttore</button></div>';
 }
 function disegna(){
   var l=stato.prodotti,h="";
@@ -337,14 +354,16 @@ function disegna(){
   SCAFFALI.forEach(function(s){var dentro=l.filter(function(p){return p.scaffale===s;});(dentro.length?pieni:vuoti).push([s,dentro]);});
   l.forEach(function(p){if(p.scaffale&&SCAFFALI.indexOf(p.scaffale)<0&&!pieni.some(function(x){return x[0]===p.scaffale;}))pieni.push([p.scaffale,l.filter(function(q){return q.scaffale===p.scaffale;})]);});
   pieni.forEach(function(x){
-    h+='<div class="testa" id="sc-'+slug(x[0])+'"><p class="et">'+esc(x[0])+'</p></div><div class="fila">'+x[1].map(carta).join("")+cartaInvita("Porti anche tu qualcosa qui?","",true)+'</div>';
+    h+='<div class="testa" id="sc-'+slug(x[0])+'"><p class="et">'+esc(x[0])+'</p></div><div class="fila">'+x[1].map(carta).join("")+cartaInvita(stato.karma?"Porti anche tu qualcosa qui?":"","",true)+'</div>';
   });
   vuoti.forEach(function(x){
     h+='<div class="testa" id="sc-'+slug(x[0])+'"><p class="et">'+esc(x[0])+'</p></div><div class="fila">'+cartaInvita("Questo scaffale aspetta il primo produttore","",false)+'</div>';
   });
+  h+=cosaPuoi();
   $("#corpo").innerHTML=h;
   document.querySelectorAll("[data-vic]").forEach(function(b){b.onclick=function(){stato.vicino=b.getAttribute("data-vic")==="1";disegna();};});
   document.querySelectorAll("[data-invita]").forEach(function(b){b.onclick=invita;});
+  document.querySelectorAll("[data-cp-ge]").forEach(function(b){b.addEventListener("click",function(){try{localStorage.setItem("fm-int-spazio","ge");}catch(e){}});});
   document.querySelectorAll("[data-tipo]").forEach(function(b){b.onclick=function(){var g=stato.prodotti.filter(function(p){return String(p.id)===b.getAttribute("data-tipo");})[0];if(g){g.sel=+b.getAttribute("data-i");disegna();}};});
   document.querySelectorAll("[data-carr]").forEach(function(b){b.onclick=function(){FMCarrello.aggiungi(b.getAttribute("data-carr"));
     var v=b.textContent;b.textContent="Nel carrello ✓";setTimeout(function(){b.textContent=v;},1600);};});
@@ -548,7 +567,10 @@ db.auth.getSession().then(function(r){
     leggiProdotti(true).then(function(x){if(x&&x.error)return leggiProdotti(false);return x;}),
     u?db.rpc("fm_miei_vicinati").then(function(x){return x;},function(){return null;}):Promise.resolve(null),
     u?db.from("persone_pubbliche").select("nome").eq("id",u.id).then(function(x){return x;},function(){return null;}):Promise.resolve(null),
-    u?db.rpc("fm_conferma_prodotti").then(function(x){return x;},function(){return null;}):Promise.resolve(null)
+    u?db.rpc("fm_conferma_prodotti").then(function(x){return x;},function(){return null;}):Promise.resolve(null),
+    /* SQL 434 · Gab 20/12: «ospite in realtà non può proporre un prodotto, solo karma yoga +» · 22:04 «togli il punto 6»:
+       «Porti anche tu qualcosa qui?» solo da Karma Yoga in su; l'ospite vede solo «Invita un produttore» */
+    u?db.rpc("fm_non_ospite").then(function(x){return x;},function(){return null;}):Promise.resolve(null)
   ];
   return Promise.all(passi);
 }).then(function(v){
@@ -558,6 +580,7 @@ db.auth.getSession().then(function(r){
   var vv=v[1]&&!v[1].error&&v[1].data||[];stato.vicinati=vv.map(function(y){return typeof y==="string"?y:(y.fm_miei_vicinati||y.id||y.vicinato_id);}).filter(Boolean);
   var n=v[2]&&!v[2].error&&v[2].data&&v[2].data[0];stato.nome=n&&n.nome||"";
   stato.gestisce=!!(v[3]&&!v[3].error&&v[3].data===true);
+  stato.karma=!!(v[4]&&!v[4].error&&v[4].data===true);
   if(!stato.dentro)stato.vicino=false;
   disegna();
 },function(){$("#corpo").innerHTML='<p class="nota">I prodotti non si caricano. Ricarica la pagina.</p>';});

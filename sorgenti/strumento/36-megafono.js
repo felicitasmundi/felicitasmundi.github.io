@@ -47,7 +47,7 @@ function vMegafono(){
   var qui=passi[M.passo-1],tot=passi.length;
   var tit=M.tipo==="karma_yoga"?"Dono · scambio":"Nuovo articolo";
   var nomi={foto:["Copertina","La foto"],parole:["Parole","Titolo e testo"],cervello:["Cervello","Dove si ritrova"],chi:["Chi lo legge","Per chi è"],anteprima:["Anteprima","Così esce"],dono:["Cosa offri","Foto e descrizione"]};
-  var h='<div class="abx pb">'+pbTesta("Giornale",tit,'<button type="button" class="pb-chiudi" id="pb-chiudi">Chiudi</button>')+
+  var h='<div class="abx pb">'+pbTesta("Lunario",tit,'<button type="button" class="pb-chiudi" id="pb-chiudi">Chiudi</button>')+
     '<div class="pb-passi" aria-hidden="true">'+passi.map(function(x,i){return '<i'+(i<M.passo?' class="f"':'')+'></i>';}).join("")+'</div>'+
     '<p class="pb-quale">'+M.passo+' di '+tot+' · '+esc(nomi[qui][0])+'</p><h2 class="pb-dom">'+esc(nomi[qui][1])+'</h2>'+
     '<div id="pb-corpo"></div><p class="pb-msg" id="pb-msg" role="status" aria-live="polite"'+(M.msg?'':' hidden')+'>'+esc(M.msg)+'</p>'+
@@ -97,7 +97,7 @@ function pbListaProposte(l,posso){
     function fai(fn,ok){d.querySelectorAll("button").forEach(function(b){b.disabled=true;});
       db.rpc(fn,{p_orma:id}).then(function(r){if(r&&r.error){d.querySelectorAll("button").forEach(function(b){b.disabled=false;});m.textContent=errore(r.error);m.hidden=false;return;}
         d.querySelector(".pb-piede").innerHTML='<b class="pb-ok">'+ok+'</b>';cache.obiettivi=null;},function(e){d.querySelectorAll("button").forEach(function(b){b.disabled=false;});m.textContent=errore(e);m.hidden=false;});}
-    var si=d.querySelector("[data-si]");if(si)si.onclick=function(){fai("fm_conferma_proposta","Nel Giornale di oggi");};
+    var si=d.querySelector("[data-si]");if(si)si.onclick=function(){fai("fm_conferma_proposta","Nel Lunario di oggi");};
     d.querySelector("[data-no]").onclick=function(){fai("fm_proposta_non_ora",posso?"Torna a chi l'ha scritta":"Ritirata");};});
 }
 
@@ -269,8 +269,8 @@ function pbFatto(c){
   var f=M.fatto,art=M.tipo==="articolo";
   var u=f.id?"https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=giornale&articolo="+encodeURIComponent(f.id):"";
   var tit=f.team?"Nel team":f.proposta?"Proposto":"Uscito";
-  var sotto=f.team?"È nella chat del team.":f.proposta?"Lo conferma chi ha un ruolo nel team.":"Nel Giornale di oggi · "+(M.vis==="vicinato"?"Solo vicinati":"Per tutti")+".";
-  c.innerHTML='<div class="abx pb">'+pbTesta("Giornale",tit,(u&&!f.proposta&&M.vis==="pubblico")?'<button type="button" class="abx-cond" id="pb-cond">Condividi</button>':'')+
+  var sotto=f.team?"È nella chat del team.":f.proposta?"Lo conferma chi ha un ruolo nel team.":"Nel Lunario di oggi · "+(M.vis==="vicinato"?"Solo vicinati":"Per tutti")+".";
+  c.innerHTML='<div class="abx pb">'+pbTesta("Lunario",tit,(u&&!f.proposta&&M.vis==="pubblico")?'<button type="button" class="abx-cond" id="pb-cond">Condividi</button>':'')+
     '<div class="pb-fatto abx-v"><span class="pb-seg" aria-hidden="true">✓</span><b>'+esc(M.tit||String(M.tx).slice(0,60))+'</b><small>'+esc(sotto)+(f.male?' '+(f.male===1?'Un allegato non è passato.':f.male+' allegati non sono passati.'):'')+'</small></div>'+
     '<div class="pb-piede">'+(u&&!f.proposta?'<button type="button" class="pb-dopo vuoto" id="pb-apri">Apri</button>':'')+'<button type="button" class="abx-oro pb-avanti" id="pb-ancora">'+(art?'Scrivi un altro':'Pubblica ancora')+'</button></div></div>';
   var cd=$("#pb-cond");if(cd)cd.onclick=function(){if(navigator.share){navigator.share({title:M.tit||"FelicitasMundi",url:u}).catch(function(){});return;}

@@ -20,7 +20,7 @@ function g4Testa(g){
   var frase="Sistema di Coscienza per aziende, gruppi di lavoro e Individui in cammino";
   /* 20/12 Gab: «e lì in quel design che va aggiunto il tasto app» → «Scarica l'app» sale nella testata, accanto a Condividi (prima era sotto l'animazione) */
   /* 19/12 · regola dell'11/12: «Condividi» in alto anche nel Giornale (prima c'era solo sotto l'animazione e dentro gli articoli) */
-  var testa='<section class="gzB-cielo"><div class="gzB-su"><p class="gzB-occ">Giornale</p><span class="gzB-su-t">'+sc+'<button type="button" class="abx-cond" id="gz-cond">Condividi</button></span></div><div class="gzB-giorno"><span class="gzB-num">'+gG+'</span><span class="gzB-mese">'+esc(gS)+'<br>'+esc(gM)+'<small>Edizione delle 9</small></span><span class="gzB-luna" title="'+esc(L.nome)+'">'+L.svg+'</span></div><p class="gzB-righe" id="g4-cielo" hidden></p></section>'+
+  var testa='<section class="gzB-cielo"><div class="gzB-su lunB-su"><span class="gzB-su-t">'+sc+'<button type="button" class="abx-cond" id="gz-cond">Condividi</button></span></div>'+lunTitolo()+'<div class="gzB-giorno"><span class="gzB-num">'+gG+'</span><span class="gzB-mese">'+esc(gS)+'<br>'+esc(gM)+'<small>Edizione delle 9</small></span><span class="gzB-luna" title="'+esc(L.nome)+'">'+L.svg+'</span></div>'+lunStriscia()+'<p class="gzB-righe" id="g4-cielo" hidden></p></section>'+
     '<div id="g4-onda" style="margin-top:16px"></div><section id="g4-anim" class="gzB-prima"><div class="gzB-vetro">'+videoHTML("cervello")+'</div><h2 class="gzB-tit">Cervello Digitale Evoluto</h2><p class="gzB-frase">'+frase+'</p><div class="gzB-tasti">'+cond+'</div></section>';
   return '<div class="gz">'+testa+'<p class="gz-quanti" id="gz-quanti" hidden></p>'+
       '<div id="g4-dir" hidden></div><div id="g4-art"></div><div id="g4-cerv" hidden></div><div id="g4-arg" hidden></div><div id="g4-oggi" style="margin-top:22px"></div><div class="gz-doppio"></div></div>'+
@@ -64,7 +64,7 @@ function gzArticolo(x,firme,apre){
   var el=GZ_EL[o.elemento]?o.elemento:"";
   /* 11/12 · stile della piattaforma (esempio 04-articolo): etichette a pastiglia, titolo in Cormorant, autore col cerchio, capolettera, tasti dorati.
      Gab 11/12: «questa modalità di design deve essere sviluppata in ogni contenuto, anche in quelli passati» */
-  var occ=(el?'<span class="gz-tg gz-tg-el">'+esc(el.charAt(0).toUpperCase()+el.slice(1))+'</span>':'')+(o.orma_madre_id===FEST_ID?'<span class="gz-tg">Felicitas Festival</span>':'')+'<span class="gz-tg">'+(o.visibilita==="pubblico"?"🌐 Per tutti":"🏡 Solo per i vicinati")+'</span>';
+  var occ=(el?'<span class="gz-tg gz-tg-el">'+esc(el.charAt(0).toUpperCase()+el.slice(1))+'</span>':'')+(o.orma_madre_id===FEST_ID?'<span class="gz-tg">Felicitas Festival</span>':'')+lunTg(o)+'<span class="gz-tg">'+(o.visibilita==="pubblico"?"🌐 Per tutti":"🏡 Solo per i vicinati")+'</span>';
   var imm=o.immagine_url&&/^(https:\/\/|giornale\/img\/)[^\s"'<>]+$/.test(o.immagine_url)?'<img class="gz-img" src="'+esc(o.immagine_url)+'" alt="'+esc(o.immagine_alt||"")+'" decoding="async">':'';
   var usate={};var t=par.map(function(p){return '<p class="gz-t">'+gzParole(esc(p).replace(/«([^«»]{1,800})»/g,"<strong>«$1»</strong>"),usate)+'</p>';}).join("");
   /* 3/12 · Gab: «quando apro nn ho il tasto in alto per condividere / Va inserito in ogni apertura di ogni articolo» → «Condividi» in alto su ogni card, chiusa o aperta (3/12 17:16 «Condividi lo voglio come tasto in alto») */
@@ -84,7 +84,7 @@ function gzCondividi(id,tit,vis){var u=vis&&vis!=="pubblico"?"https://app.felici
   window.open("https://wa.me/?text="+encodeURIComponent((tit?tit+" ":"")+u),"_blank","noopener");}
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("#gz-cond");if(!b)return;
   var u="https://app.felicitasmundi.com/pagine/giornale.html";
-  if(navigator.share){navigator.share({title:"Giornale · FelicitasMundi",url:u}).catch(function(){});return;}
+  if(navigator.share){navigator.share({title:"Lunario · FelicitasMundi",url:u}).catch(function(){});return;}
   if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){b.textContent="Copiato";setTimeout(function(){b.textContent="Condividi";},1500);},function(){});});
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-gz-cond]");if(!b)return;gzCondividi(b.getAttribute("data-gz-cond"),b.getAttribute("data-gz-cond-t"),b.getAttribute("data-gz-cond-v"));});
 /* elemento e Festival si leggono a parte: se lo SQL 163 non c'è ancora, restano oro */

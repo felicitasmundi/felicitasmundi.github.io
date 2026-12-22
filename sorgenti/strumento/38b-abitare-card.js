@@ -62,7 +62,7 @@ function abxApri(k,guido){
   var chiusa=$("#abx-bento")&&$("#abx-bento").dataset.chiusa==="1";
   if(k==="prod"){mieiProdotti();return;}
   if(k==="cassa"){vai("cassa");return;}
-  if(k==="voci"){abxFoglio("Voci dell'indice",'<section id="esp-voci-s"><div id="esp-voci"><p class="nota">Un momento…</p></div></section>'+
+  if(k==="voci"){abxFoglio("Voci dell'indice",'<section id="esp-voci-s"><p class="nota" id="esp-voci-n"></p><div id="esp-voci"><p class="nota">Un momento…</p></div></section>'+
       '<h3 class="abx-sotto">Da mettere nel Cervello</h3><div id="tm-attesa"></div>',"etere");vociIndice();daApprovare();return;}
   if(k==="iscr"){abxFoglio("Iscritti Felicitas Festival",'<section id="esp-iscr-s"><div id="esp-iscr"><p class="nota">Un momento…</p></div><div id="esp-iscr-l"></div></section>',"fuoco");iscritti();return;}
   if(chiusa&&/^(team|ct|mc|ob|libro)$/.test(k)){
