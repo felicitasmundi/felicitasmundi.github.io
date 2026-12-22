@@ -10,7 +10,7 @@ var INT={spazio:null,nodi:null,capi:{},card:{},media:{},aperti:null,letti:{},mod
 function intPuo(){return !!io.id&&(io.nucleo||(io.ruoli||[]).length>0||(!!io.grado&&io.grado!=="ospite"));}
 function intScrive(){return !!io.id&&(io.nucleo||(io.ruoli||[]).length>0);}
 /* icone a tratto della veste nuova (19/12) */
-var INT_IC={persone:'<circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M3 19c.6-3.4 3-5 6-5s5.4 1.6 6 5M14.5 14.2c2.8-.4 5.6 1 6.3 4.8"/>',
+var INT_IC={lucchetto:'<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',occhio:'<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/>',persone:'<circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M3 19c.6-3.4 3-5 6-5s5.4 1.6 6 5M14.5 14.2c2.8-.4 5.6 1 6.3 4.8"/>',
  voce:'<path d="M4 18.5V9.5a8 8 0 0 1 16 0v9"/><path d="M8 18.5v-6a4 4 0 0 1 8 0v6"/><circle cx="12" cy="12.6" r="1"/>',
  emporio:'<path d="M4 8h16l-1.3 11.2a2 2 0 0 1-2 1.8H7.3a2 2 0 0 1-2-1.8z"/><path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/>',
  indice:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M8 8h8M8 12h6"/>',
@@ -298,7 +298,8 @@ function intDove(n){var cid=n.capitolo_id;INT.dove=INT.dove||{};
       .then(function(r){INT.dove[cid]=(r&&!r.error&&r.data)||[];},function(){INT.dove[cid]=[];})
       .then(function(){document.querySelectorAll('[data-dove="'+cid+'"]').forEach(function(e){e.innerHTML=intDove(n);});});}
   var art=INT.dove[cid]||[],pag=intDovePag(n);
-  return '<span class="io-dove-t">Si legge in</span>'+
+  var liv=intVisLiv(n),priv=liv==="ruolo"||liv==="nucleo";
+  return (priv?'<span class="io-dove-t io-dove-p">'+intIc("lucchetto")+'Privata</span>':'')+'<span class="io-dove-t">Si legge in</span>'+
     '<a class="io-dove-b" href="strumento.html?voce='+encodeURIComponent(cid)+'">Cervello ›</a>'+
     pag.map(function(k){return '<button type="button" class="io-dove-b" data-dove-pag="'+esc(k.url)+'" data-dove-tit="'+esc(k.titolo)+'">'+esc(k.titolo)+' ›</button>';}).join("")+
     art.map(function(o){return '<a class="io-dove-b io-dove-g" href="strumento.html?v=giornale&amp;articolo='+encodeURIComponent(o.id)+'">Lunario · '+esc(o.titolo||"articolo")+' ›</a>';}).join("");}
@@ -330,10 +331,11 @@ function intAltroVoce(n){var v=n.tipo==="voce",scrive=intScrive();
     (v?'<button type="button" data-nota="'+n.id+'">Nota</button>'+intDiventaTasto(n)+intColTasto(n):'')+
     (scrive&&v?'<button type="button" data-voce="'+n.id+'">Voce dentro</button>':'')+
     (scrive&&n.tipo!=="parte"?'<button type="button" data-media="'+n.id+'">Foto e video</button>'+intSposta(n):'')+
+    (scrive&&v?intVisTasto(n):'')+
     (io.nucleo&&v?'<button type="button" data-cestino="'+n.id+'">Cestino</button>':'');}
 var INT_MENU=[["data-diventa","stella","Fai diventare","Articolo del Lunario o prodotto"],["data-col-mod","graffetta","Chi · link · allegato","Chi la segue e i file"],
   ["data-versioni","orologio","Versioni","Torna a com'era prima"],["data-media","foto","Foto e video","Anche audio e PDF"],["data-su","su","Più su","Tra le righe vicine"],
-  ["data-giu","giu","Più giù","Tra le righe vicine"],["data-sposta","sposta","Sposta","In un'altra voce"],["data-cestino","cestino","Cestino","Si può rimettere"],
+  ["data-giu","giu","Più giù","Tra le righe vicine"],["data-sposta","sposta","Sposta","In un'altra voce"],["data-privata","lucchetto","Rendi privata","La vedono solo nucleo e ruoli"],["data-pubblica","occhio","Rendi pubblica","La vedono tutti, anche gli ospiti"],["data-cestino","cestino","Cestino","Si può rimettere"],
   ["data-ramo","ramo","Apri il ramo","Tutto quello che c'è sotto"],["data-nota","nota","Nota","Per chi lavora"],["data-voce","indice","Voce dentro","Una voce in questa"],
   ["data-idx-apri","libro","Indice analitico","Termini, enti, persone, media, sigle"],["tutto","apri","Apri tutto",""],["chiudi","chiudi","Chiudi tutto",""],["vuote","vuota","",""]];
 /* il foglio con le righe: icona, nome, a cosa serve; toccando una riga il foglio si chiude e parte l'azione */
@@ -370,6 +372,7 @@ function intLegaOl(o){
     if(x&&!x.error&&x.data==="ok")intRicarica();else{b.disabled=false;alert(x&&x.error?errore(x.error):x.data);}},function(e){b.disabled=false;alert(errore(e));});};});
   o.querySelectorAll("[data-voce]").forEach(function(b){b.onclick=function(){INT.modifica={tipo:"voce",padre:b.getAttribute("data-voce")};intDisegna();intFuoco();};});
   o.querySelectorAll("[data-cestino]").forEach(function(b){b.onclick=function(){intAlCestino(b.getAttribute("data-cestino"),b);};});
+  o.querySelectorAll("[data-privata],[data-pubblica]").forEach(function(b){b.onclick=function(){var pr=b.hasAttribute("data-privata");intVis(INT.nodi[b.getAttribute(pr?"data-privata":"data-pubblica")],pr,b);};});
   o.querySelectorAll("[data-rimetti]").forEach(function(b){b.onclick=function(){intRimetti(b.getAttribute("data-rimetti"),b);};});
   o.querySelectorAll("[data-versioni]").forEach(function(b){b.onclick=function(){intVersioni(INT.nodi[b.getAttribute("data-versioni")]);};});
   o.querySelectorAll("[data-sposta]").forEach(function(b){b.onclick=function(){intSpostaIn(INT.nodi[b.getAttribute("data-sposta")]);};});
@@ -481,6 +484,13 @@ function intTrascina(o){if(!intScrive()||!window.matchMedia||!matchMedia("(point
 function intAlCestino(id,b){var n=INT.nodi[id];if(!n)return;
   if(!confirm(n.tipo==="voce"?"La voce va nel cestino con tutto quello che c'è dentro. Sparisce dalle pagine; si rimette dal Cestino in fondo.":"Va nel cestino: sparisce dalle pagine, si rimette dal Cestino in fondo."))return;
   delete INT.letti[id];if(INT.qui===id)INT.qui=null;intRpc("fm_integrator_cestino",{p_nodo:id},b);}
+/* pubblico / privato (SQL 437): privata = solo nucleo e ruoli; le voci dentro diventano private con lei */
+function intVisLiv(n){return (INT.capi[n.capitolo_id]||{}).livello||n.livello;}
+function intVisTasto(n){var l=intVisLiv(n);
+  return l==="ospiti"?'<button type="button" data-privata="'+n.id+'">Rendi privata</button>':l==="ruolo"?'<button type="button" data-pubblica="'+n.id+'">Rendi pubblica</button>':'';}
+function intVis(n,pr,b){if(!n||!n.capitolo_id)return;
+  if(!confirm(pr?"La voce e le voci dentro le vedono solo nucleo e ruoli. Spariscono dalle pagine pubbliche.":"La voce la vedono tutti, anche gli ospiti. Le voci dentro restano come sono."))return;
+  intRpc("fm_voce_pubblico_privato",{p_capitolo:n.capitolo_id,p_privato:pr},b);}
 function intRimetti(id,b){INT.dopo=id;intRpc("fm_integrator_rimetti",{p_nodo:id},b);}
 function intLeggiCestino(){return db.rpc("fm_integrator_cestino_elenco").then(function(x){INT.cestino=(x&&!x.error&&x.data)||[];},function(){INT.cestino=[];});}
 /* il Cestino in fondo, dopo le Teche (nucleo e ruoli) */
@@ -603,7 +613,7 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".io-t em{font-style:normal;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:rgba(212,175,106,.18);color:#f3dca6;vertical-align:middle}"+
 ".io-m{flex:none;display:flex;align-items:center;gap:6px;padding-top:9px}.io-ms{font-style:normal;font-size:12px;color:#f3dca6;opacity:.85}.io-n{font-size:14px;color:rgba(245,240,230,.55)}"+
 ".io-nota{margin:0;padding:2px 14px 8px calc(60px + var(--d,0)*16px);font-size:15px;color:rgba(245,240,230,.65)}"+
-".io-dove{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px 12px 10px calc(60px + var(--d,0)*16px)}.io-dove-t{font-size:14px;color:rgba(245,240,230,.6);width:100%}"+
+".io-dove{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px 12px 10px calc(60px + var(--d,0)*16px)}.io-dove-t{font-size:14px;color:rgba(245,240,230,.6);width:100%}.io-dove-p{display:flex;align-items:center;gap:6px;color:#D4AF6A}.io-dove-p .ic{width:16px;height:16px;flex:none}"+
 ".io-dove-b{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:99px;border:1px solid rgba(212,175,106,.45);background:rgba(255,255,255,.04);color:#f3dca6!important;font:inherit;font-size:15px;text-decoration:none;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.io-dove-g{border-color:rgba(201,161,90,.6)}"+
 ".io-corpo{margin:2px 12px 10px calc(44px + var(--d,0)*16px);padding:12px 14px;border-radius:16px;background:rgba(5,11,31,.45);border:1px solid rgba(255,255,255,.1)}"+
 ".io-corpo .abx-t{margin:0 0 10px}.io-corpo .video{margin:8px 0}.io-au,.io-vi{display:block;width:100%;margin:8px 0;border-radius:12px}"+
