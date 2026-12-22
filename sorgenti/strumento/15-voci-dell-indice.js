@@ -6,14 +6,17 @@ var VI_SEZ=[["base_filosofica","Base filosofica"],["tecnologia","Tecnologia"],["
 function vociIndice(){
   var sec=$("#esp-voci-s"),box=$("#esp-voci");if(!sec||!box)return;
   db.from("cervello_proposte").select("id,capitolo_id,capitolo_nuovo,testo,proposta_il,sera,ponte,voce_sezione").eq("stato","in_attesa").is("squadra_id",null).order("proposta_il").limit(60).then(function(r){
-    var l=(r&&!r.error&&r.data)||[];if(!box.isConnected)return;
-    if(!l.length){sec.hidden=true;box.innerHTML="";return;}
+    if(!box.isConnected)return;
+    /* 21/12 · il foglio di Abitare non ha il contatore: se manca si va avanti; se la lettura non riesce si dice, mai «Un momento…» fermo */
+    if(!r||r.error){box.innerHTML='<p class="nota">Le voci non si leggono adesso. Riprova tra poco.</p>';return;}
+    var l=r.data||[],num=$("#esp-voci-n");
+    if(!l.length){sec.hidden=false;if(num)num.textContent="";box.innerHTML='<p class="nota">Nessuna voce da confermare.</p>';return;}
     var caps=l.map(function(p){return p.capitolo_id;}).filter(Boolean);
     (caps.length?db.from("cervello_capitoli").select("id,titolo,sezione").in("id",caps).then(function(x){return (x&&!x.error&&x.data)||[];},function(){return [];}):Promise.resolve([])).then(function(cv){
       var tit={};cv.forEach(function(x){tit[x.id]=x;});
       var sez={};VI_SEZ.forEach(function(z){sez[z[0]]=z[1];});
       function righe(t){var i=String(t||"").indexOf("\n");return i<0?[t||"",""]:[t.slice(0,i),t.slice(i+1).replace(/^\n+/,"")];}
-      sec.hidden=false;$("#esp-voci-n").textContent="· "+l.length;
+      sec.hidden=false;if(num)num.textContent=l.length+" da confermare";
       box.innerHTML='<div class="vi-scorri">'+l.map(function(p){
         var c=p.capitolo_id&&tit[p.capitolo_id],nuova=!p.capitolo_id,z=nuova?p.voce_sezione:(c&&c.sezione);
         var meta=esc(c?c.titolo:p.capitolo_nuovo)+(z&&sez[z]?' · '+esc(sez[z]):'')+(nuova?' · <em>voce nuova</em>':'')+(p.sera?' · card della sera':'');
@@ -45,7 +48,7 @@ function vociIndice(){
       });
       selezioneInBlocco(box,{conferma:true,dopo:vociIndice});
     });
-  },function(){});
+  },function(){if(box.isConnected)box.innerHTML='<p class="nota">Le voci non si leggono adesso. Riprova tra poco.</p>';});
 }
 /* foto, audio e file della chat stanno nello spazio privato «chat»: si vedono con un link che dura un'ora */
 /* SELEZIONE IN BLOCCO · SQL 359 (5/12/2026, thread «Smaltire le richieste in attesa»).
@@ -468,7 +471,7 @@ function disegnaFissati(){
 function azioniRuolo(m){
   var mio=m.scritto_da===io.id,g=team.tipo==="team"&&team.guido,base=(team.lista||[]).some(function(t){return t.team_id===team.id&&t.nome==="Praticantato";});
   return (mio?'<button type="button" data-az="modifica">Modifica</button>':'')+(g?(m.fissato_il?'<button type="button" data-az="sfissa">Togli da in alto</button>':'<button type="button" data-az="fissa">Fissa in alto</button>'):'')+
-    (g&&String(m.testo||"").trim()?'<button type="button" data-az="giornale">Pubblica nel Giornale</button>':'')+
+    (g&&String(m.testo||"").trim()?'<button type="button" data-az="giornale">Pubblica nel Lunario</button>':'')+
     (mio||g?'<button type="button" class="el" data-az="elimina">Elimina</button>':'')+
     (g&&!mio&&!base&&m.scritto_da?'<button type="button" data-az="esci">Fai uscire '+esc(nomi[m.scritto_da]||"")+'</button>':'');
 }
@@ -486,14 +489,14 @@ function legaAzioniRuolo(box,m){
   /* 8/11 · SQL 214 · Gab 09:58 «ok pubblica nel giornale tasto»: il messaggio diventa un articolo del Giornale, per i vicinati o per tutti */
   su("giornale",function(b){b.onclick=function(){
     var w=document.createElement("span");w.className="tc-gio";
-    w.innerHTML='<b>Nel Giornale, per chi?</b><button type="button" data-gv="vicinato">Vicinati</button><button type="button" data-gv="pubblico">Tutti</button><button type="button" data-gv="">Annulla</button>';
+    w.innerHTML='<b>Nel Lunario, per chi?</b><button type="button" data-gv="vicinato">Vicinati</button><button type="button" data-gv="pubblico">Tutti</button><button type="button" data-gv="">Annulla</button>';
     b.replaceWith(w);
     w.querySelectorAll("[data-gv]").forEach(function(x){x.onclick=function(){var v=x.getAttribute("data-gv");
       if(!v){team.scelto=null;disegnaTeam();return;}
       w.querySelectorAll("button").forEach(function(y){y.disabled=true;});$("#tc-err").textContent="Un momento…";
       db.rpc("fm_giornale_dal_messaggio",{p_messaggio:m.id,p_vis:v}).then(function(q){
         if(q&&q.error){w.querySelectorAll("button").forEach(function(y){y.disabled=false;});$("#tc-err").textContent=(q.error.message&&!/PGRST|function|schema/i.test(q.error.message))?q.error.message:errore(q.error);return;}
-        w.innerHTML='<b>È nel Giornale di oggi · '+(v==="pubblico"?"per tutti":"per i vicinati")+'</b>';$("#tc-err").textContent="";
+        w.innerHTML='<b>È nel Lunario di oggi · '+(v==="pubblico"?"per tutti":"per i vicinati")+'</b>';$("#tc-err").textContent="";
       },function(x2){w.querySelectorAll("button").forEach(function(y){y.disabled=false;});$("#tc-err").textContent=errore(x2);});};});
   };});
 }

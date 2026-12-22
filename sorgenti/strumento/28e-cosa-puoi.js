@@ -9,7 +9,7 @@ var CP_PAG={
     ["Entri nelle dirette per tutti",0],
     ["Proponi un articolo al team",1,"pubblica",1],
     ["Pubblichi un articolo",2,"pubblica"],
-    ["Pubblichi nel Giornale una diretta che coordini",2,"radio"]],
+    ["Pubblichi nel Lunario una diretta che coordini",2,"radio"]],
   /* «L'utente NON aggiunge nel Cervello» (SQL 242 ferma): il Karma Yoga propone un vocale al team da Pubblica, chi ha un ruolo scrive in Integrator */
   cervello:[
     ["Leggi e cerchi nell'indice",0],

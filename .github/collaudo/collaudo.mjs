@@ -38,7 +38,7 @@ const VISTE = {
   ruolo: { id: '00000000-0000-4000-8000-000000000002', grado: 'karma_yoga', nucleo: false, ruoli: [{ funzione: 'giornale', ruolo: 'responsabile' }] },
   nucleo: { id: '00000000-0000-4000-8000-000000000003', grado: 'karma_yoga', nucleo: true, ruoli: [{ funzione: 'logistica', ruolo: 'emporio' }] },
 };
-const TASTI = [['giornale', 'Giornale'], ['obiettivi', 'Abitare'], ['azione', 'Espandi'], ['emporio', 'Emporio'], ['cervello', 'Coscienza']];
+const TASTI = [['giornale', 'Lunario'], ['obiettivi', 'Abitare'], ['azione', 'Espandi'], ['emporio', 'Emporio'], ['cervello', 'Coscienza']];
 
 // letture del database permesse; tutto il resto (scritture, contatori, «segna letto») viene bloccato
 const RPC_LETTURA = /\/rpc\/fm_[a-z_]*(da_leggere|miei|mio|mia|indice|elenco|lista|leggi|vedi|posso|coordina|salute|cerca|giornale|emporio|prodott|voce|capitol|prossim|in_onda|mosse)/;

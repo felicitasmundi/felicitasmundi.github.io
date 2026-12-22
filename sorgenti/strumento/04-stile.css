@@ -345,6 +345,8 @@ header.top{position:relative}
 .io-menu button,.io-menu a{display:block;width:100%;text-align:left;background:none;border:0;color:#F5F0E6;font:500 18px "DM Sans",system-ui,sans-serif;padding:12px;border-radius:10px;cursor:pointer;text-decoration:none}
 .io-menu button:hover,.io-menu a:hover{background:rgba(212,175,106,.12)}
 .io-ruoli{margin:0 0 4px;padding:8px 12px 12px;color:#c9c3d6;font-size:15px;border-bottom:1px solid rgba(212,175,106,.2)}
+.io-ruoli:has(+.io-mail){padding-bottom:2px;border-bottom:0;margin:0}
+.io-mail{margin:0 0 4px;padding:0 12px 12px;color:#F5F0E6;font-size:15px;overflow-wrap:anywhere;border-bottom:1px solid rgba(212,175,106,.2)}
 .esp-tit{font-family:"Cinzel",Georgia,serif;font-weight:400;letter-spacing:.1em;font-size:30px;margin:14px 0 18px;color:#F5F0E6}
 .esp-el{background:#1a2148;border-radius:18px;padding:16px;margin:0 0 14px;border:1px solid color-mix(in srgb,var(--e) 45%,transparent);color:#F5F0E6}
 .esp-testa{display:flex;gap:14px;align-items:center}.esp-testa canvas{width:64px;height:64px;flex:none}
@@ -510,3 +512,22 @@ html.fm-scala .gzB-cielo,html.fm-scala .cv-testa{zoom:calc(1/var(--fm-scala))}
 .gzB-frase{margin:10px 0 0;font-family:var(--sans);font-size:20px;line-height:1.4;color:var(--tenue)}
 .gzB-tasti{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
 @media(max-width:599px){.gzB-cielo{padding:20px 18px}.gzB-giorno{gap:12px}.gzB-num{font-size:84px}.gzB-mese{font-size:22px}.gzB-mese small{font-size:15px}.gzB-luna{width:60px;height:60px}}
+
+/* ═══ LUNARIO · 21/12/2026: titolo disegnato, fascia delle fasi, frase, luna sulle card ═══ */
+.gzB-su.lunB-su{justify-content:flex-end}
+.lunT{margin:14px auto 0;padding:0;line-height:0;text-align:center}
+.lunT-svg{display:inline-block;width:min(420px,82%);height:auto;overflow:visible;filter:drop-shadow(0 2px 14px rgba(243,220,166,.22))}
+.gzB-cielo::after{content:"";position:absolute;width:260px;height:260px;right:-90px;top:-110px;border-radius:50%;background:radial-gradient(circle,rgba(243,220,166,.20),rgba(243,220,166,0) 65%);pointer-events:none}
+.lunB-fasi{display:flex;justify-content:space-between;align-items:center;gap:4px;margin:22px 0 0;padding:12px 14px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+.lunB-f{display:grid;place-items:center;width:30px;height:30px;color:rgba(243,220,166,.55)}
+.lunB-f svg{width:22px;height:22px}
+.lunB-f.qui{width:40px;height:40px;border-radius:50%;color:#f3dca6;border:1px solid rgba(243,220,166,.7);box-shadow:0 0 18px rgba(243,220,166,.45)}
+.lunB-f.qui svg{width:28px;height:28px;filter:drop-shadow(0 0 6px rgba(243,220,166,.7))}
+.lunB-frase{margin:14px 2px 0;font-family:var(--serif);font-style:italic;font-size:22px;line-height:1.3;color:#f3dca6}
+.lunB-tg{display:inline-grid;place-items:center;padding:4px 9px;color:#f3dca6}
+.lunB-tg svg{width:18px;height:18px;display:block}
+@media(min-width:900px){.lunB-fasi{max-width:620px}.lunB-f{width:40px;height:40px}.lunB-f svg{width:28px;height:28px}.lunB-f.qui{width:52px;height:52px}.lunB-f.qui svg{width:36px;height:36px}}
+/* testo grande del telefono: la testata (tasti, titolo, data, fasi) fa parte del marchio e resta della sua misura; frase e santo si ingrandiscono */
+html.fm-scala .gzB-su,html.fm-scala .lunT,html.fm-scala .gzB-giorno,html.fm-scala .lunB-fasi{zoom:calc(1/(1.12*var(--fm-scala)))}
+@media (min-width:700px){html.fm-scala .gzB-su,html.fm-scala .lunT,html.fm-scala .gzB-giorno,html.fm-scala .lunB-fasi{zoom:calc(1/(1.22*var(--fm-scala)))}}
+@media(max-width:360px){.gzB-num{font-size:66px}.gzB-mese{font-size:19px}.gzB-mese small{font-size:14px}.gzB-luna{width:46px;height:46px}.gzB-giorno{gap:10px}}

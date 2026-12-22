@@ -18,7 +18,7 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-ric]
 function luna(){
   var f=(((Date.now()-Date.UTC(2000,0,6,18,14))/864e5)/29.530588853)%1;if(f<0)f+=1;
   var nome=f<.034||f>.966?"luna nuova":f<.466?"luna crescente":f<.534?"luna piena":"luna calante"; /* 19 ott 23:30, Gab: «metti solo luna piena nuova calante crescente» */
-  var r=15,cos=Math.cos(2*Math.PI*f),rx=Math.abs(cos)*r,s1=f<.5?1:0,s2=cos>0?s1:1-s1;
+  var r=15,cos=Math.cos(2*Math.PI*f),rx=Math.abs(cos)*r,s1=f<.5?1:0,s2=cos>0?1-s1:s1 /* 21/12: crescente e gibbosa erano invertite */;
   var d="M20 "+(20-r)+" A "+r+" "+r+" 0 0 "+s1+" 20 "+(20+r)+" A "+rx.toFixed(2)+" "+r+" 0 0 "+s2+" 20 "+(20-r);
   return {nome:nome,svg:'<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15.5" fill="none" stroke="currentColor" stroke-opacity=".35"/><path d="'+d+'" fill="currentColor"/></svg>'};
 }
@@ -186,7 +186,7 @@ function chiSono(){
   if(!db)return Promise.resolve();
   return db.auth.getSession().then(function(s){
     var u=s&&s.data&&s.data.session&&s.data.session.user;if(!u)return;
-    io.id=u.id;
+    io.id=u.id;io.mail=u.email||"";
     setTimeout(function(){ytChiedi(null);},4000); /* i video già inseriti senza titolo (SQL 98) */
     return Promise.all([
       db.from("persone").select("id,nome,grado,nucleo").eq("id",u.id).maybeSingle().then(function(r){if(r&&r.data){io.nome=r.data.nome||"";io.grado=r.data.grado||"ospite";io.nucleo=!!r.data.nucleo;nomi[io.id]=io.nome;}}).catch(function(){}),
@@ -211,6 +211,8 @@ function testa(){
   $("#testa").innerHTML=io.id?'':'<a class="mini oro" href="'+ENTRA+'">Entra</a>';
   $("#alto").innerHTML='<button type="button" class="io-cerchio" id="io-cerchio" aria-haspopup="true" aria-expanded="false" aria-label="Il tuo menu">'+esc(io.id?iniziale(io.nome):"✦")+'</button>'+
     '<div class="io-menu" id="io-menu" hidden>'+(ru.length?'<p class="io-ruoli">'+ru.map(esc).join(" · ")+'</p>':'')+
+    /* 22/12 · Gab: «far vedere sempre la mail quando un account schiaccia sul tasto account» · solo a chi è dentro con quell'account */
+    (io.id&&io.mail?'<p class="io-mail">'+esc(io.mail)+'</p>':'')+
     '<button type="button" data-invita="1">Invita</button><button type="button" data-piani="1">Piani</button>'+
     (io.id?'<button type="button" data-alto="dati">I miei dati</button><button type="button" id="esci">Esci</button>':'<a href="'+ENTRA+'">Entra</a>')+'</div>';
   var cer=$("#io-cerchio"),men=$("#io-menu");
