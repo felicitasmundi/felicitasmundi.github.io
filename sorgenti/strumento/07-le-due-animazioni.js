@@ -214,11 +214,14 @@ function testa(){
     /* 22/12 · Gab: «far vedere sempre la mail quando un account schiaccia sul tasto account» · solo a chi è dentro con quell'account */
     (io.id&&io.mail?'<p class="io-mail">'+esc(io.mail)+'</p>':'')+
     '<button type="button" data-invita="1">Invita</button><button type="button" data-piani="1">Piani</button>'+
+    /* 22/12 · Gab: «per me va bene il menu account , ok lista desideri» · si apre nell'Emporio, accanto al carrello */
+    '<button type="button" id="io-des">Lista desideri</button>'+
     (io.id?'<button type="button" data-alto="dati">I miei dati</button><button type="button" id="esci">Esci</button>':'<a href="'+ENTRA+'">Entra</a>')+'</div>';
   var cer=$("#io-cerchio"),men=$("#io-menu");
   function chiudiMenu(){men.hidden=true;cer.setAttribute("aria-expanded","false");}
   cer.onclick=function(ev){ev.stopPropagation();men.hidden=!men.hidden;cer.setAttribute("aria-expanded",men.hidden?"false":"true");};
   document.addEventListener("click",function(ev){if(!men.contains(ev.target))chiudiMenu();});
+  $("#io-des").onclick=function(){chiudiMenu();apriDesideri();};
   document.querySelectorAll("[data-alto]").forEach(function(b){b.onclick=function(){chiudiMenu();vai(b.getAttribute("data-alto"));};});
   /* 23 ott 17:59, Gab: «aggiungi il tasto invita in alto» · come l'Invita del Festival: WhatsApp, Telegram, Mail, copia il link dell'app. Testo: le parole di Gab in Oggi. */
   var ib=document.querySelector("[data-invita]");if(ib)ib.onclick=function(){
@@ -256,12 +259,15 @@ document.querySelectorAll("#nav button").forEach(function(b){b.onclick=function(
    La cornice resta caricata quando si va altrove, così tornando su Emporio si ritrova dove si era, senza ricaricare. */
 function empMisura(){var b=$("#emporio-box");if(!b||b.style.display==="none")return;var t=document.querySelector("header.top"),n=$("#nav");
   b.style.top=(t?Math.max(0,t.getBoundingClientRect().bottom):0)+"px";b.style.bottom=(n?n.offsetHeight:0)+"px";}
+function apriDesideri(){var f=document.querySelector("#emporio-box .emp-in"),w=null;try{w=f&&f.contentWindow;}catch(e){}
+  if(!(w&&w.FMDesideri&&w.document.querySelector("#corpo .testa")))window.fmListaDesideri=true;
+  vai("emporio");if(!window.fmListaDesideri)w.FMCarrello.apri("desideri");}
 function vEmporio(){
   var c=$("#corpo");c.innerHTML="";c.style.display="none";
   var b=$("#emporio-box");
-  if(!b){b=document.createElement("div");b.id="emporio-box";var ex="";try{var pg=new URLSearchParams(location.search).get("pagato");if(pg)ex+="&pagato="+encodeURIComponent(pg);if(/^#[a-z-]+$/.test(location.hash))ex+=location.hash;}catch(e){}
+  if(!b){b=document.createElement("div");b.id="emporio-box";var ex="";try{var pg=new URLSearchParams(location.search).get("pagato");if(pg)ex+="&pagato="+encodeURIComponent(pg);if(new URLSearchParams(location.search).get("lista")==="1")ex+="&lista=1";if(/^#[a-z-]+$/.test(location.hash))ex+=location.hash;}catch(e){}
     /* 12/12 «è già tutto app»: emporio.html aperto da solo porta qui (?v=emporio), col pagamento ricevuto e la famiglia della Stampa */
-    b.innerHTML='<iframe class="emp-in" src="emporio.html?c=12202300'+ex+'" title="Emporio"></iframe>';document.body.appendChild(b);window.addEventListener("resize",empMisura);}
+    b.innerHTML='<iframe class="emp-in" src="emporio.html?c=12222040'+ex+'" title="Emporio"></iframe>';document.body.appendChild(b);window.addEventListener("resize",empMisura);}
   b.style.display="";empMisura();
 }
 /* i link dell'app che portavano alla pagina emporio.html ora aprono l'Emporio dentro l'app */

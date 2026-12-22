@@ -96,6 +96,27 @@ h1{font-family:'Cinzel',serif;font-weight:500;font-size:34px;margin:2px 0 4px}
 .carr-r{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--riga)}.carr-r .n{flex:1;font-size:17px;line-height:1.3}.carr-r .n small{display:block;color:rgba(245,240,230,.75);font-size:15px}
 .carr-q{display:flex;align-items:center;gap:6px}.carr-q button{width:40px;height:40px;border-radius:50%;border:1px solid var(--riga);background:transparent;color:var(--testo);font-size:20px;cursor:pointer}.carr-q b{min-width:22px;text-align:center}
 .carr-tot{display:flex;justify-content:space-between;font-size:18px;padding:8px 0}.carr-tot.gr{font-weight:600;font-size:20px}
+/* 22/12 · lista desideri: la lampada che fuma, accanto al prezzo */
+.pz{display:flex;align-items:center;justify-content:space-between;gap:4px}.prod .pz{margin-top:auto;padding-top:6px}.prod .pz .prezzo{margin:0;padding:0;white-space:nowrap}
+.hero .pz{justify-content:flex-start;gap:10px}
+.lam{flex:none;width:48px;height:48px;border-radius:50%;border:1px solid transparent;background:none;color:var(--tenue);display:grid;place-items:center;padding:0;cursor:pointer}
+.prod .lam{margin-right:-8px}
+.lam svg,.tondo svg.lam-d{width:34px;height:34px;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.tondo svg.lam-d{width:30px;height:30px}
+.lam-d .fu{opacity:.75;animation:fumo 3.6s ease-in-out infinite}.lam-d .fu+.fu{animation-delay:-1.8s}
+@keyframes fumo{0%{transform:translateY(1.6px);opacity:.15}45%{opacity:.95}100%{transform:translateY(-1.8px);opacity:.1}}
+@media (prefers-reduced-motion:reduce){.lam-d .fu{animation:none}}
+.lam[aria-pressed="true"],.tondo.acceso{color:var(--oro2)}
+.lam[aria-pressed="true"] .co,.tondo.acceso .co{fill:var(--oro)}
+.lam[aria-pressed="true"] svg,.tondo.acceso svg{filter:drop-shadow(0 0 7px rgba(212,175,106,.75))}
+.lam:focus-visible{outline:2px solid var(--oro2)}
+.detto{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;background:#101c48;border:1px solid rgba(212,175,106,.55);color:var(--testo);border-radius:99px;padding:12px 20px;font:500 18px 'DM Sans',sans-serif;white-space:nowrap;box-shadow:0 12px 34px rgba(0,0,0,.5)}
+.in-app .detto{bottom:22px}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.due .chip{width:100%;justify-content:center;text-align:center;padding-left:8px;padding-right:8px}
+.des-r{display:grid;grid-template-columns:72px minmax(0,1fr) 48px;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--riga)}
+.des-r img,.des-r .senza{width:72px;height:72px;object-fit:contain;background:#0d1636;border-radius:14px;display:block}
+.des-r .n{font-size:18px;line-height:1.3}.des-r .n small{display:block;color:var(--oro2);font:600 22px "Cormorant Garamond",serif}
+.des-r .compra{grid-column:1/-1;width:100%}
 .sped{display:block;font:400 15px 'DM Sans',sans-serif;color:rgba(245,240,230,.8)}
 .tipi{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.tipo{border:1px solid rgba(212,175,106,.5);border-radius:12px;padding:8px 10px;font:500 15px 'DM Sans',sans-serif;background:transparent;color:var(--testo);min-height:40px;text-align:left;cursor:pointer}.tipo[aria-pressed="true"]{background:var(--oro);color:#0a1430;border-color:var(--oro)}
 .vuoto{font-size:17px;color:var(--tenue)}
@@ -219,7 +240,7 @@ h2.sez{font:600 32px/1.1 "Cormorant Garamond",serif;margin:0 4px 12px}
 <div class="pagina">
   <div class="alto"><span class="marchio">FelicitasMundi</span></div>
   <div class="testa-e"><div><span class="sopra">Acqua · Emporio</span><h1>Emporio</h1></div>
-    <div class="tasti-e"><button type="button" class="cond" id="e-cond"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Condividi</button><button type="button" class="tondo" id="e-carr" aria-label="Carrello"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><span class="num" id="e-num" hidden>0</span></button></div></div>
+    <div class="tasti-e"><button type="button" class="cond" id="e-cond"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Condividi</button><button type="button" class="tondo" id="e-carr" aria-label="Carrello"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><span class="num" id="e-num" hidden>0</span></button><button type="button" class="tondo" id="e-des" aria-label="Lista desideri"></button></div></div>
   <p class="esito" id="pagato" hidden>Pagamento ricevuto.</p>
   <div class="apri-e">
     <div id="e-cassette"></div>
@@ -310,11 +331,16 @@ function tastoCompra(p){
   return p.link_pagamento?'<a class="compra" href="'+esc(p.link_pagamento)+'" target="_blank" rel="noopener">Acquista</a>'
                          :'<span class="compra presto">Presto in vendita</span>';
 }
+/* 22/12/2026 · Gab: «voglio ancora la lista dei desideri» · «ora non può piu essere luna crescente, perchè è gia usata,... metti la lampada dei desideri, che fuma» */
+var LAMPADA='<svg class="lam-d" viewBox="0 0 24 24" aria-hidden="true"><path class="fu" d="M2.7 9.6c-1.5-1.7 1.7-2.6.4-4.4S3 2.2 4.2 1.2"/><path class="fu" d="M5.9 9c-1.1-1.3 1.3-2 .4-3.4S6.4 3.4 7 2.8"/><path class="co" d="M1.6 11.8c2.2.1 3.4 1 4.8 1.4h11.5c0 3.1-2.5 5.2-5.7 5.2-4.4 0-6.7-2.1-8-4.4-.5-.9-1.4-1.7-2.6-2.2z"/><path class="co" d="M8.9 13.2c.5-1.7 1.7-2.5 3.3-2.5s2.8.8 3.3 2.5"/><path d="M12.2 10.7V9.4M17.7 14c.9-1.8 4.3-2 4.3.3 0 2-2.6 2.6-5 2.2M10.3 18.3l-1.1 2.5h6l-1.1-2.5"/></svg>';
+function lampada(p){p=scelta(p);var si=window.FMDesideri&&FMDesideri.ha(p.id);
+  return '<button type="button" class="lam" data-des="'+esc(p.id)+'" aria-pressed="'+!!si+'" aria-label="Lista desideri: '+esc(p.nome)+'">'+LAMPADA+'</button>';}
+function siCompra(p){return p.spedizione!=null&&+p.prezzo>0;}
 function carta(p){
   var f=foto(p);
   return '<div class="prod">'+(f?'<img src="'+esc(f)+'" alt="" loading="lazy"'+(p.scaffale==="libri e stampati"?' class="libro"':'')+'>':'')+
     '<div class="dentro"><b>'+esc(p.nome)+'</b>'+(p.autore?'<span class="chi">'+esc(p.autore)+'</span>':'')+tipi(p)+
-    '<span class="prezzo">'+euro(scelta(p).prezzo)+'</span>'+spedizione(p)+tastoCompra(p)+
+    '<div class="pz"><span class="prezzo">'+euro(scelta(p).prezzo)+'</span>'+lampada(p)+'</div>'+spedizione(p)+tastoCompra(p)+
     (stato.gestisce?'<div class="gest"><button type="button" class="g-btn" data-mod="'+esc(scelta(p).id)+'">Modifica</button><button type="button" class="g-btn no" data-canc="'+esc(scelta(p).id)+'">Cancella</button></div>':'')+'</div></div>';
 }
 /* 20/12 · Gab: «tutte le pagine vanno fatte per livello» · «tutto il resto procedi e pubblica»: in fondo «Cosa puoi fare qui»,
@@ -337,7 +363,7 @@ function disegna(){
   if(cons.length){
     var p=cons[0],f=foto(p);
     h+='<div class="hero">'+(f?'<img src="'+esc(f)+'" alt="">':'')+'<div class="dentro"><small>Consigliato dal Praticantato</small><h2>'+esc(p.nome)+'</h2>'+
-       (p.autore?'<span class="chi">'+esc(p.autore)+'</span>':'')+tipi(p)+'<div class="giu"><span class="prezzo">'+euro(scelta(p).prezzo)+spedizione(p)+'</span>'+tastoCompra(p)+'</div></div></div>';
+       (p.autore?'<span class="chi">'+esc(p.autore)+'</span>':'')+tipi(p)+'<div class="giu"><div class="pz"><span class="prezzo">'+euro(scelta(p).prezzo)+spedizione(p)+'</span>'+lampada(p)+'</div>'+tastoCompra(p)+'</div></div></div>';
     if(cons.length>1)h+='<div class="testa"><p class="et">Consigliati dal Praticantato</p></div><div class="fila">'+cons.slice(1).map(carta).join("")+'</div>';
   }
   /* vicino a te: del tuo vicinato · da più lontano: tutto il resto */
@@ -367,6 +393,8 @@ function disegna(){
   document.querySelectorAll("[data-tipo]").forEach(function(b){b.onclick=function(){var g=stato.prodotti.filter(function(p){return String(p.id)===b.getAttribute("data-tipo");})[0];if(g){g.sel=+b.getAttribute("data-i");disegna();}};});
   document.querySelectorAll("[data-carr]").forEach(function(b){b.onclick=function(){FMCarrello.aggiungi(b.getAttribute("data-carr"));
     var v=b.textContent;b.textContent="Nel carrello ✓";setTimeout(function(){b.textContent=v;},1600);};});
+  document.querySelectorAll("#corpo [data-des]").forEach(function(b){b.onclick=function(){FMDesideri.tocca(b.getAttribute("data-des"));};});
+  FMDesideri.segna();
   document.querySelectorAll("[data-mod]").forEach(function(b){b.onclick=function(){modifica(trova(b.getAttribute("data-mod")));};});
   document.querySelectorAll("[data-canc]").forEach(function(b){b.onclick=function(){cancella(trova(b.getAttribute("data-canc")));};});
 }
@@ -421,16 +449,21 @@ var FMCarrello=(function(){
   function quanti(){return leggi().reduce(function(a,r){return a+(+r.quantita||1);},0);}
   function pillola(){var n=quanti(),b=document.getElementById("carr-pill"),e=document.getElementById("e-num");if(e){e.textContent=n;e.hidden=!n;}
     if(!n){if(b)b.remove();return;}
-    if(!b){b=document.createElement("button");b.type="button";b.id="carr-pill";b.className="carr-pill";b.onclick=apri;document.body.appendChild(b);}
+    if(!b){b=document.createElement("button");b.type="button";b.id="carr-pill";b.className="carr-pill";b.onclick=function(){apri();};document.body.appendChild(b);}
     b.textContent="Carrello · "+n;}
   function aggiungi(id){var l=leggi(),r=l.filter(function(x){return String(x.id)===String(id);})[0];
     if(r)r.quantita=Math.min(99,(+r.quantita||1)+1);else l.push({id:String(id),quantita:1});scrivi(l);}
   function cambia(id,d){var l=leggi();l.forEach(function(x){if(String(x.id)===String(id))x.quantita=(+x.quantita||1)+d;});
     scrivi(l.filter(function(x){return x.quantita>0;}).map(function(x){x.quantita=Math.min(99,x.quantita);return x;}));}
-  function apri(){
-    var f=foglio('<h3>Carrello</h3><div id="carr-corpo"><p class="msg">Un momento…</p></div>');
+  var qui="carrello";
+  function schede(){return '<div class="due" role="group" aria-label="Carrello o lista desideri">'+[["carrello","Carrello"],["desideri","Lista desideri"]].map(function(x){
+    return '<button type="button" class="chip" data-due="'+x[0]+'" aria-pressed="'+(qui===x[0])+'">'+x[1]+'</button>';}).join("")+'</div>';}
+  function apri(quale){
+    qui=quale==="desideri"?"desideri":"carrello";
+    var f=foglio('<h3>'+(qui==="desideri"?"Lista desideri":"Carrello")+'</h3>'+schede()+'<div id="carr-corpo"><p class="msg">Un momento…</p></div>');
     var a=f.querySelector(".chiudi");if(a)a.textContent="Chiudi";
-    disegna();
+    f.querySelectorAll("[data-due]").forEach(function(b){b.onclick=function(){apri(b.getAttribute("data-due"));};});
+    if(qui==="desideri")FMDesideri.disegna();else disegna();
   }
   function disegna(){var c=$("#carr-corpo"),e=$("#g-esito");if(!c)return;var l=leggi();
     if(!l.length){c.innerHTML='<p class="msg">Il carrello è vuoto.</p>';return;}
@@ -458,6 +491,45 @@ var FMCarrello=(function(){
 })();
 window.FMCarrello=FMCarrello;
 
+/* ═══ LISTA DESIDERI (SQL 443) · regole del 23/9: senza quantità, il prodotto c'è o non c'è, e da lì si sposta nel carrello.
+   Ospite: la lista sta in questo telefono. Chi è entrato: sta nel suo account e la vede solo lui; quella del telefono ci passa dentro. ═══ */
+var FMDesideri=(function(){
+  var K="fm-desideri",ids=null,conto=false,avv=null;
+  function telefono(){try{var x=JSON.parse(localStorage.getItem(K)||"[]");return Array.isArray(x)?x.map(String):[];}catch(e){return [];}}
+  function lista(){if(!ids)ids=telefono();return ids;}
+  function tieni(){if(!conto)try{localStorage.setItem(K,JSON.stringify(ids));}catch(e){}}
+  function ha(id){return lista().indexOf(String(id))>=0;}
+  function visti(){return lista().map(trova).filter(Boolean);}
+  function segna(){document.querySelectorAll("[data-des]").forEach(function(b){b.setAttribute("aria-pressed",String(ha(b.getAttribute("data-des"))));});
+    var t=$("#e-des");if(t)t.classList.toggle("acceso",visti().length>0);}
+  function detto(x){var v=$("#detto");if(v)v.remove();v=document.createElement("div");v.id="detto";v.className="detto";v.setAttribute("role","status");v.textContent=x;document.body.appendChild(v);
+    clearTimeout(avv);avv=setTimeout(function(){v.remove();},1800);}
+  function metti(id,si){id=String(id);ids=lista().filter(function(x){return x!==id;});if(si)ids.unshift(id);tieni();segna();}
+  /* cambia subito a schermo; se il database non risponde torna com'era */
+  function cambia(id,si){metti(id,si);
+    if(!conto)return Promise.resolve(true);
+    return db.rpc("fm_desideri",si?{p_metti:[id]}:{p_togli:[id]}).then(function(r){if(r&&!r.error)return true;metti(id,!si);detto("Riprova tra poco.");return false;},
+      function(){metti(id,!si);detto("Riprova tra poco.");return false;});}
+  function tocca(id){var si=!ha(id);cambia(id,si).then(function(ok){if(ok)detto(si?"Nella lista desideri":"Tolto dalla lista desideri");if($("#des-corpo"))disegna();});}
+  function disegna(){var c=$("#carr-corpo");if(!c)return;var l=visti();
+    c.innerHTML='<div id="des-corpo">'+(l.length?l.map(function(p){var f=foto(p);
+      return '<div class="des-r">'+(f?'<img src="'+esc(f)+'" alt="">':'<span class="senza"></span>')+'<span class="n">'+esc([p.nome,nomeTipo(p)].filter(Boolean).join(" · "))+'<small>'+esc(euro(p.prezzo))+'</small></span>'+lampada(p)+
+        (siCompra(p)?'<button type="button" class="compra" data-sposta="'+esc(p.id)+'">Sposta nel carrello</button>':'<span class="compra presto">Presto in vendita</span>')+'</div>';}).join("")
+      :'<p class="msg">'+(stato.prodotti.length?"La lista desideri è vuota.":"Un momento…")+'</p>')+'</div>';
+    c.querySelectorAll("[data-des]").forEach(function(b){b.onclick=function(){tocca(b.getAttribute("data-des"));};});
+    c.querySelectorAll("[data-sposta]").forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-sposta");b.disabled=true;
+      cambia(id,false).then(function(ok){if(ok){FMCarrello.aggiungi(id);detto("Nel carrello");}disegna();});};});}
+  /* dopo l'accesso: la lista del telefono passa nell'account */
+  function entra(){return db.rpc("fm_desideri",{p_metti:telefono()}).then(function(r){
+      if(!r||r.error||!Array.isArray(r.data))return;conto=true;ids=r.data.map(String);try{localStorage.removeItem(K);}catch(e){}
+      segna();if($("#des-corpo"))disegna();},function(){});}
+  /* dal menu dell'account e dall'avviso: l'app chiede di aprire la lista */
+  function chiesta(){var si=/[?&]lista=1/.test(location.search);try{if(window.parent!==window&&window.parent.fmListaDesideri){si=true;window.parent.fmListaDesideri=false;}}catch(e){}
+    if($("#des-corpo"))disegna();else if(si)FMCarrello.apri("desideri");}
+  return {ha:ha,tocca:tocca,segna:segna,disegna:disegna,entra:entra,chiesta:chiesta};
+})();
+window.FMDesideri=FMDesideri;
+
 
 /* 12/12 veste nuova: Condividi in alto, carrello in alto, video del giro, categorie con Stampa per prima */
 (function(){
@@ -469,6 +541,7 @@ window.FMCarrello=FMCarrello;
     if(navigator.share){navigator.share({title:"Emporio · FelicitasMundi",url:LINK}).catch(function(){});return;}
     (navigator.clipboard?navigator.clipboard.writeText(LINK):Promise.reject()).then(function(){b.lastChild.textContent="Copiato";setTimeout(function(){b.lastChild.textContent="Condividi";},1600);},function(){foglio('<h3>Condividi</h3><div class="msg">'+esc(LINK)+'</div>');});};
   $("#e-carr").onclick=function(){FMCarrello.apri();};
+  $("#e-des").innerHTML=LAMPADA;$("#e-des").onclick=function(){FMCarrello.apri("desideri");};
   var sch=$("#e-schermo"),gv=sch.querySelector("video");
   function chiudi(){gv.pause();sch.hidden=true;document.body.style.overflow="";}
   (function(){var cv=document.querySelector("#e-giro video");if(!cv)return;if(!("IntersectionObserver" in window)){cv.preload="metadata";return;}
@@ -582,7 +655,7 @@ db.auth.getSession().then(function(r){
   stato.gestisce=!!(v[3]&&!v[3].error&&v[3].data===true);
   stato.karma=!!(v[4]&&!v[4].error&&v[4].data===true);
   if(!stato.dentro)stato.vicino=false;
-  disegna();
+  disegna();FMDesideri.chiesta();if(stato.dentro)FMDesideri.entra();
 },function(){$("#corpo").innerHTML='<p class="nota">I prodotti non si caricano. Ricarica la pagina.</p>';});
 })();
 </script>
