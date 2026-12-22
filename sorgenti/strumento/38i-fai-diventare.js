@@ -20,9 +20,11 @@ function divApri(n){
       if(t!=="ok"){es.textContent=t;c.querySelectorAll("[data-div-c]").forEach(function(x){x.disabled=false;});return;}
       if(cosa==="prodotto"){es.innerHTML='Fatto: il prodotto è in «Da confermare».';return;}
       es.textContent="Fatto: l'articolo è in bozza.";
+      /* SQL 438: la bozza ha il suo link da mostrare (prima portava al Lunario, dove la bozza non si vede) */
       db.from("integrator_diventa").select("orma_id").eq("nodo_id",n.id).eq("cosa","articolo").eq("stato","fatto").order("fatto_il",{ascending:false}).limit(1).then(function(q){
         var o=q&&!q.error&&q.data&&q.data[0]&&q.data[0].orma_id;if(!o||!$("#div-esito"))return;
-        $("#div-esito").innerHTML='Fatto: l\'articolo è in bozza. <a class="div-link" href="strumento.html?v=giornale&amp;articolo='+encodeURIComponent(o)+'">Apri l\'articolo ›</a>';});
+        return db.rpc("fm_bozze").then(function(r){var x=(r&&!r.error&&r.data||[]).filter(function(y){return y.id===o;})[0];if(!x||!$("#div-esito"))return;
+          $("#div-esito").innerHTML='Fatto: l\'articolo è in bozza. <a class="div-link" href="strumento.html?bozza='+encodeURIComponent(x.codice)+'">Apri la bozza ›</a>';});});
     },function(e){es.textContent=errore(e);c.querySelectorAll("[data-div-c]").forEach(function(x){x.disabled=false;});});};});
 }
 /* nel Gestionale, a nucleo e ruoli: le proposte del karma yoga da confermare */

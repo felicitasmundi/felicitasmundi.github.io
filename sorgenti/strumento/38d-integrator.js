@@ -71,9 +71,9 @@ var IG_AREE=[["persone","aria","Persone","Team, richieste, contatti","persone"],
 var IG_RIGHE={"int-ric":["busta","Nuove e in carico"],team:["persone","Le chat dei gruppi"],pers:["persone","Chi ha un ruolo"],ct:["rubrica","La rubrica"],
   iscr:["stella","Chi viene al Festival"],"int-radio":["radio","Dirette e lezioni"],agenda:["agenda","Incontri e appuntamenti"],"int-nl":["busta","Iscritti"],
   "int-conf":["spunta","Prodotti e persone nuove"],"int-ord":["pacco","Da spedire e spediti"],prod:["emporio","Quelli in vendita"],cassa:["euro","Incassi"],
-  libro:["libro","Entrate e uscite"],voci:["indice","Proposte per il Cervello"],"int-div":["stella","Proposte del karma yoga"],ob:["bersaglio","Gli obiettivi dei team"]};
+  libro:["libro","Entrate e uscite"],voci:["indice","Proposte per il Cervello"],"int-div":["stella","Proposte del karma yoga"],"int-bz":["matita","Da mostrare e pubblicare"],ob:["bersaglio","Gli obiettivi dei team"]};
 var IG_OGGI=[["int-ric","richiesta da seguire","richieste da seguire"],["int-conf","da confermare","da confermare"],["int-ord","ordine da spedire","ordini da spedire"],
-  ["int-div","proposta «Fai diventare»","proposte «Fai diventare»"],["voci","voce dell'indice da guardare","voci dell'indice da guardare"]];
+  ["int-div","proposta «Fai diventare»","proposte «Fai diventare»"],["int-bz","bozza da decidere","bozze da decidere"],["voci","voce dell'indice da guardare","voci dell'indice da guardare"]];
 function intGestionale(){
   var d=$("#int-dentro");if(!d)return;var guido=settGuido();
   var lista={
@@ -81,7 +81,7 @@ function intGestionale(){
       abxCard("ct","acqua","ct","Contatti",false)+'<span id="int-ge-iscr" hidden></span>',
     comunicare:(possoDiretta()?rdCard():'')+'<button type="button" class="abx-cd" data-int="agenda"><b>Agenda</b></button><span id="int-ge-nl" hidden></span>',
     emporio:'<span id="int-ge-conf" hidden></span><span id="int-ge-ord" hidden></span><span id="int-ge-prod" hidden></span><span id="int-ge-cassa" hidden></span>'+abxCard("libro","oro","libro","Libro contabile",false),
-    indice:'<span id="int-ge-voci" hidden></span><span id="int-ge-div" hidden></span>'+abxCard("ob","etere","ob","Obiettivi",false)};
+    indice:'<span id="int-ge-voci" hidden></span><span id="int-ge-div" hidden></span><span id="int-ge-bz" hidden></span>'+abxCard("ob","etere","ob","Obiettivi",false)};
   d.innerHTML='<div class="ig">'+
     '<div class="ig-home"'+(INT.area?' hidden':'')+'><div class="ig-testa"><h2 class="ig-sez">Oggi</h2><button type="button" class="ig-piu" id="int-piu" aria-label="Gesti rapidi">'+intIc("piu")+'</button></div>'+
       '<div class="ig-oggi" id="ig-oggi"><p class="ig-vuoto">Niente in attesa.</p></div>'+
@@ -110,7 +110,7 @@ function intGestionale(){
     metti("#int-ge-cassa",'<button type="button" class="abx-cd" data-abx="cassa" style="--k:var(--fm-oro)"><span class="abx-su"><span class="int-ic">€</span><span class="abx-fr">›</span></span><b>Cassa</b></button>');
   if(io.nucleo||(io.ruoli||[]).some(function(r){return r.ruolo==="eventi";}))
     metti("#int-ge-iscr",'<button type="button" class="abx-cd" data-abx="iscr" style="--k:var(--fm-fuoco)"><span class="abx-su"><span class="int-ic">✦</span><span class="abx-fr">›</span></span><b>Iscritti Festival</b></button>');
-  geOrdiniNewsletter(metti);geDiventa(metti); /* SQL 425: proposte «Fai diventare…» del karma yoga, a nucleo e ruoli */ /* SQL 426: Ordini (nucleo e produttori) e Newsletter (nucleo) */
+  geOrdiniNewsletter(metti);geDiventa(metti);geBozze(metti); /* SQL 438: bozze con link */ /* SQL 425: proposte «Fai diventare…» del karma yoga, a nucleo e ruoli */ /* SQL 426: Ordini (nucleo e produttori) e Newsletter (nucleo) */
   var ok=function(r){return (r&&!r.error&&r.data)||[];};
   /* le richieste da seguire (prima in ESPANDI): team dell'Assistenza comunitaria integrata e nucleo; aprono la coda del team.
      18/12 Gab: «sposta richieste da seguire su gesionale» */

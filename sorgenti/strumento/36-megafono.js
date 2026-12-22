@@ -4,7 +4,7 @@
    Chi pubblica: ruolo e nucleo pubblicano; karma yoga propone al team (SQL 395, conferma chi ha un ruolo nel team).
    Per chi è: Per tutti · Solo vicinati · Solo il team (Solo il team = messaggio nella chat del team).
    Copertina intera (senza foto il Nexus), firma nome e cognome, voce del Cervello con la proposta dell'AI quando c'è. */
-var M={tipo:"",passo:1,foto:null,fotoVista:"",tit:"",tx:"",link:"",apriLink:false,file:[],rec:null,vis:"pubblico",team:"",firma:"",voce:null,voci:null,msg:"",fatto:null,teams:null,proposte:null};
+var M={tipo:"",passo:1,foto:null,fotoVista:"",fotoUrl:"",bozza:null,tit:"",tx:"",link:"",apriLink:false,file:[],rec:null,vis:"pubblico",team:"",firma:"",voce:null,voci:null,msg:"",fatto:null,teams:null,proposte:null};
 var PB_BOZZA="fm-pubblica-bozza",PB_CERV=null;
 /* il passo Cervello c'è solo quando la funzione del Cervello è online (thread Cervello) */
 function pbSondaCervello(){if(PB_CERV!==null)return;PB_CERV=true;
@@ -25,7 +25,7 @@ function pbPuo(){return pbGuido()||(io.grado&&io.grado!=="ospite");}
 function pbSalva(){try{localStorage.setItem(PB_BOZZA,JSON.stringify({tipo:M.tipo,tit:M.tit,tx:M.tx,link:M.link,vis:M.vis,team:M.team}));}catch(e){}}
 function pbLeggiBozza(){try{var b=JSON.parse(localStorage.getItem(PB_BOZZA)||"null");if(b&&b.tipo&&(b.tit||b.tx)){["tipo","tit","tx","link","vis","team"].forEach(function(k){if(b[k])M[k]=b[k];});M.passo=1;}}catch(e){}}
 function pbAzzera(){if(M.fotoVista)try{URL.revokeObjectURL(M.fotoVista);}catch(e){}
-  M.tipo="";M.passo=1;M.foto=null;M.fotoVista="";M.tit="";M.tx="";M.link="";M.apriLink=false;M.file=[];M.vis="pubblico";M.voce=null;M.voci=null;M.msg="";M.fatto=null;
+  M.tipo="";M.passo=1;M.foto=null;M.fotoVista="";M.fotoUrl="";M.bozza=null;M.tit="";M.tx="";M.link="";M.apriLink=false;M.file=[];M.vis="pubblico";M.voce=null;M.voci=null;M.msg="";M.fatto=null;
   try{localStorage.removeItem(PB_BOZZA);}catch(e){}}
 function pbPassi(){
   if(M.tipo==="karma_yoga")return ["dono","chi"];
@@ -51,13 +51,15 @@ function vMegafono(){
     '<div class="pb-passi" aria-hidden="true">'+passi.map(function(x,i){return '<i'+(i<M.passo?' class="f"':'')+'></i>';}).join("")+'</div>'+
     '<p class="pb-quale">'+M.passo+' di '+tot+' · '+esc(nomi[qui][0])+'</p><h2 class="pb-dom">'+esc(nomi[qui][1])+'</h2>'+
     '<div id="pb-corpo"></div><p class="pb-msg" id="pb-msg" role="status" aria-live="polite"'+(M.msg?'':' hidden')+'>'+esc(M.msg)+'</p>'+
+    (M.passo===tot&&pbBozzaSi()?'<button type="button" class="pb-dopo vuoto pb-salvabz" id="pb-bz-salva">'+(M.bozza?'Salva la bozza':'Salva come bozza')+'</button>':'')+
     '<div class="pb-piede">'+(M.passo>1?'<button type="button" class="pb-dopo vuoto" id="pb-ind">Indietro</button>':'')+'<button type="button" class="abx-oro pb-avanti" id="pb-av">'+
       (M.passo<tot?'Avanti':(pbGuido()&&M.vis!=="team"?'Pubblica':M.vis==="team"?'Manda al team':'Proponi al team'))+'</button></div></div>';
   c.innerHTML=h;
-  $("#pb-chiudi").onclick=function(){if(M.rec)return;pbSalva();M.tipo="";M.msg="";vai("obiettivi");};
+  $("#pb-chiudi").onclick=function(){if(M.rec)return;if(M.bozza)pbAzzera();else pbSalva();M.tipo="";M.msg="";vai("obiettivi");};
   var ind=$("#pb-ind");if(ind)ind.onclick=function(){if(M.rec)return;pbLeggi();M.msg="";M.passo--;vMegafono();window.scrollTo(0,0);};
   $("#pb-av").onclick=function(){if(M.rec)return;pbLeggi();var e=pbControlla(qui);if(e){M.msg=e;mostra("#pb-msg",e,true);return;}
-    M.msg="";pbSalva();if(M.passo<tot){M.passo++;vMegafono();window.scrollTo(0,0);}else pbManda();};
+    M.msg="";pbSalva();if(M.passo<tot){M.passo++;vMegafono();window.scrollTo(0,0);}else if(M.bozza&&M.vis!=="team")pbMandaBozza(pbGuido()?"pubblica":"proponi");else pbManda();};
+  var bs=$("#pb-bz-salva");if(bs)bs.onclick=function(){if(M.rec)return;pbLeggi();var e=pbControlla(qui);if(e){M.msg=e;mostra("#pb-msg",e,true);return;}M.msg="";pbSalva();pbMandaBozza("");};
   ({foto:pbFoto,parole:pbParole,cervello:pbCervello,chi:pbChi,anteprima:pbAnteprima,dono:pbDono})[qui]($("#pb-corpo"));
 }
 
@@ -66,7 +68,7 @@ function pbPorte(c){
   var puo=pbPuo();
   c.innerHTML='<div class="abx pb">'+pbTesta("Abitare","Pubblica",'<button type="button" class="abx-cond" id="pb-cond">Condividi</button>')+
     '<p class="pb-frase">In questo spazio il nostro dare diventa un\'offerta all\'esistenza.</p>'+
-    '<div id="pb-prop"></div>'+
+    '<div id="pb-prop"></div><div id="pb-bz"></div>'+
     '<div class="pb-porte">'+
       '<button type="button" class="pb-porta abx-v'+(puo?'':' chiusa')+'" data-pb="articolo" style="--k:var(--fm-aria)">'+pbIc("art")+'<b>Articolo</b>'+(puo?'':'<small>Si apre col Karma Yoga.</small>')+'</button>'+
       '<button type="button" class="pb-porta abx-v'+(puo?'':' chiusa')+'" data-pb="karma_yoga" style="--k:var(--fm-terra)">'+pbIc("dono")+'<b>Dono · scambio</b>'+(puo?'':'<small>Si apre col Karma Yoga.</small>')+'</button>'+
@@ -74,7 +76,7 @@ function pbPorte(c){
   pbCondividi();
   c.querySelectorAll("[data-pb]").forEach(function(b){b.onclick=function(){if(!puo)return;var t=b.getAttribute("data-pb");
     if(M.tipo!==t){pbAzzera();M.tipo=t;}M.passo=1;M.msg="";vMegafono();window.scrollTo(0,0);};});
-  if(puo)pbProposte();
+  if(puo){pbProposte();if(typeof bzTessera==="function")bzTessera("#pb-bz");}
 }
 function pbProposte(){
   db.rpc("fm_proposte").then(function(r){var box=$("#pb-prop");if(!box||!r||r.error||!r.data||!r.data.length)return;
@@ -120,8 +122,8 @@ function pbFoto(b){
   $("#pb-f").onchange=function(e){var f=e.target.files&&e.target.files[0];if(!f)return;
     if(!/^image\//.test(f.type||"")){mostra("#pb-msg","Qui va una foto.",true);return;}
     if(M.fotoVista)try{URL.revokeObjectURL(M.fotoVista);}catch(x){}
-    M.foto=f;M.fotoVista=URL.createObjectURL(f);vMegafono();};
-  var t=$("#pb-ft");if(t)t.onclick=function(){if(M.fotoVista)try{URL.revokeObjectURL(M.fotoVista);}catch(x){}M.foto=null;M.fotoVista="";vMegafono();};
+    M.foto=f;M.fotoVista=URL.createObjectURL(f);M.fotoUrl="";vMegafono();};
+  var t=$("#pb-ft");if(t)t.onclick=function(){if(M.fotoVista)try{URL.revokeObjectURL(M.fotoVista);}catch(x){}M.foto=null;M.fotoVista="";M.fotoUrl="";vMegafono();};
 }
 /* Passo · parole (e allegati) */
 function pbAggiunte(){
@@ -148,7 +150,7 @@ function pbDono(b){
     '<input class="pb-nascosto" type="file" id="pb-f" accept="image/*">'+
     '<textarea class="pb-campo pb-testo pb-testo-b" id="pb-tx" placeholder="Descrizione">'+esc(M.tx)+'</textarea>'+pbAggiunte();
   $("#pb-f").onchange=function(e){var f=e.target.files&&e.target.files[0];if(!f)return;pbLeggi();
-    if(M.fotoVista)try{URL.revokeObjectURL(M.fotoVista);}catch(x){}M.foto=f;M.fotoVista=URL.createObjectURL(f);vMegafono();};
+    if(M.fotoVista)try{URL.revokeObjectURL(M.fotoVista);}catch(x){}M.foto=f;M.fotoVista=URL.createObjectURL(f);M.fotoUrl="";vMegafono();};
   pbLegaAggiunte();
   $("#pb-tx").addEventListener("input",function(){pbLeggi();pbSalva();});
 }
@@ -220,7 +222,7 @@ function pbAnteprima(b){
 
 /* Foto: rimpicciolita a 1600 px, jpeg, nello spazio pubblico (cartella della persona) */
 function pbCaricaFoto(){
-  if(!M.foto)return Promise.resolve(null);
+  if(!M.foto)return Promise.resolve(M.fotoUrl||null);
   return new Promise(function(ok){var im=new Image();im.onload=function(){var s=Math.min(1,1600/Math.max(im.width,im.height)),cv=document.createElement("canvas");
       cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
       cv.toBlob(function(bl){ok(bl||M.foto);},"image/jpeg",0.86);};im.onerror=function(){ok(M.foto);};im.src=M.fotoVista;})
@@ -267,6 +269,7 @@ function pbManda(){
 /* Uscito */
 function pbFatto(c){
   var f=M.fatto,art=M.tipo==="articolo";
+  if(f.bozza){pbFattoBozza(c,f);return;}
   var u=f.id?"https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=giornale&articolo="+encodeURIComponent(f.id):"";
   var tit=f.team?"Nel team":f.proposta?"Proposto":"Uscito";
   var sotto=f.team?"È nella chat del team.":f.proposta?"Lo conferma chi ha un ruolo nel team.":"Nel Lunario di oggi · "+(M.vis==="vicinato"?"Solo vicinati":"Per tutti")+".";

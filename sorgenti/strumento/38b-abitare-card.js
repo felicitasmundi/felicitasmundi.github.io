@@ -144,7 +144,7 @@ function abxFasciaSu(){var c=$("#abx-op");if(!c||c.querySelector(".abx-et"))retu
 document.head.insertAdjacentHTML("beforeend","<style>"+
 ":root{--fm-etere:#B08AE0;--fm-acqua:#6FA8D6;--fm-terra:#C9A15A;--fm-fuoco:#E07A55;--fm-aria:#8DBF5E;--fm-oro:#D4AF6A}"+
 ".abx{display:flex;flex-direction:column;gap:14px;max-width:640px;min-width:0;width:100%;box-sizing:border-box;margin:0 auto;color:#F5F0E6;font-family:'DM Sans',system-ui,sans-serif}"+
-".abx button{font:inherit;color:inherit;cursor:pointer}"+
+".abx button{font:inherit;color:inherit;cursor:pointer}.abx .abx-oro{color:#0a1430;font-weight:600}"+
 ".abx-testa{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}"+
 ".abx-sopra{display:block;font:italic 500 19px/1.2 'Cormorant Garamond',Georgia,serif;color:#f3dca6}"+
 ".abx h1{margin:2px 0 0;font:600 46px/1 'Cormorant Garamond',Georgia,serif;background:linear-gradient(90deg,#F5F0E6,#f3dca6);-webkit-background-clip:text;background-clip:text;color:transparent}"+
