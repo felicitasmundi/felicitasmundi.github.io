@@ -3882,7 +3882,7 @@ var EXR_3D={
  insieme:'<div class="exr-or"><i class="exr-sch"></i><i class="exr-nu"></i>'+[0,1,2,3,4,5].map(function(i){return '<span class="exr-ox" style="--d:'+(-i*2)+'s"><span class="exr-oy"><i class="exr-pe"></i></span></span>';}).join("")+'</div>'};
 /* 22/12 Gab: la frase dell'USCI è la sua, parola per parola; dei corsi «per adesso lascia solo il corso Power Series»; «da gennaio» */
 var EXR_USCI=[["L'USCI","Comunità Hare Krishna","L’USCI, sostiene la Comunità Hare Krishna in Italia, proponendo percorsi di spiritualità e Bhakti Yoga, online e in presenza",""],
- ["Da gennaio","Power Series","Il punto di partenza ideale. Serie di incontri dedicati ad accrescere la consapevolezza delle forze (power) che ci circondano, con l'obiettivo di imparare ad utilizzarle per favorire la nostra crescita personale.","Gratuito","Argomenti trattati: la natura, le abitudini, l’associazione, la meditazione, la mente, la conoscenza, la fede, la pazienza, la preghiera, il prasada."]];
+ ["Da gennaio","Power Series","Il punto di partenza ideale. Serie di incontri dedicati ad accrescere la consapevolezza delle forze (power) che ci circondano, con l'obiettivo di imparare ad utilizzarle per favorire la nostra crescita personale.","Gratuito","Argomenti trattati: la natura, le abitudini, l’associazione, la meditazione, la mente, la conoscenza, la fede, la pazienza, la preghiera, il prasada.","usci_power_series"]];
 /* 21/12 00:10 · Gab: «Togli la visibilità del costo praticantato da espandi / Domani definiamo bene i costi».
    Sospeso solo il costo del Praticantato in ESPANDI: per rimetterlo basta true (Piani e pagina Praticantato non cambiano). */
 var EXR_PRAT_COSTO=false;
@@ -3935,7 +3935,7 @@ function exrVoce(titolo){
 var exrDati=null;
 function vEspandiRighe(){
   var c=$("#corpo");abxChiudi();
-  var usci=EXR_USCI.map(function(u,i){var o={i:i?"germoglio":"loto",n:u[0],t:u[1],x:u[2],c:u[3]};if(u[4]){o.lungo=u[2]+"\n\n"+u[4];o.b="Argomenti";}return o;});
+  var usci=EXR_USCI.map(function(u,i){var o={i:i?"germoglio":"loto",n:u[0],t:u[1],x:u[2],c:u[3]};if(u[4]){o.lungo=u[2]+"\n\n"+u[4];o.b="Argomenti";}if(u[5]){o.corso=u[5];o.b="Prenota";o.f=function(){exrPrenota(o);};}return o;});
   var oggi=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Rome"}),ciclo=oggi>="2026-12-09"&&oggi<"2027-01-07";
   var R=exrRighe(usci,[]),lv=exrLiv();exrDati=R;
   c.innerHTML='<div class="abx exx exr">'+
@@ -4019,6 +4019,20 @@ function exrHtml(R){
     '<div class="exr-car" tabindex="0" aria-label="'+esc(r.t)+'">'+r.s.map(function(s,si){return exrSlide(s,ri,si);}).join("")+'</div>'+
     '<div class="exr-pt">'+r.s.map(function(s,j){return '<button type="button" aria-label="'+(j+1)+'"'+(j?'':' class="on"')+'></button>';}).join("")+'</div></section>';}).join("");
 }
+/* 22/12 Gab: «la prenotazione manda una mail alla responsabile che collegherò appena si registra» (SQL 442: fm_prenota_corso; finché non è collegata la mail va a Gab) */
+function exrPrenota(s){
+  abxFoglio(s.t,'<p class="exr-lungo">'+esc(s.lungo||s.x||"").replace(/\n/g,"<br>")+'</p><div class="exr-pre" id="exr-pre">'+
+    (io.id?'<button type="button" class="abx-oro" id="exr-pren">Prenota</button><p class="exr-pn">Il tuo nome e i tuoi contatti arrivano alla responsabile del corso.</p>':
+      '<a class="abx-oro" href="'+ENTRA+'">Entra per prenotare</a>')+'</div>',"acqua");
+  if(!io.id||!db)return;
+  var B=$("#exr-pren"),F=function(t){var d=$("#exr-pre");if(d)d.innerHTML='<p class="exr-ok">'+esc(t)+'</p>';};
+  db.rpc("fm_mio_corso",{p_corso:s.corso}).then(function(r){if(r&&!r.error&&r.data===true)F("Prenotazione già mandata");}).catch(function(){});
+  B.onclick=function(){B.disabled=true;
+    db.rpc("fm_prenota_corso",{p_corso:s.corso}).then(function(r){var v=r&&!r.error&&r.data;
+      if(v==="ok")F("Prenotazione mandata");else if(v==="gia")F("Prenotazione già mandata");
+      else{B.disabled=false;var n=$("#exr-pre .exr-pn");if(n)n.textContent="Prenotazione non riuscita. Riprova tra poco.";}
+    }).catch(function(){B.disabled=false;});};
+}
 function exrLega(){
   document.querySelectorAll(".exr-rg").forEach(function(r){var C=r.querySelector(".exr-car"),P=[].slice.call(r.querySelectorAll(".exr-pt button"));
     var W=function(){var s=C.querySelector(".exr-sl");return s?s.offsetWidth+12:1;};
@@ -4049,6 +4063,7 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".exr-sot{margin-top:18px;border-radius:22px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.055);padding:16px 18px}.exr-sot p{margin:4px 0 0;font-size:17px}"+
 ".exr-fondo{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}.exr-man{min-height:48px;padding:0 22px;border-radius:16px;border:1px solid rgba(212,175,106,.5);background:rgba(255,255,255,.055);color:#f3dca6;font-size:17px}"+
 ".exr-lungo{font-size:18px;line-height:1.55}"+
+".exr-pre{margin-top:22px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}.exr-pre .abx-oro{display:inline-flex;align-items:center;text-decoration:none}.exr-pn{font-size:16px;opacity:.8;margin:0}.exr-ok{font-size:19px;color:#f3dca6;margin:0}"+
 ".exr-sc{height:160px;display:grid;place-items:center;perspective:600px}.exr-sc i{position:absolute;display:block}"+
 ".exr-pi,.exr-gi,.exr-lb,.exr-or{position:relative;width:120px;height:120px;transform-style:preserve-3d}"+
 ".exr-sf{inset:35px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--k) 45%,#1a2148);box-shadow:0 0 30px var(--k)}"+
