@@ -186,7 +186,7 @@ function chiSono(){
   if(!db)return Promise.resolve();
   return db.auth.getSession().then(function(s){
     var u=s&&s.data&&s.data.session&&s.data.session.user;if(!u)return;
-    io.id=u.id;
+    io.id=u.id;io.mail=u.email||"";
     setTimeout(function(){ytChiedi(null);},4000); /* i video già inseriti senza titolo (SQL 98) */
     return Promise.all([
       db.from("persone").select("id,nome,grado,nucleo").eq("id",u.id).maybeSingle().then(function(r){if(r&&r.data){io.nome=r.data.nome||"";io.grado=r.data.grado||"ospite";io.nucleo=!!r.data.nucleo;nomi[io.id]=io.nome;}}).catch(function(){}),
@@ -211,6 +211,8 @@ function testa(){
   $("#testa").innerHTML=io.id?'':'<a class="mini oro" href="'+ENTRA+'">Entra</a>';
   $("#alto").innerHTML='<button type="button" class="io-cerchio" id="io-cerchio" aria-haspopup="true" aria-expanded="false" aria-label="Il tuo menu">'+esc(io.id?iniziale(io.nome):"✦")+'</button>'+
     '<div class="io-menu" id="io-menu" hidden>'+(ru.length?'<p class="io-ruoli">'+ru.map(esc).join(" · ")+'</p>':'')+
+    /* 22/12 · Gab: «far vedere sempre la mail quando un account schiaccia sul tasto account» · solo a chi è dentro con quell'account */
+    (io.id&&io.mail?'<p class="io-mail">'+esc(io.mail)+'</p>':'')+
     '<button type="button" data-invita="1">Invita</button><button type="button" data-piani="1">Piani</button>'+
     (io.id?'<button type="button" data-alto="dati">I miei dati</button><button type="button" id="esci">Esci</button>':'<a href="'+ENTRA+'">Entra</a>')+'</div>';
   var cer=$("#io-cerchio"),men=$("#io-menu");
