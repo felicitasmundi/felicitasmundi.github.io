@@ -3880,7 +3880,9 @@ var EXR_3D={
  centro:'<div class="exr-gi"><i class="exr-an g1"></i><i class="exr-an g2"></i><i class="exr-an g3"></i><i class="exr-nu"></i></div>',
  testi:'<div class="exr-lb"><i class="exr-cop"></i><i class="exr-pg"></i><i class="exr-pg p2"></i><i class="exr-pg p3"></i><i class="exr-cop dx"></i></div>',
  insieme:'<div class="exr-or"><i class="exr-sch"></i><i class="exr-nu"></i>'+[0,1,2,3,4,5].map(function(i){return '<span class="exr-ox" style="--d:'+(-i*2)+'s"><span class="exr-oy"><i class="exr-pe"></i></span></span>';}).join("")+'</div>'};
-var EXR_USCI=[["L'USCI", "Come sono gli incontri", "Gli incontri si svolgono settimanalmente su Zoom e sono interattivi. Attraverso presentazioni, riflessioni e momenti di confronto, i partecipanti sono invitati a condividere domande, esperienze e punti di vista, in un clima di rispetto e ascolto reciproco.", "Gratuiti"], ["Primo corso", "Power Series", "Il punto di partenza ideale. Serie di incontri dedicati ad accrescere la consapevolezza delle forze (power) che ci circondano, con l'obiettivo di imparare ad utilizzarle per favorire la nostra crescita personale.", "Gratuito"], ["Secondo corso", "Gita Manjari", "Il corso presenta l'approccio corretto alla Bhagavad-gita attraverso le narrazioni della Gita Mahatmya, una raccolta di 18 racconti associati ai 18 capitoli della Bhagavad-gita. Ogni racconto mette in luce le glorie e la potenza spirituale insita in ogni singola parola di questo antico testo sacro.", "Gratuito"], ["Terzo corso", "Tulasi Manjari", "Serie di incontri per conoscere e approfondire il significato spirituale della sacra pianta di Tulasi, Srimati Tulasi Devi, e il suo ruolo nella tradizione del Bhakti Yoga.", "Gratuito"], ["Quarto corso", "Bhakti Yoga", "Un percorso per approfondire i principi, la filosofia e la pratica del Bhakti Yoga, comprendendone il valore nella vita quotidiana.", "Gratuito"], ["Quinto corso", "Bhakti Vriksa", "Il Bhakti Vriksa è un percorso graduale composto da incontri interattivi, dove i partecipanti vengono guidati attraverso un programma di studio che copre vari aspetti della vita spirituale.", "Gratuito"]];
+/* 22/12 Gab: la frase dell'USCI è la sua, parola per parola; dei corsi «per adesso lascia solo il corso Power Series»; «da gennaio» */
+var EXR_USCI=[["L'USCI","Comunità Hare Krishna","L’USCI, sostiene la Comunità Hare Krishna in Italia, proponendo percorsi di spiritualità e Bhakti Yoga, online e in presenza",""],
+ ["Da gennaio","Power Series","Il punto di partenza ideale. Serie di incontri dedicati ad accrescere la consapevolezza delle forze (power) che ci circondano, con l'obiettivo di imparare ad utilizzarle per favorire la nostra crescita personale.","Gratuito","Argomenti trattati: la natura, le abitudini, l’associazione, la meditazione, la mente, la conoscenza, la fede, la pazienza, la preghiera, il prasada."]];
 /* 21/12 00:10 · Gab: «Togli la visibilità del costo praticantato da espandi / Domani definiamo bene i costi».
    Sospeso solo il costo del Praticantato in ESPANDI: per rimetterlo basta true (Piani e pagina Praticantato non cambiano). */
 var EXR_PRAT_COSTO=false;
@@ -3901,7 +3903,7 @@ function exrRighe(usci,oper){
    {i:"libro",n:"Prodotto extra",t:"Libri evolutivi",b:"Emporio",f:emp},
    {i:"goccia",n:"Prodotto extra",t:"Argento colloidale",b:"Emporio",f:emp},
    {i:"germoglio",n:"Prodotto extra",t:"Kit per iniziare col micro green",x:"Semi e terra",b:"Emporio",f:emp}]},
-  {el:"acqua",su:"Assistenza spirituale",t:"Con l'USCI",so:"Un corso per slide",s:usci},
+  {el:"acqua",su:"Assistenza spirituale",t:"Con l'USCI",so:"Percorsi di spiritualità e Bhakti Yoga",s:usci},
   {el:"fuoco",su:"Assistenza comunitaria integrata",t:"Percorsi e trattamenti",so:"Con gli operatori provenienti dai Vicinati Felicitas",s:[
    {i:"cuore",n:"Per cominciare",t:"Primo ascolto",x:"20-30 minuti, con un Felicitatore",c:"Gratis",b:"Chiedi",f:ass},
    {i:"mani",n:"Seduta",t:"Una seduta di un'ora",x:"Uguale per tutti gli operatori, dal vivo o al telefono · Percorsi a pacchetto dopo la prima seduta",c:"80 €",b:"Chiedi",f:ass},
@@ -3933,7 +3935,7 @@ function exrVoce(titolo){
 var exrDati=null;
 function vEspandiRighe(){
   var c=$("#corpo");abxChiudi();
-  var usci=EXR_USCI.map(function(u,i){return {i:i?(["cal","libro","germoglio","loto","cerchio"][i-1]):"loto",n:u[0],t:u[1],x:u[2],c:u[3],chi:"USCI · ISKCON Italia"};});
+  var usci=EXR_USCI.map(function(u,i){var o={i:i?"germoglio":"loto",n:u[0],t:u[1],x:u[2],c:u[3]};if(u[4]){o.lungo=u[2]+"\n\n"+u[4];o.b="Argomenti";}return o;});
   var oggi=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Rome"}),ciclo=oggi>="2026-12-09"&&oggi<"2027-01-07";
   var R=exrRighe(usci,[]),lv=exrLiv();exrDati=R;
   c.innerHTML='<div class="abx exx exr">'+
@@ -3960,9 +3962,9 @@ function vEspandiRighe(){
   if($("#exx-pub"))$("#exx-pub").onclick=function(){M.tipo="";M.fatto=null;M.msg="";vai("megafono");};
   if(io.id)exxTeam();
   /* prima il contenuto: il Cervello arriva dopo e sostituisce solo le slide che cambiano */
-  if(db)Promise.all([exrVoce("Testi e centri spirituali di riferimento"),exrVoce("Operatori")]).then(function(v){
+  if(db)Promise.all([Promise.resolve([]),exrVoce("Operatori")]).then(function(v){
     if(vista!=="azione"||!$("#exr-righe"))return;
-    var u=v[0].filter(function(g){return /USCI/.test(g.t);}),o=v[1];
+    var u=[],o=v[1];
     var usci2=u.length?u.map(function(g,i){var pp=g.x.split(/\n\n+/),corpo=(pp[0]&&pp[0].length<40&&pp[1])?pp[1]:pp[0];
       var nome=g.t.replace(/^.*USCI:\s*/,"").replace(/^Cos'è l'USCI e come sono gli incontri$/,"Come sono gli incontri");
       return {i:["loto","cal","libro","germoglio","loto","cerchio","stella"][i%7],n:/^Cos/.test(g.t)?"L'USCI":/percorsi dell/i.test(g.t)?"I percorsi":"Corso",t:nome,x:corpo,c:/^Cos|percorsi dell/i.test(g.t)?"Gratuiti":"Gratuito",chi:"USCI · ISKCON Italia",lungo:g.x};}):usci;
