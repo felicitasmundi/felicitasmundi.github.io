@@ -101,8 +101,9 @@ window.libroCervello=function(box,fonte){
   function riempi(id,dentro){
     var v=righe.filter(function(r){return r.id===id;})[0]||{},sub=figli[id]||[];
     /* 11/12/2026 · Gab: «è obbligatorio il tasto condividi in alto, in ogni pagina e articolo» → Condividi in cima a ogni voce aperta */
-    dentro.innerHTML='<div class="lc-cond-r">'+(fonte.condividi?'<button type="button" class="lc-cond"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>Condividi</button>':'')+'</div>'+(v.descrizione?'<p class="lc-desc">'+esc(v.descrizione)+'</p>':'')+collH(v)+sub.map(voceH).join("")+'<div class="lc-carte"><p class="lc-vuoto">Un momento…</p></div>';
+    dentro.innerHTML='<div class="lc-cond-r">'+(fonte.condividi?'<button type="button" class="lc-cond"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>Condividi</button>':'')+'</div>'+(v.descrizione?'<p class="lc-desc">'+esc(v.descrizione)+'</p>':'')+collH(v)+sub.map(voceH).join("")+'<div class="lc-carte"><p class="lc-vuoto">Un momento…</p></div>'+(fonte.collegate?'<div class="lc-coll" hidden></div>':'');
     legaVoci(dentro);
+    var cl=dentro.querySelector(".lc-coll");if(cl&&cl.parentNode===dentro&&v.titolo)collegate(cl,[v.titolo],{voce:id});
     var cb=dentro.querySelector(".lc-cond");if(cb&&cb.parentNode.parentNode===dentro)cb.onclick=function(){fonte.condividi(v,cb);};
     dentro.querySelectorAll("[data-link]").forEach(function(a){a.onclick=function(ev){var k=coll(v)[+a.getAttribute("data-link")];if(!k||!fonte.apri)return;ev.preventDefault();fonte.apri(k);};});
     var box=dentro.querySelector(".lc-carte");
@@ -140,14 +141,17 @@ window.libroCervello=function(box,fonte){
         pag.innerHTML='<button class="lc-torna">‹ Indice</button>'+
           '<p class="lc-via">'+esc(via(capId).join(" › "))+'</p>'+
           '<h1 class="lc-ptit">'+esc(tit)+'</h1>'+(firma?'<p class="lc-firma">'+esc(firma)+'</p>':'')+(p.ai?'<p style="margin:6px 0 0"><span class="fm-ai" title="Scritta con l\'intelligenza artificiale" style="display:inline-block;font-size:18px;letter-spacing:.08em;border:1px solid rgba(212,175,106,.6);color:#D4AF6A;border-radius:8px;padding:0 8px;margin:0 0 10px">AI</span></p>':'')+'<div class="lc-filetto"></div>'+
-          '<div class="lc-testo">'+par.map(function(x,j){return '<p'+(j===0?' class="lc-capo"':'')+'>'+esc(x)+'</p>';}).join("")+'</div>'+
+          '<div class="lc-testo">'+(function(){var usate={};return par.map(function(x,j){return '<p'+(j===0?' class="lc-capo"':'')+'>'+parole(esc(x),capId,usate)+'</p>';}).join("");})()+'</div>'+
           ((p.media||[]).map(mediaH).join(""))+
           '<div class="lc-azioni"><button type="button" class="mini oro" data-esp="pdf">Scarica il PDF</button><button type="button" class="mini" data-esp="stampa">Stampa</button></div>'+
           (fonte.versioni?'<div class="lc-ver"></div>':'')+
           ((p.uscite||[]).length?'<div class="lc-uscite"><p class="lc-et">Dove è uscita</p>'+p.uscite.map(function(u,j){return '<button class="lc-usc" data-u="'+j+'">'+esc(u.dove)+' ›</button>';}).join("")+'</div>':'')+
+          (fonte.collegate?'<div class="lc-coll" hidden></div>':'')+'<div class="lc-domanda" hidden></div>'+
           '<nav class="lc-sfoglia">'+(i>0?'<button data-s="'+(i-1)+'">‹ pagina prima</button>':'<span></span>')+
           '<span class="lc-orn">❦</span>'+(i<l.length-1?'<button data-s="'+(i+1)+'">pagina dopo ›</button>':'<span></span>')+'</nav>';
         pag.querySelector(".lc-torna").onclick=chiudiPagina;
+        pag.querySelectorAll(".lc-par").forEach(function(b){b.onclick=function(ev){ev.stopPropagation();anteprima(b);};});
+        var cl=pag.querySelector(".lc-coll"),vc=righe.filter(function(r){return r.id===capId;})[0];if(cl)collegate(cl,[tit,vc&&vc.titolo],{voce:capId,carta:k.id,titolo:tit});
         pag.querySelectorAll("[data-esp]").forEach(function(b){b.onclick=function(){esporta([{id:k.id,capId:capId,titolo:k.titolo,p:p}],b.getAttribute("data-esp"),b);};});
         /* 28/11 Gab: ogni pagina visibile a tutti ha il suo indirizzo fisso (/voci/…), come un'enciclopedia */
         indirizziFissi().then(function(m){var u=m.righe&&m.righe[k.id],az=pag.querySelector(".lc-azioni");if(!u||!az||!document.body.contains(az))return;
@@ -160,6 +164,49 @@ window.libroCervello=function(box,fonte){
       },function(){pag.innerHTML='<button class="lc-torna">‹ Indice</button><p class="lc-vuoto">La pagina non si legge adesso.</p>';pag.querySelector(".lc-torna").onclick=chiudiPagina;});
     });
   }
+  /* 23/12/2026 · enciclopedia. Nel testo di una pagina, le parole che sono il nome di un'altra voce dell'indice si toccano:
+     si apre un riquadro con il nome, dove sta e le prime righe, senza lasciare la pagina. Ogni voce una volta sola per pagina.
+     I nomi di una parola sola valgono solo scritti con la maiuscola, così «servizi» o «ricerca» nel discorso restano testo. */
+  var parRe=null,parPer={};
+  function parolePronte(){if(parRe!==null)return;parPer={};var nomi=[];
+    righe.forEach(function(r){var t=String(r.titolo||"").trim();if(t.length<5)return;var c=esc(t),k=c.toLowerCase();if(parPer[k])return;parPer[k]={id:r.id,uno:!/\s/.test(t),come:c};nomi.push(c);});
+    nomi.sort(function(a,b){return b.length-a.length;});
+    try{parRe=nomi.length?new RegExp("(^|[^\\p{L}\\p{N}])("+nomi.map(function(n){return n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}).join("|")+")(?![\\p{L}\\p{N}])","giu"):false;}catch(e){parRe=false;}}
+  function parole(h,capId,usate){parolePronte();if(!parRe)return h;
+    return h.replace(parRe,function(tutto,prima,nome){var o=parPer[nome.toLowerCase()];
+      if(!o||o.id===capId||usate[o.id]||(o.uno&&nome!==o.come))return tutto;usate[o.id]=1;
+      return prima+'<button type="button" class="lc-par" data-par="'+esc(o.id)+'">'+nome+'</button>';});}
+  function chiudiAnteprima(){var a=box.querySelector(".lc-ant");if(a)a.remove();pag.style.minHeight="";document.removeEventListener("click",fuoriAnteprima,true);document.removeEventListener("keydown",tastoAnteprima,true);}
+  function fuoriAnteprima(ev){var a=box.querySelector(".lc-ant");if(a&&!a.contains(ev.target))chiudiAnteprima();}
+  function tastoAnteprima(ev){if(ev.key==="Escape")chiudiAnteprima();}
+  function anteprima(b){var id=b.getAttribute("data-par"),gia=box.querySelector(".lc-ant");var stessa=gia&&gia.getAttribute("data-di")===id;chiudiAnteprima();if(stessa)return;
+    var v=righe.filter(function(r){return r.id===id;})[0];if(!v)return;
+    var a=document.createElement("div");a.className="lc-ant";a.setAttribute("role","dialog");a.setAttribute("aria-label",v.titolo);a.setAttribute("data-di",id);
+    var dove=via(id);dove.pop();
+    a.innerHTML='<div class="lc-ant-im" hidden></div><div class="lc-ant-c">'+(dove.length?'<p class="lc-ant-via">'+esc(dove.join(" › "))+'</p>':'')+'<b class="lc-ant-t">'+esc(v.titolo)+'</b>'+
+      '<p class="lc-ant-x">'+(v.descrizione?esc(v.descrizione):'')+'</p><button type="button" class="lc-ant-apri">Apri la voce ›</button></div>';
+    pag.appendChild(a);
+    /* sotto la parola toccata, dentro i bordi della pagina */
+    var rp=pag.getBoundingClientRect(),rb=b.getBoundingClientRect(),l=Math.min(Math.max(rb.left-rp.left-20,0),Math.max(rp.width-a.offsetWidth,0));
+    a.style.left=l+"px";a.style.top=(rb.bottom-rp.top+8)+"px";
+    /* la pagina si allunga quanto serve, così il riquadro non finisce sotto il menu in basso */
+    function inVista(){try{pag.style.minHeight=(a.offsetTop+a.offsetHeight+16)+"px";var r=a.getBoundingClientRect(),giu=r.bottom-(window.innerHeight-120);if(giu>0)window.scrollBy({top:Math.min(giu,Math.max(r.top-90,0)),behavior:"smooth"});}catch(e){}}setTimeout(inVista,80);
+    a.querySelector(".lc-ant-apri").onclick=function(){chiudiAnteprima();vaiVoce(id);};
+    setTimeout(function(){document.addEventListener("click",fuoriAnteprima,true);document.addEventListener("keydown",tastoAnteprima,true);},0);
+    /* le prime righe e la foto vengono dalla prima pagina della voce, quando la voce non ha una sua descrizione */
+    var tx=a.querySelector(".lc-ant-x"),im=a.querySelector(".lc-ant-im");
+    carte(id).then(function(l){if(!document.body.contains(a))return;
+      if(!l.length){if(!v.descrizione){var sub=(figli[id]||[]).map(function(x){return x.titolo;});if(sub.length)tx.textContent=sub.slice(0,6).join(" · ");else tx.hidden=true;inVista();}return;}
+      leggiPag({id:l[0].id}).then(function(p){if(!document.body.contains(a)||!p)return;
+        if(!v.descrizione){var r=String(p.testo||"").split("\n");r.shift();var t=r.join(" ").replace(/\s+/g," ").trim();if(t.length>190)t=t.slice(0,190).replace(/\s+\S*$/,"")+"…";if(t)tx.textContent=t;else tx.hidden=true;inVista();}
+        var f=(p.media||[]).filter(function(m){return m.tipo==="foto"&&m.url;})[0];
+        if(f){var g=new Image();g.alt="";g.onload=function(){if(document.body.contains(a)){im.appendChild(g);im.hidden=false;inVista();}};g.src=f.url;}
+      },function(){if(!v.descrizione)tx.hidden=true;});
+    },function(){if(!v.descrizione)tx.hidden=true;});
+  }
+  function vaiVoce(id){if(!pag.hidden)chiudiPagina();if(fonte.forma==="parti"){apriVoce(id);return;}var d=box.querySelector('[data-voce="'+id+'"] > .lc-riga');if(d&&d.getAttribute("aria-expanded")!=="true")d.click();}
+  /* «Voci collegate»: gli altri contenuti della piattaforma che parlano della stessa cosa (li trova e li disegna la pagina che ospita il libro) */
+  function collegate(el,testi,salta){if(!fonte.collegate)return;try{fonte.collegate(el,testi.filter(Boolean),salta||{});}catch(e){}}
   function mediaH(m){
     var d=m.didascalia?'<figcaption>'+esc(m.didascalia)+'</figcaption>':'';
     if(m.tipo==="foto")return '<figure class="lc-media">'+(m.url?'<img src="'+esc(m.url)+'" alt="'+esc(m.didascalia||"")+'" loading="lazy">':'<div class="lc-segna">[ foto ]</div>')+d+'</figure>';
@@ -221,8 +268,8 @@ window.libroCervello=function(box,fonte){
       window.addEventListener("afterprint",via);setTimeout(function(){try{window.print();}catch(e){}ok();setTimeout(via,60000);},50);});});}
   function copiaLink(u,b){var ok=function(){var l=b.textContent;b.textContent="Link copiato";setTimeout(function(){b.textContent=l;},2000);};
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(ok,function(){prompt("Link",u);});}else{prompt("Link",u);}}
-  function chiudiPagina(){pag.hidden=true;ind.hidden=false;window.scrollTo(0,sy);sy=0;}
-  return {apriPagina:apriPagina,apriVoce:function(id){if(fonte.forma==="parti"){apriVoce(id);return;}var d=box.querySelector('[data-voce="'+id+'"] > .lc-riga');if(d&&d.getAttribute("aria-expanded")!=="true")d.click();},
+  function chiudiPagina(){chiudiAnteprima();pag.hidden=true;ind.hidden=false;window.scrollTo(0,sy);sy=0;}
+  return {apriPagina:apriPagina,apriVoce:vaiVoce,
     /* la ricerca nuova (SQL 396) dà il nome della voce: qui si ritrova la voce dal nome */
     idDaTitolo:function(t){t=String(t||"").trim().toLowerCase();var r=righe.filter(function(x){return String(x.titolo||"").trim().toLowerCase()===t;})[0];return r?r.id:null;}};
 };

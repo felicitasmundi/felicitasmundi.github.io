@@ -331,6 +331,7 @@ function vCoscienza(){
               b.disabled=false;b.insertAdjacentHTML("afterend",'<p class="corr-e">'+esc((r&&!r.error&&r.data)||errore(r&&r.error))+'</p>');},
               function(x){b.disabled=false;alert(errore(x));});};});
         },function(){L.innerHTML='<p class="nota">Le versioni non si leggono adesso.</p>';});};},
+    collegate:function(el,testi,salta){if(typeof cvCollegate!=="function")return;salta.nomeVoce=testi[testi.length-1]||"";cvCollegate(el,testi,salta);},
     pagina:function(id){var ai=false; /* 4/12 SQL 349: etichetta AI */
       var pa=db.rpc("fm_card_ai",{p_righe:[id]}).then(function(r){ai=!!(r&&!r.error&&(r.data||[]).length);},function(){});
       return Promise.all([db.from("cervello_righe").select("testo,file,foto").eq("id",id).maybeSingle().then(function(q){

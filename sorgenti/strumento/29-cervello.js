@@ -143,7 +143,27 @@ function cercaElementi(e,t){
     if(!document.body.contains(e)||t!==cercaStato.testo)return;
     if(!r||r.error||!Array.isArray(r.data)){e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';return;}
     if(!r.data.length){e.innerHTML='<p class="nota">Niente trovato con queste parole.</p>';return;}
-    var h="",azioni=[],copertine=[],foto=[];
+    cvDisegna(e,r.data,"");
+  },function(){if(document.body.contains(e))e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';});
+}
+/* 23/12/2026 · enciclopedia: «Voci collegate» in fondo a ogni voce e a ogni pagina del Cervello. Sono gli stessi risultati del Cerca
+   (stesse forme, stesso ordine dei cinque elementi) chiesti con il nome della voce; la voce stessa e le sue pagine restano fuori. */
+function cvCollegate(e,testi,salta){
+  var mia=String(salta.nomeVoce||"").trim().toLowerCase();
+  (function prova(i){if(i>=testi.length)return;
+    db.rpc("fm_cervello_cerca_elementi",{p_testo:testi[i],p_quanti:4}).then(function(r){
+      if(!document.body.contains(e))return;
+      var d=(r&&!r.error&&Array.isArray(r.data)?r.data:[]).filter(function(x){
+        if(x.tipo==="voce")return x.id!==salta.voce&&String(x.titolo||"").trim().toLowerCase()!==mia;
+        /* le schede del Manuale nominano ogni funzione e ogni fase: tra le voci collegate farebbero solo rumore (nel Cerca restano) */
+        if(x.tipo==="card")return String(x.titolo||"").trim().toLowerCase()!==mia&&!/^Manuale ·/.test(String(x.titolo||""));
+        return true;});
+      if(!d.length){prova(i+1);return;}
+      cvDisegna(e,d,'<h2 class="cv-coll-t">Voci collegate</h2>');e.hidden=false;
+    },function(){});})(0);
+}
+function cvDisegna(e,dati,testa){
+    var r={data:dati},h=testa||"",azioni=[],copertine=[],foto=[];
     function act(o){azioni.push(o);return azioni.length-1;}
     function evid(t){return esc(String(t||"").replace(/\s+/g," ").trim()).replace(/\s+([,.;:!?])/g,"$1").replace(/«/g,"<mark>").replace(/»/g,"</mark>");}
     ["terra","acqua","fuoco","aria","etere"].forEach(function(k){var qui=r.data.filter(function(x){return x.elemento===k;});if(!qui.length)return;var el=CV_EL[k];
@@ -179,7 +199,6 @@ function cercaElementi(e,t){
       if(a.tipo==="prodotto"){vai("emporio");return;}
       if(a.tipo==="servizio"){vai("espandi");return;}
       vai("abitare");};});
-  },function(){if(document.body.contains(e))e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';});
 }
 function cercaVai(){
   var e=$("#cc-esito");if(!e)return;var t=cercaStato.testo;
