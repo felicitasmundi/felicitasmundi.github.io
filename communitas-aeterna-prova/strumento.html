@@ -668,7 +668,7 @@ body.notte .corpo{--carta:#1a2148;--carta2:#232b5e;--foglio:#1a2148;--linea:#2f3
 .pd-tip-t{font-size:20px;font-weight:600;margin:18px 0 6px;color:#D4AF6A}.pd-tipo{position:relative;border:1px solid rgba(245,240,230,.18);border-radius:14px;padding:10px 12px 4px;margin:0 0 10px;background:rgba(10,20,48,.35)}.pd-tipo-x{position:absolute;top:6px;right:8px;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#F5F0E6;font-size:24px;cursor:pointer}.pd-tipo .ag-due:first-child{padding-right:36px}.pd-tipo-piu{display:block;width:100%;min-height:48px;border:1px dashed rgba(212,175,106,.6);border-radius:12px;background:transparent;color:#D4AF6A;font:inherit;font-size:18px;margin:0 0 14px;cursor:pointer}.pd-tipo-piu[hidden]{display:none}.pd-tipi{list-style:none;margin:8px 0;padding:0}.pd-tipi li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid rgba(245,240,230,.12);font-size:18px}.pd-tipi li b{font-weight:600;white-space:nowrap}.mp-tipo{border-top:1px solid rgba(245,240,230,.12);margin-top:10px;padding-top:8px}.mp-tipo>b{display:block;font-size:18px}
 
 /* 3/12: articolo aperto, «Condividi» anche in alto */
-.gz-card .gz-su{display:flex;justify-content:flex-end;margin:0 0 10px}.gz-card .gz-su .mini{margin-top:0!important}
+.gz-card .gz-su{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin:0 0 10px}.gz-card .gz-su .mini{margin-top:0!important}
 
 /* 11/12 · articoli nello stile della piattaforma (abitare-card/stile-piattaforma, 04-articolo) */
 .gz-nuovo{border-radius:26px;padding:16px 16px 14px}
@@ -687,7 +687,7 @@ body.notte .corpo{--carta:#1a2148;--carta2:#232b5e;--foglio:#1a2148;--linea:#2f3
 .gz-tasti{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .gz-cta{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:16px;border:0;cursor:pointer;font:600 17px var(--sans);background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430;box-shadow:0 10px 26px rgba(212,175,106,.35)}
 .gz-cta.vuoto{background:transparent;color:var(--oro);border:1px solid rgba(212,175,106,.6);box-shadow:none}
-.gz-cta-su{min-height:40px;padding:0 16px;font-size:16px}
+.gz-cta-su{min-height:40px;padding:0 16px;font-size:16px}.gz-card .gz-su a{text-decoration:none}
 .gz-nuovo .gz-apri{margin-top:0}
 /* 11/12 · contenuto in più degli articoli (giornale/extra/<id>.html) dentro l'app: le variabili della pagina dell'articolo */
 .gz-extra{--oro2:#f3dca6;--testo:#F5F0E6;--tenue:rgba(245,240,230,.72);--vetro:rgba(255,255,255,.055);--vetro2:rgba(255,255,255,.11);--bordo:rgba(255,255,255,.13);--fine:rgba(245,240,230,.08);display:flex;flex-direction:column;gap:14px;margin:0 0 16px;color:var(--testo)}
@@ -4451,10 +4451,10 @@ function gzArticolo(x,firme,apre){
   /* 3/12 · Gab: «quando apro nn ho il tasto in alto per condividere / Va inserito in ogni apertura di ogni articolo» → «Condividi» in alto su ogni card, chiusa o aperta (3/12 17:16 «Condividi lo voglio come tasto in alto») */
   /* 30/11 · Gab: «ogni articolo non deve essere completo.. ma deve avere una foto, titolo e descrizione di 3/5 righe e poi approfondisci» */
   var aperto=!!apriA["gz"+o.id];if(!imm)imm='<div class="gz-img gz-img-vuota" aria-hidden="true"></div>';
-  return '<article class="gz-lastra gz-card gz-nuovo'+(x.ev?' gz-ev':'')+(aperto?' aperta':'')+'"'+(el?' style="--el:'+GZ_EL[el]+'"':'')+'>'+'<div class="gz-su">'+gzCondividiB(o)+'</div>'+imm+'<p class="gz-tags">'+occ+'</p>'+(o.titolo?(apre?'<h2>':'<h3>')+esc(o.titolo)+(apre?'</h2>':'</h3>'):'')+(o.autore?'<p class="gz-aut"><i></i>'+esc(o.autore)+'</p>':'')+
+  return '<article class="gz-lastra gz-card gz-nuovo'+(x.ev?' gz-ev':'')+(aperto?' aperta':'')+'"'+(el?' style="--el:'+GZ_EL[el]+'"':'')+'>'+'<div class="gz-su">'+(dono?'<a class="gz-cta gz-cta-su vuoto" href="'+esc(dono)+'" target="_blank" rel="noopener">Donazione consapevole</a>':'')+(GZ_PRENOTA[o.id]?'<a class="gz-cta gz-cta-su gz-pren" href="#prenota" data-gz-pren>Prenotati alle dirette</a>':'')+gzCondividiB(o)+'</div>'+imm+'<p class="gz-tags">'+occ+'</p>'+(o.titolo?(apre?'<h2>':'<h3>')+esc(o.titolo)+(apre?'</h2>':'</h3>'):'')+(o.autore?'<p class="gz-aut"><i></i>'+esc(o.autore)+'</p>':'')+
     '<div class="gz-corpo">'+t+'</div><div class="gz-piu">'+linkHTML(link)+mediaHTML(o,firme)+apriCerv(o)+(o.autore?'<div class="gz-altri" data-gz-altri="'+esc(o.id)+'" data-gz-aut="'+esc(o.autore)+'"></div>':'')+'</div>'+
     /* 11/12 · Condividi solo in alto (gz-su) */
-    '<div class="gz-tasti">'+(dono?'<a class="gz-cta vuoto" href="'+esc(dono)+'" target="_blank" rel="noopener">Donazione consapevole</a>':'')+(tLink?'<a class="gz-cta vuoto" href="'+esc(tLink)+'" target="_blank" rel="noopener">'+(/fliphtml5\.com\/gqdh\//.test(tLink)?"Leggi su prospettive ›":"Apri il link ›")+'</a>':'')+'<button type="button" class="gz-cta vuoto gz-apri" data-gz-apri="'+esc(o.id)+'">'+(aperto?'Chiudi':'Approfondisci')+'</button></div> '+visHTML(o)+'</article>';
+    '<div class="gz-tasti">'+(tLink?'<a class="gz-cta vuoto" href="'+esc(tLink)+'" target="_blank" rel="noopener">'+(/fliphtml5\.com\/gqdh\//.test(tLink)?"Leggi su prospettive ›":"Apri il link ›")+'</a>':'')+'<button type="button" class="gz-cta vuoto gz-apri" data-gz-apri="'+esc(o.id)+'">'+(aperto?'Chiudi':'Approfondisci')+'</button></div> '+visHTML(o)+'</article>';
 }
 /* 14/11 · «Condividi» solo sugli articoli per tutti: la pagina giornale/<id>.html (SQL 260, si rigenera ogni mezz'ora) */
 /* 11/12 · Gab: «è obbligatorio il tasto condividi in alto, in ogni pagina e articolo di tutta la piattaforma / a seconda poi del grado di visibilità»:
@@ -4515,6 +4515,11 @@ function gzDettagli(tutti,firme){
 /* 11/12 · il contenuto in più di un articolo (foto, percorso, modulo di prenotazione) sta in /giornale/extra/<id>.html,
    scritto dal generatore delle pagine; qui entra nell'articolo aperto, con lo stile chiuso dentro .gz-extra */
 var GZ_EXTRA={};
+/* 23/12 · articoli col modulo di prenotazione: il tasto «Prenotati alle dirette» sta in alto anche ad articolo chiuso */
+var GZ_PRENOTA={"66dd4af3-66f5-4f50-8e1c-fc553f16b200":1};
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-gz-pren]");if(!b)return;ev.preventDefault();
+  var art=b.closest("article");if(!art)return;if(!art.classList.contains("aperta")){var ap=art.querySelector("[data-gz-apri]");if(ap)ap.click();}
+  var n=0,va=function(){var p=art.querySelector("#prenota");if(p){p.scrollIntoView({behavior:"smooth",block:"start"});return;}if(++n<50)setTimeout(va,100);};va();});
 function gzExtra(art,id){
   if(!art||!/^[0-9a-f-]{36}$/i.test(id||"")||art.querySelector(".gz-extra"))return;
   var metti=function(h){
@@ -4523,8 +4528,7 @@ function gzExtra(art,id){
     d.querySelectorAll("style").forEach(function(st){st.textContent=st.textContent.replace(/(^|\})\s*([^{}@]+)\{/g,function(m,a,sel){return a+sel.split(",").map(function(x){return ".gz-extra "+x.trim();}).join(",")+"{";});});
     d.querySelectorAll("script").forEach(function(sc){var n=document.createElement("script");n.textContent=sc.textContent;sc.parentNode.replaceChild(n,sc);});
     var piu=art.querySelector(".gz-piu");if(!piu)return;piu.insertBefore(d,piu.firstChild);
-    if(d.querySelector("#prenota")){var tt=art.querySelector(".gz-tasti");if(tt&&!tt.querySelector(".gz-pren")){var a=document.createElement("a");a.className="gz-cta gz-pren";a.href="#prenota";a.textContent="Prenotati alle dirette";
-      a.onclick=function(ev){ev.preventDefault();var p=document.getElementById("prenota");if(p)p.scrollIntoView({behavior:"smooth",block:"start"});};
+    if(d.querySelector("#prenota")){var tt=art.querySelector(".gz-su");if(tt&&!tt.querySelector(".gz-pren")){var a=document.createElement("a");a.className="gz-cta gz-cta-su gz-pren";a.href="#prenota";a.setAttribute("data-gz-pren","");a.textContent="Prenotati alle dirette";
       tt.insertBefore(a,tt.firstChild);}}
     var pz=d.querySelector("[data-gz-poster]"),cim=art.querySelector("img.gz-img");
     if(pz&&cim&&!cim.getAttribute("data-poster")){cim.setAttribute("data-poster","1");cim.style.cursor="zoom-in";cim.onclick=function(){gzPoster(pz.getAttribute("href"),cim.alt);};}
