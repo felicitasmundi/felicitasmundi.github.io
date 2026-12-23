@@ -26,6 +26,8 @@ const BASE = 'https://app.felicitasmundi.com';
 fs.mkdirSync(USCITA, { recursive: true });
 
 const LARGHEZZE = {
+  // 21/12: telefono stretto col testo grande del sistema (Android: FelicitasApp.scalaTesto), solo per giroTestoGrande
+  stretto: { viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   telefono: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   tablet: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true },
   computer: { viewport: { width: 1366, height: 900 } },
@@ -265,6 +267,68 @@ async function giroCondividiApp(browser) {
   await ctx.close();
 }
 
+// 21/12 · Gab tiene il testo grande sul suo Android: in ESPANDI una card andava a capo cifra per cifra e il tasto usciva dalla slide.
+// Telefono di 360 px con la grandezza del testo a 1,35 (come la passa l'app Android): in ogni pagina dei 5 tasti nessun tasto deve
+// uscire dalla sua card, nessuna parola spezzata lettera per lettera, niente pagina piu' larga dello schermo.
+async function giroTestoGrande(browser) {
+  const D = `${VISTA}/telefono 360 · testo grande`;
+  const { ctx, page } = await apri(browser, 'stretto', D);
+  await ctx.addInitScript(() => { window.FelicitasApp = { scalaTesto: () => 1.35, condividi: () => {} }; });
+  try {
+    await page.goto(BASE + '/communitas-aeterna-prova/strumento.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await page.locator('#nav button').first().waitFor({ timeout: 20000 });
+    await sleep(2500);
+    if (VISTE[VISTA] && !VISTE[VISTA].nucleo && !VISTE[VISTA].ruoli.length) await page.locator('.bk').first().waitFor({ timeout: 15000 }).catch(() => {});
+    await chiudiFinestre(page);
+    for (const [v, nome] of TASTI) {
+      const dove = `${D} · ${nome}`;
+      await chiudiFinestre(page);
+      try { await page.click(`#nav button[data-v="${v}"]`, { timeout: 8000 }); } catch { rotto(dove, 'il tasto del menu non si tocca'); continue; }
+      await sleep(v === 'emporio' ? 4500 : 3000);
+      await scorri(page);
+      const esito = await page.evaluate(() => {
+        const out = { fuori: [], spezzate: [], largo: false };
+        const docs = [document];
+        for (const f of document.querySelectorAll('iframe')) { try { const r = f.getBoundingClientRect(); if (r.width > 0 && f.contentDocument) docs.push(f.contentDocument); } catch (e) {} }
+        for (const d of docs) {
+          const W = d.defaultView;
+          const vis = e => { const r = e.getBoundingClientRect(), s = W.getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+          const carta = e => { const s = W.getComputedStyle(e); if (parseFloat(s.borderTopLeftRadius) < 10) return false;
+            return (s.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(s.backgroundColor)) || s.backgroundImage !== 'none' || parseFloat(s.borderTopWidth) > 0; };
+          const nome = e => ((e.textContent || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40)) || e.className;
+          for (const b of d.querySelectorAll('#corpo button, #corpo a, body > main button, body > main a, .e-wrap button, button.btn, a.btn')) {
+            if (!vis(b) || b.closest('#nav,header.top,.nav')) continue;
+            // nascosto da un contenitore che taglia (anteprima chiusa di un articolo): non si vede, non conta
+            const rb = b.getBoundingClientRect(); let tagliato = false;
+            for (let x = b.parentElement; x && x !== d.body; x = x.parentElement) { const sx = W.getComputedStyle(x); if (sx.overflow === 'visible' || /auto|scroll/.test(sx.overflowX + sx.overflowY)) continue; // chi scorre (le righe di slide) non nasconde: si arriva scorrendo
+              const rx = x.getBoundingClientRect(); if (rb.top >= rx.bottom - 1 || rb.bottom <= rx.top + 1 || rb.left >= rx.right - 1 || rb.right <= rx.left + 1) { tagliato = true; break; } }
+            if (tagliato) continue;
+            let c = b.parentElement; while (c && c !== d.body && !carta(c)) c = c.parentElement;
+            if (!c || c === d.body) continue;
+            const r = b.getBoundingClientRect(), q = c.getBoundingClientRect();
+            if (r.left < q.left - 2 || r.right > q.right + 2 || r.bottom > q.bottom + 2) out.fuori.push(nome(b));
+          }
+          // parole spezzate lettera per lettera: un testo stretto alto molte righe
+          for (const e of d.querySelectorAll('#corpo b, #corpo strong, #corpo h2, #corpo h3, #corpo span, #corpo p, .e-wrap h2, .e-wrap b')) {
+            if (!vis(e) || e.children.length) continue; const t = (e.textContent || '').trim(); if (t.length < 4) continue;
+            const r = e.getBoundingClientRect(), lh = parseFloat(W.getComputedStyle(e).lineHeight) || parseFloat(W.getComputedStyle(e).fontSize) * 1.3;
+            if (r.width < 60 && r.height > lh * 3.2) out.spezzate.push(t.slice(0, 30));
+          }
+          if (d === document) out.largo = d.documentElement.scrollWidth > W.innerWidth + 2;
+        }
+        out.fuori = [...new Set(out.fuori)].slice(0, 5); out.spezzate = [...new Set(out.spezzate)].slice(0, 5);
+        return out;
+      });
+      await foto(page, `${VISTA}-stretto-testo-grande-${nome}`);
+      if (esito.fuori.length) rotto(dove, 'col testo grande escono dalla card: ' + esito.fuori.map(x => `«${x}»`).join(', '));
+      if (esito.spezzate.length) rotto(dove, 'col testo grande vanno a capo lettera per lettera: ' + esito.spezzate.map(x => `«${x}»`).join(', '));
+      if (esito.largo) rotto(dove, 'col testo grande la pagina e\' piu\' larga dello schermo');
+      if (!esito.fuori.length && !esito.spezzate.length && !esito.largo) fatti.push(dove);
+    }
+  } catch (e) { rotto(D, 'percorso interrotto: ' + String(e.message).split('\n')[0].slice(0, 160)); }
+  await ctx.close();
+}
+
 // 20/12 · Gab: «se col telefono apri una slide e leggi uno dei quadranti di abitare, poi torni indietro, col tasto torna indietro,
 // lui non esce fuori dalla slide, torna proprio a giornale». Ogni cosa aperta sopra la pagina e' un passo: indietro chiude prima quella.
 async function giroIndietro(browser) {
@@ -450,7 +514,7 @@ async function giroAcquista(browser) {
 
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-  const lar = Object.keys(LARGHEZZE);
+  const lar = Object.keys(LARGHEZZE).filter(l => l !== 'stretto');
   // 18/12: una larghezza alla volta. Tre browser insieme sulla stessa macchina si contendono il processore e le risposte
   // arrivano in 8-19 s (13 salti su 200 controlli); uno alla volta 0 su 180. Un telefono vero apre una pagina sola.
   const articoli = [];
@@ -459,6 +523,7 @@ async function giroAcquista(browser) {
   { const passato = await articoloPassato(); if (passato) await giroArticolo(browser, 'telefono', passato, 'articolo di un giorno passato da link'); else avviso(VISTA, 'nessun articolo di un giorno passato da provare'); }
   await giroCondividiApp(browser);
   await giroIndietro(browser);
+  await giroTestoGrande(browser);
   if (VISTA === 'ospite') { for (const l of lar) await giroPagine(browser, l); await giroAcquista(browser); }
   await browser.close();
 

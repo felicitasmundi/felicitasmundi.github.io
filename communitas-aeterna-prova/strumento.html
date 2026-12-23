@@ -342,7 +342,7 @@ body.notte .corpo .sez{border-bottom-color:var(--linea)}
 .gz p.gz-t strong{color:var(--inchiostro)}
 .gz-col{display:grid;grid-template-columns:1fr;gap:0 18px;align-items:start}
 @media (min-width:700px){.gz-col{grid-template-columns:1fr 1fr}}
-.gz-card .gz-img{max-height:300px;object-fit:cover} .gz-card .gz-corpo{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden} .gz-card.aperta .gz-corpo{display:block;overflow:visible} .gz-card .gz-piu{display:none} .gz-card.aperta .gz-piu{display:block} .gz-card .gz-corpo p.gz-t:last-child{margin-bottom:0} .gz-apri{margin-top:12px} .gz-img-vuota{aspect-ratio:16/7;background:linear-gradient(135deg,rgba(var(--el,212,175,106),.85),rgba(var(--el,212,175,106),.25))} .g4-vcard .video{margin:0}
+.gz-card .gz-img{max-height:300px;object-fit:cover} .gz-card .gz-corpo{display:block;max-height:152px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 65%,transparent);mask-image:linear-gradient(#000 65%,transparent)} .gz-card.aperta .gz-corpo{display:block;max-height:none;overflow:visible;-webkit-mask-image:none;mask-image:none} .gz-card .gz-piu{display:none} .gz-card.aperta .gz-piu{display:block} .gz-card .gz-corpo p.gz-t:last-child{margin-bottom:0} .gz-apri{margin-top:12px} .gz-img-vuota{aspect-ratio:16/7;background:linear-gradient(135deg,rgba(var(--el,212,175,106),.85),rgba(var(--el,212,175,106),.25))} .g4-vcard .video{margin:0}
 .gz-img{display:block;width:100%;height:auto;border-radius:14px;margin:0 0 12px}
 .g4-data{font-family:var(--display);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--tenue)}
 .g4-apre h1{font-family:var(--serif);font-weight:700;font-size:44px;line-height:1;margin:8px 0 12px}
@@ -732,6 +732,11 @@ html.fm-scala .gz-riga{zoom:calc(1/var(--fm-scala))}
 /* La riga della data e la parola «Giornale» sopra la testata fanno parte del marchio: restano alla misura del menu.
    Sugli schermi stretti «Edizione delle …» va sulla riga sotto invece di sovrapporsi alla data. */
 html.fm-scala .gz-occ0{zoom:calc(1/var(--fm-scala))}
+/* 21/12: la testata di Coscienza resta alla misura del menu (la testata del Lunario la sistema già la regola più sotto, PR 213):
+   con lo zoom del contenuto a 360 px «Cervello Digitale Evoluto» andava a capo lettera per lettera */
+html.fm-scala .cv-testa{zoom:calc(1/var(--fm-scala))}
+/* 21/12: l'anteprima chiusa degli articoli (5 righe) con altezza fissa e sfumatura: col «line-clamp» su più paragrafi il Chrome di adesso
+   disegnava i paragrafi uno sopra l'altro (visto da fuori sull'articolo dell'Avvento, a telefono) */
 .gz-occ0{white-space:nowrap}
 .gz-riga{flex-wrap:wrap;row-gap:2px}
 .g4-cerv .g4-cerv-v{padding:10px 0;border-top:1px solid rgba(var(--el,212,175,106),.35)}
