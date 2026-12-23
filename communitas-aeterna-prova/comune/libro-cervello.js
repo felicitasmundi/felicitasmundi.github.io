@@ -270,6 +270,10 @@ window.libroCervello=function(box,fonte){
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(ok,function(){prompt("Link",u);});}else{prompt("Link",u);}}
   function chiudiPagina(){chiudiAnteprima();pag.hidden=true;ind.hidden=false;window.scrollTo(0,sy);sy=0;}
   return {apriPagina:apriPagina,apriVoce:vaiVoce,
+    /* la voce c'è e si può aprire (ha pagine, sue o di una sottovoce) */
+    haVoce:function(id){return !!pienoDi[id];},
+    /* apre una pagina sapendo la voce e la pagina (lo usa «Fai una domanda»); se la pagina non c'è, apre la voce */
+    apriCarta:function(cap,rid){carte(cap).then(function(l){var i=-1;l.forEach(function(k,j){if(k.id===rid)i=j;});if(i>=0)apriPagina(cap,i);else vaiVoce(cap);},function(){vaiVoce(cap);});},
     /* la ricerca nuova (SQL 396) dà il nome della voce: qui si ritrova la voce dal nome */
     idDaTitolo:function(t){t=String(t||"").trim().toLowerCase();var r=righe.filter(function(x){return String(x.titolo||"").trim().toLowerCase()===t;})[0];return r?r.id:null;}};
 };

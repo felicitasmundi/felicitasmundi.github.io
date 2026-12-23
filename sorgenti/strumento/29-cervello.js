@@ -107,7 +107,7 @@ function cercaCategorie(){if(cercaCat)return Promise.resolve(cercaCat);if(!db)re
 function cercaHTML(){
   function ico(v){var b=document.querySelector('nav [data-v="'+v+'"] .ic');return b?b.innerHTML:"";}
   return '<div class="ce-cerca"><form id="cc-f" role="search"><label for="cc-q" class="cc-lab">Cerca nel Cervello</label>'+
-    '<div class="cc-riga"><input type="search" id="cc-q" placeholder="Una o più parole" autocomplete="off" value="'+esc(cercaStato.testo)+'"><button class="btn pieno" type="submit">Cerca</button></div></form>'+
+    '<div class="cc-riga"><input type="search" id="cc-q" placeholder="Una parola o una domanda" autocomplete="off" value="'+esc(cercaStato.testo)+'"><button class="btn pieno" type="submit">Cerca</button></div></form>'+
     /* 28/11 12:19, Gab: «non so se ha senso mettere sia i 5 elementi e le categorie di ricerca / mi crea confusione» → restano solo le categorie */
     '<div class="cc-filtri" id="cc-el" hidden>'+CERCA_EL.map(function(e){var n=(ELEMENTI.filter(function(x){return x[0]===e[0];})[0]||[e[0],e[0]])[1];
       return '<button type="button" class="cc-ch" data-el="'+e[0]+'" aria-pressed="'+(cercaStato.el===e[0])+'"><span class="cc-ic" aria-hidden="true">'+ico(e[1])+'</span>'+esc(n)+'</button>';}).join("")+'</div>'+
@@ -154,6 +154,7 @@ function cvCollegate(e,testi,salta){
     db.rpc("fm_cervello_cerca_elementi",{p_testo:testi[i],p_quanti:4}).then(function(r){
       if(!document.body.contains(e))return;
       var d=(r&&!r.error&&Array.isArray(r.data)?r.data:[]).filter(function(x){
+        if(salta.cerca&&x.tipo==="card")return false;
         if(x.tipo==="voce")return x.id!==salta.voce&&String(x.titolo||"").trim().toLowerCase()!==mia;
         /* le schede del Manuale nominano ogni funzione e ogni fase: tra le voci collegate farebbero solo rumore (nel Cerca restano) */
         if(x.tipo==="card")return String(x.titolo||"").trim().toLowerCase()!==mia&&!/^Manuale ·/.test(String(x.titolo||""));
@@ -202,6 +203,8 @@ function cvDisegna(e,dati,testa){
 }
 function cercaVai(){
   var e=$("#cc-esito");if(!e)return;var t=cercaStato.testo;
+  /* 23/12/2026 · una domanda la prende il motore che sta nel telefono (pezzo 29a), una o due parole restano la ricerca di sempre */
+  if(t.length>=2&&db&&window.fmLibro&&vista==="coscienza"&&typeof domandaVai==="function"&&dmEDomanda(t)){domandaVai(e,t);return;}
   if(t.length>=2&&db&&window.fmLibro&&vista==="coscienza"){cercaElementi(e,t);return;}
   if(t.length<2){e.innerHTML='<p class="nota">Scrivi almeno due lettere.</p>';return;}
   if(!db){e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';return;}
