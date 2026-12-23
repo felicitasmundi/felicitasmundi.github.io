@@ -51,7 +51,7 @@ function dmCerca(t){var gr=dmDomanda(t),N=DM.brani.length,out=[],sa=dmSa();if(!g
         var idf=Math.log(1+(N-(DM.df[r]||0)+.5)/((DM.df[r]||0)+.5)),s=idf*(f*2.4)/(f+1.4*(.25+.75*b.n/DM.media))+inT*idf*1.2;if(s>meglio)meglio=s;});
       if(meglio>0){presi++;p+=meglio;}});
     if(!presi)return;
-    if(b.nudo)p*=.6;
+    if(b.nudo)p*=.3;
     var imp=0,id=b.riga||b.cap;gr.forEach(function(g){imp+=sa[g.radici[0]+"|"+id]||0;});
     if(imp<=-3*gr.length)return;  /* segnato fuori tema per tutte le parole della domanda */
     out.push({b:b,presi:presi,p:p*(1+imp*.15/gr.length)+imp*.4});});
