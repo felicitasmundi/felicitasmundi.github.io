@@ -6974,11 +6974,18 @@ function intSistema(){
 function intCarica(){
   INT.errore="";
   if(!INT.aperti){INT.aperti={};INT.letti={};try{(JSON.parse(sessionStorage.getItem("fm-int-aperti")||"[]")).forEach(function(k){INT.aperti[k]=1;});}catch(e){}}
-  var media=db.from("integrator_media").select("id,nodo_id,percorso,nome,tipo,creato_il").order("creato_il").limit(5000).then(function(r){
+  var media=tutteLeRighe("integrator_media","id,nodo_id,percorso,nome,tipo,creato_il",["creato_il","id"]).then(function(r){
     INT.media={};((r&&!r.error&&r.data)||[]).forEach(function(m){(INT.media[m.nodo_id]=INT.media[m.nodo_id]||[]).push(m);});},function(){INT.media={};});
   var gruppi=db.rpc("fm_integrator_gruppi").then(function(r){var g=(r&&!r.error&&r.data)||{};INT.gruppi={};
     (g.gruppi||[]).forEach(function(x){INT.gruppi[x.id]=x;});INT.sezG=g.sezioni||{};},function(){INT.gruppi={};INT.sezG={};});
-  return db.from("integrator_nodi").select("id,padre_id,ordine,tipo,sezione,capitolo_id,riga_id,titolo,testo,nota,link,allegato,chi_id,livello,stato,creato_da").order("ordine").limit(20000).then(function(r){
+  /* 23/12/2026 · la banca dati dà al massimo 1000 righe per volta: l'albero ne ha di più, quindi si legge a pagine finché finisce
+     (prima le voci delle ultime parti restavano fuori e Logistica sembrava vuota) */
+  function tutteLeRighe(tab,col,ord){var tutte=[];
+    function pagina(da){var q=db.from(tab).select(col);ord.forEach(function(o){q=q.order(o);});
+      return q.range(da,da+999).then(function(r){if(!r||r.error)return r;tutte=tutte.concat(r.data||[]);
+        if((r.data||[]).length===1000&&da<60000)return pagina(da+1000);return {data:tutte,error:null};});}
+    return pagina(0);}
+  return tutteLeRighe("integrator_nodi","id,padre_id,ordine,tipo,sezione,capitolo_id,riga_id,titolo,testo,nota,link,allegato,chi_id,livello,stato,creato_da",["ordine","id"]).then(function(r){
     if(!r||r.error){INT.errore=(r&&r.error&&(r.error.code==="42P01"||r.error.code==="PGRST205"))?"pronto":"rete";INT.nodi=null;return;}
     INT.nodi={};INT.figli={};
     r.data.forEach(function(n){INT.nodi[n.id]=n;(INT.figli[n.padre_id||""]=INT.figli[n.padre_id||""]||[]).push(n);});
