@@ -43,6 +43,8 @@ function vIntegrator(){
   var c=$("#corpo");abxChiudi();
   if(!intPuo()){c.innerHTML='<div class="abx"><h1>Integrator</h1><p class="abx-t">Si apre a chi lavora nella comunità: nucleo, ruoli, operatori e karma yoga.</p></div>';return;}
   if(!INT.spazio){try{INT.spazio=localStorage.getItem("fm-int-spazio")||"si";}catch(e){INT.spazio="si";}}
+  /* 23/12/2026 · da un'altra pagina: window.fmIntegratorRiga=<id della riga>;vai("integrator") apre il Sistema informativo su quella riga */
+  if(window.fmIntegratorRiga)INT.spazio="si";
   if(INT.spazio==="co"&&!io.nucleo)INT.spazio="si";
   INT.area=null;
   c.innerHTML='<div class="abx int">'+
@@ -166,9 +168,10 @@ function intAgenda(conFissa){
    I media nuovi vanno nello spazio file privato «integrator» (SQL 416): li vede chi vede la riga. */
 function intSistema(){
   var d=$("#int-dentro");if(!d)return;
-  if(INT.nodi&&!INT.errore){intDisegna();return;}
+  function poi(){var k=window.fmIntegratorRiga;window.fmIntegratorRiga=null;intDisegna();if(k&&INT.nodi&&INT.nodi[k])intMostra(k);}
+  if(INT.nodi&&!INT.errore){poi();return;}
   d.innerHTML='<p class="nota">Un momento…</p>';
-  intCarica().then(intDisegna);
+  intCarica().then(poi);
 }
 function intCarica(){
   INT.errore="";
