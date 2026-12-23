@@ -90,7 +90,7 @@ function domandaVai(e,t){
       var c=e.querySelector('[data-dm="'+x.getAttribute("data-no")+'"]');if(c)c.remove();x.parentNode.remove();
       if(!e.querySelector("[data-dm]")){var h2=e.querySelector(".cv-coll-t");if(h2)h2.outerHTML='<p class="nota">Nel Cervello non c\'è ancora un testo che risponde a questa domanda.</p>';}};});
     e.querySelectorAll("[data-dm]").forEach(function(x){x.onclick=function(){var b=r.brani[+x.getAttribute("data-dm")];if(!b||!window.fmLibro)return;dmImpara(r.gruppi,b,1);
-      if(b.nodo){vai("integrator");return;}
+      if(b.nodo){window.fmIntegratorRiga=b.nodo;vai("integrator");return;}  /* Integrator si apre su quella riga */
       if(b.riga&&window.fmLibro.apriCarta)window.fmLibro.apriCarta(b.cap,b.riga);else window.fmLibro.apriVoce(b.cap);};});
     var parole=r.gruppi.map(function(g){return g.parola;}).join(" ");
     if(parole&&typeof cvCollegate==="function")cvCollegate(e.querySelector(".dm-coll"),[parole],{nomeVoce:"",cerca:true});
