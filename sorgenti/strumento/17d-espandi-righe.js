@@ -22,6 +22,7 @@ var EXR_3D={
  testi:'<div class="exr-lb"><i class="exr-cop"></i><i class="exr-pg"></i><i class="exr-pg p2"></i><i class="exr-pg p3"></i><i class="exr-cop dx"></i></div>',
  insieme:'<div class="exr-or"><i class="exr-sch"></i><i class="exr-nu"></i>'+[0,1,2,3,4,5].map(function(i){return '<span class="exr-ox" style="--d:'+(-i*2)+'s"><span class="exr-oy"><i class="exr-pe"></i></span></span>';}).join("")+'</div>'};
 /* 22/12 Gab: la frase dell'USCI è la sua, parola per parola; dei corsi «per adesso lascia solo il corso Power Series»; «da gennaio» */
+/* 23/12 Gab: «Questi sono i nomi da mettere in assistenza spirituale su espandi»: Bhaktya Labhya das, Devaki Rupa DD, Akarsini Radhika DD (nomi spirituali, dell'USCI) */
 var EXR_USCI=[["L'USCI","Comunità Hare Krishna","L’USCI, sostiene la Comunità Hare Krishna in Italia, proponendo percorsi di spiritualità e Bhakti Yoga, online e in presenza",""],
  ["Da gennaio","Power Series","Il punto di partenza ideale. Serie di incontri dedicati ad accrescere la consapevolezza delle forze (power) che ci circondano, con l'obiettivo di imparare ad utilizzarle per favorire la nostra crescita personale.","Gratuito","Argomenti trattati: la natura, le abitudini, l’associazione, la meditazione, la mente, la conoscenza, la fede, la pazienza, la preghiera, il prasada.","usci_power_series"]];
 /* 21/12 00:10 · Gab: «Togli la visibilità del costo praticantato da espandi / Domani definiamo bene i costi».
@@ -44,7 +45,7 @@ function exrRighe(usci,oper){
    {i:"libro",n:"Prodotto extra",t:"Libri evolutivi",b:"Emporio",f:emp},
    {i:"goccia",n:"Prodotto extra",t:"Argento colloidale",b:"Emporio",f:emp},
    {i:"germoglio",n:"Prodotto extra",t:"Kit per iniziare col micro green",x:"Semi e terra",b:"Emporio",f:emp}]},
-  {el:"acqua",su:"Assistenza spirituale",t:"Con l'USCI",so:"Percorsi di spiritualità e Bhakti Yoga",s:usci},
+  {el:"acqua",su:"Assistenza spirituale",t:"Con l'USCI",so:"Bhaktya Labhya das · Devaki Rupa DD · Akarsini Radhika DD",s:usci},
   {el:"fuoco",su:"Assistenza comunitaria integrata",t:"Percorsi e trattamenti",so:"Con gli operatori provenienti dai Vicinati Felicitas",s:[
    {i:"cuore",n:"Per cominciare",t:"Primo ascolto",x:"20-30 minuti, con un Felicitatore",c:"Gratis",b:"Chiedi",f:ass},
    {i:"mani",n:"Seduta",t:"Una seduta di un'ora",x:"Uguale per tutti gli operatori, dal vivo o al telefono · Percorsi a pacchetto dopo la prima seduta",c:"80 €",b:"Chiedi",f:ass},
