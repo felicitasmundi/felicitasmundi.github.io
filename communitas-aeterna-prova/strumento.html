@@ -7476,12 +7476,60 @@ function intRadio(){
     '<div id="ab-dir"><button type="button" class="vai-dir" id="vai-dir">Vai in diretta adesso</button></div>'+
     '<button type="button" class="rd-vuoto" id="rd-prog">Programma una diretta</button>'+
     '<p class="rd-sez">In programma</p><div id="rd-l"><p class="nota">Un momento…</p></div>'+
+    '<p class="rd-sez">Registrazioni</p><div id="rd-reg"><p class="nota">Un momento…</p></div>'+
     (io.nucleo?'<p class="rd-sez">Chi può andare in diretta</p><div id="rd-perm"><p class="nota">Un momento…</p></div>':'')+
     '</div>',"radio");
   vaiDirettaLega();
   $("#rd-prog").onclick=rdProgramma;
   rdElenco();
+  rdRegistrazioni();
   if(io.nucleo)rdPermessi();
+}
+/* 24/12 (notte 1 delle 13 notti), Gab: «ho tre file, te li mando li monti e inserisci tutto dentro?» → la registrazione di una puntata
+   si carica da qui: le dirette per tutti degli ultimi 30 giorni già iniziate, con «Carica». Il file va nel deposito «dirette» (cartella
+   del villaggio, come fa la sala) e sulla diretta con fm_diretta_registrazione (SQL 335), che AGGIUNGE il file. Solo «per tutti»:
+   quella funzione toglie il team dalla diretta, quindi sulle dirette di team il tasto non c'è. */
+function rdRegistrazioni(){
+  var da=new Date(Date.now()-30*86400000).toISOString(),ora=new Date().toISOString();
+  db.from("orme").select("id,titolo,inizio_il,persona_id,orma_madre_id,orma_file(nome)").eq("tipo","diretta").eq("visibilita","pubblico").is("squadra_id",null)
+    .gte("inizio_il",da).lte("inizio_il",ora).or("persona_id.eq."+io.id+(io.nucleo?",visibilita.eq.pubblico":"")).order("inizio_il",{ascending:false}).limit(20)
+    .then(function(r){var box=$("#rd-reg");if(!box)return;
+      if(!r||r.error){box.innerHTML='<p class="nota">Non risponde, riprova tra poco.</p>';return;}
+      var l=r.data||[];
+      if(!l.length){box.innerHTML='<p class="nota">Nessuna diretta fatta.</p>';return;}
+      box.innerHTML=l.map(function(d){var f=d.orma_file||[];
+        return '<div class="rd-r"><div class="rd-t"><b>'+esc(d.titolo||"")+'</b><small>'+esc(rdQuando(d))+' · '+(f.length?esc(f.map(function(x){return x.nome;}).join(", ")):'senza registrazione')+'</small>'+
+          '<p class="dt-e" data-rd-e="'+esc(d.id)+'" aria-live="polite"></p></div>'+
+          '<button type="button" class="rd-l" data-rd-u="'+esc(d.id)+'">Carica</button></div>';}).join("")+
+        '<input type="file" id="rd-file" accept="audio/*,.mp3,.m4a" tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">';
+      var scelta=null,inp=$("#rd-file");
+      box.querySelectorAll("[data-rd-u]").forEach(function(b){b.onclick=function(){scelta=l.filter(function(x){return x.id===b.getAttribute("data-rd-u");})[0];inp.value="";inp.click();};});
+      inp.onchange=function(){var f=inp.files&&inp.files[0],d=scelta;if(!f||!d)return;rdCarica(d,f);};
+    },function(){var box=$("#rd-reg");if(box)box.innerHTML='<p class="nota">Non risponde, riprova tra poco.</p>';});
+}
+/* quanti secondi dura il file: lo dice il lettore del navigatore; se non lo sa, niente durata */
+function rdDurata(f){return new Promise(function(fine){try{var a=document.createElement("audio"),u=URL.createObjectURL(f),t=setTimeout(function(){fatto(null);},8000);
+  function fatto(v){clearTimeout(t);try{URL.revokeObjectURL(u);}catch(e){}fine(v);}
+  a.preload="metadata";a.onloadedmetadata=function(){fatto(isFinite(a.duration)&&a.duration>0?Math.round(a.duration):null);};a.onerror=function(){fatto(null);};a.src=u;}catch(e){fine(null);}});}
+function rdCarica(d,f){
+  var e=document.querySelector('[data-rd-e="'+d.id+'"]'),bb=document.querySelectorAll("[data-rd-u]");
+  function dice(t){if(e)e.textContent=t;}
+  function blocca(v){bb.forEach(function(b){b.disabled=v;});}
+  if(!d.orma_madre_id){dice("Questa diretta non ha un villaggio: non si può caricare.");return;}
+  var nome=String(f.name||"registrazione.mp3").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9._-]+/g,"-").replace(/-+\./g,".").replace(/^-+|-+$/g,"").slice(-80)||"registrazione.mp3";
+  /* il file caricato da qui è «la puntata»: il nome comincia sempre per «puntata-» (accordo col contenitore delle puntate nel Lunario) */
+  if(!/^puntata-/i.test(nome))nome="puntata-"+nome;
+  var dentro=d.orma_madre_id+"/"+nome;
+  blocca(true);dice("Carico il file…");
+  rdDurata(f).then(function(sec){
+    return db.storage.from("dirette").upload(dentro,f,{contentType:f.type||"audio/mpeg",upsert:false}).then(function(r){
+      if(r&&r.error&&!/already exists|duplicate/i.test(r.error.message||""))throw r.error;
+      return db.rpc("fm_diretta_registrazione",{p_diretta:d.id,p_indirizzo:"dirette/"+dentro,p_dimensione:f.size,p_secondi:sec,p_visibilita:"pubblico"});
+    });
+  }).then(function(x){blocca(false);
+    if(x&&x.error){dice(dtErr(x.error));return;}
+    cache.dirette=null;rdRegistrazioni();
+  },function(z){blocca(false);dice("Non caricata: "+((z&&z.message)||"riprova tra poco")+".");});
 }
 function rdElenco(){
   mieDiretteLeggi(30).then(function(l){var box=$("#rd-l");if(!box)return;
@@ -7594,6 +7642,7 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".rd .rd-sc{display:flex;gap:10px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:12px;border:1px solid rgba(212,175,106,.3);color:#F5F0E6;font-size:17px;cursor:pointer}"+
 ".rd .rd-sc:has(input:checked){border-color:#D4AF6A;background:rgba(212,175,106,.12)}.rd-sc input{margin-top:4px;accent-color:#D4AF6A}.rd-sc small{display:block;font-size:14px;color:rgba(245,240,230,.65)}"+
 ".rd-ok{width:100%;margin-top:12px;border-radius:99px}"+
+".rd-t .dt-e{margin:4px 0 0;font-size:15px;color:#E07A5F}.rd-t .dt-e:empty{display:none}"+
 "@media(min-width:768px){.rd-r{padding:14px 18px}}"+
 "</style>");
 /* ═══ CONTROLLO · terzo spazio di Integrator, solo nucleo · thread «Creare il pannello a righe del Cervello» · 17/12/2026 ═══
