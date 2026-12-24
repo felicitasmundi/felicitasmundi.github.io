@@ -238,7 +238,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     <div class="griglia" style="margin-top:12px"></div>
     <div class="vu" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="chi-parla"><div class="c" id="cp-c" style="display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--oro)">·</div><div><b id="cp-nome">nessuno sta parlando</b><small id="cp-sot">entra per sentire</small></div><span class="reg" id="reg-segno" style="display:none"><i></i>REC</span></div>
-    <div class="sot" id="reg-stato" style="display:none;margin-top:8px;color:#ff8a8a;position:relative"></div>
+    <div class="sot" id="reg-stato" style="display:none;margin-top:8px;position:relative"></div>
     <div id="ospite-dati" hidden style="display:flex;gap:8px;margin-top:12px;position:relative"><label>come ti chiami<input class="campo" id="osp-nome" maxlength="40" autocomplete="off" style="min-width:0;font:inherit;color:var(--avorio);outline:none"></label><label>da dove parli<input class="campo" id="osp-da" maxlength="40" autocomplete="off" style="min-width:0;font:inherit;color:var(--avorio);outline:none"></label></div>
     <div class="tasti" style="display:flex;gap:8px;margin-top:12px;position:relative"><button class="fm-tasto pieno" id="entra" style="flex:1;justify-content:center" data-s="entra nella diretta">Entra</button><button class="fm-tasto secondario" id="esci" hidden data-s="esci dalla diretta">Esci</button><button class="fm-tasto secondario" id="chiudi" hidden data-s="chiudi la diretta per tutti" style="color:var(--manca);border-color:rgba(180,87,74,.5)">Chiudi la diretta</button><button class="fm-tasto pieno" id="suono" hidden data-s="tocca per sentire" style="flex:1;justify-content:center">🔊 Tocca per sentire</button></div>
     <!-- 18/12, Gab «ok» (thread privacy): prima di entrare, ospite o entrato, si legge che la diretta è registrata; «Entra» è il tasto per continuare -->
@@ -617,31 +617,36 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   function mescola(track){ if(!ctx||!track||!track.mediaStreamTrack) return; try{ var n=ctx.createMediaStreamSource(new MediaStream([track.mediaStreamTrack])); n.connect(dest); sorgenti.push(n); }catch(e){} }
   /* 13 ott 23:07, Gab: «la diretta registrata deve essere in mp3, è in webm» → si registra direttamente in MP3 (lamejs, 128 kbps mono,
      codifica mentre si registra: poca memoria anche per un'ora). Se lamejs non si carica, resta il registratore del navigatore (webm/m4a). */
-  function finito(blob, tipo, est){ ultimo={blob:blob,tipo:tipo,secondi:Math.round((Date.now()-t0)/1000)}; var url=URL.createObjectURL(blob);
+  function finito(blob, tipo, est){ ultimo={blob:blob,tipo:tipo,secondi:Math.round((Date.now()-t0)/1000),reg:reg}; parti.push(ultimo); var url=URL.createObjectURL(blob);
     var nome=reg&&reg.nome?reg.nome:'diretta-'+new Date().toISOString().slice(0,16).replace(/[T:]/g,'-')+est; ultimo.nome=nome;
     $('reg-box').style.display='block'; $('reg-info').textContent=nome+' · '+Math.round(blob.size/1024)+' KB'; $('file-audio').src=url; $('file-scarica').href=url; $('file-scarica').download=nome; $('pubblica').disabled=false; $('pubblica').textContent='Pubblica nel Giornale'; $('pub-esito').textContent='';  salvaCopia(); }
   /* 20 ott 17:32, Gab: «ho schiacciato registra e poi ho messo scarica e non ho ancora iniziato a scaricare» →
      (1) appena si ferma, una copia sale da sola nel deposito della diretta (dirette/<villaggio>/), così non si perde chiudendo la pagina;
      (2) «Scarica il file» sul telefono apre la condivisione (iPhone: «Salva in File»), dove il download diretto non parte */
-  function salvaCopia(){ if(!ultimo||ultimo.salvato) return; var e=$('pub-esito'); e.textContent='Salvo una copia nel deposito…';
-    db.storage.from('dirette').upload(VILLAGGIO+'/'+ultimo.nome, ultimo.blob,{contentType:ultimo.tipo,upsert:false}).then(function(r){
-      if(r.error&&!/already exists|duplicate/i.test(r.error.message||'')) throw r.error; ultimo.salvato=true; e.textContent='Salvata nel deposito della diretta ('+ultimo.nome+').'; var r0=reg; if(r0){ var togli=function(){ if(r0.nomi.length) db.storage.from('dirette').remove(r0.nomi).then(function(){},function(){}); }; if(r0.coda.length) r0.dopo=togli; else togli(); } })
-    .catch(function(err){ e.textContent='La copia nel deposito non è salita ('+(err&&err.message?err.message:'—')+'). I pezzi da 30 secondi sono nel deposito; per sicurezza scarica anche il file.'; ultimo.salvato=!!(reg&&!reg.coda.length&&reg.nomi.length); }); }
+  /* 24/12: ogni parte tiene la SUA registrazione (u.reg). Prima si leggeva «reg» a invio finito: se intanto era partita la parte nuova,
+     venivano tolti i pezzi da 30 secondi della parte nuova e restavano quelli della vecchia. */
+  function salvaCopia(){ var u=ultimo; if(!u||u.salvato) return; var e=$('pub-esito'); e.textContent='Salvo una copia nel deposito…';
+    db.storage.from('dirette').upload(VILLAGGIO+'/'+u.nome, u.blob,{contentType:u.tipo,upsert:false}).then(function(r){
+      if(r.error&&!/already exists|duplicate/i.test(r.error.message||'')) throw r.error; u.salvato=true; e.textContent='Salvata nel deposito della diretta ('+u.nome+').'; var r0=u.reg; if(r0){ var togli=function(){ if(r0.nomi.length) db.storage.from('dirette').remove(r0.nomi).then(function(){},function(){}); }; if(r0.coda.length) r0.dopo=togli; else togli(); } })
+    .catch(function(err){ e.textContent='La copia nel deposito non è salita ('+(err&&err.message?err.message:'—')+'). I pezzi da 30 secondi sono nel deposito; per sicurezza scarica anche il file.'; u.salvato=!!(u.reg&&!u.reg.coda.length&&u.reg.nomi.length); }); }
   $('file-scarica').addEventListener('click',function(ev){ if(!ultimo) return; try{ var f=new File([ultimo.blob],ultimo.nome,{type:ultimo.tipo});
       if(navigator.canShare&&navigator.canShare({files:[f]})&&/iPhone|iPad|Android/i.test(navigator.userAgent)){ ev.preventDefault(); (SALVA_VERO||navigator.share.bind(navigator))({files:[f],title:ultimo.nome}).then(function(){ if(window.fmConta) window.fmConta('tasto','Salva registrazione'); },function(){}); } }catch(e){} });
   /* 20 ott 18:36, Gab: «l'ideale è che ci sia subito una registrazione della diretta quando si schiaccia registra e che rimanga nel database …
      fino a 25 megabyte» · 18:39 «Vai» → mentre registri, ogni 30 secondi un pezzo sale da solo nel deposito (dirette/<villaggio>/registrazioni/…):
      se la pagina si chiude si perdono al massimo gli ultimi 30 secondi. Tetto 25 MB a registrazione, qualità voce (mp3 64 kbps, circa 50 minuti). */
-  var TETTO=25*1024*1024, PEZZO_MS=30000, reg=null, pezziT=null;
+  /* 24/12 08:25 (notte 1 in onda), Gab: «25 mb è troppo poco, siamo a metà e tra poco finisce lo spazio della puntata» → supera il tetto del 20/10.
+     Una parte arriva a 48 MB (circa 1 ora e 40 a 64 kbps): una puntata sta in un file solo, sotto il limite di 50 MB per file del deposito.
+     Oltre, continua da sola in una parte nuova; «Pubblica nel Giornale» mette sulla diretta TUTTE le parti, in ordine. */
+  var TETTO=48*1024*1024, PEZZO_MS=30000, reg=null, pezziT=null, parti=[];
   function mmss(ms){ var s=Math.max(0,Math.floor(ms/1000)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
-  function regNuova(est,tipo){ var st=new Date().toISOString().slice(0,16).replace(/[T:]/g,'-'); reg={cartella:VILLAGGIO+'/registrazioni/diretta-'+st, nome:'diretta-'+st+est, est:est, tipo:tipo, n:0, coda:[], nomi:[], byte:0, fino:0, sale:false, errore:''}; regStato(); }
+  function regNuova(est,tipo){ var st=new Date().toISOString().slice(0,19).replace(/[T:]/g,'-');   /* 24/12: coi secondi, così due parti nate nello stesso minuto (rientro in sala) non prendono lo stesso nome */ reg={cartella:VILLAGGIO+'/registrazioni/diretta-'+st, nome:'diretta-'+st+est, est:est, tipo:tipo, n:0, coda:[], nomi:[], byte:0, fino:0, sale:false, errore:''}; regStato(); }
   function regPezzo(blob, finoA){ if(!reg||!blob||!blob.size) return; reg.n++; reg.byte+=blob.size; reg.coda.push({via:reg.cartella+'/pezzo-'+String(reg.n).padStart(3,'0')+reg.est, blob:blob, fino:finoA}); regStato(); regSali(); }
   function regSali(){ var r0=reg; if(!r0||r0.sale||!r0.coda.length) return; var p=r0.coda[0]; r0.sale=true;
     db.storage.from('dirette').upload(p.via,p.blob,{contentType:r0.tipo,upsert:false}).then(function(r){ if(r.error&&!/already exists|duplicate/i.test(r.error.message||'')) throw r.error;
       r0.sale=false; r0.errore=''; r0.coda.shift(); r0.nomi.push(p.via); r0.fino=p.fino; regStato(); regSali(); if(!r0.coda.length&&r0.dopo){ var f=r0.dopo; r0.dopo=null; f(); } })
     .catch(function(e){ r0.sale=false; r0.errore=(e&&e.message)||'—'; regStato(); setTimeout(regSali,5000); }); }
-  function regStato(){ var el=$('reg-stato'); if(!el||!reg) return; el.style.display='';
-    el.textContent='salvato fino a '+mmss(reg.fino)+' · '+(reg.byte/1048576).toFixed(1).replace('.',',')+' MB su 25'+(reg.coda.length?' · '+reg.coda.length+(reg.coda.length===1?' pezzo aspetta':' pezzi aspettano')+' la rete':'')+(reg.errore?' ('+reg.errore+')':''); }
+  function regStato(){ var el=$('reg-stato'); if(!el||!reg) return; el.style.display=''; el.style.color=reg.errore?'#ff8a8a':'';
+    el.textContent='salvato fino a '+mmss(reg.fino)+' · '+(reg.byte/1048576).toFixed(1).replace('.',',')+' MB su '+Math.round(TETTO/1048576)+(reg.coda.length?' · '+reg.coda.length+(reg.coda.length===1?' pezzo aspetta':' pezzi aspettano')+' la rete':'')+(reg.errore?' ('+reg.errore+')':''); }
   function avviaOrologio(){ clearInterval(orologio); orologio=setInterval(function(){ var t=mmss(Date.now()-t0); $('reg-segno').innerHTML='<i></i>REC '+t; $('b-rec').innerHTML='<i>■</i>ferma '+t; },1000); }
   function registra(){ if(!stanza) return;
     if(typeof lamejs==='undefined'&&!window.__lameNo){ dice('Un momento…'); var lj=document.createElement('script'); lj.src='/communitas-aeterna-prova/comune/lib/lamejs-1.2.0.js'; lj.onload=function(){ dice(''); registra(); }; lj.onerror=function(){ window.__lameNo=true; registra(); }; document.head.appendChild(lj); return; }
@@ -651,7 +656,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     if(typeof lamejs!=='undefined'){
       var enc=new lamejs.Mp3Encoder(1, ctx.sampleRate, 64), mp3=[], ora=[], byte=0, tap=ctx.createMediaStreamSource(dest.stream), proc=ctx.createScriptProcessor(4096,1,1), muto=ctx.createGain(); muto.gain.value=0;
       regNuova('.mp3','audio/mpeg');
-      proc.onaudioprocess=function(e){ var f=e.inputBuffer.getChannelData(0), n=f.length, s16=new Int16Array(n); for(var i=0;i<n;i++){ var v=Math.max(-1,Math.min(1,f[i])); s16[i]=v<0?v*32768:v*32767; } var out=enc.encodeBuffer(s16); if(out&&out.length){ var b=new Int8Array(out); mp3.push(b); ora.push(b); byte+=b.length; if(byte>=TETTO-64*1024&&rec&&rec.state==='recording'){ ferma(); chat_sys('■ arrivata a 25 MB: continua in una parte nuova'); setTimeout(function(){ if(stanza) registra(); },800); } } };
+      proc.onaudioprocess=function(e){ var f=e.inputBuffer.getChannelData(0), n=f.length, s16=new Int16Array(n); for(var i=0;i<n;i++){ var v=Math.max(-1,Math.min(1,f[i])); s16[i]=v<0?v*32768:v*32767; } var out=enc.encodeBuffer(s16); if(out&&out.length){ var b=new Int8Array(out); mp3.push(b); ora.push(b); byte+=b.length; if(byte>=TETTO-64*1024&&rec&&rec.state==='recording'){ ferma(); chat_sys('■ arrivata a '+Math.round(TETTO/1048576)+' MB: continua in una parte nuova'); setTimeout(function(){ if(stanza) registra(); },800); } } };
       tap.connect(proc); proc.connect(muto); muto.connect(ctx.destination);
       clearInterval(pezziT); pezziT=setInterval(function(){ if(!ora.length) return; var b=new Blob(ora,{type:'audio/mpeg'}); ora=[]; regPezzo(b, Date.now()-t0); },PEZZO_MS);
       rec={state:'recording', stop:function(){ rec.state='inactive'; clearInterval(pezziT); try{ tap.disconnect(); proc.disconnect(); muto.disconnect(); }catch(e){} var out=enc.flush(); if(out&&out.length){ var b=new Int8Array(out); mp3.push(b); ora.push(b); } if(ora.length){ regPezzo(new Blob(ora,{type:'audio/mpeg'}), Date.now()-t0); ora=[]; } finito(new Blob(mp3,{type:'audio/mpeg'}),'audio/mpeg','.mp3'); }};
@@ -662,7 +667,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     if(!tipo){ dice('Questo navigatore non sa registrare.',true); return; }
     var est=tipo.indexOf('mp4')>=0?'.m4a':'.webm';
     pezzi=[]; rec=new MediaRecorder(dest.stream,{mimeType:tipo,audioBitsPerSecond:64000}); regNuova(est,tipo.split(';')[0]);
-    rec.ondataavailable=function(e){ if(e.data&&e.data.size){ pezzi.push(e.data); regPezzo(e.data, Date.now()-t0); if(reg&&reg.byte>=TETTO-64*1024&&rec.state==='recording'){ ferma(); chat_sys('■ arrivata a 25 MB: continua in una parte nuova'); setTimeout(function(){ if(stanza) registra(); },800); } } };
+    rec.ondataavailable=function(e){ if(e.data&&e.data.size){ pezzi.push(e.data); regPezzo(e.data, Date.now()-t0); if(reg&&reg.byte>=TETTO-64*1024&&rec.state==='recording'){ ferma(); chat_sys('■ arrivata a '+Math.round(TETTO/1048576)+' MB: continua in una parte nuova'); setTimeout(function(){ if(stanza) registra(); },800); } } };
     rec.onstop=function(){ finito(new Blob(pezzi,{type:tipo}), tipo, est); };
     rec.start(PEZZO_MS); t0=Date.now(); $('reg-segno').style.display=''; $('b-rec').classList.add('on'); $('b-rec').innerHTML='<i class="ic">■</i><span id="rec-t">In registrazione 00:00</span>'; chat_sys('● la registrazione è partita: si salva da sola ogni 30 secondi');
     avviaOrologio(); }
@@ -672,14 +677,18 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   window.FM_SALA={ stanza:function(){ return stanza; }, io:function(){ return io; }, registra:function(){ return !!(rec&&rec.state==='recording'); }, mescola:function(t){ mescola(t); }, dice:function(t,m){ dice(t,m); }, chat:function(t){ chat_sys(t); } };
 
   /* la Diretta in Bacheca (SQL 55) */
-  $('pubblica').onclick=function(){ if(!ultimo) return; var e=$('pub-esito'); e.textContent='Carico il file…'; $('pubblica').disabled=true; var via='dirette/'+VILLAGGIO+'/'+ultimo.nome;
-    db.storage.from('dirette').upload(VILLAGGIO+'/'+ultimo.nome, ultimo.blob,{contentType:ultimo.tipo,upsert:false}).then(function(r){ if(r.error&&!/already exists|duplicate/i.test(r.error.message||'')) throw r.error; e.textContent='La metto nel Giornale…';   /* 23:14: se il file era già salito al primo tentativo, si va avanti */
+  /* 24/12: la puntata può essere in più parti (rientro in sala, parte oltre il tetto): si pubblicano tutte, in ordine, sulla stessa diretta */
+  function pubblicaParte(u, per){ var via='dirette/'+VILLAGGIO+'/'+u.nome;
+    return db.storage.from('dirette').upload(VILLAGGIO+'/'+u.nome, u.blob,{contentType:u.tipo,upsert:false}).then(function(r){ if(r.error&&!/already exists|duplicate/i.test(r.error.message||'')) throw r.error; $('pub-esito').textContent='La metto nel Giornale…';   /* 23:14: se il file era già salito al primo tentativo, si va avanti */
       /* 29/11 · Gab: «deve pubblicare su giornale» · «devo decidere se pubblicare per vicinati o per tutti» → la registrazione va sulla diretta stessa (SQL 335) */
-      var per=(document.querySelector('input[name="pub-per"]:checked')||{}).value||'pubblico';
-      if(/^[0-9a-f-]{36}$/i.test(CHIAVE_PUNTATA)) return db.rpc('fm_diretta_registrazione',{p_diretta:CHIAVE_PUNTATA,p_indirizzo:via,p_dimensione:ultimo.blob.size,p_secondi:ultimo.secondi,p_visibilita:per}).then(function(x){ if(x.error&&/fm_diretta_registrazione|function|schema/i.test(x.error.message||'')) return vecchia(); return x; });
+      if(/^[0-9a-f-]{36}$/i.test(CHIAVE_PUNTATA)) return db.rpc('fm_diretta_registrazione',{p_diretta:CHIAVE_PUNTATA,p_indirizzo:via,p_dimensione:u.blob.size,p_secondi:u.secondi,p_visibilita:per}).then(function(x){ if(x.error&&/fm_diretta_registrazione|function|schema/i.test(x.error.message||'')) return vecchia(); return x; });
       return vecchia();
-      function vecchia(){ return db.rpc('fm_pubblica_diretta',{p_villaggio:VILLAGGIO,p_titolo:PUNTATA.titolo,p_descrizione:$('chi').textContent+' · registrazione della diretta · trascrizione: la fai tu',p_indirizzo:via,p_dimensione:ultimo.blob.size,p_secondi:ultimo.secondi}); } })
-    .then(function(r){ if(r.error) throw r.error; ultimo.salvato=true; e.textContent='Pubblicata nel Giornale.'; $('pubblica').textContent='Pubblicata ✓'; })
+      function vecchia(){ return db.rpc('fm_pubblica_diretta',{p_villaggio:VILLAGGIO,p_titolo:PUNTATA.titolo,p_descrizione:$('chi').textContent+' · registrazione della diretta · trascrizione: la fai tu',p_indirizzo:via,p_dimensione:u.blob.size,p_secondi:u.secondi}); } })
+    .then(function(r){ if(r.error) throw r.error; u.salvato=true; u.pubblicata=true; }); }
+  $('pubblica').onclick=function(){ if(!ultimo) return; var e=$('pub-esito'); e.textContent='Carico il file…'; $('pubblica').disabled=true;
+    var per=(document.querySelector('input[name="pub-per"]:checked')||{}).value||'pubblico', da=parti.filter(function(u){ return !u.pubblicata; });
+    da.reduce(function(p,u){ return p.then(function(){ e.textContent='Carico il file…'; return pubblicaParte(u,per); }); },Promise.resolve())
+    .then(function(){ e.textContent='Pubblicata nel Giornale.'; $('pubblica').textContent='Pubblicata ✓'; })
     .catch(function(err){ $('pubblica').disabled=false; e.textContent='Non pubblicata: '+(err&&err.message?err.message:'—'); }); };
 
   document.querySelectorAll('.lingue button').forEach(function(b){ b.onclick=function(){ document.querySelectorAll('.lingue button').forEach(function(x){x.classList.remove('on')}); b.classList.add('on'); document.querySelectorAll('.pannello').forEach(function(p){ p.classList.toggle('vivo', p.id==='p-'+b.getAttribute('data-p')); }); }; });
