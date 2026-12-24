@@ -52,6 +52,7 @@ jobs:
           git ls-files -z | grep -zvE '^(\.github|sorgenti)/' | xargs -0 cp --parents -t _sito
           export FM_SUPABASE_CHIAVE=$(grep -oE 'sb_publishable_[A-Za-z0-9_-]+' "$FM_SUPABASE_CHIAVE_FILE" | head -1)
           python3 .github/controlli/giornale.py _sito
+          python3 .github/controlli/prodotti.py _sito
           python3 .github/controlli/voci.py _sito
           echo "FM_SITO=--sito $GITHUB_WORKSPACE/_sito" >> "$GITHUB_ENV"
       - name: Collaudo · ${{ matrix.vista }}

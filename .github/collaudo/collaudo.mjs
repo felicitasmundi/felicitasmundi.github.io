@@ -383,6 +383,53 @@ async function giroArticolo(browser, larg, id, cosa = 'articolo da link') {
   await ctx.close();
 }
 
+// 24/12: il link di un prodotto (/emporio/<nome>.html) apre da solo la sua scheda dentro l'app, con foto intera, Condividi in alto e i 5 tasti;
+// «← Emporio» riporta all'Emporio. Con --prodotto <nome> si prova quello, altrimenti il primo dell'elenco uscito col sito.
+async function prodottoDaProvare() {
+  const voluto = arg('prodotto', null);
+  let e = null;
+  try { e = SITO ? JSON.parse(fs.readFileSync(path.join(SITO, 'emporio', 'elenco.json'), 'utf8')) : await (await fetch(`${BASE}/emporio/elenco.json`)).json(); } catch {}
+  const nomi = e && e.pagine ? [...new Set(Object.values(e.pagine))] : [];
+  return voluto && nomi.includes(voluto) ? voluto : nomi[0] || null;
+}
+async function giroProdotto(browser, larg, nome) {
+  const dove = `${VISTA}/${larg} · prodotto da link`;
+  if (!nome) { avviso(dove, 'nessuna pagina di prodotto da provare'); return; }
+  const { ctx, page } = await apri(browser, larg, dove);
+  try {
+    await page.goto(`${BASE}/emporio/${nome}.html`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await page.waitForURL(/strumento\.html/, { timeout: 20000 });
+    const stato = () => { const f = page.frames().find(x => /\/emporio\.html/.test(x.url())); return f ? f.evaluate(() => {
+      const s = document.getElementById('scheda'), vis = e => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+      const i = s && s.querySelector('.sch-foto'), c = document.getElementById('sch-cond');
+      return { aperta: !!(s && !s.hidden), nome: ((s && s.querySelector('h2')) || {}).textContent || '', foto: !!(i && i.complete && i.naturalWidth > 0),
+        intera: !i || getComputedStyle(i).objectFit === 'contain', condividi: vis(c) && c.getBoundingClientRect().top < 200,
+        compra: !!(s && s.querySelector('.compra')), prodotti: document.querySelectorAll('#corpo .prod').length, largo: document.documentElement.scrollWidth > innerWidth + 2 };
+    }).catch(() => null) : null; };
+    const t0 = Date.now(); let s = null;
+    while (Date.now() - t0 < 20000) { s = await stato(); if (s && s.aperta && s.nome) break; await sleep(250); }
+    const ms = Math.max(0, Date.now() - t0 - 1500), sec = (ms / 1000).toFixed(1).replace('.', ',');
+    if (!s || !s.aperta || !s.nome) { rotto(dove, 'il link non apre la scheda del prodotto in 20 s'); await foto(page, `${VISTA}-${larg}-prodotto-errore`); await ctx.close(); return; }
+    if (ms > 5000) rotto(dove, `la scheda arriva in ${sec} s (oltre 5 s)`); else if (ms > 2000) avviso(dove, `la scheda arriva in ${sec} s (oltre 2 s)`);
+    await sleep(1500); s = await stato();
+    const tasti = await page.evaluate(() => [...document.querySelectorAll('#nav button')].filter(b => b.getBoundingClientRect().height > 0).length);
+    if (tasti !== 5) rotto(dove, `il menu ha ${tasti} tasti invece di 5`);
+    if (!s.condividi) rotto(dove, 'manca «Condividi» in alto nella scheda');
+    if (!s.intera) rotto(dove, 'la foto del prodotto è ritagliata');
+    if (!s.foto) avviso(dove, 'la foto del prodotto non si carica');
+    if (!s.compra) rotto(dove, 'nella scheda manca il tasto per comprare');
+    if (s.largo) rotto(dove, 'la scheda esce dallo schermo in larghezza');
+    await foto(page, `${VISTA}-${larg}-prodotto`);
+    await chiudiFinestre(page);
+    await page.frames().find(x => /\/emporio\.html/.test(x.url())).click('#sch-chiudi', { timeout: 8000 });
+    await sleep(800); s = await stato();
+    if (!s || s.aperta) rotto(dove, '«← Emporio» non chiude la scheda');
+    else if (!s.prodotti) rotto(dove, 'chiusa la scheda, l\'Emporio è vuoto');
+    fatti.push(`${dove}: scheda in ${sec} s`);
+  } catch (e) { rotto(dove, 'percorso interrotto: ' + String(e.message).split('\n')[0].slice(0, 160)); await foto(page, `${VISTA}-${larg}-prodotto-errore`); }
+  await ctx.close();
+}
+
 async function giroPagine(browser, larg) {
   for (const { p, rifatta } of PAGINE) {
     const dove = `pagina ${p} (${larg})`;
@@ -453,10 +500,13 @@ async function giroAcquista(browser) {
   const lar = Object.keys(LARGHEZZE);
   // 18/12: una larghezza alla volta. Tre browser insieme sulla stessa macchina si contendono il processore e le risposte
   // arrivano in 8-19 s (13 salti su 200 controlli); uno alla volta 0 su 180. Un telefono vero apre una pagina sola.
+  if (arg('solo', null) === 'prodotto') { const pr = await prodottoDaProvare(); for (const l of lar) await giroProdotto(browser, l, pr); await browser.close();
+    console.log([...rotti.map(x => 'ROTTO ' + x), ...avvisi.map(x => 'avviso ' + x), ...fatti].join('\n')); process.exit(rotti.length ? 1 : 0); }
   const articoli = [];
   for (const l of lar) articoli.push(await giroApp(browser, l));
   for (const [i, l] of lar.entries()) await giroArticolo(browser, l, articoli[i] || articoli.find(Boolean));
   { const passato = await articoloPassato(); if (passato) await giroArticolo(browser, 'telefono', passato, 'articolo di un giorno passato da link'); else avviso(VISTA, 'nessun articolo di un giorno passato da provare'); }
+  { const pr = await prodottoDaProvare(); for (const l of lar) await giroProdotto(browser, l, pr); }
   await giroCondividiApp(browser);
   await giroIndietro(browser);
   if (VISTA === 'ospite') { for (const l of lar) await giroPagine(browser, l); await giroAcquista(browser); }
