@@ -127,7 +127,7 @@ function vGiornale(){
     });
   });
   g4Riempi(da,a,questo);
-  g4VideoOggi();g4Cielo();g4Cervello(da,a,questo);g4Dirette(questo);g4Argomenti();g4Emporio(da,questo);
+  g4VideoOggi();g4Cielo();g4Cervello(da,a,questo);g4Dirette(questo);g4Argomenti();g4Emporio(da,questo);g4Radio();
   });
 }
 function mediaHTML(o,firme){
