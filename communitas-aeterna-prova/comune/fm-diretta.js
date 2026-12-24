@@ -24,6 +24,31 @@
   if (qui === "diretta-bozza.html") return;              /* la sala si governa da sola */
   var stanza = null, lasciando = false, tentativi = 0, parla = false, suoni = [], pill = null, segno = null, cssFatto = false;
 
+  /* 24/12, Gab (notte 1 in onda): «quando ho un altra pagina del sito aperta nel browser, se ricarico quella pagina mi fa saltare la diretta».
+     Succedeva perché ogni scheda col segno rientrava in sala con la stessa persona, e la sala butta fuori la copia vecchia (regola fissa 2).
+     Ora la diretta la tiene UNA scheda per volta (Web Locks del navigatore, nome «fm_diretta_scheda»): le altre schede aspettano e
+     subentrano solo quando quella si chiude, cambia pagina o lascia. Aspetta solo la scheda che si vede; quella nascosta riprova quando torna davanti.
+     La sala (diretta-bozza.html) la prende sempre, perché lì si entra con un tocco: allora questa striscia si fa da parte senza spegnere il segno. */
+  var SCHEDA = "fm_diretta_scheda", molla = null, attesa = null, persa = false;
+  function tieni(poi) {
+    if (molla) { poi(); return; }
+    if (!navigator.locks || !navigator.locks.request || typeof AbortController === "undefined") { poi(); return; }   /* navigatore senza Web Locks: come prima */
+    if (attesa || document.visibilityState !== "visible") return;
+    var io = attesa = new AbortController(), avuta = false;
+    try {
+      navigator.locks.request(SCHEDA, { signal: io.signal }, function () {
+        avuta = true; if (attesa === io) attesa = null; persa = false;
+        return new Promise(function (fine) { molla = function () { molla = null; fine(); }; poi(); });
+      }).catch(function () {
+        if (attesa === io) attesa = null;
+        if (avuta) { molla = null; persa = true; }           /* la sala, aperta in un'altra scheda, ha preso la diretta */
+        else if (!io.signal.aborted) poi();                  /* il navigatore non dà la chiusura: come prima */
+      });
+    } catch (e) { attesa = null; poi(); }
+  }
+  function nonAspettare() { if (attesa) { var a = attesa; attesa = null; try { a.abort(); } catch (e) { } } }
+  function lasciaScheda() { nonAspettare(); if (molla) molla(); }
+
   function leggi() { var g = null; try { g = JSON.parse(localStorage.getItem(CH) || "null"); } catch (e) { } if (!g || !g.t || Date.now() - g.t > 3 * 3600 * 1000) { try { localStorage.removeItem(CH); } catch (e) { } return null; } return g; }
   function salva() { try { localStorage.setItem(CH, JSON.stringify(segno)); } catch (e) { } }
   function dove() { return "diretta-bozza.html" + (segno && segno.puntata ? "?puntata=" + encodeURIComponent(segno.puntata) : ""); }
@@ -31,8 +56,9 @@
   function dice(t) { var a = $("tit"); if (!a) return; a.textContent = t || segno.titolo || "FelicitasMundi"; a.classList.toggle("esito", !!t); }
 
   /* avvia(): all'apertura della pagina, e quando torna dalla cache del navigatore — il segno può essere nato dopo */
-  window.FM_DIRETTA = { ferma: function () { lasciando = true; if (stanza) { try { stanza.disconnect(); } catch (e) { } } stanza = null; if (pill) { pill.remove(); pill = null; } },   /* la cornice: la sala si apre dentro, la striscia si fa da parte senza spegnere il segno */
-    avvia: function () { var g = leggi(); if (!g) return; if (pill && stanza) return; segno = g; if (!pill) costruisci(); lasciando = false; tentativi = 0; mostraPausa(); entra(); } };
+  window.FM_DIRETTA = { ferma: function () { lasciaScheda(); lasciando = true; if (stanza) { try { stanza.disconnect(); } catch (e) { } } stanza = null; if (pill) { pill.remove(); pill = null; } },   /* la cornice: la sala si apre dentro, la striscia si fa da parte senza spegnere il segno */
+    avvia: function () { var g = leggi(); if (!g) return; if (pill && stanza) return;
+      tieni(function () { var g = leggi(); if (!g) { lasciaScheda(); return; } if (pill && stanza) return; segno = g; if (!pill) costruisci(); lasciando = false; tentativi = 0; mostraPausa(); entra(); }); } };
 
   /* la pillola, in alto nella riga (o, senza riga, una striscia fissa in alto) */
   function costruisci() {
@@ -77,6 +103,7 @@
   function appDiretta(v) { try { if (window.FelicitasApp && typeof window.FelicitasApp.direttaAccesa === "function") window.FelicitasApp.direttaAccesa(!!v); } catch (e) { } }
   function spegni(t) { appDiretta(false); try { if (sveglia) sveglia.release(); } catch (e) { } sveglia = null;
     try { localStorage.removeItem(CH); } catch (e) { }
+    lasciaScheda();
     lasciando = true; if (stanza) { try { stanza.disconnect(); } catch (e) { } } stanza = null;
     try { if (navigator.mediaSession) navigator.mediaSession.playbackState = "none"; } catch (e) { }
     var q = pill; if (!q) return;
@@ -152,8 +179,9 @@
           if (lasciando) return;
           var R = LivekitClient.DisconnectReason || {};
           if (perche === R.ROOM_DELETED) { spegni("La diretta è chiusa."); return; }   /* chi coordina l'ha chiusa (15 ott) */
+          if (perche === R.DUPLICATE_IDENTITY && persa) { try { if (sveglia) sveglia.release(); } catch (e) { } sveglia = null; window.FM_DIRETTA.ferma(); return; }   /* 24/12: la sala è aperta in un'altra scheda: qui ci si fa da parte, il segno resta */
           if (perche === R.PARTICIPANT_REMOVED || perche === R.DUPLICATE_IDENTITY) { spegni("Sei fuori dalla sala."); return; }
-          if (tentativi++ < 3) { dice("Rientro…"); setTimeout(entra, 2500); } else dice("La sala non risponde.");
+          if (tentativi++ < 3) { dice("Rientro…"); setTimeout(entra, 2500); } else { dice("La sala non risponde."); lasciaScheda(); }
         });
         return sala.connect(d.dove, d.gettone).then(function () {
           tentativi = 0; dice(""); lettore(); mostraPausa(); tieniAcceso(); appDiretta(true);
@@ -169,7 +197,9 @@
 
   /* ogni tocco sblocca l'audio della sala, se il navigatore lo teneva fermo (15 ott) */
   document.addEventListener("pointerdown", function () { if (stanza && !stanza.canPlaybackAudio) stanza.startAudio().then(function () { if ($("suono")) $("suono").hidden = true; }).catch(function () { }); }, true);
-  window.addEventListener("pagehide", function () { lasciando = true; if (stanza) { try { stanza.disconnect(); } catch (e) { } } stanza = null; });
+  window.addEventListener("pagehide", function () { lasciando = true; if (stanza) { try { stanza.disconnect(); } catch (e) { } } stanza = null; lasciaScheda(); });
+  /* 24/12: la scheda che non tiene la diretta aspetta solo finché si vede */
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { if (!pill) window.FM_DIRETTA.avvia(); } else nonAspettare(); });
   window.addEventListener("pageshow", function (e) { if (e.persisted) window.FM_DIRETTA.avvia(); });
   window.FM_DIRETTA.avvia();
 })();
