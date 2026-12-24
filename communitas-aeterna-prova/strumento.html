@@ -32,8 +32,8 @@ Promise.all(['500 1em "Cormorant Garamond"','italic 500 1em "Cormorant Garamond"
 <script src="comune/fm-video.js?v=10221330"></script>
 <script src="comune/fm-installa.js?v=11020740"></script>
 <script src="comune/fm-notifiche.js?v=12121700"></script>
-<link rel="stylesheet" href="comune/libro-cervello.css?v=12201500">
-<script src="comune/libro-cervello.js?v=12231800"></script>
+<link rel="stylesheet" href="comune/libro-cervello.css?v=12241100">
+<script src="comune/libro-cervello.js?v=12241100"></script>
 <script src="comune/indice-link.js?v=12061500"></script>
 <script src="comune/fm-proposte-vicinato.js?v=11161200"></script>
 <script src="comune/fm-vicinati-espandi.js?v=11171000"></script>
@@ -1416,6 +1416,7 @@ function vCoscienza(){
               b.disabled=false;b.insertAdjacentHTML("afterend",'<p class="corr-e">'+esc((r&&!r.error&&r.data)||errore(r&&r.error))+'</p>');},
               function(x){b.disabled=false;alert(errore(x));});};});
         },function(){L.innerHTML='<p class="nota">Le versioni non si leggono adesso.</p>';});};},
+    collegate:function(el,testi,salta){if(typeof cvCollegate!=="function")return;salta.nomeVoce=testi[testi.length-1]||"";cvCollegate(el,testi,salta);},
     pagina:function(id){var ai=false; /* 4/12 SQL 349: etichetta AI */
       var pa=db.rpc("fm_card_ai",{p_righe:[id]}).then(function(r){ai=!!(r&&!r.error&&(r.data||[]).length);},function(){});
       return Promise.all([db.from("cervello_righe").select("testo,file,foto").eq("id",id).maybeSingle().then(function(q){
@@ -5524,7 +5525,7 @@ function cercaCategorie(){if(cercaCat)return Promise.resolve(cercaCat);if(!db)re
 function cercaHTML(){
   function ico(v){var b=document.querySelector('nav [data-v="'+v+'"] .ic');return b?b.innerHTML:"";}
   return '<div class="ce-cerca"><form id="cc-f" role="search"><label for="cc-q" class="cc-lab">Cerca nel Cervello</label>'+
-    '<div class="cc-riga"><input type="search" id="cc-q" placeholder="Una o più parole" autocomplete="off" value="'+esc(cercaStato.testo)+'"><button class="btn pieno" type="submit">Cerca</button></div></form>'+
+    '<div class="cc-riga"><input type="search" id="cc-q" placeholder="Una parola o una domanda" autocomplete="off" value="'+esc(cercaStato.testo)+'"><button class="btn pieno" type="submit">Cerca</button></div></form>'+
     /* 28/11 12:19, Gab: «non so se ha senso mettere sia i 5 elementi e le categorie di ricerca / mi crea confusione» → restano solo le categorie */
     '<div class="cc-filtri" id="cc-el" hidden>'+CERCA_EL.map(function(e){var n=(ELEMENTI.filter(function(x){return x[0]===e[0];})[0]||[e[0],e[0]])[1];
       return '<button type="button" class="cc-ch" data-el="'+e[0]+'" aria-pressed="'+(cercaStato.el===e[0])+'"><span class="cc-ic" aria-hidden="true">'+ico(e[1])+'</span>'+esc(n)+'</button>';}).join("")+'</div>'+
@@ -5560,7 +5561,28 @@ function cercaElementi(e,t){
     if(!document.body.contains(e)||t!==cercaStato.testo)return;
     if(!r||r.error||!Array.isArray(r.data)){e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';return;}
     if(!r.data.length){e.innerHTML='<p class="nota">Niente trovato con queste parole.</p>';return;}
-    var h="",azioni=[],copertine=[],foto=[];
+    cvDisegna(e,r.data,"");
+  },function(){if(document.body.contains(e))e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';});
+}
+/* 23/12/2026 · enciclopedia: «Voci collegate» in fondo a ogni voce e a ogni pagina del Cervello. Sono gli stessi risultati del Cerca
+   (stesse forme, stesso ordine dei cinque elementi) chiesti con il nome della voce; la voce stessa e le sue pagine restano fuori. */
+function cvCollegate(e,testi,salta){
+  var mia=String(salta.nomeVoce||"").trim().toLowerCase();
+  (function prova(i){if(i>=testi.length)return;
+    db.rpc("fm_cervello_cerca_elementi",{p_testo:testi[i],p_quanti:4}).then(function(r){
+      if(!document.body.contains(e))return;
+      var d=(r&&!r.error&&Array.isArray(r.data)?r.data:[]).filter(function(x){
+        if(salta.cerca&&x.tipo==="card")return false;
+        if(x.tipo==="voce")return x.id!==salta.voce&&String(x.titolo||"").trim().toLowerCase()!==mia;
+        /* le schede del Manuale nominano ogni funzione e ogni fase: tra le voci collegate farebbero solo rumore (nel Cerca restano) */
+        if(x.tipo==="card")return String(x.titolo||"").trim().toLowerCase()!==mia&&!/^Manuale ·/.test(String(x.titolo||""));
+        return true;});
+      if(!d.length){prova(i+1);return;}
+      cvDisegna(e,d,'<h2 class="cv-coll-t">Voci collegate</h2>');e.hidden=false;
+    },function(){});})(0);
+}
+function cvDisegna(e,dati,testa){
+    var r={data:dati},h=testa||"",azioni=[],copertine=[],foto=[];
     function act(o){azioni.push(o);return azioni.length-1;}
     function evid(t){return esc(String(t||"").replace(/\s+/g," ").trim()).replace(/\s+([,.;:!?])/g,"$1").replace(/«/g,"<mark>").replace(/»/g,"</mark>");}
     ["terra","acqua","fuoco","aria","etere"].forEach(function(k){var qui=r.data.filter(function(x){return x.elemento===k;});if(!qui.length)return;var el=CV_EL[k];
@@ -5596,10 +5618,11 @@ function cercaElementi(e,t){
       if(a.tipo==="prodotto"){vai("emporio");return;}
       if(a.tipo==="servizio"){vai("espandi");return;}
       vai("abitare");};});
-  },function(){if(document.body.contains(e))e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';});
 }
 function cercaVai(){
   var e=$("#cc-esito");if(!e)return;var t=cercaStato.testo;
+  /* 23/12/2026 · una domanda la prende il motore che sta nel telefono (pezzo 29a), una o due parole restano la ricerca di sempre */
+  if(t.length>=2&&db&&window.fmLibro&&vista==="coscienza"&&typeof domandaVai==="function"&&dmEDomanda(t)){domandaVai(e,t);return;}
   if(t.length>=2&&db&&window.fmLibro&&vista==="coscienza"){cercaElementi(e,t);return;}
   if(t.length<2){e.innerHTML='<p class="nota">Scrivi almeno due lettere.</p>';return;}
   if(!db){e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';return;}
@@ -5623,6 +5646,98 @@ function cercaVai(){
 
 /* in fondo a ogni cerchio, il ritorno ben visibile (Gab 20:16: «non c e il bottone per tornare indietro») */
 
+
+/* ═══ FAI UNA DOMANDA · il motore che sta nel telefono (23/12/2026) ═══
+   Nessuna intelligenza artificiale che scrive: il motore legge le voci e le pagine del Cervello che chi guarda può già vedere
+   (le stesse regole di accesso di sempre), le tiene in memoria nel telefono e, alla domanda, trova i brani veri che ne parlano,
+   li mette in ordine e li mostra così come sono scritti. Se non trova niente lo dice. Niente esce dal telefono oltre alla lettura. */
+var DM={pronto:null,brani:[],df:{},media:1,voci:{}};
+var DM_VUOTE={};("a ad al alla alle allo ai agli all c ce che chi ci cio come con cos cosa cose cui d da dal dalla dalle dai degli dei del dell della delle dello di dire dove e ed era essere fa faccio fare fra funziona funzionano gli ha hai hanno ho i il in io l la le lo loro ma me mi mio nei nel nell nella nelle no noi non o per perche piu po posso puo qual quale quali quando quanto quanti quella quello questa queste questi questo se sei serve servono si significa sono sta su sua sue sui sul sulla suo te ti tra trovare trovo tu tua tuo un una uno vi voi vuol vuole").split(" ").forEach(function(w){DM_VUOTE[w]=1;});
+/* parole diverse per la stessa cosa: valgono come una sola */
+var DM_SIN=[["cibo","alimento","alimenti","alimentazione","mangiare"],["giornale","lunario"],["negozio","emporio","bottega"],["corso","corsi","formazione","formazioni","lezione"],
+  ["aiuto","assistenza","supporto"],["costo","costa","prezzo","prezzi","pagare","pagamento"],["entrare","entro","accesso","iscrizione","iscriversi","registrarsi"],["operatore","operatori","felicitatore","felicitatori"],
+  ["villaggio","villaggi","comunita"],["pianta","piante","erba","erbe"],["rito","riti","celebrazione","celebrazioni","festa","feste"]];
+function dmPiano(s){s=String(s||"").toLowerCase();try{s=s.normalize("NFD").replace(/[\u0300-\u036f]/g,"");}catch(e){}return s;}
+/* la radice: «vicinato» e «vicinati» diventano la stessa parola */
+function dmRadice(w){if(w.length<=3)return w;var r=w.replace(/[aeiou]+$/,"");return r.length>=3?r:w;}
+function dmParole(s){return dmPiano(s).split(/[^a-z0-9]+/).filter(Boolean);}
+var DM_GRUPPO={};DM_SIN.forEach(function(g,i){g.forEach(function(w){DM_GRUPPO[dmRadice(dmPiano(w))]=i;});});
+function dmBrano(o){var c={},n=0;dmParole(o.testo).forEach(function(w){if(DM_VUOTE[w])return;var r=dmRadice(w);c[r]=(c[r]||0)+1;n++;});
+  o.c=c;o.n=n;o.t={};dmParole((o.titolo||"")+" "+(o.voce||"")).forEach(function(w){if(!DM_VUOTE[w])o.t[dmRadice(w)]=1;});
+  for(var k in c)DM.df[k]=(DM.df[k]||0)+1;DM.brani.push(o);}
+/* legge a pagine di 1000, perché ogni richiesta ne dà al massimo 1000 */
+function dmTutte(tabella,colonne,filtra){var out=[];
+  function giro(da){var q=db.from(tabella).select(colonne).order("id").range(da,da+999);if(filtra)q=filtra(q);
+    return q.then(function(r){if(!r||r.error)throw new Error("lettura");var d=r.data||[];out=out.concat(d);if(d.length===1000&&da<60000)return giro(da+1000);return out;});}
+  return giro(0);}
+function dmCarica(){if(DM.pronto)return DM.pronto;
+  DM.pronto=Promise.all([dmTutte("cervello_capitoli","id,titolo,descrizione,padre_id,sezione",function(q){return q.not("livello","is",null);}),dmTutte("cervello_righe","id,capitolo_id,testo")]).then(function(x){
+    var voci={};x[0].forEach(function(v){voci[v.id]=v;});DM.voci=voci;DM.brani=[];DM.df={};
+    /* anche la voce senza testo si trova dal suo nome */
+    x[0].forEach(function(v){dmBrano({cap:v.id,riga:null,voce:v.titolo,titolo:v.titolo,testo:v.descrizione||v.titolo,nudo:!v.descrizione});});
+    x[1].forEach(function(r){var v=voci[r.capitolo_id];if(!v)return;var l=String(r.testo||"").split("\n"),tit=(l.shift()||"").trim(),par=l.join("\n").split(/\n+/).map(function(p){return p.trim();}).filter(Boolean);
+      if(!par.length){dmBrano({cap:v.id,riga:r.id,voce:v.titolo,titolo:tit,testo:tit});return;}
+      /* un brano = uno o più capoversi vicini, finché si arriva a qualche riga */
+      var acc="";par.forEach(function(p,i){acc=acc?acc+" "+p:p;if(acc.length>=260||i===par.length-1){dmBrano({cap:v.id,riga:r.id,voce:v.titolo,titolo:tit,testo:acc});acc="";}});});
+    var tot=0;DM.brani.forEach(function(b){tot+=b.n;});DM.media=DM.brani.length?tot/DM.brani.length:1;
+    return DM;});
+  DM.pronto.catch(function(){DM.pronto=null;});
+  return DM.pronto;}
+/* la domanda diventa gruppi di radici: ogni gruppo è una parola con i suoi sinonimi */
+function dmDomanda(t){var gr=[],visti={};dmParole(t).forEach(function(w){if(DM_VUOTE[w]||w.length<2)return;var r=dmRadice(w);if(visti[r])return;visti[r]=1;
+    var g=DM_GRUPPO[r],rad=[r];if(g!==undefined)DM_SIN[g].forEach(function(s){var q=dmRadice(dmPiano(s));if(rad.indexOf(q)<0){rad.push(q);visti[q]=1;}});
+    gr.push({parola:w,radici:rad});});return gr;}
+/* quello che il motore impara resta nel telefono: un brano aperto sale per quelle parole, uno segnato «Non c'entra» scende.
+   Cambia solo l'ordine dei brani, mai i testi. */
+var DM_SA=null;
+function dmSa(){if(DM_SA)return DM_SA;try{DM_SA=JSON.parse(localStorage.getItem("fm-domanda-impara")||"{}")||{};}catch(e){DM_SA={};}return DM_SA;}
+function dmImpara(gr,b,quanto){var sa=dmSa(),id=b.riga||b.cap;gr.forEach(function(g){var k=g.radici[0]+"|"+id,v=(sa[k]||0)+quanto;sa[k]=Math.max(-6,Math.min(6,v));});
+  try{var ks=Object.keys(sa);if(ks.length>3000)ks.slice(0,ks.length-3000).forEach(function(k){delete sa[k];});localStorage.setItem("fm-domanda-impara",JSON.stringify(sa));}catch(e){}}
+function dmCerca(t){var gr=dmDomanda(t),N=DM.brani.length,out=[],sa=dmSa();if(!gr.length||!N)return {gruppi:gr,brani:[]};
+  DM.brani.forEach(function(b){var presi=0,p=0;
+    gr.forEach(function(g){var meglio=0;g.radici.forEach(function(r){var f=b.c[r]||0,inT=b.t[r]?1:0;if(!f&&!inT)return;
+        var idf=Math.log(1+(N-(DM.df[r]||0)+.5)/((DM.df[r]||0)+.5)),s=idf*(f*2.4)/(f+1.4*(.25+.75*b.n/DM.media))+inT*idf*1.2;if(s>meglio)meglio=s;});
+      if(meglio>0){presi++;p+=meglio;}});
+    if(!presi)return;
+    if(b.nudo)p*=.3;
+    var imp=0,id=b.riga||b.cap;gr.forEach(function(g){imp+=sa[g.radici[0]+"|"+id]||0;});
+    if(imp<=-3*gr.length)return;  /* segnato fuori tema per tutte le parole della domanda */
+    out.push({b:b,presi:presi,p:p*(1+imp*.15/gr.length)+imp*.4});});
+  var max=0;out.forEach(function(o){if(o.presi>max)max=o.presi;});
+  /* contano prima i brani che toccano più parole della domanda */
+  out=out.filter(function(o){return o.presi>=Math.max(1,max-1)&&o.presi*2>=gr.length;}).sort(function(a,b){return b.presi-a.presi||b.p-a.p;});
+  /* una voce senza pagine si mostra solo se l'indice di chi guarda la può aprire */
+  var apre=window.fmLibro&&window.fmLibro.haVoce;
+  var perPag={},scelti=[];out.forEach(function(o){var k=o.b.riga||o.b.cap;if(!o.b.riga&&apre&&!apre(o.b.cap))return;if((perPag[k]||0)>=1||scelti.length>=6)return;perPag[k]=1;scelti.push(o.b);});
+  return {gruppi:gr,brani:scelti};}
+function dmVia(cap){var out=[],v=DM.voci[cap],n=0;while(v&&n++<8){out.unshift(v.titolo);v=v.padre_id?DM.voci[v.padre_id]:null;}out.pop();return out.join(" › ");}
+function dmSegna(testo,gr){var rad={};gr.forEach(function(g){g.radici.forEach(function(r){rad[r]=1;});});
+  var t=String(testo||"").replace(/\s+/g," ").trim();if(t.length>420){var pos=-1;dmParole(t).some(function(w){if(rad[dmRadice(w)]){pos=dmPiano(t).indexOf(w);return true;}return false;});
+    var da=Math.max(0,pos-120);if(da>0)da=t.indexOf(" ",da)+1;var fine=Math.min(t.length,da+420);if(fine<t.length)fine=t.lastIndexOf(" ",fine);t=(da>0?"… ":"")+t.slice(da,fine)+(fine<t.length?" …":"");}
+  return esc(t).replace(/[A-Za-zÀ-ÖØ-öø-ÿ0-9]+/g,function(w){return rad[dmRadice(dmPiano(w))]&&!DM_VUOTE[dmPiano(w)]?"<mark>"+w+"</mark>":w;});}
+/* è una domanda se ha il punto di domanda, se comincia come una domanda o se è una frase di almeno tre parole */
+function dmEDomanda(t){return /\?/.test(t)||/^(che|chi|cos|cosa|come|dove|quando|perch|qual|quant)/i.test(t.trim())||t.trim().split(/\s+/).length>=3;}
+function domandaVai(e,t){
+  e.innerHTML='<p class="nota">Un momento…</p>';
+  dmCarica().then(function(){
+    if(!document.body.contains(e)||t!==cercaStato.testo)return;
+    var r=dmCerca(t),h="";
+    if(r.brani.length){h+='<h2 class="cv-coll-t">Nel Cervello</h2>';
+      r.brani.forEach(function(b,i){var via=dmVia(b.cap);
+        h+='<button type="button" class="cv-sc dm-b" data-dm="'+i+'"><span class="cv-vt"><b>'+esc(b.riga&&b.titolo?b.titolo:b.voce)+'</b><span>Apri ›</span></span>'+
+          '<small class="dm-via">'+esc(b.riga?(via?via+" › ":"")+b.voce:(via||"Voce dell'indice"))+'</small>'+(b.nudo?'':'<q>'+dmSegna(b.testo,r.gruppi)+'</q>')+'</button><div class="dm-no-r"><button type="button" class="dm-no" data-no="'+i+'">Non c\'entra</button></div>';});}
+    else h+='<p class="nota">Nel Cervello non c\'è ancora un testo che risponde a questa domanda.</p>';
+    h+='<div class="lc-coll dm-coll" hidden></div>';
+    e.innerHTML=h;
+    e.querySelectorAll("[data-no]").forEach(function(x){x.onclick=function(){var b=r.brani[+x.getAttribute("data-no")];if(!b)return;dmImpara(r.gruppi,b,-3);
+      var c=e.querySelector('[data-dm="'+x.getAttribute("data-no")+'"]');if(c)c.remove();x.parentNode.remove();
+      if(!e.querySelector("[data-dm]")){var h2=e.querySelector(".cv-coll-t");if(h2)h2.outerHTML='<p class="nota">Nel Cervello non c\'è ancora un testo che risponde a questa domanda.</p>';}};});
+    e.querySelectorAll("[data-dm]").forEach(function(x){x.onclick=function(){var b=r.brani[+x.getAttribute("data-dm")];if(!b||!window.fmLibro)return;dmImpara(r.gruppi,b,1);
+      if(b.riga&&window.fmLibro.apriCarta)window.fmLibro.apriCarta(b.cap,b.riga);else window.fmLibro.apriVoce(b.cap);};});
+    var parole=r.gruppi.map(function(g){return g.parola;}).join(" ");
+    if(parole&&typeof cvCollegate==="function")cvCollegate(e.querySelector(".dm-coll"),[parole],{nomeVoce:"",cerca:true});
+  },function(){if(document.body.contains(e))e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';});
+}
 /* ═══ LA LOGISTICA DEL VILLAGGIO ═══
    20 ott 12:16, Gab: «io non posso vendere fuori qualcosa che non faccio dentro […] cosa stiamo proponendo fuori lo dobbiamo avere dentro, al massimo del livello» · 12:21 «Ok».
    20 ott 07:11, Gab: il Cervello è il gestionale: «chi c'è, chi sta facendo cosa, quanti sono i prodotti in uscita, quanti sono i prodotti in entrata, chi è stato pagato».
