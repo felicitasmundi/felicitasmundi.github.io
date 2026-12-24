@@ -272,11 +272,20 @@ function empMisura(){var b=$("#emporio-box");if(!b||b.style.display==="none")ret
 function vEmporio(){
   var c=$("#corpo");c.innerHTML="";c.style.display="none";
   var b=$("#emporio-box");
-  if(!b){b=document.createElement("div");b.id="emporio-box";var ex="";try{var pg=new URLSearchParams(location.search).get("pagato");if(pg)ex+="&pagato="+encodeURIComponent(pg);if(/^#[a-z-]+$/.test(location.hash))ex+=location.hash;}catch(e){}
+  if(!b){b=document.createElement("div");b.id="emporio-box";var ex="";try{var pg=new URLSearchParams(location.search).get("pagato");if(pg)ex+="&pagato="+encodeURIComponent(pg);var pd=new URLSearchParams(location.search).get("scheda");if(pd&&/^[a-z0-9-]{1,80}$/.test(pd))ex+="&scheda="+pd;if(/^#[a-z-]+$/.test(location.hash))ex+=location.hash;}catch(e){}
     /* 12/12 «è già tutto app»: emporio.html aperto da solo porta qui (?v=emporio), col pagamento ricevuto e la famiglia della Stampa */
-    b.innerHTML='<iframe class="emp-in" src="emporio.html?c=12202300'+ex+'" title="Emporio"></iframe>';document.body.appendChild(b);window.addEventListener("resize",empMisura);}
+    b.innerHTML='<iframe class="emp-in" src="emporio.html?c=12242000'+ex+'" title="Emporio"></iframe>';document.body.appendChild(b);window.addEventListener("resize",empMisura);}
   b.style.display="";empMisura();
 }
+/* 24/12: da dentro l'app, apre l'Emporio sulla scheda di un prodotto (id, o il nome del suo indirizzo) */
+function fmProdotto(k){if(!/^[a-z0-9-]{1,80}$/.test(String(k||"")))return;var b=$("#emporio-box"),w=b&&b.querySelector("iframe");
+  if(!b){try{var u=new URL(location.href);u.searchParams.set("scheda",k);history.replaceState(history.state,"",u);}catch(e){}vai("emporio");
+    try{var u2=new URL(location.href);u2.searchParams.delete("scheda");history.replaceState(history.state,"",u2);}catch(e){}return;}
+  vai("emporio");try{if(w.contentWindow.FMScheda&&w.contentWindow.FMScheda.apri(k))return;}catch(e){}
+  w.src="emporio.html?c=12242000&scheda="+k;}
+window.fmProdotto=fmProdotto;
+/* 24/12: comprare un prodotto dalla pagina in cui si è: ogni [data-fm-compra="<prodotto>"] dentro l'app apre la scheda sopra la pagina */
+(function(){var s=document.createElement("script");s.src="comune/fm-compra.js?v=12242000";s.defer=true;document.head.appendChild(s);})();
 /* i link dell'app che portavano alla pagina emporio.html ora aprono l'Emporio dentro l'app */
 document.addEventListener("click",function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="emporio.html"]');if(!a||a.target==="_blank")return;ev.preventDefault();vai("emporio");});
 function vCoscienza(){
