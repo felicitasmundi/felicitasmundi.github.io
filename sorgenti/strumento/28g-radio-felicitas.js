@@ -42,7 +42,7 @@ function rfMaiuscola(t){t=String(t||"").trim();return t.charAt(0).toUpperCase()+
 function rfSerie(l){
   var per={},ord=[];
   l.forEach(function(x){var pz=String(x.titolo||"").split(" · "),ha=pz.length>1,k=ha?pz[0].trim():"";
-    var sot=String(x.sottotitolo||"").split(" · ").map(function(s){return s.trim();}).filter(Boolean);
+    var sot=String(x.sottotitolo||"").split(" · ").map(function(s){return s.trim();}).filter(function(s){return s&&!/^durata \d+:\d\d(:\d\d)?$/.test(s);});
     var p={id:x.id,quando:x.inizio_il,indirizzo:x.indirizzo,parti:rfParti(x),sopra:ha?rfMaiuscola(pz.slice(1).join(" · ")):"",nome:sot[0]||(ha?rfMaiuscola(pz.slice(1).join(" · ")):String(x.titolo||"Puntata")),sotto:sot.slice(1).join(" · "),conduce:rfConduce(k)};
     if(p.nome===p.sopra)p.sopra="";
     if(!per[k]){per[k]={nome:k,puntate:[]};ord.push(per[k]);}per[k].puntate.push(p);});

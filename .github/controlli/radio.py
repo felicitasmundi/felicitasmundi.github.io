@@ -59,7 +59,8 @@ def pagina(p, copertine):
     serie = pezzi[0].strip() if len(pezzi) > 1 else ""
     puntata = maiuscola(" · ".join(pezzi[1:])) if serie else str(p.get("titolo") or "Puntata")
     titolo = (serie + " · " if serie else "") + puntata
-    sotto = str(p.get("sottotitolo") or "").strip()
+    # la sala aggiunge la durata di ogni parte in coda al sottotitolo: qui non serve
+    sotto = " · ".join(x for x in (y.strip() for y in str(p.get("sottotitolo") or "").split(" · ")) if x and not re.fullmatch(r"durata \d+:\d\d(:\d\d)?", x))
     giorno = ""
     try:
         d = datetime.fromisoformat(str(p.get("inizio_il")).replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome"))
