@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Pagine delle puntate di «Radio Felicitas»: una per puntata, come in un podcast.
+
+Scrive <cartella>/radio/<id>.html: titolo, descrizione e copertina per l'anteprima quando il link
+si condivide (WhatsApp, Telegram...), e il rimando che apre subito l'app su quella puntata.
+Le puntate sono quelle uscite col sito (elenco RF_SITO nel pezzo 28g-radio-felicitas.js) piu' quelle
+che il database da' a tutti (fm_radio_elenco, SQL 449). La copertina e' quella della serie, altrimenti il Nexus.
+
+Uso: python3 .github/controlli/radio.py <cartella del sito da pubblicare>
+Variabili: FM_SUPABASE_URL, FM_SUPABASE_CHIAVE (la chiave pubblica che usa gia' l'app).
+Se il database non risponde, escono le pagine delle puntate del sito e non fa fallire.
+"""
+import html, json, os, re, sys, urllib.request
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from giornale import SITO, IMMAGINE_BASE, RADICE, MESI, misura
+
+PEZZO = os.path.join(RADICE, "sorgenti", "strumento", "28g-radio-felicitas.js")
+E = lambda s: html.escape(str(s or ""), quote=True)
+
+
+def dal_pezzo(nome):
+    with open(PEZZO, encoding="utf-8") as f:
+        m = re.search(r"/\*%s\*/(.*?)/\*%s\*/" % (nome, nome), f.read(), re.S)
+    return json.loads(m.group(1)) if m else []
+
+
+def dal_database():
+    url = os.environ.get("FM_SUPABASE_URL", "").rstrip("/")
+    chiave = os.environ.get("FM_SUPABASE_CHIAVE", "")
+    if not url or not chiave:
+        return []
+    try:
+        req = urllib.request.Request(url + "/rest/v1/rpc/fm_radio_elenco", data=b"{}", method="POST",
+            headers={"apikey": chiave, "Authorization": "Bearer " + chiave, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            d = json.load(r)
+        return d if isinstance(d, list) else []
+    except Exception:
+        return []
+
+
+def maiuscola(t):
+    t = str(t or "").strip()
+    return t[:1].upper() + t[1:]
+
+
+def pagina(p, copertine):
+    pid = p["id"]
+    pezzi = str(p.get("titolo") or "").split(" · ")
+    serie = pezzi[0].strip() if len(pezzi) > 1 else ""
+    puntata = maiuscola(" · ".join(pezzi[1:])) if serie else str(p.get("titolo") or "Puntata")
+    titolo = (serie + " · " if serie else "") + puntata
+    sotto = str(p.get("sottotitolo") or "").strip()
+    giorno = ""
+    try:
+        d = datetime.fromisoformat(str(p.get("inizio_il")).replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome"))
+        giorno = f"{d.day} {MESI[d.month - 1]} {d.year}"
+    except Exception:
+        pass
+    descr = " · ".join(x for x in (sotto, giorno, "Radio Felicitas") if x)
+    img = IMMAGINE_BASE
+    for regola, file in copertine:
+        if re.search(regola, serie, re.I) and os.path.isfile(os.path.join(RADICE, "communitas-aeterna-prova", file)):
+            img = f"{SITO}/communitas-aeterna-prova/{file}"
+            break
+    m = misura(img)
+    indirizzo = f"{SITO}/radio/{pid}.html"
+    app = f"/communitas-aeterna-prova/strumento.html?v=giornale&puntata={pid}"
+    return f"""<!doctype html>
+<html lang="it"><head>
+<meta charset="utf-8">
+<script>location.replace("{app}");</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{E(titolo)} · Radio Felicitas</title>
+<meta name="description" content="{E(descr)}">
+<link rel="canonical" href="{indirizzo}">
+<meta property="og:type" content="music.song">
+<meta property="og:site_name" content="FelicitasMundi">
+<meta property="og:locale" content="it_IT">
+<meta property="og:title" content="{E(titolo)}">
+<meta property="og:description" content="{E(descr)}">
+<meta property="og:url" content="{indirizzo}">
+<meta property="og:image" content="{E(img)}">
+<meta property="og:image:secure_url" content="{E(img)}">
+<meta property="og:image:type" content="{"image/png" if img.lower().endswith(".png") else "image/jpeg"}">
+{f'<meta property="og:image:width" content="{m[0]}">' + chr(10) + f'<meta property="og:image:height" content="{m[1]}">' if m else ""}
+<meta property="og:image:alt" content="{E(serie or "Radio Felicitas")}">
+<meta name="twitter:image" content="{E(img)}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/communitas-aeterna-prova/favicon-felicitas-48.png">
+<style>html{{background:#0a1430;color:#F5F0E6;font:18px/1.45 system-ui,sans-serif}}body{{margin:0;padding:32px 20px;text-align:center}}a{{color:#D4AF6A}}</style>
+</head><body>
+<noscript><h1>{E(titolo)}</h1><p>{E(descr)}</p><p><a href="{app}">Ascolta</a></p></noscript>
+</body></html>
+"""
+
+
+def main():
+    cartella = sys.argv[1] if len(sys.argv) > 1 else "_sito"
+    copertine = dal_pezzo("RF_COPERTINE")
+    viste, puntate = set(), []
+    for p in dal_pezzo("RF_SITO") + dal_database():
+        pid = str((p or {}).get("id") or "")
+        if re.fullmatch(r"[0-9a-f-]{36}", pid) and pid not in viste:
+            viste.add(pid)
+            puntate.append(p)
+    os.makedirs(os.path.join(cartella, "radio"), exist_ok=True)
+    for p in puntate:
+        with open(os.path.join(cartella, "radio", p["id"] + ".html"), "w", encoding="utf-8") as f:
+            f.write(pagina(p, copertine))
+    print(f"Radio Felicitas: {len(puntate)} pagine di puntata")
+
+
+if __name__ == "__main__":
+    main()

@@ -7,7 +7,26 @@
 var G4_SERIE=[{titolo:/^13 notti sante/i,
   articolo:"strumento.html?v=giornale&articolo=66dd4af3-66f5-4f50-8e1c-fc553f16b200",
   prenota:"strumento.html?v=giornale&articolo=66dd4af3-66f5-4f50-8e1c-fc553f16b200#prenota",
-  dona:"https://buy.stripe.com/aFadRa6IQ58ugF80EF5EY0A"}];
+  dona:"https://buy.stripe.com/aFadRa6IQ58ugF80EF5EY0A",
+  elenco:"fm_dirette_13_notti"}];
+/* Le puntate già andate in onda restano nel giro della loro serie, con l'ascolto sulla slide: alla fine la serie si sfoglia tutta.
+   Subito quelle uscite col sito; poi, senza far aspettare la pagina, l'elenco della serie e le registrazioni di «Radio Felicitas». */
+function g4Passate(questo){
+  var base=(typeof RF_SITO!=="undefined"?RF_SITO:[]).filter(function(d){return g4Serie(d.titolo);});
+  if(!g4Passate.l)g4Passate.l=base;
+  if(g4Passate.p||typeof rfElenco!=="function")return g4Passate.l;
+  var el=G4_SERIE.filter(function(s){return s.elenco;}).map(function(s){return db.rpc(s.elenco).then(function(r){return r&&!r.error&&Array.isArray(r.data)?r.data:[];},function(){return [];});});
+  g4Passate.p=Promise.all([rfElenco()].concat(el)).then(function(w){
+    var per={},tutte=[];
+    w[0].concat([].concat.apply([],w.slice(1))).forEach(function(d){if(!d||!d.id||!d.inizio_il||!g4Serie(d.titolo))return;
+      if(!per[d.id]){per[d.id]={id:d.id,titolo:d.titolo,sottotitolo:d.sottotitolo||"",inizio_il:d.inizio_il,indirizzo:d.indirizzo||""};tutte.push(per[d.id]);}
+      else{if(!per[d.id].indirizzo&&d.indirizzo)per[d.id].indirizzo=d.indirizzo;if(!per[d.id].sottotitolo&&d.sottotitolo)per[d.id].sottotitolo=d.sottotitolo;}});
+    var prima=JSON.stringify(g4Passate.l);g4Passate.l=tutte;
+    setTimeout(function(){g4Passate.p=null;},3e5);
+    if(JSON.stringify(tutte)!==prima&&vista==="giornale"&&giorno===questo)g4Dirette(questo);
+  },function(){g4Passate.p=null;});
+  return g4Passate.l;
+}
 function g4Serie(t){return G4_SERIE.filter(function(x){return x.titolo.test(String(t||""));})[0]||null;}
 function g4Dirette(questo){
   var B=$("#g4-dir");if(!B||!db)return;
@@ -16,14 +35,17 @@ function g4Dirette(questo){
     var B=$("#g4-dir");
     if(vista!=="giornale"||giorno!==questo||!B)return;
     var l=(r&&!r.error&&Array.isArray(r.data))?r.data.filter(function(d){return d&&d.id&&d.inizio_il;}):[];
-    if(!l.length){B.innerHTML="";B.hidden=true;return;}
     var ora=Date.now(),oggi=new Date();oggi.setHours(0,0,0,0);
+    var inL={};l.forEach(function(d){inL[d.id]=1;});
+    var pas=g4Passate(questo).filter(function(d){return !inL[d.id]&&new Date(d.inizio_il).getTime()<=ora;}).sort(function(a,b){return new Date(a.inizio_il)-new Date(b.inizio_il);});
+    if(!l.length&&!pas.length){B.innerHTML="";B.hidden=true;return;}
     var giornoSl=function(t){var d=new Date(t),g=new Date(d);g.setHours(0,0,0,0);var n=Math.round((g-oggi)/864e5);
       var x=n===0?"Oggi":n===1?"Domani":d.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Rome"});return x.charAt(0).toUpperCase()+x.slice(1);};
     var oraSl=function(t){return new Date(t).toLocaleTimeString("it-IT",{hour:"numeric",minute:"2-digit",timeZone:"Europe/Rome"});};
     /* 18/12 · Gab: «vorrei delle slide col nome della puntata o dell argomento»: una slide per diretta, si scorre di lato.
        In grande il sottotitolo (l'argomento della puntata; per le 13 notti «Arcano · segno»: l'Arcano in grande, il segno sotto), sopra il titolo, sotto giorno e ora. */
-    var se0=l.map(function(d){return g4Serie(d.titolo);}).filter(Boolean)[0]||null,nomeSe=se0?String(l.filter(function(d){return g4Serie(d.titolo);})[0].titolo).split(" · ")[0]:"";
+    var conSe=l.concat(pas).filter(function(d){return g4Serie(d.titolo);}),se0=conSe.length?g4Serie(conSe[0].titolo):null,nomeSe=se0?String(conSe[0].titolo).split(" · ")[0]:"";
+    var giroEra=B.querySelector(".g4-dir-ser"),eraX=giroEra?giroEra.scrollLeft:null,legare=[];
     var eOggi=function(t){var g=new Date(t);g.setHours(0,0,0,0);return g.getTime()===oggi.getTime();};
     clearTimeout(g4Dirette.t);
     var pross=l.map(function(d){return new Date(d.inizio_il).getTime();}).filter(function(t){return t>ora&&t-ora<864e5;}).sort(function(a,b){return a-b;})[0];
@@ -38,14 +60,28 @@ function g4Dirette(questo){
           (og?'<a class="g4-dir-e g4-dir-entra" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra in diretta ›</a>':'')+'</article>';};
         /* 24/12 · Gab: una diretta che «non c'entra nulla con le 13 notti» è finita «nei quadranti delle 13 notti»:
            sotto il nome della serie stanno solo le sue puntate, coi suoi tasti; le altre dirette per tutti hanno il loro giro, a parte, sopra. */
-        var giro=function(x){return x.length?'<div class="g4-dir-giro" tabindex="0">'+x.map(sl).join("")+'</div>'+
-          (x.length>1?'<div class="g4-dir-punti" aria-hidden="true">'+x.map(function(_,i){return '<i'+(i?'':' class="su"')+'></i>';}).join("")+'</div>':''):'';};
+        /* una puntata già andata in onda: stessa slide, col giorno; se la registrazione c'è, Condividi in alto e l'ascolto sotto */
+        var slP=function(d){var x=typeof rfTrova==="function"?rfTrova([d],d.id):null;if(!x)return "";var q=x.p,ha=!!d.indirizzo;if(ha)legare.push(x);
+          return '<article class="g4-dir-sl g4-dir-fatta">'+(ha?'<button type="button" class="abx-cond g4-dir-cond" data-rf-cond="'+esc(d.id)+'">Condividi</button>':'')+
+            (q.sopra?'<p class="g4-dir-k">'+esc(q.sopra)+'</p>':'')+'<h4 class="g4-dir-n">'+esc(q.nome)+'</h4>'+(q.sotto?'<p class="g4-dir-z">'+esc(q.sotto)+'</p>':'')+
+            '<p class="g4-dir-q">'+esc(giornoSl(d.inizio_il))+'</p>'+
+            (ha?'<div class="rf rf-voce"><div class="rf-sl" data-rf="'+esc(d.id)+'">'+rfComandi(q)+'</div></div>':'')+'</article>';};
+        var giro=function(x,prima){prima=prima||[];var n=prima.length+x.length;return n?'<div class="g4-dir-giro'+(prima.length?' g4-dir-ser':'')+'" tabindex="0">'+prima.map(slP).join("")+x.map(sl).join("")+'</div>'+
+          (n>1?'<div class="g4-dir-punti" aria-hidden="true">'+prima.concat(x).map(function(_,i){return '<i'+(i?'':' class="su"')+'></i>';}).join("")+'</div>':''):'';};
         var ser=l.filter(function(d){return g4Serie(d.titolo);}),alt=l.filter(function(d){return !g4Serie(d.titolo);});
         return giro(alt)+
-          (se0?'<a class="g4-dir-serie'+(alt.length?' g4-dir-dopo':'')+'" href="'+esc(se0.articolo)+'"><span>'+esc(nomeSe)+'</span><b aria-hidden="true">›</b></a>':'')+giro(ser)+
+          (se0?'<a class="g4-dir-serie'+(alt.length?' g4-dir-dopo':'')+'" href="'+esc(se0.articolo)+'"><span>'+esc(nomeSe)+'</span><b aria-hidden="true">›</b></a>':'')+giro(ser,pas)+
           (se0?'<div class="g4-dir-tasti"><a class="g4-dir-pr" href="'+esc(se0.prenota)+'">Prenota</a>'+
             '<a class="g4-dir-do" href="'+esc(se0.dona)+'" target="_blank" rel="noopener noreferrer">Donazione</a></div>':'');})()+'</section>';
     B.hidden=false;
+    legare.forEach(function(x){var c=B.querySelector('.rf-sl[data-rf="'+x.p.id+'"]'),cd=B.querySelector('[data-rf-cond="'+x.p.id+'"]');
+      if(c)rfLega(c,x.p,x.s.nome);if(cd)cd.addEventListener("click",function(){rfCondividi(x.p,x.s.nome,cd);});});
+    if(legare.length){rfFirma(legare.map(function(x){return x.p;}));rfDisegna();}
+    /* il giro della serie si apre sulla diretta di oggi o sulla prossima; se la persona l'ha già scorso resta dov'era */
+    var gs=B.querySelector(".g4-dir-ser");
+    if(gs){var pr=gs.querySelector(".g4-dir-sl:not(.g4-dir-fatta)")||gs.querySelector(".g4-dir-sl:last-child");
+      if(eraX!=null)gs.scrollLeft=eraX;else if(pr)gs.scrollLeft+=pr.getBoundingClientRect().left-gs.getBoundingClientRect().left-(gs.clientWidth-pr.offsetWidth)/2;
+      gs.dispatchEvent(new Event("scroll"));}
     B.querySelectorAll(".g4-dir-giro").forEach(function(gi){var pp=gi.nextElementSibling,pu=pp&&pp.classList.contains("g4-dir-punti")?pp.querySelectorAll("i"):[];
       if(pu.length)gi.addEventListener("scroll",function(){var sl=gi.querySelector(".g4-dir-sl");if(!sl)return;
         var n=Math.round(gi.scrollLeft/(sl.offsetWidth+12));pu.forEach(function(x,i){x.classList.toggle("su",i===n);});},{passive:true});});
@@ -62,6 +98,7 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
   ".g4-dir .g4-dir-z{margin:-2px 0 6px;font:italic 500 21px/1.2 'Cormorant Garamond',Georgia,serif;color:var(--inchiostro);opacity:.9}"+
   ".g4-dir .g4-dir-sl .g4-dir-q{margin:auto 0 0;font:600 18px/1.35 var(--sans);color:var(--inchiostro)}.g4-dir .g4-dir-sl .g4-dir-q span{font-weight:400;opacity:.85}"+
   ".g4-dir .g4-dir-sl .g4-dir-e{margin-top:2px}"+
+  ".g4-dir .g4-dir-cond{align-self:flex-end;margin:0 0 4px}.g4-dir .g4-dir-fatta .rf-voce .rf-sl{margin-top:8px}"+
   ".g4-dir .g4-dir-serie{display:flex;align-items:baseline;gap:10px;margin:0 0 12px;text-decoration:none;font:600 34px/1.05 'Cormorant Garamond',Georgia,serif;color:#f3dca6}"+
   ".g4-dir .g4-dir-serie.g4-dir-dopo{margin-top:22px}"+
   ".g4-dir .g4-dir-serie b{font:600 24px var(--sans);color:var(--oro)}"+

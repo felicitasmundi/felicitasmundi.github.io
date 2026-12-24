@@ -3,11 +3,28 @@
    Una puntata nuova entra da sola quando la sua registrazione viene caricata. Si ascolta una puntata alla volta; il punto d'ascolto resta sul dispositivo. */
 var RF_PRIMA=[/^13 notti sante/i]; /* le serie che stanno davanti alle altre, in quest'ordine */
 var rfA=null,rfOra=null,rfFirme={},rfFirmeIl=0;
+/* Le puntate che escono insieme al sito: il file sta nella cartella radio/ e si ascolta senza passare dal deposito.
+   Se la stessa puntata arriva anche dall'elenco, vale questa. */
+var RF_SITO=/*RF_SITO*/[
+  {"id":"dee710c0-0b2e-4dc2-b6e1-dfc05007f151","titolo":"13 notti sante · notte 1","sottotitolo":"Il Matto · Capricorno","inizio_il":"2026-12-24T08:00:00+00:00","indirizzo":"radio/13-notti-sante-notte-1-2026-12-24.mp3"}
+]/*RF_SITO*/;
+/* la copertina di una serie, nella pagina della puntata e nell'anteprima del suo link (le altre: il Nexus) */
+var RF_COPERTINE=/*RF_COPERTINE*/[["^13 notti sante","documenti/anteprima-66dd4af3-66f5-4f50-8e1c-fc553f16b200.jpg"]]/*RF_COPERTINE*/;
+function rfCopertina(serie){var c=RF_COPERTINE.filter(function(x){return new RegExp(x[0],"i").test(serie||"");})[0];return c?c[1]:"anteprima-nexus.jpg";}
+/* Ogni puntata ha il suo link, come in un podcast: radio/<id>.html porta l'anteprima con la copertina e apre l'app su quella puntata sola. */
+var RF_DEEP=null;try{RF_DEEP=new URLSearchParams(location.search).get("puntata");if(!/^[0-9a-f-]{36}$/i.test(RF_DEEP||""))RF_DEEP=null;}catch(e){RF_DEEP=null;}
+function rfLink(p){return "https://app.felicitasmundi.com/radio/"+p.id+".html";}
+function rfCondividi(p,serie,b){
+  var t=(serie?serie+" · ":"")+(p.sopra||p.nome)+" · Radio Felicitas",u=rfLink(p);
+  if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
+  if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){b.textContent="Copiato";setTimeout(function(){b.textContent="Condividi";},1500);},function(){});
+}
 function rfElenco(){
   if(rfElenco.p&&Date.now()-rfElenco.il<3e5)return rfElenco.p;
   rfElenco.il=Date.now();
-  var p=rfElenco.p=db.rpc("fm_radio_elenco").then(function(r){if(!r||r.error||!Array.isArray(r.data)){if(rfElenco.p===p)rfElenco.p=null;return [];}
-    return r.data.filter(function(x){return x&&x.id&&x.indirizzo&&String(x.indirizzo).indexOf("dirette/")===0;});},function(){if(rfElenco.p===p)rfElenco.p=null;return [];});
+  var con=function(l){var ho={};RF_SITO.forEach(function(x){ho[x.id]=1;});return RF_SITO.concat(l.filter(function(x){return !ho[x.id];}));};
+  var p=rfElenco.p=db.rpc("fm_radio_elenco").then(function(r){if(!r||r.error||!Array.isArray(r.data)){if(rfElenco.p===p)rfElenco.p=null;return con([]);}
+    return con(r.data.filter(function(x){return x&&x.id&&x.indirizzo&&String(x.indirizzo).indexOf("dirette/")===0;}));},function(){if(rfElenco.p===p)rfElenco.p=null;return con([]);});
   return p;
 }
 function rfMaiuscola(t){t=String(t||"").trim();return t.charAt(0).toUpperCase()+t.slice(1);}
@@ -29,8 +46,10 @@ function rfPosti(){try{return JSON.parse(localStorage.getItem("fm_radio_punto")|
 function rfSegna(id,t){try{var p=rfPosti();if(t==null)delete p[id];else p[id]=Math.floor(t);localStorage.setItem("fm_radio_punto",JSON.stringify(p));}catch(e){}}
 /* gli indirizzi d'ascolto si chiedono in una volta sola, quando il riquadro sta per entrare nello schermo: così il tocco su «Ascolta» parte subito */
 function rfFirma(l){
-  var da=l.map(function(p){return p.indirizzo;}).filter(function(a){return !rfFirme[a];});
-  if(Date.now()-rfFirmeIl>18e6){rfFirme={};da=l.map(function(p){return p.indirizzo;});}
+  var dep=function(p){return String(p.indirizzo).indexOf("dirette/")===0;};
+  if(Date.now()-rfFirmeIl>18e6)rfFirme={};
+  l.forEach(function(p){if(!dep(p))rfFirme[p.indirizzo]=new URL(p.indirizzo,location.href).href;});
+  var da=l.filter(dep).map(function(p){return p.indirizzo;}).filter(function(a){return !rfFirme[a];});
   if(!da.length)return Promise.resolve(rfFirme);
   return db.storage.from("dirette").createSignedUrls(da.map(function(a){return a.slice(8);}),21600).then(function(r){
     ((r&&r.data)||[]).forEach(function(x){if(x&&x.signedUrl&&x.path)rfFirme["dirette/"+x.path]=x.signedUrl;});rfFirmeIl=rfFirmeIl||Date.now();return rfFirme;},function(){return rfFirme;});
@@ -60,6 +79,7 @@ function rfComandi(p){
 }
 function rfLega(c,p,serie){
   c.querySelector(".rf-b").addEventListener("click",function(){rfTocca(p,serie);});
+  var cd=c.querySelector(".rf-c");if(cd)cd.addEventListener("click",function(){rfCondividi(p,serie,cd);});
   var g=c.querySelector(".rf-g");
   g.addEventListener("input",function(){g.style.setProperty("--p",(g.max>0?g.value/g.max*100:0)+"%");});
   g.addEventListener("change",function(){if(rfOra&&rfOra.id===p.id&&rfA){rfA.currentTime=+g.value;rfAvanza();}});
@@ -96,24 +116,68 @@ function rfTocca(p,serie){
   rfFirma([p]).then(function(f){if(f[p.indirizzo])parti(f[p.indirizzo]);else rfErrore(p.id,true);});
 }
 /* prima il contenuto: l'elenco delle puntate si chiede solo quando il riquadro sta per entrare nello schermo, mai mentre si apre un articolo */
+if(RF_DEEP){
+  /* finché la puntata non è pronta la parte centrale resta vuota: niente Lunario prima della puntata (al massimo 10 s) */
+  document.documentElement.classList.add("rf-attesa");
+  var rfPronto=function(){document.documentElement.classList.remove("rf-attesa");};setTimeout(rfPronto,10000);
+  document.addEventListener("click",function(ev){if(RF_DEEP&&ev.target.closest&&ev.target.closest("#nav button"))rfEsci();},true);
+  (function(){
+    var k,mo,passo=function(){
+      var corpo=document.getElementById("corpo");if(!corpo)return;
+      if(!RF_DEEP){corpo.classList.remove("rf-solo");clearInterval(k);if(mo)mo.disconnect();return;}
+      /* per chi è entrato l'app parte su un'altra parte e passa al Lunario solo dopo aver letto chi è: si aspetta, senza perdere la puntata */
+      if(typeof vista!=="undefined"&&vista!=="giornale"){corpo.classList.remove("rf-solo");return;}
+      var B=document.getElementById("g4-radio");if(!B)return;
+      corpo.classList.add("rf-solo");
+      if(!B.querySelector(".rf-pag"))rfMostra();
+    };
+    k=setInterval(passo,250);
+    try{mo=new MutationObserver(passo);var oss=function(){var c=document.getElementById("corpo");if(c)mo.observe(c,{childList:true});else setTimeout(oss,100);};oss();}catch(e){}
+  })();
+}
 function g4Radio(){
   var B=$("#g4-radio");if(!B||!db)return;
   if(g4Radio.oss){g4Radio.oss.disconnect();g4Radio.oss=null;}
-  if(!("IntersectionObserver" in window)){rfMostra();return;}
+  if(RF_DEEP||!("IntersectionObserver" in window)){rfMostra();return;}
   g4Radio.oss=new IntersectionObserver(function(v){if(v.some(function(x){return x.isIntersecting;})){g4Radio.oss.disconnect();g4Radio.oss=null;rfMostra();}},{rootMargin:"900px 0px"});
   g4Radio.oss.observe(B);
 }
+function rfGiorno(t){var d=new Date(t);return isNaN(d)?"":d.toLocaleDateString("it-IT",{day:"numeric",month:"long",year:d.getFullYear()===new Date().getFullYear()?undefined:"numeric",timeZone:"Europe/Rome"});}
+function rfTrova(l,id){var tr=null;rfSerie(l).forEach(function(s){s.puntate.forEach(function(p){if(p.id===id)tr={p:p,s:s};});});return tr;}
+/* la pagina di una puntata sola: Condividi in alto, copertina intera, i comandi d'ascolto, e la strada per tutte le altre */
+function rfPagina(x){
+  var B=$("#g4-radio");if(!B||vista!=="giornale"||!RF_DEEP)return;
+  var p=x.p,s=x.s,q=rfGiorno(p.quando),gia=B.querySelector('.rf-pag .rf-sl[data-rf="'+p.id+'"]');
+  if(!gia){
+    B.innerHTML='<div class="gz rf-gz"><section class="gz-lastra rf rf-pag" aria-label="Radio Felicitas"><div class="rf-su"><p class="gz-occ"><i></i>Radio Felicitas</p></div>'+
+      '<article class="rf-sl" data-rf="'+esc(p.id)+'"><button type="button" class="abx-cond rf-c">Condividi</button><img class="rf-cop" src="'+esc(rfCopertina(s.nome))+'" alt="'+esc(s.nome||"Radio Felicitas")+'">'+
+      (s.nome?'<h3 class="rf-h">'+esc(s.nome)+'</h3>':'')+(p.sopra?'<p class="rf-k">'+esc(p.sopra)+'</p>':'')+'<h4 class="rf-n">'+esc(p.nome)+'</h4>'+(p.sotto?'<p class="rf-z">'+esc(p.sotto)+'</p>':'')+
+      (q?'<p class="rf-q">'+esc(q)+'</p>':'')+rfComandi(p)+'</article>'+
+      '<button type="button" class="rf-tutte">Radio Felicitas ›</button></section></div>';
+    rfLega(B.querySelector(".rf-sl"),p,s.nome);
+    B.querySelector(".rf-tutte").addEventListener("click",function(){rfEsci();vGiornale();});
+    rfFirma([p]);
+  }
+  rfDisegna();
+  if(typeof rfPronto==="function")rfPronto();
+}
+function rfEsci(){
+  if(!RF_DEEP)return;RF_DEEP=null;var c=document.getElementById("corpo");if(c)c.classList.remove("rf-solo");if(typeof rfPronto==="function")rfPronto();
+  try{history.replaceState(history.state,"",location.pathname+"?v=giornale");}catch(e){}scrollTo(0,0);
+}
 function rfMostra(){
+  if(RF_DEEP){var qui=rfTrova(RF_SITO,RF_DEEP);if(qui){rfPagina(qui);return;}
+    var cerco=RF_DEEP;rfElenco().then(function(l){if(RF_DEEP!==cerco)return;var tr=rfTrova(l,cerco);if(tr)rfPagina(tr);else{rfEsci();if(vista==="giornale")vGiornale();}});return;}
   rfElenco().then(function(l){
     var B=$("#g4-radio");if(vista!=="giornale"||!B)return;
     if(!l.length){B.innerHTML="";rfMostra.serie=[];return;}
     var serie=rfSerie(l),tutte=[],diChi={};
-    var giorno=function(t){var d=new Date(t);return isNaN(d)?"":d.toLocaleDateString("it-IT",{day:"numeric",month:"long",year:d.getFullYear()===new Date().getFullYear()?undefined:"numeric",timeZone:"Europe/Rome"});};
+    var giorno=rfGiorno;
     B.innerHTML='<div class="gz rf-gz"><section class="gz-lastra rf" aria-label="Radio Felicitas"><p class="gz-occ"><i></i>Radio Felicitas</p>'+
       serie.map(function(s,n){
         return '<div class="rf-serie">'+(s.nome?'<h3 class="rf-h">'+esc(s.nome)+'</h3>':(serie.length>1?'<h3 class="rf-h">Altre puntate</h3>':''))+
           '<div class="rf-giro" tabindex="0">'+s.puntate.map(function(p){tutte.push(p);diChi[p.id]=s.nome;var q=giorno(p.quando);
-            return '<article class="rf-sl" data-rf="'+esc(p.id)+'">'+(p.sopra?'<p class="rf-k">'+esc(p.sopra)+'</p>':'')+'<h4 class="rf-n">'+esc(p.nome)+'</h4>'+(p.sotto?'<p class="rf-z">'+esc(p.sotto)+'</p>':'')+
+            return '<article class="rf-sl" data-rf="'+esc(p.id)+'"><button type="button" class="abx-cond rf-c">Condividi</button>'+(p.sopra?'<p class="rf-k">'+esc(p.sopra)+'</p>':'')+'<h4 class="rf-n">'+esc(p.nome)+'</h4>'+(p.sotto?'<p class="rf-z">'+esc(p.sotto)+'</p>':'')+
               (q?'<p class="rf-q">'+esc(q)+'</p>':'')+
               rfComandi(p)+'</article>';}).join("")+'</div>'+
           (s.puntate.length>1?'<div class="rf-punti" aria-hidden="true">'+s.puntate.map(function(_,i){return '<i'+(i?'':' class="su"')+'></i>';}).join("")+'</div>':'')+'</div>';}).join("")+'</section></div>';
@@ -152,6 +216,10 @@ function rfGiornata(da,a){
   rfDisegna();
 }
 document.head.insertAdjacentHTML("beforeend","<style>"+
+  "html.rf-attesa #corpo{visibility:hidden}#corpo.rf-solo>:not(#g4-radio){display:none!important}"+
+  ".rf .rf-c{align-self:flex-end;margin:0 0 4px}.rf-voce .rf-c{display:none}"+
+  ".rf-pag .rf-sl{display:flex;flex-direction:column;gap:6px;margin-top:10px}.rf-pag .rf-cop{display:block;width:100%;height:auto;border-radius:14px;margin:6px 0 12px}.rf-pag .rf-h{margin:0}"+
+  ".rf .rf-tutte{margin-top:22px;min-height:48px;padding:0 22px;border-radius:99px;border:1px solid rgba(212,175,106,.5);background:transparent;color:var(--oro,#D4AF6A);font:600 18px var(--sans);cursor:pointer}"+
   ".rf-voce .rf-sl{display:block;margin-top:10px}.rf-voce .rf-sl .rf-b{margin-top:0}.onda .rf-voce span{display:inline}.onda .rf-voce .rf-b span{color:inherit!important;font-size:18px}.onda .rf-voce .rf-o{font-size:18px}"+
   ".rf-gz{padding-top:0}.rf .rf-serie+.rf-serie{margin-top:22px}"+
   ".rf .rf-h{margin:6px 0 12px;font:600 30px/1.1 'Cormorant Garamond',Georgia,serif;color:#f3dca6}"+
