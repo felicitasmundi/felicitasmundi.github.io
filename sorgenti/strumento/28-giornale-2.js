@@ -121,13 +121,14 @@ function vGiornale(){
       var gc=$("#g-corpo");
       gc.innerHTML=sez?sez+'<p class="finito">Hai visto tutto per '+(giorno===0?"oggi":"questo giorno")+'.</p>':
         '<p class="nota" style="padding:14px 0;text-align:center">'+(giorno>0?"Ancora niente in programma per questo giorno.":"Questo giorno non ha ancora niente.")+'</p>';
+      if(typeof rfGiornata==="function")rfGiornata(da,a);
       gc.querySelectorAll("[data-apri]").forEach(function(b){b.onclick=function(){apriF[b.getAttribute("data-apri")]=!apriF[b.getAttribute("data-apri")];vGiornale();};});
       gc.querySelectorAll("[data-art]").forEach(function(b){b.onclick=function(){apriA[b.getAttribute("data-art")]=!apriA[b.getAttribute("data-art")];vGiornale();};});
       legaVis(gc);
     });
   });
   g4Riempi(da,a,questo);
-  g4VideoOggi();g4Cielo();g4Cervello(da,a,questo);g4Dirette(questo);g4Argomenti();g4Emporio(da,questo);
+  g4VideoOggi();g4Cielo();g4Cervello(da,a,questo);g4Dirette(questo);g4Argomenti();g4Emporio(da,questo);g4Radio();
   });
 }
 function mediaHTML(o,firme){
@@ -160,7 +161,7 @@ function voce(x,firme){
   var firma=hhmm(x.t)+" · "+esc(TIPO_NOME[o.tipo]||o.tipo)+(chi?" · "+esc(chi):"");
   if(o.tipo==="diretta"&&direttaInOnda(o.id))return '<a class="onda" href="diretta-bozza.html?puntata='+encodeURIComponent(o.id)+'"><b>Diretta · ore '+hhmm(x.t)+'</b><p>'+esc(o.titolo||testo)+'</p>'+(o.titolo&&testo?'<span>'+esc(testo)+'</span>':'')+'<span>entra ›</span></a>';
   /* 14/11 Gab: «rimane la diretta non la stanza dove si è fatta la diretta» → finita: titolo, testo e registrazione, senza la sala */
-  if(o.tipo==="diretta")return '<div class="onda"><b>Diretta · ore '+hhmm(x.t)+'</b><p>'+esc(o.titolo||testo)+'</p>'+(o.titolo&&testo?'<span>'+esc(testo)+'</span>':'')+mediaHTML(o,firme)+visHTML(o)+'</div>';
+  if(o.tipo==="diretta")return '<div class="onda" data-rf-voce="'+esc(o.id)+'"><b>Diretta · ore '+hhmm(x.t)+'</b><p>'+esc(o.titolo||testo)+'</p>'+(o.titolo&&testo?'<span>'+esc(testo)+'</span>':'')+'<div class="rf-media">'+mediaHTML(o,firme)+'</div>'+visHTML(o)+'</div>';
   if(o.tipo==="articolo"){var lungo=testo.length>320,tutto=apriA[o.id];
     var imm=o.immagine_url&&/^(https:\/\/|giornale\/img\/)[^\s"'<>]+$/.test(o.immagine_url)?'<img class="art-img" src="'+esc(o.immagine_url)+'" alt="'+esc(o.immagine_alt||"")+'" decoding="async">':'';
     return '<article class="art">'+imm+(o.titolo?'<h5>'+esc(o.titolo)+'</h5>':'')+'<p class="firma">'+firma+'</p>'+linkHTML(link)+mediaHTML(o,firme)+

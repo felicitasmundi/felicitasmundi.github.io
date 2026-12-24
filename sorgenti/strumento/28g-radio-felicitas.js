@@ -1,0 +1,184 @@
+/* Lunario · «Radio Felicitas»: sotto gli articoli, tutte le puntate registrate delle dirette per tutti, raccolte per serie.
+   Legge fm_radio_elenco() (SQL 449), che risponde anche a chi non è entrato: una riga per puntata, con il file «puntata-…» da ascoltare.
+   Una puntata nuova entra da sola quando la sua registrazione viene caricata. Si ascolta una puntata alla volta; il punto d'ascolto resta sul dispositivo. */
+var RF_PRIMA=[/^13 notti sante/i]; /* le serie che stanno davanti alle altre, in quest'ordine */
+var rfA=null,rfOra=null,rfFirme={},rfFirmeIl=0;
+function rfElenco(){
+  if(rfElenco.p&&Date.now()-rfElenco.il<3e5)return rfElenco.p;
+  rfElenco.il=Date.now();
+  var p=rfElenco.p=db.rpc("fm_radio_elenco").then(function(r){if(!r||r.error||!Array.isArray(r.data)){if(rfElenco.p===p)rfElenco.p=null;return [];}
+    return r.data.filter(function(x){return x&&x.id&&x.indirizzo&&String(x.indirizzo).indexOf("dirette/")===0;});},function(){if(rfElenco.p===p)rfElenco.p=null;return [];});
+  return p;
+}
+function rfMaiuscola(t){t=String(t||"").trim();return t.charAt(0).toUpperCase()+t.slice(1);}
+/* «13 notti sante · notte 4» = serie «13 notti sante», puntata «Notte 4»; un titolo senza « · » è una puntata a sé */
+function rfSerie(l){
+  var per={},ord=[];
+  l.forEach(function(x){var pz=String(x.titolo||"").split(" · "),ha=pz.length>1,k=ha?pz[0].trim():"";
+    var sot=String(x.sottotitolo||"").split(" · ").map(function(s){return s.trim();}).filter(Boolean);
+    var p={id:x.id,quando:x.inizio_il,indirizzo:x.indirizzo,sopra:ha?rfMaiuscola(pz.slice(1).join(" · ")):"",nome:sot[0]||(ha?rfMaiuscola(pz.slice(1).join(" · ")):String(x.titolo||"Puntata")),sotto:sot.slice(1).join(" · ")};
+    if(p.nome===p.sopra)p.sopra="";
+    if(!per[k]){per[k]={nome:k,puntate:[]};ord.push(per[k]);}per[k].puntate.push(p);});
+  var t=function(p){return new Date(p.quando||0).getTime();};
+  ord.forEach(function(s){s.puntate.sort(function(a,b){return s.nome?t(a)-t(b):t(b)-t(a);});s.ultima=Math.max.apply(null,s.puntate.map(t));
+    s.posto=s.nome?RF_PRIMA.findIndex(function(r){return r.test(s.nome);}):-2;});
+  return ord.sort(function(a,b){var pa=a.posto===-2?1e6:a.posto===-1?1e3:a.posto,pb=b.posto===-2?1e6:b.posto===-1?1e3:b.posto;return pa-pb||b.ultima-a.ultima;});
+}
+function rfTempo(s){s=Math.max(0,Math.floor(s||0));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+":"+(m<10?"0":""):"")+m+":"+(x<10?"0":"")+x;}
+function rfPosti(){try{return JSON.parse(localStorage.getItem("fm_radio_punto")||"{}")||{};}catch(e){return {};}}
+function rfSegna(id,t){try{var p=rfPosti();if(t==null)delete p[id];else p[id]=Math.floor(t);localStorage.setItem("fm_radio_punto",JSON.stringify(p));}catch(e){}}
+/* gli indirizzi d'ascolto si chiedono in una volta sola, quando il riquadro sta per entrare nello schermo: così il tocco su «Ascolta» parte subito */
+function rfFirma(l){
+  var da=l.map(function(p){return p.indirizzo;}).filter(function(a){return !rfFirme[a];});
+  if(Date.now()-rfFirmeIl>18e6){rfFirme={};da=l.map(function(p){return p.indirizzo;});}
+  if(!da.length)return Promise.resolve(rfFirme);
+  return db.storage.from("dirette").createSignedUrls(da.map(function(a){return a.slice(8);}),21600).then(function(r){
+    ((r&&r.data)||[]).forEach(function(x){if(x&&x.signedUrl&&x.path)rfFirme["dirette/"+x.path]=x.signedUrl;});rfFirmeIl=rfFirmeIl||Date.now();return rfFirme;},function(){return rfFirme;});
+}
+function rfCarte(id){return [].slice.call(document.querySelectorAll('#corpo .rf-sl[data-rf="'+id+'"]'));}
+function rfDisegna(){
+  document.querySelectorAll("#corpo .rf-sl").forEach(function(c){var mia=rfOra&&c.getAttribute("data-rf")===rfOra.id,su=mia&&rfA&&!rfA.paused;
+    c.classList.toggle("on",!!mia);c.classList.toggle("suona",!!su);
+    var b=c.querySelector(".rf-b");if(b){b.setAttribute("aria-pressed",su?"true":"false");b.querySelector("span").textContent=su?"Pausa":"Ascolta";}
+    var r=c.querySelector(".rf-riga");if(r)r.hidden=!mia;});
+  rfAvanza();
+}
+function rfAvanza(){
+  if(!rfOra||!rfA)return;
+  var d=isFinite(rfA.duration)?rfA.duration:0,t=rfA.currentTime||0;
+  rfCarte(rfOra.id).forEach(function(c){var g=c.querySelector(".rf-g"),o=c.querySelector(".rf-o");
+    if(g&&!g.matches(":active")){g.max=d||1;g.value=Math.min(t,d||1);g.style.setProperty("--p",(d?t/d*100:0)+"%");}
+    if(o)o.textContent=rfTempo(t)+(d?" / "+rfTempo(d):"");});
+}
+function rfErrore(id,si){rfCarte(id).forEach(function(c){var e=c.querySelector(".rf-err");if(e)e.hidden=!si;});}
+/* i comandi d'ascolto di una puntata: gli stessi nel riquadro della radio e nella voce della puntata nella giornata */
+var RF_PLAY='<svg class="rf-i1" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg><svg class="rf-i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" fill="currentColor"/></svg>';
+function rfComandi(p){
+  return '<button type="button" class="rf-b" aria-pressed="false" aria-label="'+esc((p.sopra?p.sopra+" · ":"")+p.nome)+'">'+RF_PLAY+'<span>Ascolta</span></button>'+
+    '<div class="rf-riga" hidden><input type="range" class="rf-g" min="0" max="1" step="1" value="0" aria-label="Punto d\'ascolto"><span class="rf-o">0:00</span></div>'+
+    '<p class="rf-err" hidden>Non parte. Tocca di nuovo.</p>';
+}
+function rfLega(c,p,serie){
+  c.querySelector(".rf-b").addEventListener("click",function(){rfTocca(p,serie);});
+  var g=c.querySelector(".rf-g");
+  g.addEventListener("input",function(){g.style.setProperty("--p",(g.max>0?g.value/g.max*100:0)+"%");});
+  g.addEventListener("change",function(){if(rfOra&&rfOra.id===p.id&&rfA){rfA.currentTime=+g.value;rfAvanza();}});
+}
+function rfAudio(){
+  if(rfA)return rfA;
+  rfA=new Audio();rfA.preload="none";
+  var ultimo=0;
+  rfA.addEventListener("timeupdate",function(){
+    if(vista!=="giornale"){rfA.pause();return;}
+    rfAvanza();if(rfOra&&Math.abs(rfA.currentTime-ultimo)>5){ultimo=rfA.currentTime;rfSegna(rfOra.id,ultimo);}});
+  ["play","pause","loadedmetadata","durationchange"].forEach(function(e){rfA.addEventListener(e,function(){if(e==="pause"&&rfOra&&!rfA.ended)rfSegna(rfOra.id,rfA.currentTime);rfDisegna();});});
+  rfA.addEventListener("ended",function(){if(rfOra)rfSegna(rfOra.id,null);rfDisegna();});
+  rfA.addEventListener("error",function(){if(!rfOra)return;var id=rfOra.id;delete rfFirme[rfOra.indirizzo];rfOra=null;rfDisegna();rfErrore(id,true);});
+  return rfA;
+}
+function rfTocca(p,serie){
+  var a=rfAudio();rfErrore(p.id,false);
+  if(rfOra&&rfOra.id===p.id){if(a.paused)a.play().catch(function(){});else a.pause();return;}
+  var parti=function(u){
+    if(rfOra&&!a.ended&&a.currentTime>5)rfSegna(rfOra.id,a.currentTime);
+    rfOra={id:p.id,indirizzo:p.indirizzo};a.src=u;
+    var da=rfPosti()[p.id];if(da>5)a.addEventListener("loadedmetadata",function(){if(rfOra&&rfOra.id===p.id&&isFinite(a.duration)&&da<a.duration-10)a.currentTime=da;},{once:true});
+    a.play().catch(function(){});rfDisegna();
+    if("mediaSession" in navigator){try{
+      navigator.mediaSession.metadata=new MediaMetadata({title:(p.sopra?p.sopra+" · ":"")+p.nome,artist:"Radio Felicitas",album:serie||"FelicitasMundi",artwork:[{src:"casa/nexus.png",sizes:"256x256",type:"image/png"}]});
+      navigator.mediaSession.setActionHandler("play",function(){a.play().catch(function(){});});
+      navigator.mediaSession.setActionHandler("pause",function(){a.pause();});
+      navigator.mediaSession.setActionHandler("seekbackward",function(){a.currentTime=Math.max(0,a.currentTime-15);});
+      navigator.mediaSession.setActionHandler("seekforward",function(){a.currentTime=Math.min(a.duration||1e9,a.currentTime+30);});
+    }catch(e){}}
+  };
+  if(rfFirme[p.indirizzo])return parti(rfFirme[p.indirizzo]);
+  rfFirma([p]).then(function(f){if(f[p.indirizzo])parti(f[p.indirizzo]);else rfErrore(p.id,true);});
+}
+/* prima il contenuto: l'elenco delle puntate si chiede solo quando il riquadro sta per entrare nello schermo, mai mentre si apre un articolo */
+function g4Radio(){
+  var B=$("#g4-radio");if(!B||!db)return;
+  if(g4Radio.oss){g4Radio.oss.disconnect();g4Radio.oss=null;}
+  if(!("IntersectionObserver" in window)){rfMostra();return;}
+  g4Radio.oss=new IntersectionObserver(function(v){if(v.some(function(x){return x.isIntersecting;})){g4Radio.oss.disconnect();g4Radio.oss=null;rfMostra();}},{rootMargin:"900px 0px"});
+  g4Radio.oss.observe(B);
+}
+function rfMostra(){
+  rfElenco().then(function(l){
+    var B=$("#g4-radio");if(vista!=="giornale"||!B)return;
+    if(!l.length){B.innerHTML="";rfMostra.serie=[];return;}
+    var serie=rfSerie(l),tutte=[],diChi={};
+    var giorno=function(t){var d=new Date(t);return isNaN(d)?"":d.toLocaleDateString("it-IT",{day:"numeric",month:"long",year:d.getFullYear()===new Date().getFullYear()?undefined:"numeric",timeZone:"Europe/Rome"});};
+    B.innerHTML='<div class="gz rf-gz"><section class="gz-lastra rf" aria-label="Radio Felicitas"><p class="gz-occ"><i></i>Radio Felicitas</p>'+
+      serie.map(function(s,n){
+        return '<div class="rf-serie">'+(s.nome?'<h3 class="rf-h">'+esc(s.nome)+'</h3>':(serie.length>1?'<h3 class="rf-h">Altre puntate</h3>':''))+
+          '<div class="rf-giro" tabindex="0">'+s.puntate.map(function(p){tutte.push(p);diChi[p.id]=s.nome;var q=giorno(p.quando);
+            return '<article class="rf-sl" data-rf="'+esc(p.id)+'">'+(p.sopra?'<p class="rf-k">'+esc(p.sopra)+'</p>':'')+'<h4 class="rf-n">'+esc(p.nome)+'</h4>'+(p.sotto?'<p class="rf-z">'+esc(p.sotto)+'</p>':'')+
+              (q?'<p class="rf-q">'+esc(q)+'</p>':'')+
+              rfComandi(p)+'</article>';}).join("")+'</div>'+
+          (s.puntate.length>1?'<div class="rf-punti" aria-hidden="true">'+s.puntate.map(function(_,i){return '<i'+(i?'':' class="su"')+'></i>';}).join("")+'</div>':'')+'</div>';}).join("")+'</section></div>';
+    B.querySelectorAll(".rf-serie").forEach(function(S){var gi=S.querySelector(".rf-giro"),pu=S.querySelectorAll(".rf-punti i");
+      if(gi&&pu.length)gi.addEventListener("scroll",function(){var sl=gi.querySelector(".rf-sl");if(!sl)return;
+        var n=Math.round(gi.scrollLeft/(sl.offsetWidth+12));pu.forEach(function(x,i){x.classList.toggle("su",i===n);});},{passive:true});});
+    B.querySelectorAll(".rf-sl").forEach(function(c){var p=tutte.filter(function(x){return x.id===c.getAttribute("data-rf");})[0];if(p)rfLega(c,p,diChi[p.id]);});
+    rfMostra.serie=serie;
+    rfGiornata();
+    rfDisegna();
+    rfFirma(tutte);
+  });
+}
+/* La giornata: la voce della puntata nel suo giorno si ascolta con gli stessi comandi, anche da chi non è entrato.
+   Chi è entrato ha già la voce della diretta: al posto dei file della sala prende la puntata. Chi non è entrato la riceve qui. */
+function rfGiornata(da,a){
+  if(da!=null){rfGiornata.da=da;rfGiornata.a=a;}
+  var gc=$("#g-corpo"),serie=rfMostra.serie;if(!gc||!serie||rfGiornata.da==null||vista!=="giornale")return;
+  var nuove=[];
+  serie.forEach(function(s){s.puntate.forEach(function(p){
+    var t=new Date(p.quando||0).getTime(),v=gc.querySelector('[data-rf-voce="'+p.id+'"]');
+    if(!v&&t>=rfGiornata.da&&t<rfGiornata.a){nuove.push({p:p,s:s,t:t});return;}
+    if(!v||v.querySelector(".rf-sl"))return;
+    var m=v.querySelector(".rf-media");if(!m)return;
+    m.innerHTML='<div class="rf rf-voce"><div class="rf-sl" data-rf="'+esc(p.id)+'">'+rfComandi(p)+'</div></div>';rfLega(m.querySelector(".rf-sl"),p,s.nome);});});
+  if(nuove.length){
+    nuove.sort(function(x,y){return x.t-y.t;});
+    var h=nuove.map(function(x){var p=x.p,tit=(x.s.nome?x.s.nome+" · ":"")+(p.sopra||p.nome).replace(/^./,function(c){return x.s.nome?c.toLowerCase():c;}),sot=p.sopra?p.nome+(p.sotto?" · "+p.sotto:""):"";
+      return '<div class="onda" data-rf-voce="'+esc(p.id)+'"><b>Diretta · ore '+hhmm(p.quando)+'</b><p>'+esc(tit)+'</p>'+(sot?'<span>'+esc(sot)+'</span>':'')+
+        '<div class="rf-media"><div class="rf rf-voce"><div class="rf-sl" data-rf="'+esc(p.id)+'">'+rfComandi(p)+'</div></div></div></div>';}).join("");
+    var fine=gc.querySelector(".finito");
+    if(fine)fine.insertAdjacentHTML("beforebegin",h);
+    else gc.innerHTML=h+'<p class="finito">Hai visto tutto per '+(typeof giorno!=="undefined"&&giorno===0?"oggi":"questo giorno")+'.</p>';
+    nuove.forEach(function(x){var c=gc.querySelector('[data-rf-voce="'+x.p.id+'"] .rf-sl');if(c)rfLega(c,x.p,x.s.nome);});
+  }
+  rfDisegna();
+}
+document.head.insertAdjacentHTML("beforeend","<style>"+
+  ".rf-voce .rf-sl{display:block;margin-top:10px}.rf-voce .rf-sl .rf-b{margin-top:0}.onda .rf-voce span{display:inline}.onda .rf-voce .rf-b span{color:inherit!important;font-size:18px}.onda .rf-voce .rf-o{font-size:18px}"+
+  ".rf-gz{padding-top:0}.rf .rf-serie+.rf-serie{margin-top:22px}"+
+  ".rf .rf-h{margin:6px 0 12px;font:600 30px/1.1 'Cormorant Garamond',Georgia,serif;color:#f3dca6}"+
+  ".rf .rf-giro{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:2px 20px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}"+
+  ".rf .rf-giro::-webkit-scrollbar{display:none}"+
+  ".rf-giro .rf-sl{flex:0 0 88%;max-width:340px;scroll-snap-align:center;display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:22px;"+
+  "background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}"+
+  ".rf-giro .rf-sl.on{border-color:rgb(212,175,106);box-shadow:0 0 22px rgba(212,175,106,.35)}"+
+  ".rf .rf-k{margin:0;font:600 12px/1.3 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:rgb(212,175,106)}"+
+  ".rf .rf-n{margin:0 0 4px;font:600 31px/1.05 'Cormorant Garamond',Georgia,serif;color:#f3dca6;overflow-wrap:anywhere}"+
+  ".rf .rf-z{margin:-2px 0 6px;font:italic 500 21px/1.2 'Cormorant Garamond',Georgia,serif;color:var(--inchiostro);opacity:.9}"+
+  ".rf .rf-sl .rf-q{margin:0 0 6px;font:400 18px/1.35 var(--sans);color:var(--inchiostro);opacity:.85}"+
+  ".rf .rf-b{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 20px 0 14px;border:0;border-radius:99px;cursor:pointer;"+
+  "background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430;font:600 18px var(--sans);box-shadow:0 8px 22px rgba(212,175,106,.3)}"+
+  ".rf .rf-b svg{width:24px;height:24px;flex:none}.rf .rf-b .rf-i2,.rf .rf-sl.suona .rf-b .rf-i1{display:none}.rf .rf-sl.suona .rf-b .rf-i2{display:block}"+
+  ".rf .rf-b:focus-visible,.rf .rf-g:focus-visible{outline:2px solid #f3dca6;outline-offset:3px}"+
+  ".rf .rf-riga{display:flex;align-items:center;gap:10px;margin-top:8px}.rf .rf-riga[hidden]{display:none}"+
+  ".rf .rf-g{flex:1;min-width:0;height:28px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}"+
+  ".rf .rf-g::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,#D4AF6A var(--p,0%),rgba(245,240,230,.25) var(--p,0%))}"+
+  ".rf .rf-g::-moz-range-track{height:6px;border-radius:6px;background:rgba(245,240,230,.25)}.rf .rf-g::-moz-range-progress{height:6px;border-radius:6px;background:#D4AF6A}"+
+  ".rf .rf-g::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:#f3dca6;border:0;box-shadow:0 0 10px rgba(243,220,166,.6)}"+
+  ".rf .rf-g::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#f3dca6;border:0}"+
+  ".rf .rf-o{flex:none;font:400 15px var(--sans);font-variant-numeric:tabular-nums;color:var(--inchiostro);opacity:.85;white-space:nowrap}"+
+  ".rf .rf-err{margin:6px 0 0;font:400 16px/1.3 var(--sans);color:#f0b9a4}"+
+  ".rf .rf-punti{display:flex;justify-content:center;gap:6px;margin-top:8px}"+
+  ".rf .rf-punti i{width:6px;height:6px;border-radius:50%;background:rgba(245,240,230,.3);transition:background .2s,transform .2s}"+
+  ".rf .rf-punti i.su{background:rgb(212,175,106);transform:scale(1.3)}"+
+  "@media (min-width:700px){.rf-giro .rf-sl{flex-basis:300px}}"+
+  "@media (min-width:1000px) and (hover:hover){.rf .rf-giro{flex-wrap:wrap;overflow:visible;margin:0;padding:2px 0 6px}.rf-giro .rf-sl{flex:1 1 240px;max-width:320px}.rf .rf-punti{display:none}}"+
+  "</style>");
