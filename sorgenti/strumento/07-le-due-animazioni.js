@@ -300,14 +300,24 @@ function vCoscienza(){
     return ((q&&!q.error&&q.data)||[]).map(function(g){return {id:g.id,titolo:String(g.testo||"").trim().split("\n")[0],scritta_il:g.scritta_il};});});}
   /* 11/12/2026 · Gab: «voglio poter mandare ai ragazzi la voce del pmo» → Condividi su ogni voce; il link apre il libro su quella voce
      e solo a chi può leggerla (l'indice dà a ognuno le sue voci); chi non è entrato passa dall'accesso e torna lì */
-  var voce0=window.fmVoceIniziale||null;window.fmVoceIniziale=null;
+  /* 23/12/2026 · la pagina può disegnarsi due volte all'avvio (prima e dopo aver saputo chi è entrato): la voce chiesta dal link
+     resta valida finché la persona non tocca lo schermo, così il secondo disegno la riapre invece di perderla */
+  var voce0=window.fmVoceIniziale||null;
+  if(voce0&&!window.fmVoceAscolta){window.fmVoceAscolta=1;
+    var viaVoce=function(){window.fmVoceIniziale=null;window.fmVoceAscolta=0;document.removeEventListener("pointerdown",viaVoce,true);document.removeEventListener("keydown",viaVoce,true);};
+    document.addEventListener("pointerdown",viaVoce,true);document.addEventListener("keydown",viaVoce,true);}
+  var voceSu=voce0,voceSali=0;
   window.fmLibro=libroCervello($("#lc-box"),{
     avviso:false,
     forma:"parti",
     voceIniziale:voce0,
     voceMancante:function(){
       if(!io.id){location.href="accesso.html?torna="+encodeURIComponent("strumento.html?voce="+voce0);return;}
-      var b=$("#lc-box");if(b)b.insertAdjacentHTML("afterbegin",'<p class="nota" style="text-align:center;margin:10px 0">Questa voce si apre a chi fa parte del gruppo che la cura.</p>');},
+      function avviso(){var b=$("#lc-box");if(b&&!b.querySelector(".lc-non-apre"))b.insertAdjacentHTML("afterbegin",'<p class="nota lc-non-apre" style="text-align:center;margin:10px 0">Questa voce si apre a chi fa parte del gruppo che la cura.</p>');}
+      /* 23/12/2026 · l'indice del libro arriva a tre livelli: una voce più in basso (la legge chi può) apre la voce sopra che la contiene */
+      if(!voceSu||voceSali>=5){avviso();return;}
+      voceSali++;db.from("cervello_capitoli").select("padre_id").eq("id",voceSu).limit(1).then(function(r){
+        var p=r&&!r.error&&r.data&&r.data[0]&&r.data[0].padre_id;if(!p||!window.fmLibro){avviso();return;}voceSu=p;window.fmLibro.apriVoce(p);},avviso);},
     condividi:function(v){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?voce="+encodeURIComponent(v.id),t=v.titolo||"Cervello";
       if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
       window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");}, /* 25/11: l'avviso dell'autunno è superato (indice e ricerca sono online) */
