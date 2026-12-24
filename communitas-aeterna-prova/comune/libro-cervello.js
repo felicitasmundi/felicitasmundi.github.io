@@ -47,7 +47,7 @@ window.libroCervello=function(box,fonte){
     if(!r){if(fonte.voceMancante)fonte.voceMancante();return;}
     if(fonte.forma==="parti"&&parteAperta!==r.sezione){parteAperta=r.sezione;disegnaIndice();}
     var cat=[];while(r){cat.unshift(r.id);var pid=r.padre_id;r=pid?righe.filter(function(y){return y.id===pid;})[0]:null;}
-    var d=null;cat.forEach(function(vid){d=ind.querySelector('.lc-voce[data-voce="'+vid+'"]');if(!d)return;var b=d.querySelector(".lc-riga");
+    var d=null;cat.forEach(function(vid){var e=ind.querySelector('.lc-voce[data-voce="'+vid+'"]');if(!e)return;d=e;var b=d.querySelector(".lc-riga");
       if(b&&!b.disabled&&b.getAttribute("aria-expanded")!=="true")b.click();});
     if(d)setTimeout(function(){d.scrollIntoView({block:"start",behavior:"smooth"});},60);
   }
