@@ -29,21 +29,26 @@ function g4Dirette(questo){
     var pross=l.map(function(d){return new Date(d.inizio_il).getTime();}).filter(function(t){return t>ora&&t-ora<864e5;}).sort(function(a,b){return a-b;})[0];
     if(pross)g4Dirette.t=setTimeout(function(){diretteProgramma.p=null;g4Dirette(questo);},pross-ora+1500);
     B.innerHTML='<section class="gz-lastra g4-dir" style="--el:'+GZ_EL.fuoco+'" aria-label="Dirette in programma"><p class="gz-occ"><i></i>Dirette in programma</p>'+
-      (se0?'<a class="g4-dir-serie" href="'+esc(se0.articolo)+'"><span>'+esc(nomeSe)+'</span><b aria-hidden="true">›</b></a>':'')+
-      '<div class="g4-dir-giro" tabindex="0">'+l.map(function(d){var su=new Date(d.inizio_il).getTime()<=ora,sot=String(d.sottotitolo||"").trim();
+      (function(){var sl=function(d){var su=new Date(d.inizio_il).getTime()<=ora,sot=String(d.sottotitolo||"").trim();
         var pz=sot.split(" · "),nome=pz[0]||d.titolo||"Diretta",segno=pz.slice(1).join(" · "),sopra=sot?(d.titolo||""):"",og=su||eOggi(d.inizio_il);
         if(se0&&nomeSe&&sopra.indexOf(nomeSe+" · ")===0){sopra=sopra.slice(nomeSe.length+3);sopra=sopra.charAt(0).toUpperCase()+sopra.slice(1);}
         return '<article class="g4-dir-sl'+(su?' on':'')+'">'+
           (sopra?'<p class="g4-dir-k">'+esc(sopra)+'</p>':'')+'<h4 class="g4-dir-n">'+esc(nome)+'</h4>'+(segno?'<p class="g4-dir-z">'+esc(segno)+'</p>':'')+
           (su?'<p class="g4-dir-q"><span class="g4-dir-on">Diretta in onda</span></p>':'<p class="g4-dir-q">'+esc(giornoSl(d.inizio_il))+'<br><span>ore '+esc(oraSl(d.inizio_il))+'</span></p>')+
-          (og?'<a class="g4-dir-e g4-dir-entra" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra in diretta ›</a>':'')+'</article>';}).join("")+'</div>'+
-      (l.length>1?'<div class="g4-dir-punti" aria-hidden="true">'+l.map(function(_,i){return '<i'+(i?'':' class="su"')+'></i>';}).join("")+'</div>':'')+
-      (function(se){return se?'<div class="g4-dir-tasti"><a class="g4-dir-pr" href="'+esc(se.prenota)+'">Prenota</a>'+
-        '<a class="g4-dir-do" href="'+esc(se.dona)+'" target="_blank" rel="noopener noreferrer">Donazione</a></div>':'';})(l.map(function(d){return g4Serie(d.titolo);}).filter(Boolean)[0])+'</section>';
+          (og?'<a class="g4-dir-e g4-dir-entra" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra in diretta ›</a>':'')+'</article>';};
+        /* 24/12 · Gab: una diretta che «non c'entra nulla con le 13 notti» è finita «nei quadranti delle 13 notti»:
+           sotto il nome della serie stanno solo le sue puntate, coi suoi tasti; le altre dirette per tutti hanno il loro giro, a parte, sopra. */
+        var giro=function(x){return x.length?'<div class="g4-dir-giro" tabindex="0">'+x.map(sl).join("")+'</div>'+
+          (x.length>1?'<div class="g4-dir-punti" aria-hidden="true">'+x.map(function(_,i){return '<i'+(i?'':' class="su"')+'></i>';}).join("")+'</div>':''):'';};
+        var ser=l.filter(function(d){return g4Serie(d.titolo);}),alt=l.filter(function(d){return !g4Serie(d.titolo);});
+        return giro(alt)+
+          (se0?'<a class="g4-dir-serie'+(alt.length?' g4-dir-dopo':'')+'" href="'+esc(se0.articolo)+'"><span>'+esc(nomeSe)+'</span><b aria-hidden="true">›</b></a>':'')+giro(ser)+
+          (se0?'<div class="g4-dir-tasti"><a class="g4-dir-pr" href="'+esc(se0.prenota)+'">Prenota</a>'+
+            '<a class="g4-dir-do" href="'+esc(se0.dona)+'" target="_blank" rel="noopener noreferrer">Donazione</a></div>':'');})()+'</section>';
     B.hidden=false;
-    var gi=B.querySelector(".g4-dir-giro"),pu=B.querySelectorAll(".g4-dir-punti i");
-    if(gi&&pu.length)gi.addEventListener("scroll",function(){var sl=gi.querySelector(".g4-dir-sl");if(!sl)return;
-      var n=Math.round(gi.scrollLeft/(sl.offsetWidth+12));pu.forEach(function(x,i){x.classList.toggle("su",i===n);});},{passive:true});
+    B.querySelectorAll(".g4-dir-giro").forEach(function(gi){var pp=gi.nextElementSibling,pu=pp&&pp.classList.contains("g4-dir-punti")?pp.querySelectorAll("i"):[];
+      if(pu.length)gi.addEventListener("scroll",function(){var sl=gi.querySelector(".g4-dir-sl");if(!sl)return;
+        var n=Math.round(gi.scrollLeft/(sl.offsetWidth+12));pu.forEach(function(x,i){x.classList.toggle("su",i===n);});},{passive:true});});
   },function(){});
 }
 document.head.insertAdjacentHTML("beforeend","<style>"+
@@ -58,6 +63,7 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
   ".g4-dir .g4-dir-sl .g4-dir-q{margin:auto 0 0;font:600 18px/1.35 var(--sans);color:var(--inchiostro)}.g4-dir .g4-dir-sl .g4-dir-q span{font-weight:400;opacity:.85}"+
   ".g4-dir .g4-dir-sl .g4-dir-e{margin-top:2px}"+
   ".g4-dir .g4-dir-serie{display:flex;align-items:baseline;gap:10px;margin:0 0 12px;text-decoration:none;font:600 34px/1.05 'Cormorant Garamond',Georgia,serif;color:#f3dca6}"+
+  ".g4-dir .g4-dir-serie.g4-dir-dopo{margin-top:22px}"+
   ".g4-dir .g4-dir-serie b{font:600 24px var(--sans);color:var(--oro)}"+
   ".g4-dir .g4-dir-sl .g4-dir-entra{display:flex;align-items:center;justify-content:center;min-height:46px;margin-top:8px;padding:0 12px;border-radius:14px;background:rgb(var(--el,212,175,106));color:#0a1430;text-decoration:none;white-space:nowrap}"+
   ".g4-dir .g4-dir-punti{display:flex;justify-content:center;gap:6px;margin-top:8px}"+
