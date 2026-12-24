@@ -3,7 +3,8 @@
    Una riga sotto il marchio, uguale in Giornale, Abitare, Espandi, Emporio e Coscienza; se oggi non c'è niente non compare.
    Fonti: fm_dirette_in_programma (SQL 408, anche per chi non è entrato) e, per chi è entrato, fm_agenda (SQL 190): incontri dei suoi team,
    dirette, lezioni, eventi di oggi; le scadenze restano fuori. Si carica dopo la pagina (regola «prima il contenuto») e si rilegge ogni minuto.
-   Tocco: diretta in onda → la sala; il resto → l'Agenda (chi è entrato) o il Giornale con «Dirette in programma» (ospite). */
+   24/12: la parola «Diretta» c'è sempre, prima e durante, e la diretta di oggi porta in sala anche prima dell'orario.
+   Tocco: diretta di oggi → la sala; il resto → l'Agenda (chi è entrato) o il Giornale con «Dirette in programma» (ospite). */
 var so={timer:null,giro:0,primo:null};
 function soOggi(){return new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Rome"});}
 function soGiornoDi(t){return new Date(t).toLocaleDateString("sv-SE",{timeZone:"Europe/Rome"});}
@@ -16,7 +17,7 @@ function soBox(){
   b=$("#so-str");
   b.addEventListener("transitionend",soMisura);
   b.onclick=function(){var p=so.primo;if(!p)return;
-    if(p.onda&&p.id&&soDentro()!==p.id){location.href="diretta-bozza.html?puntata="+encodeURIComponent(p.id);return;}
+    if(p.fonte==="diretta"&&p.id){if(soDentro()===p.id)return;location.href="diretta-bozza.html?puntata="+encodeURIComponent(p.id);return;}
     if(io.id&&typeof intAgenda==="function"){intAgenda(false);return;}
     vai("giornale");};
   return b;
@@ -25,10 +26,10 @@ function soMostra(l){
   var b=soBox();if(!b)return;
   if(!l.length){so.primo=null;b.classList.remove("su");b.hidden=true;b.innerHTML="";soMisura();return;}
   var p=so.primo=l[0],dentro=p.onda&&soDentro()===p.id,f=AG_FONTE[p.fonte]||["","#D4AF6A"];
-  var q=p.onda?(dentro?"Sei in diretta":"In onda"):(p.inizio_il?"Oggi "+hhmm(p.inizio_il):"Oggi");
+  var dir=p.fonte==="diretta",q=p.onda?(dentro?"Sei in diretta":"Diretta in onda"):((dir?"Diretta oggi":"Oggi")+(p.inizio_il?" "+hhmm(p.inizio_il):""));
   b.style.setProperty("--so",p.onda?"#E07A55":f[1]);
   b.innerHTML='<i class="so-p'+(p.onda?' vivo':'')+'"></i><span class="so-q">'+esc(q)+'</span><span class="so-t">'+esc(p.titolo||(p.fonte==="diretta"?"Diretta":"Appuntamento"))+'</span>'+
-    (l.length>1?'<span class="so-piu">+'+(l.length-1)+'</span>':'')+(dentro?'':'<span class="so-va">'+(p.onda?'Entra':'')+' ›</span>');
+    (l.length>1?'<span class="so-piu">+'+(l.length-1)+'</span>':'')+(dentro?'':'<span class="so-va">'+(dir?'Entra':'')+' ›</span>');
   b.setAttribute("aria-label",q+": "+(p.titolo||"")+(l.length===2?", e un altro oggi":l.length>2?", e altri "+(l.length-1)+" oggi":""));
   if(b.hidden){b.hidden=false;requestAnimationFrame(function(){requestAnimationFrame(function(){b.classList.add("su");});});}
   soMisura();
@@ -73,5 +74,6 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
   ".so-q{flex:none;color:var(--so);font-weight:600;white-space:nowrap}"+
   ".so-t{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
   ".so-piu{flex:none;padding:2px 9px;border-radius:99px;border:1px solid rgba(255,255,255,.18);font-size:16px;color:rgba(245,240,230,.8)}"+
+  "@media (max-width:560px){.so-str{display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;row-gap:2px}.so-str.su{max-height:88px}.so-t{grid-column:2/-1;grid-row:2}.so-piu{grid-column:3;grid-row:2}.so-t:has(+.so-piu){grid-column:2}}"+
   ".so-va{flex:none;color:#D4AF6A;font-weight:600;white-space:nowrap}"+
   "</style>");
