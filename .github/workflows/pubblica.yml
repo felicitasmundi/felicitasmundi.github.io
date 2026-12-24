@@ -86,6 +86,8 @@ jobs:
           grep -q "\"$v\"" _sito/communitas-aeterna-prova/strumento.html && echo "Versione dell'app: $v"
           export FM_SUPABASE_CHIAVE=$(grep -oE 'sb_publishable_[A-Za-z0-9_-]+' "$FM_SUPABASE_CHIAVE_FILE" | head -1)
           python3 .github/controlli/giornale.py _sito
+          # 24/12: una pagina per ogni puntata di «Radio Felicitas» (/radio/<id>.html), col suo link e la sua copertina
+          python3 .github/controlli/radio.py _sito
           # 28/11: una pagina fissa per ogni pagina del Cervello visibile a tutti (/voci/), con sitemap
           python3 .github/controlli/voci.py _sito
 
