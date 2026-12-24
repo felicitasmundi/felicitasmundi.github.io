@@ -132,12 +132,25 @@ function mieDirette(){var box=$("#ab-dir-l");if(!box||!db||!io.id)return;
   });}
 function vaiDirettaLega(){mieDirette();var b=$("#vai-dir");if(!b)return;var tx=b.textContent;b.onclick=function(){var box=$("#ab-dir");
   box.innerHTML='<div class="dt-f"><label for="vd-tit">Titolo</label><input type="text" id="vd-tit" maxlength="120"><label for="vd-sot">Sottotitolo</label><input type="text" id="vd-sot" maxlength="200">'+
+    /* 24/12 · Gab: «era una diretta interna che non doveva essere neanche pubblicata»: da qui nasceva sempre pubblica, senza chiederlo.
+       Ora si sceglie per chi è, con «Solo il team» già scelto; chi sta in più team sceglie quale. */
+    '<fieldset><label><input type="radio" name="vd-v" value="team"> Solo il team</label><label><input type="radio" name="vd-v" value="pubblica"> Pubblica</label></fieldset>'+
+    '<select id="vd-team" aria-label="Team" hidden></select>'+
     '<button type="button" class="vai-dir" id="vd-ok">Vai in diretta</button><button type="button" class="dt-b" id="vd-no">Annulla</button><p class="dt-e" id="vd-e" aria-live="polite"></p></div>';
   $("#vd-tit").focus();
+  var vdT=box.querySelector('input[name="vd-v"][value="team"]'),vdS=$("#vd-team"),vdOk=$("#vd-ok");vdT.disabled=true;vdOk.disabled=true;
+  var vdVedi=function(){vdS.hidden=!(vdT.checked&&vdS.options.length>1);};
+  box.querySelectorAll('input[name="vd-v"]').forEach(function(x){x.onchange=vdVedi;});
+  db.rpc("fm_miei_team").then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];}).then(function(l){
+    if(!vdS.isConnected)return;
+    vdS.innerHTML=l.map(function(t){return '<option value="'+esc(t.team_id)+'">'+esc(t.nome||"Team")+'</option>';}).join("");
+    if(l.length){vdT.disabled=false;vdT.checked=true;}
+    vdOk.disabled=false;vdVedi();});
   $("#vd-no").onclick=function(){box.innerHTML='<button type="button" class="vai-dir" id="vai-dir"></button>';$("#vai-dir").textContent=tx;vaiDirettaLega();};
   $("#vd-ok").onclick=function(){var s=this,e=$("#vd-e"),t=$("#vd-tit").value.trim();if(!t){e.textContent="Scrivi il titolo.";return;}
+    var per=box.querySelector('input[name="vd-v"]:checked');if(!per||(per.value==="team"&&!vdS.value)){e.textContent="Scegli: Solo il team o Pubblica.";return;}
     s.disabled=true;e.textContent="";
-    db.rpc("fm_attiva_diretta",{p_titolo:t,p_sottotitolo:$("#vd-sot").value.trim()||null,p_inizio:null,p_team:null}).then(function(x){
+    db.rpc("fm_attiva_diretta",{p_titolo:t,p_sottotitolo:$("#vd-sot").value.trim()||null,p_inizio:null,p_team:per.value==="team"?vdS.value:null}).then(function(x){
       if(x&&x.error){s.disabled=false;e.textContent=dtErr(x.error);return;}
       cache.dirette=null;if(x&&x.data)location.href="diretta-bozza.html?puntata="+encodeURIComponent(x.data);},function(z){s.disabled=false;e.textContent=errore(z);});};};}
 document.head.insertAdjacentHTML("beforeend","<style>.vai-dir{display:block;width:100%;box-sizing:border-box;margin:6px 0 14px;padding:18px 16px;border:0;border-radius:18px;background:#D4AF6A;color:#0a1430;font:700 21px \"DM Sans\",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.35)}.vai-dir:disabled{opacity:.6}#ab-dir .dt-f .vai-dir{margin:8px 0 0}</style>");
