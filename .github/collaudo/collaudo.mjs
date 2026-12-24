@@ -246,7 +246,7 @@ async function giroCondividiApp(browser) {
       try {
         // la pagina del link si legge prima di aprirla (apre subito l'app e il suo testo non si legge piu'): dallo stesso sito, con fetch
         await p2.goto(BASE + '/robots.txt', { waitUntil: 'domcontentloaded', timeout: 30000 });
-        const testa = await p2.evaluate(u => fetch(u, { cache: 'no-store' }).then(r => r.ok ? r.text() : '', () => ''), link);
+        const testa = await p2.evaluate(u => fetch(u, { cache: 'no-store', signal: AbortSignal.timeout(15000) }).then(r => r.ok ? r.text() : '', () => ''), link);
         await p2.goto(link, { waitUntil: 'domcontentloaded', timeout: 30000 });
         const ogT = (testa.match(/property="og:title" content="([^"]*)"/) || [])[1] || '';
         const ogI = (testa.match(/property="og:image" content="([^"]*)"/) || [])[1] || '';
@@ -328,11 +328,11 @@ async function giroIndietro(browser) {
 // Si prende l'articolo per tutti piu' recente uscito prima di oggi e si apre dal suo link, come gli altri.
 async function articoloPassato() {
   try {
-    const app = SITO ? fs.readFileSync(path.join(SITO, 'communitas-aeterna-prova/strumento.html'), 'utf8') : await (await fetch(BASE + '/communitas-aeterna-prova/strumento.html')).text();
+    const app = SITO ? fs.readFileSync(path.join(SITO, 'communitas-aeterna-prova/strumento.html'), 'utf8') : await (await fetch(BASE + '/communitas-aeterna-prova/strumento.html', { signal: AbortSignal.timeout(20000) })).text();
     const chiave = (app.match(/sb_publishable_[A-Za-z0-9_-]+/) || [])[0];
     const url = (app.match(/https:\/\/[a-z0-9]+\.supabase\.co/) || [])[0];
     if (!chiave || !url) return null;
-    const r = await fetch(url + '/rest/v1/rpc/fm_giornale_articoli_pubblici', { method: 'POST', headers: { apikey: chiave, Authorization: 'Bearer ' + chiave, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_limite: 50 }) });
+    const r = await fetch(url + '/rest/v1/rpc/fm_giornale_articoli_pubblici', { method: 'POST', headers: { apikey: chiave, Authorization: 'Bearer ' + chiave, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_limite: 50 }), signal: AbortSignal.timeout(20000) });
     const l = await r.json();
     const giorno = t => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }), oggi = giorno(Date.now());
     const x = (Array.isArray(l) ? l : []).filter(a => a && a.id && a.momento && giorno(a.momento) < oggi).sort((p, q) => String(q.momento).localeCompare(String(p.momento)))[0];
@@ -448,19 +448,41 @@ async function giroAcquista(browser) {
   fatti.push(dove + ` (${link.length} link)`);
 }
 
+// 24/12: due uscite annullate perche' una vista e' rimasta appesa 20 minuti senza dire dove (di solito ci mette 4 minuti).
+// Ogni giro ha il suo tempo massimo: se resta fermo, il collaudo si chiude subito dicendo quale giro e dopo quale passaggio,
+// e il registro mostra l'avanzamento con l'ora, giro per giro.
+const T0 = Date.now();
+const ora = () => { const s = Math.round((Date.now() - T0) / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+class Fermo extends Error {}
+async function giro(nome, minuti, fn) {
+  console.log(`[${ora()}] ${nome}`);
+  let sveglia;
+  const tempo = new Promise((_, no) => { sveglia = setTimeout(() => no(new Fermo(nome)), minuti * 60000); });
+  try { return await Promise.race([fn(), tempo]); }
+  catch (e) {
+    if (!(e instanceof Fermo)) throw e;
+    rotto(VISTA, `il collaudo e' rimasto fermo piu' di ${minuti} minuti nel giro «${nome}» (ultimo passaggio riuscito: ${fatti[fatti.length - 1] || 'nessuno'})`);
+    throw e;
+  } finally { clearTimeout(sveglia); }
+}
+
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const lar = Object.keys(LARGHEZZE);
   // 18/12: una larghezza alla volta. Tre browser insieme sulla stessa macchina si contendono il processore e le risposte
   // arrivano in 8-19 s (13 salti su 200 controlli); uno alla volta 0 su 180. Un telefono vero apre una pagina sola.
   const articoli = [];
-  for (const l of lar) articoli.push(await giroApp(browser, l));
-  for (const [i, l] of lar.entries()) await giroArticolo(browser, l, articoli[i] || articoli.find(Boolean));
-  { const passato = await articoloPassato(); if (passato) await giroArticolo(browser, 'telefono', passato, 'articolo di un giorno passato da link'); else avviso(VISTA, 'nessun articolo di un giorno passato da provare'); }
-  await giroCondividiApp(browser);
-  await giroIndietro(browser);
-  if (VISTA === 'ospite') { for (const l of lar) await giroPagine(browser, l); await giroAcquista(browser); }
-  await browser.close();
+  try {
+    for (const l of lar) articoli.push(await giro(`i 5 tasti · ${l}`, 3, () => giroApp(browser, l)));
+    for (const [i, l] of lar.entries()) await giro(`articolo da link · ${l}`, 2, () => giroArticolo(browser, l, articoli[i] || articoli.find(Boolean)));
+    { const passato = await giro('cerca un articolo di un giorno passato', 1, () => articoloPassato());
+      if (passato) await giro('articolo di un giorno passato da link', 2, () => giroArticolo(browser, 'telefono', passato, 'articolo di un giorno passato da link')); else avviso(VISTA, 'nessun articolo di un giorno passato da provare'); }
+    await giro('Condividi nell\'app Android', 4, () => giroCondividiApp(browser));
+    await giro('tasto indietro', 3, () => giroIndietro(browser));
+    if (VISTA === 'ospite') { for (const l of lar) await giro(`pagine del sito · ${l}`, 5, () => giroPagine(browser, l)); await giro('Acquista dell\'Emporio', 4, () => giroAcquista(browser)); }
+  } catch (e) { if (!(e instanceof Fermo)) throw e; }
+  console.log(`[${ora()}] fine dei giri`);
+  await Promise.race([browser.close(), sleep(15000)]);
 
   const titolo = `Collaudo · ${VISTA}${VISTA === 'ospite' ? '' : ' (simulato)'} · ${SITO ? 'versione che sta per uscire' : 'versione online'}`;
   const md = [`### ${titolo}`, '', rotti.length ? `**${rotti.length} percorsi rotti: l'uscita si ferma.**` : 'Nessun percorso rotto.', '',
