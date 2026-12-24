@@ -40,17 +40,6 @@ function g4Riempi(da,a,questo){
   function ok(){return vista==="giornale"&&giorno===questo;}
   lezioni().then(function(l){var d=$("#g4-date");if(ok()&&d)d.innerHTML='<div class="g4-occ">Le date</div>'+g4Date(l);});
   if(!db)return;
-  /* la puntata radio: l'ultima diretta fino a questo giorno */
-  if(io.id)db.from("orme").select(CAMPI+",link").eq("tipo","diretta").lt("momento",new Date(a).toISOString()).order("momento",{ascending:false}).limit(1).then(function(r){
-    var o=r&&!r.error&&r.data&&r.data[0];if(!o||!ok())return;
-    var au=(o.orma_file||[]).filter(function(f){return /audio/.test(f.tipo||"")||/\.(m4a|mp3|ogg|webm|wav|aac)$/i.test(f.nome||"");});
-    return firmaURL(au).then(function(fm){if(!ok())return;var u=au.length&&fm[au[0].indirizzo];if(!u){$("#g4-radio").innerHTML="";return;}
-      var onda='<div class="g4-onda" aria-hidden="true">'+[30,60,45,90,70,40,80,55,35,75,50,65,30,85,45,60].map(function(h){return '<i style="height:'+h+'%"></i>';}).join("")+'</div>';
-      $("#g4-radio").innerHTML='<div class="g4-t g4-radio g4-sale"><div class="in"><div class="g4-occ">Radio Felicitas · '+esc(new Date(o.inizio_il||o.momento).toLocaleDateString("it-IT",{day:"numeric",month:"long"}))+'</div>'+
-        (o.titolo?'<h2>'+esc(o.titolo)+'</h2>':'')+(o.contenuto?'<p>'+esc(String(o.contenuto).slice(0,600))+'</p>':'')+onda+
-        (u?'<audio controls preload="none" src="'+esc(u)+'"></audio>':'')+
-        visCanc(o)+'</div></div>';legaVis($("#g4-radio"));g4Sale();});
-  },function(){});
   /* il Festival: cosa serve, dagli articoli pubblici del Festival (SQL 76) */
   if($("#g4-serve"))db.from("orme").select("id").eq("tipo","articolo").eq("visibilita","pubblico").eq("orma_madre_id",FEST_ID).limit(5).then(function(r){
     var ids=((r&&!r.error&&r.data)||[]).map(function(x){return x.id;});if(!ids.length)return;
