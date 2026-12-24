@@ -242,6 +242,9 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     <div id="ospite-dati" hidden style="display:flex;gap:8px;margin-top:12px;position:relative"><label>come ti chiami<input class="campo" id="osp-nome" maxlength="40" autocomplete="off" style="min-width:0;font:inherit;color:var(--avorio);outline:none"></label><label>da dove parli<input class="campo" id="osp-da" maxlength="40" autocomplete="off" style="min-width:0;font:inherit;color:var(--avorio);outline:none"></label></div>
     <div class="tasti" style="display:flex;gap:8px;margin-top:12px;position:relative"><button class="fm-tasto pieno" id="entra" style="flex:1;justify-content:center" data-s="entra nella diretta">Entra</button><button class="fm-tasto secondario" id="esci" hidden data-s="esci dalla diretta">Esci</button><button class="fm-tasto secondario" id="chiudi" hidden data-s="chiudi la diretta per tutti" style="color:var(--manca);border-color:rgba(180,87,74,.5)">Chiudi la diretta</button><button class="fm-tasto pieno" id="suono" hidden data-s="tocca per sentire" style="flex:1;justify-content:center">🔊 Tocca per sentire</button></div>
     <!-- 18/12, Gab «ok» (thread privacy): prima di entrare, ospite o entrato, si legge che la diretta è registrata; «Entra» è il tasto per continuare -->
+    <!-- 24/12 (notte 1), Gab: «avvisa di usare browser come chrome, brave ecc» → si vede solo nel navigatore che non può entrare in sala
+         (senza WebRTC, come quello di alcuni telefoni Xiaomi), prima di «Entra», al posto dell'errore in inglese -->
+    <div id="avviso-browser" hidden style="margin-top:12px;position:relative;text-align:center"><div class="sot" style="color:var(--avorio)">Usa un browser come Chrome, Brave ecc.</div><button type="button" class="fm-tasto piccolo secondario" id="ab-copia" style="margin-top:8px">Copia il link</button></div>
     <div class="sot" id="avviso-reg" style="margin-top:10px;position:relative">La diretta è registrata. <a href="privacy.html#s6g" style="color:var(--oro)">privacy, sez. 6g</a></div>
     <div class="esito" id="esito" style="font-size:12.5px;color:var(--grigio);margin-top:8px;min-height:16px;position:relative"></div>
   </div>
@@ -492,7 +495,15 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
 
   /* entrare */
   function sblocca(){ try{ var C=window.AudioContext||window.webkitAudioContext; if(C){ var c=new C(), o=c.createOscillator(), g=c.createGain(); g.gain.value=0; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime+0.05); setTimeout(function(){ try{ c.close(); }catch(e){} },300); } var a=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='); a.play().catch(function(){}); }catch(e){} }
+  /* 24/12: lo stesso controllo che fa LiveKit prima di collegarsi */
+  function browserVa(){ try{ return typeof RTCPeerConnection!=='undefined'&&('addTransceiver' in RTCPeerConnection.prototype||'addTrack' in RTCPeerConnection.prototype); }catch(e){ return false; } }
+  function avvisoBrowser(){ $('avviso-browser').hidden=false; $('esito').textContent=''; }
+  $('ab-copia').onclick=function(){ var b=$('ab-copia'), u=location.href, fatto=function(){ b.textContent='Link copiato'; setTimeout(function(){ b.textContent='Copia il link'; },3000); };
+    try{ navigator.clipboard.writeText(u).then(fatto,vecchio); }catch(e){ vecchio(); }
+    function vecchio(){ try{ var t=document.createElement('textarea'); t.value=u; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); fatto(); }catch(e){} } };
+  if(!browserVa()) avvisoBrowser();
   function entra(){
+    if(!browserVa()){ avvisoBrowser(); return; }
     try{ if(window.top!==window&&window.top.FM_CORNICE&&window.top.FM_DIRETTA) window.top.FM_DIRETTA.ferma(); }catch(e){}   /* 19 ott: nella cornice la striscia si fa da parte, la sala entra qui */
     if(typeof LivekitClient==='undefined'){ dice('Un momento…'); var lk=document.createElement('script'); lk.src='/communitas-aeterna-prova/comune/lib/livekit-client-2.22.0.js'; lk.onload=entra; lk.onerror=function(){ lasciaScheda(); dice('La sala non si è caricata. Ricarica la pagina.',true); }; document.head.appendChild(lk); return; }
     /* 15 ott 09:15, Gab: «un utente non registrato per entrare deve scrivere per forza nome e dove si trova» */
@@ -531,7 +542,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
         /* regola fissa 3 (3/11): si entra muti, anche tornando dalle altre pagine */
         segna(false);
       });
-    }).catch(function(e){ $('entra').disabled=false; appDiretta(false); if(!(stanza&&stanza.state==='connected')) lasciaScheda(); var t=e&&e.message?e.message:'—'; if(entrato===false&&/serve il tuo accesso/.test(t)){ vaiAccesso(); return; } dice(/^Questa diretta/.test(t)?t+'.':'La sala non si apre: '+t,true); });
+    }).catch(function(e){ $('entra').disabled=false; appDiretta(false); if(!(stanza&&stanza.state==='connected')) lasciaScheda(); var t=e&&e.message?e.message:'—'; if(entrato===false&&/serve il tuo accesso/.test(t)){ vaiAccesso(); return; } if(/supported on this browser|WebRTC isn't detected/i.test(t)){ avvisoBrowser(); return; } dice(/^Questa diretta/.test(t)?t+'.':'La sala non si apre: '+t,true); });
   }
   /* 10/12, Gab: «se dopo 2 minuti non tocchi lo schermo, ti si spegne lo schermo e non senti più nessuno» · «la diretta deve essere sempre attiva»
      → in onda lo schermo resta acceso (Wake Lock), e si richiede quando la pagina torna davanti */
