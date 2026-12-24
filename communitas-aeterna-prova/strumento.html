@@ -5098,8 +5098,11 @@ function g4Cervello(da,a,questo){
 /* Giornale: riquadro «Dirette in programma» (fm_dirette_in_programma, SQL 408): una slide per diretta col nome della puntata, giorno e ora, «Entra ›» solo quando è in onda. */
 /* 19/12 · Gab: «io vorrei che ci fosse il tasto per prenotare la partecipazione e il tasto per fare la donazione».
    10:31: «senza consapevole / preferirei un solo tasto di donazione e un solo tasto di prenota / una volta che uno schiaccia prenota non è necessario che specifichi a quale puntata».
-   Sotto le slide, una volta sola: «Prenota» (il modulo nell'articolo, vale per tutta la serie) e «Donazione» (Stripe). */
+   Sotto le slide, una volta sola: «Prenota» (il modulo nell'articolo, vale per tutta la serie) e «Donazione» (Stripe).
+   24/12 · in cima il nome della serie, in grande, che apre il suo articolo; la diretta di oggi ha il tasto per entrare anche prima dell'orario;
+   all'ora d'inizio il riquadro si ridisegna da solo. */
 var G4_SERIE=[{titolo:/^13 notti sante/i,
+  articolo:"strumento.html?v=giornale&articolo=66dd4af3-66f5-4f50-8e1c-fc553f16b200",
   prenota:"strumento.html?v=giornale&articolo=66dd4af3-66f5-4f50-8e1c-fc553f16b200#prenota",
   dona:"https://buy.stripe.com/aFadRa6IQ58ugF80EF5EY0A"}];
 function g4Serie(t){return G4_SERIE.filter(function(x){return x.titolo.test(String(t||""));})[0]||null;}
@@ -5117,13 +5120,20 @@ function g4Dirette(questo){
     var oraSl=function(t){return new Date(t).toLocaleTimeString("it-IT",{hour:"numeric",minute:"2-digit",timeZone:"Europe/Rome"});};
     /* 18/12 · Gab: «vorrei delle slide col nome della puntata o dell argomento»: una slide per diretta, si scorre di lato.
        In grande il sottotitolo (l'argomento della puntata; per le 13 notti «Arcano · segno»: l'Arcano in grande, il segno sotto), sopra il titolo, sotto giorno e ora. */
+    var se0=l.map(function(d){return g4Serie(d.titolo);}).filter(Boolean)[0]||null,nomeSe=se0?String(l.filter(function(d){return g4Serie(d.titolo);})[0].titolo).split(" · ")[0]:"";
+    var eOggi=function(t){var g=new Date(t);g.setHours(0,0,0,0);return g.getTime()===oggi.getTime();};
+    clearTimeout(g4Dirette.t);
+    var pross=l.map(function(d){return new Date(d.inizio_il).getTime();}).filter(function(t){return t>ora&&t-ora<864e5;}).sort(function(a,b){return a-b;})[0];
+    if(pross)g4Dirette.t=setTimeout(function(){diretteProgramma.p=null;g4Dirette(questo);},pross-ora+1500);
     B.innerHTML='<section class="gz-lastra g4-dir" style="--el:'+GZ_EL.fuoco+'" aria-label="Dirette in programma"><p class="gz-occ"><i></i>Dirette in programma</p>'+
+      (se0?'<a class="g4-dir-serie" href="'+esc(se0.articolo)+'"><span>'+esc(nomeSe)+'</span><b aria-hidden="true">›</b></a>':'')+
       '<div class="g4-dir-giro" tabindex="0">'+l.map(function(d){var su=new Date(d.inizio_il).getTime()<=ora,sot=String(d.sottotitolo||"").trim();
-        var pz=sot.split(" · "),nome=pz[0]||d.titolo||"Diretta",segno=pz.slice(1).join(" · "),sopra=sot?(d.titolo||""):"";
+        var pz=sot.split(" · "),nome=pz[0]||d.titolo||"Diretta",segno=pz.slice(1).join(" · "),sopra=sot?(d.titolo||""):"",og=su||eOggi(d.inizio_il);
+        if(se0&&nomeSe&&sopra.indexOf(nomeSe+" · ")===0){sopra=sopra.slice(nomeSe.length+3);sopra=sopra.charAt(0).toUpperCase()+sopra.slice(1);}
         return '<article class="g4-dir-sl'+(su?' on':'')+'">'+
           (sopra?'<p class="g4-dir-k">'+esc(sopra)+'</p>':'')+'<h4 class="g4-dir-n">'+esc(nome)+'</h4>'+(segno?'<p class="g4-dir-z">'+esc(segno)+'</p>':'')+
-          (su?'<p class="g4-dir-q"><span class="g4-dir-on">In onda</span></p>':'<p class="g4-dir-q">'+esc(giornoSl(d.inizio_il))+'<br><span>ore '+esc(oraSl(d.inizio_il))+'</span></p>')+
-          (su?'<a class="g4-dir-e" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra ›</a>':'')+'</article>';}).join("")+'</div>'+
+          (su?'<p class="g4-dir-q"><span class="g4-dir-on">Diretta in onda</span></p>':'<p class="g4-dir-q">'+esc(giornoSl(d.inizio_il))+'<br><span>ore '+esc(oraSl(d.inizio_il))+'</span></p>')+
+          (og?'<a class="g4-dir-e g4-dir-entra" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra in diretta ›</a>':'')+'</article>';}).join("")+'</div>'+
       (l.length>1?'<div class="g4-dir-punti" aria-hidden="true">'+l.map(function(_,i){return '<i'+(i?'':' class="su"')+'></i>';}).join("")+'</div>':'')+
       (function(se){return se?'<div class="g4-dir-tasti"><a class="g4-dir-pr" href="'+esc(se.prenota)+'">Prenota</a>'+
         '<a class="g4-dir-do" href="'+esc(se.dona)+'" target="_blank" rel="noopener noreferrer">Donazione</a></div>':'';})(l.map(function(d){return g4Serie(d.titolo);}).filter(Boolean)[0])+'</section>';
@@ -5144,6 +5154,9 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
   ".g4-dir .g4-dir-z{margin:-2px 0 6px;font:italic 500 21px/1.2 'Cormorant Garamond',Georgia,serif;color:var(--inchiostro);opacity:.9}"+
   ".g4-dir .g4-dir-sl .g4-dir-q{margin:auto 0 0;font:600 18px/1.35 var(--sans);color:var(--inchiostro)}.g4-dir .g4-dir-sl .g4-dir-q span{font-weight:400;opacity:.85}"+
   ".g4-dir .g4-dir-sl .g4-dir-e{margin-top:2px}"+
+  ".g4-dir .g4-dir-serie{display:flex;align-items:baseline;gap:10px;margin:0 0 12px;text-decoration:none;font:600 34px/1.05 'Cormorant Garamond',Georgia,serif;color:#f3dca6}"+
+  ".g4-dir .g4-dir-serie b{font:600 24px var(--sans);color:var(--oro)}"+
+  ".g4-dir .g4-dir-sl .g4-dir-entra{display:flex;align-items:center;justify-content:center;min-height:46px;margin-top:8px;padding:0 12px;border-radius:14px;background:rgb(var(--el,212,175,106));color:#0a1430;text-decoration:none;white-space:nowrap}"+
   ".g4-dir .g4-dir-punti{display:flex;justify-content:center;gap:6px;margin-top:8px}"+
   ".g4-dir .g4-dir-punti i{width:6px;height:6px;border-radius:50%;background:rgba(245,240,230,.3);transition:background .2s,transform .2s}"+
   ".g4-dir .g4-dir-punti i.su{background:rgb(var(--el,212,175,106));transform:scale(1.3)}"+
@@ -7894,7 +7907,8 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
    Una riga sotto il marchio, uguale in Giornale, Abitare, Espandi, Emporio e Coscienza; se oggi non c'è niente non compare.
    Fonti: fm_dirette_in_programma (SQL 408, anche per chi non è entrato) e, per chi è entrato, fm_agenda (SQL 190): incontri dei suoi team,
    dirette, lezioni, eventi di oggi; le scadenze restano fuori. Si carica dopo la pagina (regola «prima il contenuto») e si rilegge ogni minuto.
-   Tocco: diretta in onda → la sala; il resto → l'Agenda (chi è entrato) o il Giornale con «Dirette in programma» (ospite). */
+   24/12: la parola «Diretta» c'è sempre, prima e durante, e la diretta di oggi porta in sala anche prima dell'orario.
+   Tocco: diretta di oggi → la sala; il resto → l'Agenda (chi è entrato) o il Giornale con «Dirette in programma» (ospite). */
 var so={timer:null,giro:0,primo:null};
 function soOggi(){return new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Rome"});}
 function soGiornoDi(t){return new Date(t).toLocaleDateString("sv-SE",{timeZone:"Europe/Rome"});}
@@ -7907,7 +7921,7 @@ function soBox(){
   b=$("#so-str");
   b.addEventListener("transitionend",soMisura);
   b.onclick=function(){var p=so.primo;if(!p)return;
-    if(p.onda&&p.id&&soDentro()!==p.id){location.href="diretta-bozza.html?puntata="+encodeURIComponent(p.id);return;}
+    if(p.fonte==="diretta"&&p.id){if(soDentro()===p.id)return;location.href="diretta-bozza.html?puntata="+encodeURIComponent(p.id);return;}
     if(io.id&&typeof intAgenda==="function"){intAgenda(false);return;}
     vai("giornale");};
   return b;
@@ -7916,10 +7930,10 @@ function soMostra(l){
   var b=soBox();if(!b)return;
   if(!l.length){so.primo=null;b.classList.remove("su");b.hidden=true;b.innerHTML="";soMisura();return;}
   var p=so.primo=l[0],dentro=p.onda&&soDentro()===p.id,f=AG_FONTE[p.fonte]||["","#D4AF6A"];
-  var q=p.onda?(dentro?"Sei in diretta":"In onda"):(p.inizio_il?"Oggi "+hhmm(p.inizio_il):"Oggi");
+  var dir=p.fonte==="diretta",q=p.onda?(dentro?"Sei in diretta":"Diretta in onda"):((dir?"Diretta oggi":"Oggi")+(p.inizio_il?" "+hhmm(p.inizio_il):""));
   b.style.setProperty("--so",p.onda?"#E07A55":f[1]);
   b.innerHTML='<i class="so-p'+(p.onda?' vivo':'')+'"></i><span class="so-q">'+esc(q)+'</span><span class="so-t">'+esc(p.titolo||(p.fonte==="diretta"?"Diretta":"Appuntamento"))+'</span>'+
-    (l.length>1?'<span class="so-piu">+'+(l.length-1)+'</span>':'')+(dentro?'':'<span class="so-va">'+(p.onda?'Entra':'')+' ›</span>');
+    (l.length>1?'<span class="so-piu">+'+(l.length-1)+'</span>':'')+(dentro?'':'<span class="so-va">'+(dir?'Entra':'')+' ›</span>');
   b.setAttribute("aria-label",q+": "+(p.titolo||"")+(l.length===2?", e un altro oggi":l.length>2?", e altri "+(l.length-1)+" oggi":""));
   if(b.hidden){b.hidden=false;requestAnimationFrame(function(){requestAnimationFrame(function(){b.classList.add("su");});});}
   soMisura();
@@ -7964,6 +7978,7 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
   ".so-q{flex:none;color:var(--so);font-weight:600;white-space:nowrap}"+
   ".so-t{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
   ".so-piu{flex:none;padding:2px 9px;border-radius:99px;border:1px solid rgba(255,255,255,.18);font-size:16px;color:rgba(245,240,230,.8)}"+
+  "@media (max-width:560px){.so-str{display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;row-gap:2px}.so-str.su{max-height:88px}.so-t{grid-column:2/-1;grid-row:2}.so-piu{grid-column:3;grid-row:2}.so-t:has(+.so-piu){grid-column:2}}"+
   ".so-va{flex:none;color:#D4AF6A;font-weight:600;white-space:nowrap}"+
   "</style>");
 /* ORDINI E NEWSLETTER NEL GESTIONALE · SQL 426, scelte 7 e 8 di Gab 19/12 00:11 «ok tutto»:
@@ -9323,7 +9338,7 @@ db.auth.onAuthStateChange(function(ev){
 body.con-diretta{padding-bottom:130px}
 </style>
 <script>
-(function(){function segui(){try{if(!localStorage.getItem("fm_diretta"))return;document.body.classList.add("con-diretta");if(window.FM_DIRETTA){window.FM_DIRETTA.avvia();return;}var sd=document.createElement("script");sd.src="comune/fm-diretta.js?v=12171830";document.head.appendChild(sd);}catch(e){}}
+(function(){function segui(){try{if(!localStorage.getItem("fm_diretta"))return;document.body.classList.add("con-diretta");if(window.FM_DIRETTA){window.FM_DIRETTA.avvia();return;}var sd=document.createElement("script");sd.src="comune/fm-diretta.js?v=12240900";document.head.appendChild(sd);}catch(e){}}
 segui();window.addEventListener("pageshow",function(e){if(e.persisted)segui();});})();
 </script>
 <script>
