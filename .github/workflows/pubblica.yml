@@ -88,6 +88,8 @@ jobs:
           python3 .github/controlli/giornale.py _sito
           # 24/12: una pagina per ogni puntata di «Radio Felicitas» (/radio/<id>.html), col suo link e la sua copertina
           python3 .github/controlli/radio.py _sito
+          # 24/12: una pagina per ogni prodotto dell'Emporio (/emporio/<nome>.html), col suo link e la sua foto
+          python3 .github/controlli/prodotti.py _sito
           # 28/11: una pagina fissa per ogni pagina del Cervello visibile a tutti (/voci/), con sitemap
           python3 .github/controlli/voci.py _sito
 
@@ -115,6 +117,10 @@ jobs:
           vonline=$(curl -fsS https://app.felicitasmundi.com/voci/elenco.json 2>/dev/null | python3 -c "import json,sys;print(json.load(sys.stdin)['impronta'])" 2>/dev/null || echo nessuna)
           echo "voci: nuova=$vnuova online=$vonline"
           if [ "$vnuova" != "$vonline" ]; then echo "si=1" >> "$GITHUB_OUTPUT"; fi
+          pnuova=$(python3 -c "import json;print(json.load(open('_sito/emporio/elenco.json'))['impronta'])" 2>/dev/null || echo nessuna)
+          ponline=$(curl -fsS https://app.felicitasmundi.com/emporio/elenco.json 2>/dev/null | python3 -c "import json,sys;print(json.load(sys.stdin)['impronta'])" 2>/dev/null || echo nessuna)
+          echo "prodotti: nuova=$pnuova online=$ponline"
+          if [ "$pnuova" != "nessuna" ] && [ "$pnuova" != "$ponline" ]; then echo "si=1" >> "$GITHUB_OUTPUT"; fi
 
       - uses: actions/upload-pages-artifact@v3
         if: steps.serve.outputs.si == '1'
