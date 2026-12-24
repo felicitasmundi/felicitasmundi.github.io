@@ -5411,11 +5411,17 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
    Una puntata nuova entra da sola quando la sua registrazione viene caricata. Si ascolta una puntata alla volta; il punto d'ascolto resta sul dispositivo. */
 var RF_PRIMA=[/^13 notti sante/i]; /* le serie che stanno davanti alle altre, in quest'ordine */
 var rfA=null,rfOra=null,rfFirme={},rfFirmeIl=0;
+/* Le puntate che escono insieme al sito: il file sta nella cartella radio/ e si ascolta senza passare dal deposito.
+   Se la stessa puntata arriva anche dall'elenco, vale questa. */
+var RF_SITO=[
+  {id:"dee710c0-0b2e-4dc2-b6e1-dfc05007f151",titolo:"13 notti sante · notte 1",sottotitolo:"Il Matto · Capricorno",inizio_il:"2026-12-24T08:00:00+00:00",indirizzo:"radio/13-notti-sante-notte-1-2026-12-24.mp3"}
+];
 function rfElenco(){
   if(rfElenco.p&&Date.now()-rfElenco.il<3e5)return rfElenco.p;
   rfElenco.il=Date.now();
-  var p=rfElenco.p=db.rpc("fm_radio_elenco").then(function(r){if(!r||r.error||!Array.isArray(r.data)){if(rfElenco.p===p)rfElenco.p=null;return [];}
-    return r.data.filter(function(x){return x&&x.id&&x.indirizzo&&String(x.indirizzo).indexOf("dirette/")===0;});},function(){if(rfElenco.p===p)rfElenco.p=null;return [];});
+  var con=function(l){var ho={};RF_SITO.forEach(function(x){ho[x.id]=1;});return RF_SITO.concat(l.filter(function(x){return !ho[x.id];}));};
+  var p=rfElenco.p=db.rpc("fm_radio_elenco").then(function(r){if(!r||r.error||!Array.isArray(r.data)){if(rfElenco.p===p)rfElenco.p=null;return con([]);}
+    return con(r.data.filter(function(x){return x&&x.id&&x.indirizzo&&String(x.indirizzo).indexOf("dirette/")===0;}));},function(){if(rfElenco.p===p)rfElenco.p=null;return con([]);});
   return p;
 }
 function rfMaiuscola(t){t=String(t||"").trim();return t.charAt(0).toUpperCase()+t.slice(1);}
@@ -5437,8 +5443,10 @@ function rfPosti(){try{return JSON.parse(localStorage.getItem("fm_radio_punto")|
 function rfSegna(id,t){try{var p=rfPosti();if(t==null)delete p[id];else p[id]=Math.floor(t);localStorage.setItem("fm_radio_punto",JSON.stringify(p));}catch(e){}}
 /* gli indirizzi d'ascolto si chiedono in una volta sola, quando il riquadro sta per entrare nello schermo: così il tocco su «Ascolta» parte subito */
 function rfFirma(l){
-  var da=l.map(function(p){return p.indirizzo;}).filter(function(a){return !rfFirme[a];});
-  if(Date.now()-rfFirmeIl>18e6){rfFirme={};da=l.map(function(p){return p.indirizzo;});}
+  var dep=function(p){return String(p.indirizzo).indexOf("dirette/")===0;};
+  if(Date.now()-rfFirmeIl>18e6)rfFirme={};
+  l.forEach(function(p){if(!dep(p))rfFirme[p.indirizzo]=new URL(p.indirizzo,location.href).href;});
+  var da=l.filter(dep).map(function(p){return p.indirizzo;}).filter(function(a){return !rfFirme[a];});
   if(!da.length)return Promise.resolve(rfFirme);
   return db.storage.from("dirette").createSignedUrls(da.map(function(a){return a.slice(8);}),21600).then(function(r){
     ((r&&r.data)||[]).forEach(function(x){if(x&&x.signedUrl&&x.path)rfFirme["dirette/"+x.path]=x.signedUrl;});rfFirmeIl=rfFirmeIl||Date.now();return rfFirme;},function(){return rfFirme;});
