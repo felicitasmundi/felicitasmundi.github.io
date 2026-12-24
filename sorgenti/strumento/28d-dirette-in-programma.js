@@ -60,6 +60,7 @@ function g4Dirette(questo){
           (og?'<a class="g4-dir-e g4-dir-entra" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra in diretta ›</a>':'')+'</article>';};
         /* 24/12 · Gab: una diretta che «non c'entra nulla con le 13 notti» è finita «nei quadranti delle 13 notti»:
            sotto il nome della serie stanno solo le sue puntate, coi suoi tasti; le altre dirette per tutti hanno il loro giro, a parte, sopra. */
+<<<<<<< HEAD
         /* una puntata già andata in onda: stessa slide, col giorno; se la registrazione c'è, Condividi in alto e l'ascolto sotto */
         var slP=function(d){var x=typeof rfTrova==="function"?rfTrova([d],d.id):null;if(!x)return "";var q=x.p,ha=!!d.indirizzo;if(ha)legare.push(x);
           return '<article class="g4-dir-sl g4-dir-fatta">'+(ha?'<button type="button" class="abx-cond g4-dir-cond" data-rf-cond="'+esc(d.id)+'">Condividi</button>':'')+
@@ -82,6 +83,16 @@ function g4Dirette(questo){
     if(gs){var pr=gs.querySelector(".g4-dir-sl:not(.g4-dir-fatta)")||gs.querySelector(".g4-dir-sl:last-child");
       if(eraX!=null)gs.scrollLeft=eraX;else if(pr)gs.scrollLeft+=pr.getBoundingClientRect().left-gs.getBoundingClientRect().left-(gs.clientWidth-pr.offsetWidth)/2;
       gs.dispatchEvent(new Event("scroll"));}
+=======
+        var giro=function(x){return x.length?'<div class="g4-dir-giro" tabindex="0">'+x.map(sl).join("")+'</div>'+
+          (x.length>1?'<div class="g4-dir-punti" aria-hidden="true">'+x.map(function(_,i){return '<i'+(i?'':' class="su"')+'></i>';}).join("")+'</div>':''):'';};
+        var ser=l.filter(function(d){return g4Serie(d.titolo);}),alt=l.filter(function(d){return !g4Serie(d.titolo);});
+        return giro(alt)+
+          (se0?'<a class="g4-dir-serie'+(alt.length?' g4-dir-dopo':'')+'" href="'+esc(se0.articolo)+'"><span>'+esc(nomeSe)+'</span><b aria-hidden="true">›</b></a>':'')+giro(ser)+
+          (se0?'<div class="g4-dir-tasti"><a class="g4-dir-pr" href="'+esc(se0.prenota)+'">Prenota</a>'+
+            '<a class="g4-dir-do" href="'+esc(se0.dona)+'" target="_blank" rel="noopener noreferrer">Donazione</a></div>':'');})()+'</section>';
+    B.hidden=false;
+>>>>>>> origin/main
     B.querySelectorAll(".g4-dir-giro").forEach(function(gi){var pp=gi.nextElementSibling,pu=pp&&pp.classList.contains("g4-dir-punti")?pp.querySelectorAll("i"):[];
       if(pu.length)gi.addEventListener("scroll",function(){var sl=gi.querySelector(".g4-dir-sl");if(!sl)return;
         var n=Math.round(gi.scrollLeft/(sl.offsetWidth+12));pu.forEach(function(x,i){x.classList.toggle("su",i===n);});},{passive:true});});
