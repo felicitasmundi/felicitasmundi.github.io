@@ -274,14 +274,14 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   <div class="quad" id="reg-box" style="display:none">
     <div class="capo"><span class="fm-occ" style="color:#ff6b6b">● LA REGISTRAZIONE</span><span class="n" id="reg-info"></span></div>
     <audio id="file-audio" controls style="width:100%"></audio>
-    <div style="display:flex;gap:8px;margin-top:10px"><a class="fm-tasto piccolo" id="file-scarica" download>Scarica il file</a><button class="fm-tasto piccolo secondario" id="pubblica" data-s="pubblica nel giornale">Pubblica nel Giornale</button></div>
+    <div style="display:flex;gap:8px;margin-top:10px"><a class="fm-tasto piccolo" id="file-scarica" download>Scarica il file</a><button class="fm-tasto piccolo secondario" id="pubblica" data-s="pubblica nel giornale">Pubblica nel Lunario</button></div>
     <div id="pub-per" style="display:flex;gap:16px;margin-top:10px;font-size:15px"><label><input type="radio" name="pub-per" value="pubblico" checked> Per tutti</label><label><input type="radio" name="pub-per" value="vicinato"> Solo vicinati</label></div>
     <div class="esito" id="pub-esito" style="font-size:12.5px;color:var(--grigio);margin-top:8px;min-height:16px"></div>
   </div>
   <div class="quad pannello" id="p-info">
     <div class="fm-riga"><b>chi può parlare</b><span>chi ha una voce (lo decide il gettone)</span></div>
     <div class="fm-riga"><b>chi registra</b><span>chi ha aperto la diretta, o chi coordina</span></div>
-    <div class="fm-riga"><b>alla fine</b><span>il file audio nel Giornale come Diretta · trascrizione: la fai tu</span></div>
+    <div class="fm-riga"><b>alla fine</b><span>il file audio nel Lunario come Diretta · trascrizione: la fai tu</span></div>
     <div class="fm-riga"><b>chi la vede</b><span>il villaggio · gli ospiti col link sentono e parlano; chi coordina può chiudere il microfono</span></div>
     <div class="fm-riga"><b>la voce registrata</b><span>accettata all'accesso · <a href="privacy.html#s6g" style="color:var(--oro)">privacy, sez. 6g</a></span></div>
   </div>
@@ -291,7 +291,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
 <div class="velo" id="velo"></div>
 <nav class="menu-app" aria-label="Parti dell'app">
   <!-- lo stesso menu di strumento.html (30/11: Giornale · Abitare · Espandi · Emporio · Coscienza) -->
-  <a href="strumento.html?v=giornale&c=10182300"><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2l9 10-9 10-9-10z"/><path d="M3 12l7.5 3L21 12M12 2l-1.5 13L12 22" opacity=".7"/></svg></span>Giornale</a>
+  <a href="strumento.html?v=giornale&c=10182300"><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2l9 10-9 10-9-10z"/><path d="M3 12l7.5 3L21 12M12 2l-1.5 13L12 22" opacity=".7"/></svg></span>Lunario</a>
   <a href="strumento.html?v=obiettivi&c=10182300"><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/><path d="M3.3 7L12 12l8.7-5M12 12v10" opacity=".7"/></svg></span>Abitare</a>
   <a href="strumento.html?v=azione&c=10182300" class="console"><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2.5L21.5 19.5H2.5z"/><path d="M12 2.5l1.6 12.2L21.5 19.5M13.6 14.7L2.5 19.5" opacity=".7"/></svg></span>Espandi</a>
   <a href="strumento.html?v=emporio&c=10182300"><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/><path d="M12 7.5l4.8 8.3H7.2z"/><path d="M12 2v5.5M3.3 7l8.7.5 8.7-.5M3.3 7l3.9 8.8M20.7 7l-3.9 8.8M3.3 17l3.9-1.2M20.7 17l-3.9-1.2M12 22l-4.8-6.2M12 22l4.8-6.2" opacity=".7"/></svg></span>Emporio</a>
@@ -625,7 +625,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
      codifica mentre si registra: poca memoria anche per un'ora). Se lamejs non si carica, resta il registratore del navigatore (webm/m4a). */
   function finito(blob, tipo, est){ ultimo={blob:blob,tipo:tipo,secondi:Math.round((Date.now()-t0)/1000),reg:reg}; parti.push(ultimo); var url=URL.createObjectURL(blob);
     var nome=reg&&reg.nome?reg.nome:'diretta-'+new Date().toISOString().slice(0,16).replace(/[T:]/g,'-')+est; ultimo.nome=nome;
-    $('reg-box').style.display='block'; $('reg-info').textContent=nome+' · '+Math.round(blob.size/1024)+' KB'; $('file-audio').src=url; $('file-scarica').href=url; $('file-scarica').download=nome; $('pubblica').disabled=false; $('pubblica').textContent='Pubblica nel Giornale'; $('pub-esito').textContent='';  salvaCopia(); }
+    $('reg-box').style.display='block'; $('reg-info').textContent=nome+' · '+Math.round(blob.size/1024)+' KB'; $('file-audio').src=url; $('file-scarica').href=url; $('file-scarica').download=nome; $('pubblica').disabled=false; $('pubblica').textContent='Pubblica nel Lunario'; $('pub-esito').textContent='';  salvaCopia(); }
   /* 20 ott 17:32, Gab: «ho schiacciato registra e poi ho messo scarica e non ho ancora iniziato a scaricare» →
      (1) appena si ferma, una copia sale da sola nel deposito della diretta (dirette/<villaggio>/), così non si perde chiudendo la pagina;
      (2) «Scarica il file» sul telefono apre la condivisione (iPhone: «Salva in File»), dove il download diretto non parte */
@@ -685,7 +685,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   /* la Diretta in Bacheca (SQL 55) */
   /* 24/12: la puntata può essere in più parti (rientro in sala, parte oltre il tetto): si pubblicano tutte, in ordine, sulla stessa diretta */
   function pubblicaParte(u, per){ var via='dirette/'+VILLAGGIO+'/'+u.nome;
-    return db.storage.from('dirette').upload(VILLAGGIO+'/'+u.nome, u.blob,{contentType:u.tipo,upsert:false}).then(function(r){ if(r.error&&!/already exists|duplicate/i.test(r.error.message||'')) throw r.error; $('pub-esito').textContent='La metto nel Giornale…';   /* 23:14: se il file era già salito al primo tentativo, si va avanti */
+    return db.storage.from('dirette').upload(VILLAGGIO+'/'+u.nome, u.blob,{contentType:u.tipo,upsert:false}).then(function(r){ if(r.error&&!/already exists|duplicate/i.test(r.error.message||'')) throw r.error; $('pub-esito').textContent='La metto nel Lunario…';   /* 23:14: se il file era già salito al primo tentativo, si va avanti */
       /* 29/11 · Gab: «deve pubblicare su giornale» · «devo decidere se pubblicare per vicinati o per tutti» → la registrazione va sulla diretta stessa (SQL 335) */
       if(/^[0-9a-f-]{36}$/i.test(CHIAVE_PUNTATA)) return db.rpc('fm_diretta_registrazione',{p_diretta:CHIAVE_PUNTATA,p_indirizzo:via,p_dimensione:u.blob.size,p_secondi:u.secondi,p_visibilita:per}).then(function(x){ if(x.error&&/fm_diretta_registrazione|function|schema/i.test(x.error.message||'')) return vecchia(); return x; });
       return vecchia();
@@ -694,7 +694,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   $('pubblica').onclick=function(){ if(!ultimo) return; var e=$('pub-esito'); e.textContent='Carico il file…'; $('pubblica').disabled=true;
     var per=(document.querySelector('input[name="pub-per"]:checked')||{}).value||'pubblico', da=parti.filter(function(u){ return !u.pubblicata; });
     da.reduce(function(p,u){ return p.then(function(){ e.textContent='Carico il file…'; return pubblicaParte(u,per); }); },Promise.resolve())
-    .then(function(){ e.textContent='Pubblicata nel Giornale.'; $('pubblica').textContent='Pubblicata ✓'; })
+    .then(function(){ e.textContent='Pubblicata nel Lunario.'; $('pubblica').textContent='Pubblicata ✓'; })
     .catch(function(err){ $('pubblica').disabled=false; e.textContent='Non pubblicata: '+(err&&err.message?err.message:'—'); }); };
 
   document.querySelectorAll('.lingue button').forEach(function(b){ b.onclick=function(){ document.querySelectorAll('.lingue button').forEach(function(x){x.classList.remove('on')}); b.classList.add('on'); document.querySelectorAll('.pannello').forEach(function(p){ p.classList.toggle('vivo', p.id==='p-'+b.getAttribute('data-p')); }); }; });
