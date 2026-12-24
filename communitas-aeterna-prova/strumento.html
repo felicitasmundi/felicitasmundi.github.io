@@ -5471,8 +5471,15 @@ function rfTocca(p,serie){
   if(rfFirme[p.indirizzo])return parti(rfFirme[p.indirizzo]);
   rfFirma([p]).then(function(f){if(f[p.indirizzo])parti(f[p.indirizzo]);else if(c){var e=c.querySelector(".rf-err");if(e)e.hidden=false;}});
 }
+/* prima il contenuto: l'elenco delle puntate si chiede solo quando il riquadro sta per entrare nello schermo, mai mentre si apre un articolo */
 function g4Radio(){
   var B=$("#g4-radio");if(!B||!db)return;
+  if(g4Radio.oss){g4Radio.oss.disconnect();g4Radio.oss=null;}
+  if(!("IntersectionObserver" in window)){rfMostra();return;}
+  g4Radio.oss=new IntersectionObserver(function(v){if(v.some(function(x){return x.isIntersecting;})){g4Radio.oss.disconnect();g4Radio.oss=null;rfMostra();}},{rootMargin:"900px 0px"});
+  g4Radio.oss.observe(B);
+}
+function rfMostra(){
   rfElenco().then(function(l){
     var B=$("#g4-radio");if(vista!=="giornale"||!B)return;
     if(!l.length){B.innerHTML="";return;}
@@ -5498,9 +5505,7 @@ function g4Radio(){
       g.addEventListener("input",function(){g.style.setProperty("--p",(g.max>0?g.value/g.max*100:0)+"%");});
       g.addEventListener("change",function(){if(rfOra&&rfOra.id===p.id&&rfA){rfA.currentTime=+g.value;rfAvanza();}});});
     rfDisegna();
-    var chiedi=function(){rfFirma(tutte);};
-    if("IntersectionObserver" in window){var io2=new IntersectionObserver(function(v){if(v.some(function(x){return x.isIntersecting;})){io2.disconnect();chiedi();}},{rootMargin:"900px 0px"});io2.observe(B);}
-    else chiedi();
+    rfFirma(tutte);
   });
 }
 document.head.insertAdjacentHTML("beforeend","<style>"+
