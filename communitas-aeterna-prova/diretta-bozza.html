@@ -350,7 +350,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   <h3 id="pf-nome"></h3>
   <p class="sotto" id="pf-stato"></p>
   <label for="pf-vol">Volume del microfono <b id="pf-vol-n"></b></label>
-  <input type="range" id="pf-vol" min="0" max="100" step="5" value="100">
+  <input type="range" id="pf-vol" min="0" max="200" step="5" value="100">
   <div class="fila" id="pf-tasti"></div>
 </div>
 <div id="imp" hidden>
@@ -435,7 +435,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
      (Media Session: schermo spento o un'altra finestra, per quanto il navigatore lo permette) — 20:47, Gab */
   var inPausa=false;
   function pausaSala(si){ inPausa=!!si; $('pausa').textContent=si?'▶':'❚❚'; $('pausa').title=si?'riprendi':'pausa';
-    Array.prototype.forEach.call($('suoni').querySelectorAll('audio'),function(el){ el.muted=!!si; });
+    Array.prototype.forEach.call($('suoni').querySelectorAll('audio'),function(el){ el.muted=!!si; }); volRipassa();
     if(stanza){ if(si){ if(stanza.localParticipant.isMicrophoneEnabled) stanza.localParticipant.setMicrophoneEnabled(false).then(function(){ $('b-mic').classList.remove('on'); tessere(); }).catch(function(){}); } else { stanza.startAudio().catch(function(){}); } }
     try{ if(navigator.mediaSession) navigator.mediaSession.playbackState=si?'paused':'playing'; }catch(e){} }
   function lettore(){ try{ if(!navigator.mediaSession) return;
@@ -480,7 +480,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
       d.querySelector('.vic').textContent=m.comune||(m.ospite?'ospite':'—');
       /* 15 ott 09:12, Gab: «non ha senso che io possa schiacciare l'alza mano degli altri utenti o possa attivare il loro microfono»
          → «chiudi il microfono» solo se ce l'ha aperto (09:22: «l'importante è che non scrivi zittisci») · dai/togli la parola secondo il permesso · fuori sempre; per te stesso niente */
-      if(!me){ d.classList.add('altro'); var vp=volDi(p.identity); if(vp<100){ var vs=document.createElement('span'); vs.className='volp'; vs.textContent='volume '+vp+'%'; d.appendChild(vs); }
+      if(!me){ d.classList.add('altro'); var vp=volDi(p.identity); if(vp!==100){ var vs=document.createElement('span'); vs.className='volp'; vs.textContent='volume '+vp+'%'; d.appendChild(vs); }
         if(io.coordina){ d.setAttribute('role','button'); d.tabIndex=0; d.onclick=function(){ foglioPt(p.identity); }; } }
       g.appendChild(d);
     });
@@ -498,10 +498,21 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   if($('invito-parla')) $('invito-parla').onclick=function(){ invito(false); if(!$('b-mic').disabled&&!$('b-mic').classList.contains('on')) $('b-mic').onclick(); };
   /* la regia: passa dal server */
   /* 25/12 · il volume di un microfono lo decide chi coordina e vale per tutti: il valore viaggia in sala (messaggio «vol», accettato solo da chi coordina),
-     ogni ascoltatore lo applica a quella voce, e la registrazione lo applica nel suo mix. Si abbassa e si rialza fino al livello pieno (100). */
-  var vols={}, guadagni={}, ptAperto='';
+     ogni ascoltatore lo applica a quella voce, e la registrazione lo applica nel suo mix. Da 0 a 100 è il volume della voce così com'è. Sopra 100 (fino a 200) la voce viene spinta: per chi ascolta passa da un guadagno con un limitatore, così non gracchia;
+     se il dispositivo non lo permette (audio del navigatore non avviato) quella voce resta al livello pieno, mai muta. Nella registrazione lo stesso guadagno col suo limitatore. */
+  var vols={}, guadagni={}, spinte={}, ptAperto='';
+  function limita(c){ var k=c.createDynamicsCompressor(); try{ k.threshold.value=-6; k.knee.value=0; k.ratio.value=20; k.attack.value=.003; k.release.value=.25; }catch(e){} return k; }
+  function spintaVia(id){ var x=spinte[id]; if(!x) return; try{ x.src.disconnect(); x.g.disconnect(); x.k.disconnect(); }catch(e){} x.els.forEach(function(el){ el.muted=inPausa; }); delete spinte[id]; }
+  function spinta(id,k){ var rp=stanza&&stanza.remoteParticipants.get(id), tr=null; if(rp) rp.audioTrackPublications.forEach(function(pub){ if(pub.track&&pub.track.mediaStreamTrack&&pub.source!=='unknown'&&!tr) tr=pub.track; });
+    if(!tr||!actx||actx.state!=='running'){ spintaVia(id); return false; }
+    var x=spinte[id]; if(x&&x.mst!==tr.mediaStreamTrack){ spintaVia(id); x=null; }
+    if(!x){ try{ var src=actx.createMediaStreamSource(new MediaStream([tr.mediaStreamTrack])), g=actx.createGain(), lm=limita(actx); src.connect(g); g.connect(lm); lm.connect(actx.destination);
+        x=spinte[id]={src:src,g:g,k:lm,mst:tr.mediaStreamTrack,els:(tr.attachedElements||[]).slice()}; }catch(e){ return false; } }
+    x.els.forEach(function(el){ el.muted=true; }); x.g.gain.value=inPausa?0:k; return true; }
+  function volRipassa(){ Object.keys(spinte).forEach(volApplica); }
   function volDi(id){ var v=vols[id]; return typeof v==='number'?v:100; }
-  function volApplica(id){ var v=volDi(id)/100; try{ var rp=stanza&&stanza.remoteParticipants.get(id); if(rp&&rp.setVolume) rp.setVolume(v); }catch(e){} (guadagni[id]||[]).forEach(function(g){ try{ g.gain.value=v; }catch(e){} }); }
+  function volApplica(id){ var v=volDi(id)/100; try{ var rp=stanza&&stanza.remoteParticipants.get(id); if(rp&&rp.setVolume) rp.setVolume(Math.min(1,v)); if(v>1) spinta(id,v); else spintaVia(id); }catch(e){}
+    (guadagni[id]||[]).forEach(function(x){ try{ x.g.gain.value=v; var su=v>1; if(su!==x.su){ x.su=su; x.g.disconnect(); if(su){ x.g.connect(x.k); } else { x.g.connect(dest); } } }catch(e){} }); }
   function volManda(id){ if(!stanza||!io.coordina) return; stanza.localParticipant.publishData(enc.encode(JSON.stringify({t:'vol',id:id,v:volDi(id)})),{reliable:true}).catch(function(){}); }
   function volTutti(){ Object.keys(vols).forEach(volManda); }
   function foglioPt(id){ if(!stanza||!io.coordina) return; var p=stanza.remoteParticipants.get(id); if(!p){ $('pt-foglio').hidden=true; ptAperto=''; return; } ptAperto=id;
@@ -567,7 +578,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
       if(r.error) throw r.error; var d=r.data||{}; if(!d.gettone) throw new Error(d.errore||'nessun gettone'); io=d;
       stanza=salaNuova;
       var E=LivekitClient.RoomEvent;
-      stanza.on(E.TrackSubscribed,function(track,pub,chi){ if(track.kind!=='audio') return; var el=track.attach(); el.autoplay=true; el.muted=inPausa; $('suoni').appendChild(el); mescola(track,chi&&chi.identity); if(chi) volApplica(chi.identity); ascolta(track); tessere(); });
+      stanza.on(E.TrackSubscribed,function(track,pub,chi){ if(track.kind!=='audio') return; var el=track.attach(); el.autoplay=true; el.muted=inPausa; $('suoni').appendChild(el); mescola(track,chi&&chi.identity); ascolta(track); if(chi) volApplica(chi.identity); tessere(); });
       if(E.ParticipantConnected) stanza.on(E.ParticipantConnected,function(){ if(io.coordina) setTimeout(volTutti,1500); });
       stanza.on(E.TrackUnsubscribed,function(track){ track.detach().forEach(function(el){el.remove();}); tessere(); });
       ['ParticipantConnected','ParticipantDisconnected','TrackPublished','TrackUnpublished','TrackMuted','TrackUnmuted','ActiveSpeakersChanged','ParticipantMetadataChanged','ParticipantPermissionsChanged'].forEach(function(q){ if(E[q]) stanza.on(E[q],tessere); });
@@ -576,7 +587,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
            → come nelle piattaforme ufficiali (Zoom, Meet, Spaces): chi coordina dà la parola e a chi la riceve compare un invito grande,
            «Hai la parola · Apri il microfono»; un tocco e parla. Il microfono non si apre mai da lontano senza un gesto della persona. */
         invito(ok&&primaNo&&!stanza.localParticipant.isMicrophoneEnabled); if(!ok){ invito(false); chat_sys('✋ la parola è tolta'); } } });
-      stanza.on(E.DataReceived,function(payload,p){ try{ var m=JSON.parse(dec.decode(payload)); if(m.t==='chat') chat_riga(m.n||(p&&p.name)||'?',m.m,false); if(m.t==='file') file_riga(m.nome,m.via,m.n||(p&&p.name)||'?'); if(m.t==='mano'&&p){ mani[p.identity]=Date.now(); tessere(); } if(m.t==='vol'&&p&&meta(p).coordina&&typeof m.id==='string'&&typeof m.v==='number'){ vols[m.id]=Math.max(0,Math.min(100,m.v)); volApplica(m.id); tessere(); } }catch(e){} });
+      stanza.on(E.DataReceived,function(payload,p){ try{ var m=JSON.parse(dec.decode(payload)); if(m.t==='chat') chat_riga(m.n||(p&&p.name)||'?',m.m,false); if(m.t==='file') file_riga(m.nome,m.via,m.n||(p&&p.name)||'?'); if(m.t==='mano'&&p){ mani[p.identity]=Date.now(); tessere(); } if(m.t==='vol'&&p&&meta(p).coordina&&typeof m.id==='string'&&typeof m.v==='number'){ vols[m.id]=Math.max(0,Math.min(200,m.v)); volApplica(m.id); tessere(); } }catch(e){} });
       stanza.on(E.AudioPlaybackStatusChanged,function(){ if(!stanza.canPlaybackAudio) dice('Tocca lo schermo per sentire la diretta.'); else if(/Tocca lo schermo/.test($('esito').textContent)) dice(''); });
       stanza.on(E.Disconnected,function(perche){ if(lasciando) return; var R=LivekitClient.DisconnectReason||{}; if(!(perche===R.DUPLICATE_IDENTITY&&schedaPersa)) cancellaSegno(); fuori(perche===R.ROOM_DELETED?'La diretta è chiusa.':(perche===R.DUPLICATE_IDENTITY?'Sei entrato da un\'altra pagina o da un altro telefono: qui sei uscito.':'Sei fuori dalla sala.')); });
       return stanza.connect(d.dove,d.gettone).then(function(){ tieniAcceso(); return stanza.startAudio().catch(function(){}); }).then(function(){ segna();
@@ -601,7 +612,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   function tieniAcceso(){ try{ if(!stanza||sveglia||!navigator.wakeLock||document.visibilityState!=='visible') return; navigator.wakeLock.request('screen').then(function(w){ sveglia=w; w.addEventListener('release',function(){ sveglia=null; }); }).catch(function(){}); }catch(e){} }
   function lasciaSpegnere(){ try{ if(sveglia) sveglia.release(); }catch(e){} sveglia=null; }
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'){ tieniAcceso(); if(stanza&&!stanza.canPlaybackAudio) stanza.startAudio().catch(function(){}); } });
-  function fuori(t){ appDiretta(false); lasciaScheda(); $('pt-foglio').hidden=true; ptAperto=''; vols={}; lasciaSpegnere(); giorno.inizio=''; scriviGiorno(); if(rec&&rec.state==='recording') ferma(); lasciando=true; if(stanza){ try{ stanza.disconnect(); }catch(e){} } stanza=null; lasciando=false; $('suono').hidden=true; $('pausa').hidden=true; try{ if(navigator.mediaSession) navigator.mediaSession.playbackState='none'; }catch(e){} if(actx){ try{ actx.close(); }catch(e){} actx=null; analizza=null; } clearInterval(orologio2); $('suoni').innerHTML=''; $('onda').classList.add('fuori'); $('live-t').textContent=FM_MATRICE.marchio.toUpperCase(); document.body.classList.add('soglia'); document.body.classList.remove('coordina'); $('live').style.color='var(--grigio)'; var i=$('live').querySelector('i'); i.style.background='var(--grigio)'; i.style.animation='none'; $('entra').hidden=false; $('entra').disabled=false; $('esci').hidden=true; $('chiudi').hidden=true; if(entrato===false) $('ospite-dati').hidden=false; ['b-mic','b-mano','b-rec','b-file'].forEach(function(k){ $(k).disabled=true; $(k).classList.remove('on'); }); document.querySelector('.griglia').innerHTML=''; document.getElementById('app').classList.remove('coordina'); dice(t||''); }
+  function fuori(t){ appDiretta(false); lasciaScheda(); $('pt-foglio').hidden=true; ptAperto=''; Object.keys(spinte).forEach(spintaVia); vols={}; lasciaSpegnere(); giorno.inizio=''; scriviGiorno(); if(rec&&rec.state==='recording') ferma(); lasciando=true; if(stanza){ try{ stanza.disconnect(); }catch(e){} } stanza=null; lasciando=false; $('suono').hidden=true; $('pausa').hidden=true; try{ if(navigator.mediaSession) navigator.mediaSession.playbackState='none'; }catch(e){} if(actx){ try{ actx.close(); }catch(e){} actx=null; analizza=null; } clearInterval(orologio2); $('suoni').innerHTML=''; $('onda').classList.add('fuori'); $('live-t').textContent=FM_MATRICE.marchio.toUpperCase(); document.body.classList.add('soglia'); document.body.classList.remove('coordina'); $('live').style.color='var(--grigio)'; var i=$('live').querySelector('i'); i.style.background='var(--grigio)'; i.style.animation='none'; $('entra').hidden=false; $('entra').disabled=false; $('esci').hidden=true; $('chiudi').hidden=true; if(entrato===false) $('ospite-dati').hidden=false; ['b-mic','b-mano','b-rec','b-file'].forEach(function(k){ $(k).disabled=true; $(k).classList.remove('on'); }); document.querySelector('.griglia').innerHTML=''; document.getElementById('app').classList.remove('coordina'); dice(t||''); }
   $('esci').onclick=function(){ cancellaSegno(); fuori(''); };
   $('b-esci').onclick=function(){ if(stanza&&io.coordina){ $('lascia-f').hidden=false; return; } $('esci').onclick(); };
   $('lf-no').onclick=function(){ $('lascia-f').hidden=true; };
@@ -645,7 +656,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   $('pausa').onclick=function(){ pausaSala(!inPausa); };
   /* 15 ott, Gab: «un altro operatore … lo sentivamo, mentre l'operatore no» — il navigatore blocca l'audio finché non si tocca la pagina:
      ogni tocco, ovunque, sblocca la sala (non serve trovare il 🔊) */
-  document.addEventListener('pointerdown',function(){ if(stanza&&!stanza.canPlaybackAudio) stanza.startAudio().then(function(){ if(/Tocca lo schermo/.test($('esito').textContent)) dice(''); }).catch(function(){}); if(actx&&actx.state==='suspended') actx.resume().catch(function(){}); },true);
+  document.addEventListener('pointerdown',function(){ if(stanza&&!stanza.canPlaybackAudio) stanza.startAudio().then(function(){ if(/Tocca lo schermo/.test($('esito').textContent)) dice(''); }).catch(function(){}); if(actx&&actx.state==='suspended') actx.resume().then(function(){ Object.keys(vols).forEach(function(id){ if(vols[id]>100) volApplica(id); }); }).catch(function(){}); },true);
   $('suono').onclick=function(){ if(stanza) stanza.startAudio().then(function(){ $('suono').hidden=true; if(actx&&actx.state==='suspended') actx.resume(); }).catch(function(){}); };
 
   /* il consenso prima di entrare: parole di Gab, 12 ottobre */
@@ -679,7 +690,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
 
   /* la registrazione (il computer di chi coordina) */
   function mescola(track,id){ if(!ctx||!track||!track.mediaStreamTrack) return; try{ var n=ctx.createMediaStreamSource(new MediaStream([track.mediaStreamTrack]));
-      if(id){ var g=ctx.createGain(); g.gain.value=volDi(id)/100; n.connect(g); g.connect(dest); (guadagni[id]=guadagni[id]||[]).push(g); } else n.connect(dest); sorgenti.push(n); }catch(e){} }
+      if(id){ var g=ctx.createGain(), lm=limita(ctx), v=volDi(id)/100; g.gain.value=v; n.connect(g); lm.connect(dest); if(v>1) g.connect(lm); else g.connect(dest); (guadagni[id]=guadagni[id]||[]).push({g:g,k:lm,su:v>1}); } else n.connect(dest); sorgenti.push(n); }catch(e){} }
   /* 13 ott 23:07, Gab: «la diretta registrata deve essere in mp3, è in webm» → si registra direttamente in MP3 (lamejs, 128 kbps mono,
      codifica mentre si registra: poca memoria anche per un'ora). Se lamejs non si carica, resta il registratore del navigatore (webm/m4a). */
   function finito(blob, tipo, est){ ultimo={blob:blob,tipo:tipo,secondi:Math.round((Date.now()-t0)/1000),reg:reg,nata:t0}; parti.push(ultimo); var url=URL.createObjectURL(blob);
