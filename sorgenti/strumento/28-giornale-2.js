@@ -159,7 +159,7 @@ function voce(x,firme){
   var o=x.o,chi=nomi[o.persona_id]||"",link=o.link||primoLink(o.contenuto),testo=String(o.contenuto||"");
   if(!o.link&&link)testo=testo.replace(link,"").trim();
   var firma=hhmm(x.t)+" · "+esc(TIPO_NOME[o.tipo]||o.tipo)+(chi?" · "+esc(chi):"");
-  if(o.tipo==="diretta"&&direttaInOnda(o.id))return '<a class="onda" href="diretta-bozza.html?puntata='+encodeURIComponent(o.id)+'"><b>Diretta · ore '+hhmm(x.t)+'</b><p>'+esc(o.titolo||testo)+'</p>'+(o.titolo&&testo?'<span>'+esc(testo)+'</span>':'')+'<span>entra ›</span></a>';
+  if(o.tipo==="diretta"&&direttaInOnda(o.id))return '<a class="onda" href="diretta.html?puntata='+encodeURIComponent(o.id)+'"><b>Diretta · ore '+hhmm(x.t)+'</b><p>'+esc(o.titolo||testo)+'</p>'+(o.titolo&&testo?'<span>'+esc(testo)+'</span>':'')+'<span>entra ›</span></a>';
   /* 14/11 Gab: «rimane la diretta non la stanza dove si è fatta la diretta» → finita: titolo, testo e registrazione, senza la sala */
   if(o.tipo==="diretta")return '<div class="onda" data-rf-voce="'+esc(o.id)+'"><b>Diretta · ore '+hhmm(x.t)+'</b><p>'+esc(o.titolo||testo)+'</p>'+(o.titolo&&testo?'<span>'+esc(testo)+'</span>':'')+'<div class="rf-media">'+mediaHTML(o,firme)+'</div>'+visHTML(o)+'</div>';
   if(o.tipo==="articolo"){var lungo=testo.length>320,tutto=apriA[o.id];

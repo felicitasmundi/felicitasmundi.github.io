@@ -17,7 +17,7 @@ function soBox(){
   b=$("#so-str");
   b.addEventListener("transitionend",soMisura);
   b.onclick=function(){var p=so.primo;if(!p)return;
-    if(p.fonte==="diretta"&&p.id){if(soDentro()===p.id)return;location.href="diretta-bozza.html?puntata="+encodeURIComponent(p.id);return;}
+    if(p.fonte==="diretta"&&p.id){if(soDentro()===p.id)return;location.href="diretta.html?puntata="+encodeURIComponent(p.id);return;}
     if(io.id&&typeof intAgenda==="function"){intAgenda(false);return;}
     vai("giornale");};
   return b;

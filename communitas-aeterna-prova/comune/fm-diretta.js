@@ -4,7 +4,7 @@
    20:47: «sopra in alto può attivarsi un play/pausa perché la diretta si continui a sentire, e si possa usare il
    microfono, anche se si esce dalla schermata, o se si va in un'altra finestra».
 
-   Quando entri nella sala (diretta-bozza.html) la sala lascia un segno (localStorage «fm_diretta»: puntata, titolo,
+   Quando entri nella sala (diretta.html) la sala lascia un segno (localStorage «fm_diretta»: puntata, titolo,
    microfono aperto o chiuso, pausa, quando). Ogni pagina con la riga (fm-riga.js) legge il segno: se c'è, rientra
    nella stessa sala e mostra IN ALTO, nella riga, la pillola «● titolo» con:
      ⏸/▶ (pausa: non senti e il microfono si chiude; play: senti di nuovo) · 🎙 (il microfono, se hai la parola) ·
@@ -21,14 +21,14 @@
   var CH = "fm_diretta", FM_URL = "https://gfnveesogkfvkrdudpfg.supabase.co", FM_CHIAVE = "sb_publishable_4_kJlYwWuqsahMBw7Um2mg_lsYH9ogU";
   var LK = "/communitas-aeterna-prova/comune/lib/livekit-client-2.22.0.js";
   var qui = location.pathname.split("/").pop();
-  if (qui === "diretta-bozza.html") return;              /* la sala si governa da sola */
+  if (qui === "diretta.html") return;              /* la sala si governa da sola */
   var stanza = null, lasciando = false, tentativi = 0, parla = false, suoni = [], pill = null, segno = null, cssFatto = false;
 
   /* 24/12, Gab (notte 1 in onda): «quando ho un altra pagina del sito aperta nel browser, se ricarico quella pagina mi fa saltare la diretta».
      Succedeva perché ogni scheda col segno rientrava in sala con la stessa persona, e la sala butta fuori la copia vecchia (regola fissa 2).
      Ora la diretta la tiene UNA scheda per volta (Web Locks del navigatore, nome «fm_diretta_scheda»): le altre schede aspettano e
      subentrano solo quando quella si chiude, cambia pagina o lascia. Aspetta solo la scheda che si vede; quella nascosta riprova quando torna davanti.
-     La sala (diretta-bozza.html) la prende sempre, perché lì si entra con un tocco: allora questa striscia si fa da parte senza spegnere il segno. */
+     La sala (diretta.html) la prende sempre, perché lì si entra con un tocco: allora questa striscia si fa da parte senza spegnere il segno. */
   var SCHEDA = "fm_diretta_scheda", molla = null, attesa = null, persa = false;
   function tieni(poi) {
     if (molla) { poi(); return; }
@@ -51,7 +51,7 @@
 
   function leggi() { var g = null; try { g = JSON.parse(localStorage.getItem(CH) || "null"); } catch (e) { } if (!g || !g.t || Date.now() - g.t > 3 * 3600 * 1000) { try { localStorage.removeItem(CH); } catch (e) { } return null; } return g; }
   function salva() { try { localStorage.setItem(CH, JSON.stringify(segno)); } catch (e) { } }
-  function dove() { return "diretta-bozza.html" + (segno && segno.puntata ? "?puntata=" + encodeURIComponent(segno.puntata) : ""); }
+  function dove() { return "diretta.html" + (segno && segno.puntata ? "?puntata=" + encodeURIComponent(segno.puntata) : ""); }
   function $(c) { return pill ? pill.querySelector("." + c) : null; }
   function dice(t) { var a = $("tit"); if (!a) return; a.textContent = t || segno.titolo || "FelicitasMundi"; a.classList.toggle("esito", !!t); }
 

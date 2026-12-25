@@ -10,7 +10,7 @@ function agGiorno(g){var o=new Date();o.setHours(12,0,0,0);var d=new Date(g+"T12
 function agNomeTeam(id){var t=(team.lista||[]).filter(function(x){return x.team_id===id;})[0];return t?t.nome:"";}
 function agRiga(x){
   var f=AG_FONTE[x.fonte]||[x.fonte,"#D4AF6A"],tn=x.cerchio_id?agNomeTeam(x.cerchio_id):"";
-  var link=x.fonte==="diretta"?"diretta-bozza.html?puntata="+encodeURIComponent(x.id):(x.link&&/^https:/.test(x.link)?x.link:"");
+  var link=x.fonte==="diretta"?"diretta.html?puntata="+encodeURIComponent(x.id):(x.link&&/^https:/.test(x.link)?x.link:"");
   var annullo=x.fonte==="incontro"&&(x.mio||io.nucleo);
   return '<div class="ag-r" style="--tc:'+f[1]+'"><span class="ag-ora">'+(x.inizio_il?esc(hhmm(x.inizio_il)):'entro')+'</span>'+
     '<span class="ag-mezzo"><b>'+esc(x.titolo||"")+'</b><small>'+esc([f[0],tn,x.luogo].filter(Boolean).join(" · "))+'</small>'+
