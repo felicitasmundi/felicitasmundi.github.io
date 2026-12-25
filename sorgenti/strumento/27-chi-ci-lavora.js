@@ -105,7 +105,7 @@ function g4VideoOggi(){
     var tasto=io.nucleo?'<div id="g4-oggi-c" style="margin:0 0 14px"><button type="button" class="mini" id="g4-oggi-b">Metti in cima</button> <button type="button" class="mini" id="g4-oggi-dc">Dal Cervello</button></div>':'';
     /* 30/11 · Gab: «dal giornale hai tolto la diretta radio e il link youtube che ti avevo detto di tenere» → la diretta in onda va sopra,
        e il video della settimana resta sotto (prima la diretta prendeva il posto del video) */
-    var pre=(d?'<a class="sp-diretta" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'" style="display:flex;gap:10px;align-items:center;margin:0 0 14px;padding:16px;border:1px solid var(--oro,#D4AF6A);border-radius:18px;text-decoration:none;color:inherit"><span style="color:#ff6b6b;font-weight:600">● in onda</span><span>'+esc(d.titolo||"")+'</span><b style="margin-left:auto">Entra ›</b></a>':'')+(yl?'<p style="margin:0 0 8px"><span style="color:#ff6b6b;font-weight:600">● in onda</span>'+(yl.titolo?' · '+esc(yl.titolo):'')+'</p>'+
+    var pre=(d?'<a class="sp-diretta" href="diretta.html?puntata='+encodeURIComponent(d.id)+'" style="display:flex;gap:10px;align-items:center;margin:0 0 14px;padding:16px;border:1px solid var(--oro,#D4AF6A);border-radius:18px;text-decoration:none;color:inherit"><span style="color:#ff6b6b;font-weight:600">● in onda</span><span>'+esc(d.titolo||"")+'</span><b style="margin-left:auto">Entra ›</b></a>':'')+(yl?'<p style="margin:0 0 8px"><span style="color:#ff6b6b;font-weight:600">● in onda</span>'+(yl.titolo?' · '+esc(yl.titolo):'')+'</p>'+
       '<div style="margin:0 0 14px">'+ytTasto(ytId("https://youtu.be/"+yl.video))+'</div>':'');
     {var tit=x.link_titolo||"";
       var On=$("#g4-onda");if(On)On.innerHTML=pre;

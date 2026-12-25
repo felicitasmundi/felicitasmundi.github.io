@@ -83,7 +83,7 @@ function rdElenco(){
       return '<div class="rd-r"><div class="rd-t"><span class="rd-et'+(tm?' tm':'')+'">'+(tm?'team':'per tutti')+'</span><b>'+esc(d.titolo||"")+'</b>'+
         '<small>'+(on?'<span class="dt-on">● in onda</span>':esc(rdQuando(d)))+'</small></div>'+
         '<button type="button" class="rd-l" data-rd-c="'+esc(d.id)+'">Cambia</button>'+
-        '<a class="rd-l" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra ›</a></div>';}).join("");
+        '<a class="rd-l" href="diretta.html?puntata='+encodeURIComponent(d.id)+'">Entra ›</a></div>';}).join("");
     box.querySelectorAll("[data-rd-c]").forEach(function(b){b.onclick=function(){var d=l.filter(function(x){return x.id===b.getAttribute("data-rd-c");})[0];if(d)rdCambia(d);};});
   });
 }

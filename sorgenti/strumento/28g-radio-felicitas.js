@@ -187,7 +187,7 @@ function rfPagina(x){
       '<article class="rf-sl" data-rf="'+esc(p.id)+'"><button type="button" class="abx-cond rf-c">Condividi</button><img class="rf-cop" src="'+esc(rfCopertina(s.nome))+'" alt="'+esc(s.nome||"Radio Felicitas")+'">'+
       (s.nome?'<h3 class="rf-h">'+esc(s.nome)+'</h3>':'')+(p.sopra?'<p class="rf-k">'+esc(p.sopra)+'</p>':'')+'<h4 class="rf-n">'+esc(p.nome)+'</h4>'+(p.sotto?'<p class="rf-z">'+esc(p.sotto)+'</p>':'')+
       (q?'<p class="rf-q">'+esc(q)+(ha?'':' · ore '+esc(hhmm(p.quando)))+'</p>':'')+
-      (ha?rfComandi(p):rfDa(p)+(oggi?'<a class="rf-b rf-entra" href="diretta-bozza.html?puntata='+encodeURIComponent(p.id)+'"><span>Entra in diretta ›</span></a>':''))+'</article>'+
+      (ha?rfComandi(p):rfDa(p)+(oggi?'<a class="rf-b rf-entra" href="diretta.html?puntata='+encodeURIComponent(p.id)+'"><span>Entra in diretta ›</span></a>':''))+'</article>'+
       '<button type="button" class="rf-tutte">Radio Felicitas ›</button></section></div>';
     if(ha)rfLega(B.querySelector(".rf-sl"),p,s.nome);else{var cd=B.querySelector(".rf-c");cd.addEventListener("click",function(){rfCondividi(p,s.nome,cd);});}
     B.querySelector(".rf-tutte").addEventListener("click",function(){rfEsci();vGiornale();});

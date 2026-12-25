@@ -108,7 +108,7 @@ function fotoUrl(paths){
    Gab 31/10 14:31: «dove c e scritto come funziona, metti di fianco un altra finestra che mostra "in diretta" che dovrebbe essere un tasto
      che annuncia la diretta del lunedi e che fa entrare nelal diretta».
    Il tasto «In diretta»: prima della lezione annuncia «Lunedì alle 19»; quando la diretta è in onda (fm_dirette_in_onda) si accende
-   e porta nella sala: diretta-bozza.html?puntata=<id della diretta in onda>.
+   e porta nella sala: diretta.html?puntata=<id della diretta in onda>.
    Per il Tour (strumento.html, da fare sul file online):
    1 · CSS: aggiungere le regole PRAT_CSS qui sotto nello <style>.
    2 · vTeam(): subito dopo '</div>' della .tc-testa, se il team è il Praticantato, inserire PRAT_TASTO:
@@ -149,7 +149,7 @@ function tastiPrat(){
     '<a class="pr-paga" href="praticantato.html?prenota=1">Prenota una lezione ›</a>');};
   dirette().then(function(d){if(!d||!d.length||!$("#tc-live"))return;
     b.classList.add("on");b.querySelector("small").textContent="ora · entra ›";
-    b.href="diretta-bozza.html?puntata="+encodeURIComponent(d[0].id);b.onclick=null;});
+    b.href="diretta.html?puntata="+encodeURIComponent(d[0].id);b.onclick=null;});
 }
 
 var LINK_PRAT = 'praticantato.html?prenota=1'; /* 6/12/2026: niente più abbonamento da 80 € al mese; si prenota la lezione da 20 € (calendario e Stripe nella pagina Praticantato) */
@@ -363,7 +363,7 @@ function vTeam(){
   $("#tc-doc").onchange=function(e){var f=e.target.files&&e.target.files[0];e.target.value="";if(f)mandaAllegato(id,f,"file",f.name);};
   trascinaInChat();
   dirette().then(function(d){var e=$("#tc-dir");if(!e||!d||!d.length||$("#tc-prat"))return;
-    e.innerHTML=d.map(function(x){return '<a class="sp-diretta" href="diretta-bozza.html?puntata='+encodeURIComponent(x.id)+'"><span class="sp-punto" aria-hidden="true"></span><span><b>In diretta</b> · '+esc(x.titolo||"")+'</span><span>entra ›</span></a>';}).join("");});
+    e.innerHTML=d.map(function(x){return '<a class="sp-diretta" href="diretta.html?puntata='+encodeURIComponent(x.id)+'"><span class="sp-punto" aria-hidden="true"></span><span><b>In diretta</b> · '+esc(x.titolo||"")+'</span><span>entra ›</span></a>';}).join("");});
   if(!duo)diretteTeam(id);team.evento=null;team.stanzeSu=false;team.inAlto=false;if(!duo){stanzeTeam(id);presTeam(id);aggTeam(id);}
   team.msg=[];team.prop={};
   ricaricaTeam(true);team.guido=false;guidoChat(id);agendaTeam(id);ass.rispondo=null;ass.stat=false;assTeam(id);

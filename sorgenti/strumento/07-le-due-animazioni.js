@@ -54,7 +54,7 @@ function diretteTeam(id){
     var l=r.data||[];
     box.innerHTML=(l.length?'<h3 class="dt-pa">Prossimo appuntamento</h3>':'')+l.map(function(d){var q=d.inizio_il?new Date(d.inizio_il).toLocaleString("it-IT",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
       return '<div class="dt-r"><span class="dt-t">'+(d.in_onda?'<span class="dt-on">● in onda</span> · ':'')+'<b>'+esc(d.titolo||"")+'</b>'+(d.sottotitolo?'<small>'+esc(d.sottotitolo)+'</small>':'')+(!d.in_onda&&q?'<small>'+esc(q)+'</small>':'')+'</span>'+
-        '<a href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra ›</a>'+((io.nucleo||(io.ruoli||[]).length)?'<button type="button" class="dt-b" data-dt-inv="'+esc(d.id)+'">Invita</button>':'')+(d.mia&&!d.in_onda?'<button type="button" class="dt-b" data-dt-canc="'+esc(d.id)+'">Cancella</button>':'')+'</div>';}).join("")+
+        '<a href="diretta.html?puntata='+encodeURIComponent(d.id)+'">Entra ›</a>'+((io.nucleo||(io.ruoli||[]).length)?'<button type="button" class="dt-b" data-dt-inv="'+esc(d.id)+'">Invita</button>':'')+(d.mia&&!d.in_onda?'<button type="button" class="dt-b" data-dt-canc="'+esc(d.id)+'">Cancella</button>':'')+'</div>';}).join("")+
       '<button type="button" class="dt-b" id="dt-attiva">Attiva diretta</button>';
     box.querySelectorAll("[data-dt-canc]").forEach(function(b){b.onclick=function(){if(!confirm("Cancellare la diretta?"))return;b.disabled=true;
       db.rpc("fm_cancella_diretta",{p_id:b.getAttribute("data-dt-canc")}).then(function(x){if(x&&x.error){b.disabled=false;$("#tc-err").textContent=dtErr(x.error);return;}cache.dirette=null;diretteTeam(id);},function(z){b.disabled=false;$("#tc-err").textContent=errore(z);});};});
@@ -68,7 +68,7 @@ function dtInvita(id,d,b){
   w.innerHTML='<p class="dt-e">Un momento…</p>';riga.insertAdjacentElement("afterend",w);b.disabled=true;
   var t=(team.lista||[]).filter(function(x){return x.team_id===id;})[0],nome=t?t.nome:"";
   var q=d.inizio_il?new Date(d.inizio_il).toLocaleString("it-IT",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):"adesso";
-  var ld=new URL("diretta-bozza.html?puntata="+encodeURIComponent(d.id),location.href).href;
+  var ld=new URL("diretta.html?puntata="+encodeURIComponent(d.id),location.href).href;
   db.rpc("fm_link_team",{p_squadra:id,p_funzione:null,p_ruolo:null,p_karma:true}).then(function(r){b.disabled=false;
     var lt=(r&&!r.error&&r.data)?new URL("../communitas-aeterna/invito-ruolo.html?c="+encodeURIComponent(r.data)+"&d="+encodeURIComponent(d.id),location.href).href:"";
     var msg=(d.titolo||"")+(d.sottotitolo?"\n"+d.sottotitolo:"")+"\n"+q+" · diretta nel team "+nome+
@@ -105,7 +105,7 @@ function diretteForm(id){
     db.rpc("fm_attiva_diretta",{p_titolo:t,p_sottotitolo:$("#dt-sot").value.trim()||null,p_inizio:poi?new Date(q).toISOString():null,p_team:pub?null:id}).then(function(x){
       if(x&&x.error){s.disabled=false;e.textContent=dtErr(x.error);return;}
       cache.dirette=null;
-      if(!poi&&x&&x.data){location.href="diretta-bozza.html?puntata="+encodeURIComponent(x.data);return;}
+      if(!poi&&x&&x.data){location.href="diretta.html?puntata="+encodeURIComponent(x.data);return;}
       diretteTeam(id);},function(z){s.disabled=false;e.textContent=errore(z);});};
 }
 /* 29/11/2026 18:26-18:29, Gab: «voglio un tasto stra visibile che dice "vai in diretta"» · «no su abitare / primo tasto» · «ovvio solo nucleo ruolo e karma yoga se è attivato» */
@@ -128,7 +128,7 @@ function mieDirette(){var box=$("#ab-dir-l");if(!box||!db||!io.id)return;
     box.innerHTML='<div id="tc-dt">'+l.map(function(d){var t=new Date(d.inizio_il).getTime(),on=t<=ora;
       var q=new Date(d.inizio_il).toLocaleString("it-IT",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
       return '<div class="dt-r"><span class="dt-t">'+(on?'<span class="dt-on">● in onda</span> · ':'')+'<b>'+esc(d.titolo||"")+'</b>'+(!on?'<small>'+esc(q)+'</small>':'')+'</span>'+
-        '<a href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra ›</a></div>';}).join("")+'</div>';
+        '<a href="diretta.html?puntata='+encodeURIComponent(d.id)+'">Entra ›</a></div>';}).join("")+'</div>';
   });}
 function vaiDirettaLega(){mieDirette();var b=$("#vai-dir");if(!b)return;var tx=b.textContent;b.onclick=function(){var box=$("#ab-dir");
   box.innerHTML='<div class="dt-f"><label for="vd-tit">Titolo</label><input type="text" id="vd-tit" maxlength="120"><label for="vd-sot">Sottotitolo</label><input type="text" id="vd-sot" maxlength="200">'+
@@ -152,7 +152,7 @@ function vaiDirettaLega(){mieDirette();var b=$("#vai-dir");if(!b)return;var tx=b
     s.disabled=true;e.textContent="";
     db.rpc("fm_attiva_diretta",{p_titolo:t,p_sottotitolo:$("#vd-sot").value.trim()||null,p_inizio:null,p_team:per.value==="team"?vdS.value:null}).then(function(x){
       if(x&&x.error){s.disabled=false;e.textContent=dtErr(x.error);return;}
-      cache.dirette=null;if(x&&x.data)location.href="diretta-bozza.html?puntata="+encodeURIComponent(x.data);},function(z){s.disabled=false;e.textContent=errore(z);});};};}
+      cache.dirette=null;if(x&&x.data)location.href="diretta.html?puntata="+encodeURIComponent(x.data);},function(z){s.disabled=false;e.textContent=errore(z);});};};}
 document.head.insertAdjacentHTML("beforeend","<style>.vai-dir{display:block;width:100%;box-sizing:border-box;margin:6px 0 14px;padding:18px 16px;border:0;border-radius:18px;background:#D4AF6A;color:#0a1430;font:700 21px \"DM Sans\",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.35)}.vai-dir:disabled{opacity:.6}#ab-dir .dt-f .vai-dir{margin:8px 0 0}</style>");
 function dirette(){
   if(cache.dirette||!db)return Promise.resolve(cache.dirette||[]);
