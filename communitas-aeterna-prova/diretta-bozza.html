@@ -77,6 +77,31 @@ a{color:inherit;text-decoration:none}
 .pt .st{color:var(--fatto)}
 .pt.muto .st{color:var(--manca)}
 .pt.ospite .vic{color:var(--grigio);border-color:var(--riga)}
+/* 25/12 · Gab in diretta: «miglioriamo i tasti coi nomi dei partecipanti» · «se schiaccio da organizzatore il tasto dell'ascoltatore, possa aumentare o diminuire il volume del suo microfono»
+   · «campionare più suoni e toccare dei bottoni… una parte visibile solo per organizzazione, sotto i nomi… tre bottoni per ora» · «sotto la scritta luna calante un tasto per la donazione» */
+.coordina .pt.altro{cursor:pointer}
+.coordina .pt.altro:active{border-color:var(--oro)}
+.pt .volp{display:block;font-size:10px;color:var(--oro);margin-top:4px}
+.rapidi{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.coordina .rapidi{display:grid}
+body.soglia .rapidi,body.soglia .dona-sala{display:none!important}
+.rapidi button{min-height:58px;border-radius:14px;border:1px solid rgba(212,175,106,.35);background:var(--carta);color:var(--avorio);font:600 14px 'DM Sans',system-ui,sans-serif;padding:6px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0}
+.rapidi button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rapidi button small{font-size:11px;font-weight:500;opacity:.75}
+.rapidi button.vuoto{border-style:dashed;color:var(--grigio);font-weight:500}
+.rapidi button.suona{background:var(--oro);color:var(--inchiostro);border-color:var(--oro)}
+.dona-sala{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin-top:10px;padding:0 18px;border-radius:980px;border:1px solid rgba(212,175,106,.6);color:var(--oro);font:600 15px 'DM Sans',system-ui,sans-serif;text-decoration:none;position:relative}
+#pt-foglio{position:fixed;left:0;right:0;bottom:0;z-index:43;background:var(--notte,#0f1226);border-top:1px solid rgba(212,175,106,.35);border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-width:var(--fm-larghezza,430px);margin:0 auto}
+#pt-foglio[hidden]{display:none}
+#pt-foglio h3{margin:0 0 2px;font-size:22px}
+#pt-foglio .sotto{color:var(--grigio);font-size:15px;margin:0 0 14px}
+#pt-foglio label{display:flex;justify-content:space-between;font-size:15px;color:var(--grigio);margin-bottom:6px}
+#pt-foglio label b{color:var(--avorio);font-weight:600}
+#pt-foglio input[type=range]{width:100%;accent-color:#D4AF6A;height:34px}
+#pt-foglio .fila{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+#pt-foglio .fila button{min-height:46px;border-radius:14px;border:1px solid var(--riga);color:var(--avorio);font:600 16px 'DM Sans',system-ui,sans-serif;background:var(--carta)}
+#pt-foglio .fila button.fuori{color:var(--manca);border-color:rgba(180,87,74,.5)}
+#pt-foglio .fila button.chiudi{background:none;color:var(--grigio)}
 .pt .regia{display:none;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:7px}
 .coordina .pt .regia{display:flex}
 .pt .regia button{height:22px;padding:0 7px;border-radius:980px;border:1px solid var(--riga);font-size:10px;letter-spacing:.02em;display:flex;align-items:center;justify-content:center}
@@ -235,7 +260,9 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     <h1 id="titolo">La diretta</h1>
     <div class="sot" id="chi"></div>
     <div class="sot" id="giorno-sala" style="margin-top:4px"></div>
+    <a class="dona-sala" id="dona-sala" href="https://buy.stripe.com/aFadRa6IQ58ugF80EF5EY0A" target="_blank" rel="noopener noreferrer" data-conta="tasto:Donazione sala">Donazione consapevole</a>
     <div class="griglia" style="margin-top:12px"></div>
+    <div class="rapidi" id="cs-rapidi" aria-label="Suoni"></div>
     <div class="vu" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="chi-parla"><div class="c" id="cp-c" style="display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--oro)">·</div><div><b id="cp-nome">nessuno sta parlando</b><small id="cp-sot">entra per sentire</small></div><span class="reg" id="reg-segno" style="display:none"><i></i>REC</span></div>
     <div class="sot" id="reg-stato" style="display:none;margin-top:8px;position:relative"></div>
@@ -319,6 +346,13 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
 </div></div>
 
 <!-- ═══ Impostazioni (3/11, «ok per le tue proopste di impostazione») ═══ -->
+<div id="pt-foglio" hidden role="dialog" aria-labelledby="pf-nome">
+  <h3 id="pf-nome"></h3>
+  <p class="sotto" id="pf-stato"></p>
+  <label for="pf-vol">Volume del microfono <b id="pf-vol-n"></b></label>
+  <input type="range" id="pf-vol" min="0" max="100" step="5" value="100">
+  <div class="fila" id="pf-tasti"></div>
+</div>
 <div id="imp" hidden>
   <button class="chiudi-imp" id="imp-chiudi" type="button" aria-label="chiudi">×</button>
   <h3>Impostazioni</h3>
@@ -439,19 +473,18 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
       var nome=p.name||(m.ospite?'ospite':p.identity);
       /* 15 ott, Gab: «il modo in cui hai generato i loghetti è confusionario» → iniziale per tutti, un solo stato, la regia a parole */
       var stato=parla?'parla':(mic&&muto?'muto':'ascolta');
-      d.innerHTML='<div class="c">'+iniz(nome)+'</div><b></b><small></small><span class="vic"></span>'+
-        '<div class="regia"></div>';
+      d.innerHTML='<div class="c">'+iniz(nome)+'</div><b></b><small></small><span class="vic"></span>';
       d.querySelector('b').textContent=nome+(me?' · tu':'');
       var sm=d.querySelector('small'); if(m.ruolo){ var r=document.createElement('span'); r.className=m.coordina?'ruolo':''; r.textContent=m.ruolo+' · '; sm.appendChild(r); }
       var st=document.createElement('span'); st.className='st'; st.textContent=stato; sm.appendChild(st);
       d.querySelector('.vic').textContent=m.comune||(m.ospite?'ospite':'—');
       /* 15 ott 09:12, Gab: «non ha senso che io possa schiacciare l'alza mano degli altri utenti o possa attivare il loro microfono»
          → «chiudi il microfono» solo se ce l'ha aperto (09:22: «l'importante è che non scrivi zittisci») · dai/togli la parola secondo il permesso · fuori sempre; per te stesso niente */
-      if(!me){ var rg=d.querySelector('.regia'), puoP=!!(p.permissions&&p.permissions.canPublish);
-        var tasti=[]; if(parla) tasti.push(['muta','chiudi il microfono']); tasti.push(['parola',puoP?'togli la parola':'dai la parola',!puoP]); tasti.push(['fuori','fuori']);
-        tasti.forEach(function(t){ var b=document.createElement('button'); b.type='button'; b.textContent=t[1]; if(t[0]==='fuori') b.className='fuori'; b.onclick=function(){ regia(t[0], p.identity, b, t[2]); }; rg.appendChild(b); }); }
+      if(!me){ d.classList.add('altro'); var vp=volDi(p.identity); if(vp<100){ var vs=document.createElement('span'); vs.className='volp'; vs.textContent='volume '+vp+'%'; d.appendChild(vs); }
+        if(io.coordina){ d.setAttribute('role','button'); d.tabIndex=0; d.onclick=function(){ foglioPt(p.identity); }; } }
       g.appendChild(d);
     });
+    if(ptAperto&&!$('pt-foglio').hidden) foglioPt(ptAperto);
     /* chi sta parlando, in consolle */
     var chiP=(stanza.activeSpeakers||[])[0];
     if(chiP){ var mm=meta(chiP); $('cp-c').textContent=iniz(chiP.name||'?'); $('cp-nome').textContent=chiP.name||'ospite'; $('cp-sot').textContent='sta parlando'+(mm.coordina?' · coordina il villaggio':'')+(mm.comune?' · '+mm.comune:''); }
@@ -464,6 +497,23 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   function invito(si){ var b=$('invito-parla'); if(!b) return; b.hidden=!si; if(si) dice('Hai la parola.'); }
   if($('invito-parla')) $('invito-parla').onclick=function(){ invito(false); if(!$('b-mic').disabled&&!$('b-mic').classList.contains('on')) $('b-mic').onclick(); };
   /* la regia: passa dal server */
+  /* 25/12 · il volume di un microfono lo decide chi coordina e vale per tutti: il valore viaggia in sala (messaggio «vol», accettato solo da chi coordina),
+     ogni ascoltatore lo applica a quella voce, e la registrazione lo applica nel suo mix. Si abbassa e si rialza fino al livello pieno (100). */
+  var vols={}, guadagni={}, ptAperto='';
+  function volDi(id){ var v=vols[id]; return typeof v==='number'?v:100; }
+  function volApplica(id){ var v=volDi(id)/100; try{ var rp=stanza&&stanza.remoteParticipants.get(id); if(rp&&rp.setVolume) rp.setVolume(v); }catch(e){} (guadagni[id]||[]).forEach(function(g){ try{ g.gain.value=v; }catch(e){} }); }
+  function volManda(id){ if(!stanza||!io.coordina) return; stanza.localParticipant.publishData(enc.encode(JSON.stringify({t:'vol',id:id,v:volDi(id)})),{reliable:true}).catch(function(){}); }
+  function volTutti(){ Object.keys(vols).forEach(volManda); }
+  function foglioPt(id){ if(!stanza||!io.coordina) return; var p=stanza.remoteParticipants.get(id); if(!p){ $('pt-foglio').hidden=true; ptAperto=''; return; } ptAperto=id;
+    var m=meta(p), mic=false, muto=false; p.audioTrackPublications.forEach(function(pub){ mic=true; if(pub.isMuted) muto=true; }); var parla=mic&&!muto, puoP=!!(p.permissions&&p.permissions.canPublish);
+    $('pf-nome').textContent=p.name||(m.ospite?'ospite':p.identity); $('pf-stato').textContent=(parla?'parla':(mic&&muto?'muto':'ascolta'))+(m.comune?' · '+m.comune:'');
+    $('pf-vol').value=volDi(id); $('pf-vol-n').textContent=volDi(id)+'%';
+    var f=$('pf-tasti'); f.innerHTML=''; var tasti=[]; if(parla) tasti.push(['muta','chiudi il microfono']); tasti.push(['parola',puoP?'togli la parola':'dai la parola',!puoP]); tasti.push(['fuori','fuori']); tasti.push(['chiudi','Chiudi']);
+    tasti.forEach(function(t){ var b=document.createElement('button'); b.type='button'; b.textContent=t[1]; if(t[0]==='fuori'||t[0]==='chiudi') b.className=t[0];
+      b.onclick=function(){ if(t[0]==='chiudi'){ $('pt-foglio').hidden=true; ptAperto=''; return; } regia(t[0], id, b, t[2]); if(t[0]==='fuori'){ $('pt-foglio').hidden=true; ptAperto=''; } }; f.appendChild(b); });
+    $('pt-foglio').hidden=false; }
+  $('pf-vol').oninput=function(){ if(!ptAperto) return; vols[ptAperto]=+this.value; $('pf-vol-n').textContent=this.value+'%'; volApplica(ptAperto); };
+  $('pf-vol').onchange=function(){ if(!ptAperto) return; volManda(ptAperto); tessere(); };
   function regia(az, chi, b, si){
     if(!io.coordina) return; if(b) b.disabled=true;
     var corpo={azione:az, chi:chi}; if(az==='parola'){ corpo.si=!!si; }
@@ -517,7 +567,8 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
       if(r.error) throw r.error; var d=r.data||{}; if(!d.gettone) throw new Error(d.errore||'nessun gettone'); io=d;
       stanza=salaNuova;
       var E=LivekitClient.RoomEvent;
-      stanza.on(E.TrackSubscribed,function(track){ if(track.kind!=='audio') return; var el=track.attach(); el.autoplay=true; el.muted=inPausa; $('suoni').appendChild(el); mescola(track); ascolta(track); tessere(); });
+      stanza.on(E.TrackSubscribed,function(track,pub,chi){ if(track.kind!=='audio') return; var el=track.attach(); el.autoplay=true; el.muted=inPausa; $('suoni').appendChild(el); mescola(track,chi&&chi.identity); if(chi) volApplica(chi.identity); ascolta(track); tessere(); });
+      if(E.ParticipantConnected) stanza.on(E.ParticipantConnected,function(){ if(io.coordina) setTimeout(volTutti,1500); });
       stanza.on(E.TrackUnsubscribed,function(track){ track.detach().forEach(function(el){el.remove();}); tessere(); });
       ['ParticipantConnected','ParticipantDisconnected','TrackPublished','TrackUnpublished','TrackMuted','TrackUnmuted','ActiveSpeakersChanged','ParticipantMetadataChanged','ParticipantPermissionsChanged'].forEach(function(q){ if(E[q]) stanza.on(E[q],tessere); });
       stanza.on(E.ParticipantPermissionsChanged,function(){ var ok=!!(stanza.localParticipant.permissions&&stanza.localParticipant.permissions.canPublish); $('b-mic').disabled=!ok; if(ok!==parlaPrima){ var primaNo=parlaPrima===false; parlaPrima=ok; if(ok) chat_sys('✋ hai la parola');
@@ -525,7 +576,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
            → come nelle piattaforme ufficiali (Zoom, Meet, Spaces): chi coordina dà la parola e a chi la riceve compare un invito grande,
            «Hai la parola · Apri il microfono»; un tocco e parla. Il microfono non si apre mai da lontano senza un gesto della persona. */
         invito(ok&&primaNo&&!stanza.localParticipant.isMicrophoneEnabled); if(!ok){ invito(false); chat_sys('✋ la parola è tolta'); } } });
-      stanza.on(E.DataReceived,function(payload,p){ try{ var m=JSON.parse(dec.decode(payload)); if(m.t==='chat') chat_riga(m.n||(p&&p.name)||'?',m.m,false); if(m.t==='file') file_riga(m.nome,m.via,m.n||(p&&p.name)||'?'); if(m.t==='mano'&&p){ mani[p.identity]=Date.now(); tessere(); } }catch(e){} });
+      stanza.on(E.DataReceived,function(payload,p){ try{ var m=JSON.parse(dec.decode(payload)); if(m.t==='chat') chat_riga(m.n||(p&&p.name)||'?',m.m,false); if(m.t==='file') file_riga(m.nome,m.via,m.n||(p&&p.name)||'?'); if(m.t==='mano'&&p){ mani[p.identity]=Date.now(); tessere(); } if(m.t==='vol'&&p&&meta(p).coordina&&typeof m.id==='string'&&typeof m.v==='number'){ vols[m.id]=Math.max(0,Math.min(100,m.v)); volApplica(m.id); tessere(); } }catch(e){} });
       stanza.on(E.AudioPlaybackStatusChanged,function(){ if(!stanza.canPlaybackAudio) dice('Tocca lo schermo per sentire la diretta.'); else if(/Tocca lo schermo/.test($('esito').textContent)) dice(''); });
       stanza.on(E.Disconnected,function(perche){ if(lasciando) return; var R=LivekitClient.DisconnectReason||{}; if(!(perche===R.DUPLICATE_IDENTITY&&schedaPersa)) cancellaSegno(); fuori(perche===R.ROOM_DELETED?'La diretta è chiusa.':(perche===R.DUPLICATE_IDENTITY?'Sei entrato da un\'altra pagina o da un altro telefono: qui sei uscito.':'Sei fuori dalla sala.')); });
       return stanza.connect(d.dove,d.gettone).then(function(){ tieniAcceso(); return stanza.startAudio().catch(function(){}); }).then(function(){ segna();
@@ -550,7 +601,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   function tieniAcceso(){ try{ if(!stanza||sveglia||!navigator.wakeLock||document.visibilityState!=='visible') return; navigator.wakeLock.request('screen').then(function(w){ sveglia=w; w.addEventListener('release',function(){ sveglia=null; }); }).catch(function(){}); }catch(e){} }
   function lasciaSpegnere(){ try{ if(sveglia) sveglia.release(); }catch(e){} sveglia=null; }
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'){ tieniAcceso(); if(stanza&&!stanza.canPlaybackAudio) stanza.startAudio().catch(function(){}); } });
-  function fuori(t){ appDiretta(false); lasciaScheda(); lasciaSpegnere(); giorno.inizio=''; scriviGiorno(); if(rec&&rec.state==='recording') ferma(); lasciando=true; if(stanza){ try{ stanza.disconnect(); }catch(e){} } stanza=null; lasciando=false; $('suono').hidden=true; $('pausa').hidden=true; try{ if(navigator.mediaSession) navigator.mediaSession.playbackState='none'; }catch(e){} if(actx){ try{ actx.close(); }catch(e){} actx=null; analizza=null; } clearInterval(orologio2); $('suoni').innerHTML=''; $('onda').classList.add('fuori'); $('live-t').textContent=FM_MATRICE.marchio.toUpperCase(); document.body.classList.add('soglia'); document.body.classList.remove('coordina'); $('live').style.color='var(--grigio)'; var i=$('live').querySelector('i'); i.style.background='var(--grigio)'; i.style.animation='none'; $('entra').hidden=false; $('entra').disabled=false; $('esci').hidden=true; $('chiudi').hidden=true; if(entrato===false) $('ospite-dati').hidden=false; ['b-mic','b-mano','b-rec','b-file'].forEach(function(k){ $(k).disabled=true; $(k).classList.remove('on'); }); document.querySelector('.griglia').innerHTML=''; document.getElementById('app').classList.remove('coordina'); dice(t||''); }
+  function fuori(t){ appDiretta(false); lasciaScheda(); $('pt-foglio').hidden=true; ptAperto=''; vols={}; lasciaSpegnere(); giorno.inizio=''; scriviGiorno(); if(rec&&rec.state==='recording') ferma(); lasciando=true; if(stanza){ try{ stanza.disconnect(); }catch(e){} } stanza=null; lasciando=false; $('suono').hidden=true; $('pausa').hidden=true; try{ if(navigator.mediaSession) navigator.mediaSession.playbackState='none'; }catch(e){} if(actx){ try{ actx.close(); }catch(e){} actx=null; analizza=null; } clearInterval(orologio2); $('suoni').innerHTML=''; $('onda').classList.add('fuori'); $('live-t').textContent=FM_MATRICE.marchio.toUpperCase(); document.body.classList.add('soglia'); document.body.classList.remove('coordina'); $('live').style.color='var(--grigio)'; var i=$('live').querySelector('i'); i.style.background='var(--grigio)'; i.style.animation='none'; $('entra').hidden=false; $('entra').disabled=false; $('esci').hidden=true; $('chiudi').hidden=true; if(entrato===false) $('ospite-dati').hidden=false; ['b-mic','b-mano','b-rec','b-file'].forEach(function(k){ $(k).disabled=true; $(k).classList.remove('on'); }); document.querySelector('.griglia').innerHTML=''; document.getElementById('app').classList.remove('coordina'); dice(t||''); }
   $('esci').onclick=function(){ cancellaSegno(); fuori(''); };
   $('b-esci').onclick=function(){ if(stanza&&io.coordina){ $('lascia-f').hidden=false; return; } $('esci').onclick(); };
   $('lf-no').onclick=function(){ $('lascia-f').hidden=true; };
@@ -627,7 +678,8 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   $('b-mano').onclick=function(){ if(!stanza||!io.entrato) return; $('imp').hidden=true; $('b-mano').classList.add('on'); stanza.localParticipant.publishData(enc.encode(JSON.stringify({t:'mano',n:io.nome||''})),{reliable:true}).then(function(){ mani[stanza.localParticipant.identity]=Date.now(); tessere(); setTimeout(function(){ $('b-mano').classList.remove('on'); },60000); }).catch(function(){}); };
 
   /* la registrazione (il computer di chi coordina) */
-  function mescola(track){ if(!ctx||!track||!track.mediaStreamTrack) return; try{ var n=ctx.createMediaStreamSource(new MediaStream([track.mediaStreamTrack])); n.connect(dest); sorgenti.push(n); }catch(e){} }
+  function mescola(track,id){ if(!ctx||!track||!track.mediaStreamTrack) return; try{ var n=ctx.createMediaStreamSource(new MediaStream([track.mediaStreamTrack]));
+      if(id){ var g=ctx.createGain(); g.gain.value=volDi(id)/100; n.connect(g); g.connect(dest); (guadagni[id]=guadagni[id]||[]).push(g); } else n.connect(dest); sorgenti.push(n); }catch(e){} }
   /* 13 ott 23:07, Gab: «la diretta registrata deve essere in mp3, è in webm» → si registra direttamente in MP3 (lamejs, 128 kbps mono,
      codifica mentre si registra: poca memoria anche per un'ora). Se lamejs non si carica, resta il registratore del navigatore (webm/m4a). */
   function finito(blob, tipo, est){ ultimo={blob:blob,tipo:tipo,secondi:Math.round((Date.now()-t0)/1000),reg:reg,nata:t0}; parti.push(ultimo); var url=URL.createObjectURL(blob);
@@ -679,8 +731,8 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
       .catch(function(err){ autoP.va=false; $('pubblica').disabled=false; e.textContent='Non pubblicata: '+(err&&err.message?err.message:'—'); dice('Non pubblicata: premi «Pubblica nel Lunario».',true); }); }
   function registra(){ if(!stanza) return;
     if(typeof lamejs==='undefined'&&!window.__lameNo){ dice('Un momento…'); var lj=document.createElement('script'); lj.src='/communitas-aeterna-prova/comune/lib/lamejs-1.2.0.js'; lj.onload=function(){ dice(''); registra(); }; lj.onerror=function(){ window.__lameNo=true; registra(); }; document.head.appendChild(lj); return; }
-    ctx=new (window.AudioContext||window.webkitAudioContext)(); dest=ctx.createMediaStreamDestination(); sorgenti=[];
-    stanza.remoteParticipants.forEach(function(p){ p.audioTrackPublications.forEach(function(pub){ if(pub.track) mescola(pub.track); }); });
+    ctx=new (window.AudioContext||window.webkitAudioContext)(); dest=ctx.createMediaStreamDestination(); sorgenti=[]; guadagni={};
+    stanza.remoteParticipants.forEach(function(p){ p.audioTrackPublications.forEach(function(pub){ if(pub.track) mescola(pub.track,p.identity); }); });
     stanza.localParticipant.audioTrackPublications.forEach(function(pub){ if(pub.track) mescola(pub.track); });
     if(typeof lamejs!=='undefined'){
       var enc=new lamejs.Mp3Encoder(1, ctx.sampleRate, 64), mp3=[], ora=[], byte=0, tap=ctx.createMediaStreamSource(dest.stream), proc=ctx.createScriptProcessor(4096,1,1), muto=ctx.createGain(); muto.gain.value=0;
@@ -863,7 +915,10 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   function esito(t){ $('cs-esito').textContent=t||''; }
   function disegna(){ $('cs-pad').innerHTML=pad.map(function(x,i){ return x?'<button type="button" class="ps'+(suona[i]?' suona':'')+'" data-i="'+i+'"><span>'+x.nome.replace(/[<>&]/g,'')+'</span><small>'+(suona[i]?'■ in onda':'▶ tocca')+'</small><span class="cambia" data-c="'+i+'" role="button" aria-label="cambia il suono">✎</span></button>':'<button type="button" class="ps vuoto" data-c="'+i+'"><span>Tasto '+(i+1)+'</span><small>+ scegli un suono</small></button>'; }).join('');
     $('cs-pad').querySelectorAll('[data-c]').forEach(function(b){ b.addEventListener('click',function(ev){ ev.stopPropagation(); scegli(+b.getAttribute('data-c')); }); });
-    $('cs-pad').querySelectorAll('.ps[data-i]').forEach(function(b){ b.onclick=function(){ var i=+b.getAttribute('data-i'); if(suona[i]) ferma(i); else suonaTasto(i); }; }); }
+    $('cs-pad').querySelectorAll('.ps[data-i]').forEach(function(b){ b.onclick=function(){ var i=+b.getAttribute('data-i'); if(suona[i]) ferma(i); else suonaTasto(i); }; });
+    /* 25/12 · i primi tre tasti della console stanno anche in vista, sotto i nomi, per chi coordina: stessi suoni, nessun secondo sistema */
+    var rp=$('cs-rapidi'); if(rp){ rp.innerHTML=pad.slice(0,3).map(function(x,i){ return x?'<button type="button" class="'+(suona[i]?'suona':'')+'" data-r="'+i+'"><span>'+x.nome.replace(/[<>&]/g,'')+'</span><small>'+(suona[i]?'■ in onda':'▶ tocca')+'</small></button>':'<button type="button" class="vuoto" data-r="'+i+'"><span>Suono '+(i+1)+'</span><small>+ scegli</small></button>'; }).join('');
+      rp.querySelectorAll('[data-r]').forEach(function(b){ b.onclick=function(){ var i=+b.getAttribute('data-r'); if(!pad[i]) scegli(i); else if(suona[i]) ferma(i); else suonaTasto(i); }; }); } }
   function carica(){ var l=[]; for(var i=0;i<N;i++) l.push(leggi(i)); return Promise.all(l).then(function(r){ pad=r; disegna(); }); }
   var scelto=-1; function scegli(i){ scelto=i; $('cs-file').value=''; $('cs-file').click(); }
   $('cs-file').onchange=function(){ var f=this.files&&this.files[0]; if(!f||scelto<0) return; if(f.size>40*1024*1024){ esito('Il file è troppo grande (più di 40 MB).'); return; }
@@ -874,7 +929,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     return s.localParticipant.publishTrack(traccia,{name:'console',dtx:false,red:false}).then(function(p){ pubblica=p; if(S().registra()) S().mescola(traccia); }); }
   function suonaTasto(i){ var x=pad[i]; if(!x) return; prepara().then(function(){ if(ctx.state==='suspended') ctx.resume();
       var a=new Audio(URL.createObjectURL(x.blob)); var n=ctx.createMediaElementSource(a); n.connect(vol); suona[i]={a:a,n:n}; a.onended=function(){ ferma(i); }; return a.play(); })
-    .then(function(){ disegna(); esito(''); },function(e){ delete suona[i]; disegna(); esito((e&&e.message)||'Il suono non parte.'); }); }
+    .then(function(){ disegna(); esito(''); },function(e){ delete suona[i]; disegna(); var t=(e&&e.message)||'Il suono non parte.'; esito(t); if($('console').hidden) S().dice(t,true); }); }
   function ferma(i){ var x=suona[i]; if(!x) return; try{ x.a.pause(); x.n.disconnect(); URL.revokeObjectURL(x.a.src); }catch(e){} delete suona[i]; disegna(); }
   $('cs-ferma').onclick=function(){ Object.keys(suona).forEach(function(i){ ferma(+i); }); };
   $('cs-vol').oninput=function(){ if(vol) vol.gain.value=this.value/100; };
@@ -882,6 +937,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   $('imp-console').onclick=function(){ $('imp').hidden=true; $('console').hidden=false; carica(); };
   /* quando si esce dalla sala la console si spegne */
   window.addEventListener('pagehide',function(){ try{ Object.keys(suona).forEach(function(i){ ferma(+i); }); if(ctx) ctx.close(); }catch(e){} });
+  var rapidiSu=false; new MutationObserver(function(){ var c=document.body.classList.contains('coordina')&&!document.body.classList.contains('soglia'); if(c&&!rapidiSu){ rapidiSu=true; carica(); } if(!c) rapidiSu=false; }).observe(document.body,{attributes:true,attributeFilter:['class']});
   new MutationObserver(function(){ if(document.body.classList.contains('soglia')&&ctx){ Object.keys(suona).forEach(function(i){ ferma(+i); }); try{ ctx.close(); }catch(e){} ctx=null; traccia=null; pubblica=null; $('console').hidden=true; } }).observe(document.body,{attributes:true,attributeFilter:['class']});
 })();
 </script>
