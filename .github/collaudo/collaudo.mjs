@@ -390,14 +390,17 @@ async function giroPagine(browser, larg) {
     try {
       const r = await page.goto(BASE + p, { waitUntil: 'domcontentloaded', timeout: 45000 });
       if (!r || r.status() >= 400) { rotto(dove, `non si apre (${r ? r.status() : 'nessuna risposta'})`); await ctx.close(); continue; }
-      const og = await page.evaluate(() => (document.querySelector('meta[property="og:image"]') || {}).content || null);
+      // 25/12: la copertina si legge dalla pagina com'è servita (come fa WhatsApp), non dalla pagina aperta:
+      // /notti-sante/ passa da sola a un'altra pagina e la lettura dentro la pagina cadeva nel mezzo del passaggio
+      const og = ((await r.text().catch(() => '')).match(/<meta[^>]+property="og:image"[^>]+content="([^"]+)"/) || [])[1]
+        || await page.evaluate(() => (document.querySelector('meta[property="og:image"]') || {}).content || null).catch(() => null);
       // 18/12: invece dei 4 s fissi si aspetta che la pagina sia ferma (stesso indirizzo e stesso testo per 1,5 s,
       // nessun articolo ancora in arrivo), fino a 12 s: le parti che arrivano dopo una lettura, come «Condividi»
       // nell'articolo dove porta /notti-sante/, ci sono già quando si guarda
       { const fine = Date.now() + 12000; let prima = '', uguali = 0;
         while (Date.now() < fine) {
           await sleep(500);
-          const ora = await page.evaluate(() => document.documentElement.classList.contains('gz-attesa') ? 'attesa' : location.href + '|' + document.body.innerText.length).catch(() => 'attesa');
+          const ora = await page.evaluate(() => /(^| )(gz|rf|g4)-attesa( |$)/.test(document.documentElement.className) ? 'attesa' : location.href + '|' + document.body.innerText.length).catch(() => 'attesa');
           uguali = ora !== 'attesa' && ora === prima ? uguali + 1 : 0; prima = ora;
           if (uguali >= 3) break; } }
       await scorri(page);
