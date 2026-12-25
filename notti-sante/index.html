@@ -3,7 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script>if(!/[?&]togli=/.test(location.search))location.replace("/communitas-aeterna-prova/strumento.html?v=giornale&articolo=66dd4af3-66f5-4f50-8e1c-fc553f16b200"+location.hash);</script>
+<script>
+/* Il link unico delle 13 notti sante (QR delle locandine): durante la diretta porta alla notte in onda;
+   nelle altre ore apre nell'app la serie, con la prossima diretta e le puntate da riascoltare.
+   Se le dirette non si leggono, o il link porta a un punto dell'articolo, si apre l'articolo. */
+(function(){
+  if(/[?&]togli=/.test(location.search))return;
+  var A="/communitas-aeterna-prova/",art=A+"strumento.html?v=giornale&articolo=66dd4af3-66f5-4f50-8e1c-fc553f16b200"+location.hash,fatto=false;
+  var vai=function(u){if(fatto)return;fatto=true;location.replace(u);};
+  var dentro=false;try{dentro=window.top!==window.self;}catch(e){dentro=true;}
+  if(location.hash||dentro||!window.fetch){vai(art);return;}
+  var t=setTimeout(function(){vai(art);},2500);
+  fetch("https://gfnveesogkfvkrdudpfg.supabase.co/rest/v1/rpc/fm_dirette_in_programma",{method:"POST",headers:{"apikey":"sb_publishable_4_kJlYwWuqsahMBw7Um2mg_lsYH9ogU","Content-Type":"application/json"},body:"{}"})
+  .then(function(r){if(!r.ok)throw 0;return r.json();})
+  .then(function(l){if(!Array.isArray(l))throw 0;clearTimeout(t);var ora=Date.now();
+    var on=l.filter(function(d){if(!d||!/^13 notti sante/i.test(d.titolo||"")||!/^[0-9a-f-]{36}$/i.test(d.id||""))return false;
+      var q=new Date(d.inizio_il).getTime();return q-ora<=9e5&&ora-q<144e5;})[0];
+    vai(on?A+"diretta-bozza.html?puntata="+on.id:A+"strumento.html?v=giornale&serie=13-notti-sante");})
+  .catch(function(){clearTimeout(t);vai(art);});
+})();
+</script>
 <title>Le 13 notti sante · FelicitasMundi</title>
 <!-- 11/12 · Gab: «mai senza copertina»: anteprima del link con la copertina -->
 <meta name="description" content="Dal 24 dicembre al 5 gennaio · a cura di Monica Rav">
@@ -24,15 +43,18 @@
 <style>
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a1430;color:#F5F0E6;font:18px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:center;padding:16px}
 a{color:#D4AF6A}
+#m{visibility:hidden}
 </style>
 </head>
 <body>
 <p id="m"><a id="l" href="/communitas-aeterna-prova/strumento.html?v=giornale&amp;articolo=66dd4af3-66f5-4f50-8e1c-fc553f16b200">Le 13 notti sante</a></p>
 <script>
-/* QR delle locandine: il rimando all'articolo nell'app è in testa alla pagina */
+/* QR delle locandine: il rimando è in testa alla pagina */
 /* link «Togli la prenotazione» delle mail (SQL 384): toglie e lo dice, senza portare altrove */
+setTimeout(function(){document.getElementById("m").style.visibility="visible";},4000);
 var togli=(location.search.match(/[?&]togli=([0-9a-f-]{36})/i)||[])[1];
 if(togli){
+  document.getElementById("m").style.visibility="visible";
   document.getElementById("m").textContent="Tolgo la prenotazione…";
   fetch("https://gfnveesogkfvkrdudpfg.supabase.co/rest/v1/rpc/fm_disdici_diretta",{method:"POST",headers:{"apikey":"sb_publishable_4_kJlYwWuqsahMBw7Um2mg_lsYH9ogU","Content-Type":"application/json"},body:JSON.stringify({p_codice:togli})})
   .then(function(r){return r.json();})
