@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Registrazioni salvate · FelicitasMundi</title>
+<link rel="stylesheet" href="comune/caratteri.css">
+<link rel="stylesheet" href="comune/fm-comune.css?v=10131608">
+<style>
+/* 25/12 · Gab, notte 2: «ho solo la seconda registrazione che si è riattivata da 12 min · come troviamo la precedente?»
+   Mentre si registra, la sala manda nel deposito un pezzo ogni 30 secondi (dirette/<villaggio>/registrazioni/diretta-<ora>/pezzo-NNN).
+   Questa pagina li ritrova, controlla che non manchino numeri, li unisce, li fa ascoltare e scaricare e, solo dopo un tocco,
+   mette la registrazione sulla puntata. NON cancella e NON sovrascrive niente. File a parte: la sala non viene toccata. */
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--notte);color:var(--avorio);font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:18px;line-height:1.4}
+.app{max-width:640px;margin:0 auto;padding:22px 18px 60px}
+h1{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:30px;line-height:1.1}
+.sot{color:var(--grigio);font-size:18px;margin:6px 0 18px}
+.carta{background:var(--carta);border:1px solid var(--riga);border-radius:18px;padding:16px;margin:0 0 14px}
+.carta h2{font-size:19px;font-weight:600}
+.carta .dati{color:var(--grigio);font-size:18px;margin-top:4px}
+.carta .avviso{color:#ffb38a;font-size:18px;margin-top:6px}
+.carta .bene{color:#9fd8a0;font-size:18px;margin-top:6px}
+.tasti{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tasti .fm-tasto{font-size:18px;padding:10px 18px}
+audio{width:100%;margin-top:12px}
+select{width:100%;margin-top:12px;font:inherit;font-size:18px;color:var(--avorio);background:#0d1026;border:1px solid var(--riga);border-radius:12px;padding:10px}
+.barra{height:6px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:10px;overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:var(--oro)}
+#stato{margin:0 0 14px;color:var(--grigio)}
+#stato.errore{color:#ffb38a}
+h3{font-size:18px;letter-spacing:.14em;text-transform:uppercase;color:var(--oro);font-weight:600;margin:22px 0 10px}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Registrazioni salvate</h1>
+  <p class="sot">Le registrazioni delle dirette rimaste nel deposito. Qui non si cancella niente.</p>
+  <p id="stato">Un momento…</p>
+  <p id="entra" hidden><a class="fm-tasto" id="entra-a" href="accesso.html">Entra</a></p>
+  <div id="pezzi-box" hidden><h3>Rimaste a pezzi</h3><div id="pezzi"></div></div>
+  <div id="intere-box" hidden><h3>Intere nel deposito</h3><div id="intere"></div></div>
+</div>
+<script src="/communitas-aeterna-prova/comune/lib/supabase-js-2.119.0.js"></script>
+<script>
+(function(){
+  var FM_URL="https://gfnveesogkfvkrdudpfg.supabase.co", FM_CHIAVE="sb_publishable_4_kJlYwWuqsahMBw7Um2mg_lsYH9ogU";
+  var db=supabase.createClient(FM_URL,FM_CHIAVE,{auth:{flowType:"implicit"}});
+  var VILLAGGIO='5839d11d-9901-49bb-9b2f-f94236bbe2a1';
+  var dep=db.storage.from('dirette');
+  var GIORNI=4;                       /* si mostrano le registrazioni degli ultimi giorni */
+  var puntate=[];                     /* le dirette su cui si può mettere una registrazione */
+  var chiesta=(new URLSearchParams(location.search)).get('puntata')||'';
+  function $(i){ return document.getElementById(i); }
+  function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
+  function stato(t,err){ var s=$('stato'); s.textContent=t; s.className=err?'errore':''; s.hidden=!t; }
+  function mb(b){ return (b/1048576).toFixed(1).replace('.',',')+' MB'; }
+  function tempo(s){ s=Math.max(0,Math.round(s)); var h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return (h?h+':':'')+String(m).padStart(h?2:1,'0')+':'+String(x).padStart(2,'0'); }
+  /* dal nome «diretta-2026-12-25-08-04-10» (ora UTC) all'ora di qui */
+  function quando(nome){ var m=/(\d{4})-(\d\d)-(\d\d)-(\d\d)-(\d\d)(?:-(\d\d))?/.exec(nome); if(!m) return null; return new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0))); }
+  function dice(d){ return d?d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+', ore '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):''; }
+  function recente(nome){ var d=quando(nome); return d&&(Date.now()-d.getTime())<GIORNI*86400000; }
+  /* l'elenco di una cartella, anche oltre i 100 nomi: si chiede a blocchi finché finiscono */
+  function elenco(cartella){ var tutti=[], BL=100;
+    function giro(da){ return dep.list(cartella,{limit:BL,offset:da,sortBy:{column:'name',order:'asc'}}).then(function(r){ if(r.error) throw r.error; tutti=tutti.concat(r.data||[]); if((r.data||[]).length===BL) return giro(da+BL); return tutti; }); }
+    return giro(0); }
+  function peso(o){ return (o&&o.metadata&&o.metadata.size)||0; }
+
+  function scegliPuntata(box, nome){ var s=el('select'); var d=quando(nome), meglio='', dist=1e18;
+    s.appendChild(new Option('Su quale puntata?',''));
+    puntate.forEach(function(p){ var t=p.inizio_il?new Date(p.inizio_il):null; s.appendChild(new Option(p.titolo+(t?' · '+t.toLocaleDateString('it-IT',{day:'numeric',month:'numeric'}):''), p.id));
+      if(chiesta&&p.id===chiesta){ meglio=p.id; dist=-1; } else if(d&&t&&dist>=0){ var q=Math.abs(t.getTime()-d.getTime()); if(q<dist&&q<4*3600000){ dist=q; meglio=p.id; } } });
+    if(chiesta&&!puntate.some(function(p){ return p.id===chiesta; })&&/^[0-9a-f-]{36}$/i.test(chiesta)){ s.appendChild(new Option('La puntata del collegamento',chiesta)); meglio=chiesta; }
+    s.value=meglio; box.appendChild(s); return s; }
+
+  /* mette un file già nel deposito sulla puntata scelta: due tocchi, il secondo conferma */
+  function tastoMetti(box, sel, esito, pronto){ var b=el('button','fm-tasto','Metti sulla puntata'); b.type='button'; var conf=false, t=null;
+    b.onclick=function(){ if(b.disabled) return; if(!sel.value){ esito.className='avviso'; esito.textContent='Scegli la puntata.'; return; }
+      if(!conf){ conf=true; b.textContent='Tocca ancora per confermare'; clearTimeout(t); t=setTimeout(function(){ conf=false; b.textContent='Metti sulla puntata'; },6000); return; }
+      clearTimeout(t); b.disabled=true; b.textContent='Un momento…'; esito.className='dati'; esito.textContent='';
+      pronto().then(function(f){ return db.rpc('fm_diretta_registrazione',{p_diretta:sel.value,p_indirizzo:'dirette/'+f.via,p_dimensione:f.byte,p_secondi:f.secondi,p_visibilita:'pubblico'}); })
+        .then(function(x){ if(x.error) throw x.error; esito.className='bene'; esito.textContent='Fatto: la registrazione è sulla puntata.'; b.textContent='Messa sulla puntata'; })
+        .catch(function(e){ esito.className='avviso'; esito.textContent='Non riuscito: '+((e&&e.message)||e); b.disabled=false; conf=false; b.textContent='Metti sulla puntata'; }); };
+    box.appendChild(b); return b; }
+
+  /* una registrazione rimasta a pezzi */
+  function cartaPezzi(cart, pez, intera){ var c=el('div','carta'); var d=quando(cart.name);
+    var est=(/\.[a-z0-9]+$/i.exec(pez[0].name)||['.mp3'])[0], tipo=est==='.mp3'?'audio/mpeg':(est==='.webm'?'audio/webm':'audio/mp4');
+    var num=pez.map(function(p){ return +(/pezzo-(\d+)/.exec(p.name)||[0,0])[1]; }), max=Math.max.apply(null,num), manca=[];
+    for(var i=1;i<=max;i++) if(num.indexOf(i)<0) manca.push(i);
+    var byte=pez.reduce(function(a,p){ return a+peso(p); },0);
+    c.appendChild(el('h2','',dice(d)||cart.name));
+    c.appendChild(el('div','dati',pez.length+' pezzi · circa '+tempo(pez.length*30)+(byte?' · '+mb(byte):'')));
+    c.appendChild(el('div',manca.length?'avviso':'bene',manca.length?'Mancano i pezzi '+manca.join(', ')+': in quei punti c\'è un salto.':'Nessun pezzo mancante.'));
+    if(intera) c.appendChild(el('div','dati','Questa registrazione è anche intera nel deposito (più sotto).'));
+    var barra=el('div','barra'), bi=el('i'); barra.appendChild(bi); barra.hidden=true; c.appendChild(barra);
+    var esito=el('div','dati',''); c.appendChild(esito);
+    var au=el('audio'); au.controls=true; au.preload='metadata'; au.hidden=true; c.appendChild(au);
+    var sel=scegliPuntata(c, cart.name); sel.hidden=true;
+    var tasti=el('div','tasti'); c.appendChild(tasti);
+    var bu=el('button','fm-tasto','Unisci e ascolta'); bu.type='button'; tasti.appendChild(bu);
+    var sc=el('a','fm-tasto secondario','Scarica'); sc.hidden=true; tasti.appendChild(sc);
+    var unita=null, nome=cart.name+est, via=VILLAGGIO+'/'+nome;
+    bu.onclick=function(){ if(bu.disabled) return; bu.disabled=true; barra.hidden=false; var parti=[], i=0;
+      (function prossimo(){ if(i>=pez.length) return fine(); esito.className='dati'; esito.textContent='Prendo il pezzo '+(i+1)+' di '+pez.length+'…';
+        dep.download(VILLAGGIO+'/registrazioni/'+cart.name+'/'+pez[i].name).then(function(r){ if(r.error) throw r.error; parti.push(r.data); i++; bi.style.width=(100*i/pez.length)+'%'; prossimo(); })
+          .catch(function(e){ esito.className='avviso'; esito.textContent='Il pezzo '+(i+1)+' non si scarica: '+((e&&e.message)||e)+'. Tocca per riprovare.'; bu.disabled=false; bu.textContent='Riprova'; bu.onclick=function(){ bu.disabled=true; prossimo(); }; }); })();
+      function fine(){ unita=new Blob(parti,{type:tipo}); var u=URL.createObjectURL(unita); barra.hidden=true; bu.hidden=true;
+        esito.className='bene'; esito.textContent='Unita: '+mb(unita.size)+'. Ascoltala, poi scegli.';
+        au.src=u; au.hidden=false; sc.href=u; sc.download=nome; sc.hidden=false; sel.hidden=false;
+        tastoMetti(tasti, sel, esito, function(){ esito.textContent='La salvo intera nel deposito…';
+          var sec=(isFinite(au.duration)&&au.duration>0)?Math.round(au.duration):pez.length*30;
+          return dep.upload(via, unita, {contentType:tipo, upsert:false}).then(function(r){ if(r.error&&!/already exists|duplicate/i.test(r.error.message||'')) throw r.error; return {via:via, byte:unita.size, secondi:sec}; }); }); } };
+    return c; }
+
+  /* una registrazione già intera nel deposito */
+  function cartaIntera(f){ var c=el('div','carta'); var d=quando(f.name), byte=peso(f), via=VILLAGGIO+'/'+f.name;
+    c.appendChild(el('h2','',dice(d)||f.name));
+    c.appendChild(el('div','dati',f.name+(byte?' · '+mb(byte)+' · circa '+tempo(byte/8000):'')));
+    var esito=el('div','dati',''); c.appendChild(esito);
+    var au=el('audio'); au.controls=true; au.preload='metadata'; au.hidden=true; c.appendChild(au);
+    var sel=scegliPuntata(c, f.name);
+    var tasti=el('div','tasti'); c.appendChild(tasti);
+    var ba=el('button','fm-tasto secondario','Ascolta'); ba.type='button'; tasti.appendChild(ba);
+    var sc=el('a','fm-tasto secondario','Scarica'); sc.hidden=true; sc.target='_blank'; sc.rel='noopener'; tasti.appendChild(sc);
+    ba.onclick=function(){ dep.createSignedUrl(via,3600,{download:f.name}).then(function(r){ if(r.error) throw r.error; sc.href=r.data.signedUrl; sc.hidden=false; return dep.createSignedUrl(via,3600); })
+      .then(function(r){ if(r.error) throw r.error; au.src=r.data.signedUrl; au.hidden=false; ba.hidden=true; })
+      .catch(function(e){ esito.className='avviso'; esito.textContent='Non si apre: '+((e&&e.message)||e); }); };
+    tastoMetti(tasti, sel, esito, function(){ var sec=(isFinite(au.duration)&&au.duration>0)?Math.round(au.duration):Math.round(byte/8000); return Promise.resolve({via:via, byte:byte, secondi:sec}); });
+    return c; }
+
+  function parti(){
+    stato('Cerco le registrazioni…');
+    var pt=Promise.all([db.rpc('fm_dirette_in_programma'), db.rpc('fm_dirette_13_notti')]).then(function(v){ var visti={};
+      v.forEach(function(r){ (r&&!r.error&&Array.isArray(r.data)?r.data:[]).forEach(function(p){ if(!visti[p.id]){ visti[p.id]=1; puntate.push(p); } }); });
+      puntate.sort(function(a,b){ return String(a.inizio_il).localeCompare(String(b.inizio_il)); }); },function(){});
+    var cart=elenco(VILLAGGIO+'/registrazioni'), radice=elenco(VILLAGGIO);
+    Promise.all([cart, radice, pt]).then(function(v){
+      var cartelle=v[0].filter(function(o){ return /^diretta-/.test(o.name)&&recente(o.name); }).sort(function(a,b){ return b.name.localeCompare(a.name); });
+      var intere=v[1].filter(function(o){ return /^diretta-.*\.[a-z0-9]+$/i.test(o.name)&&recente(o.name); }).sort(function(a,b){ return b.name.localeCompare(a.name); });
+      var nomiInteri={}; intere.forEach(function(o){ nomiInteri[o.name.replace(/\.[a-z0-9]+$/i,'')]=1; });
+      intere.forEach(function(f){ $('intere').appendChild(cartaIntera(f)); }); $('intere-box').hidden=!intere.length;
+      return Promise.all(cartelle.map(function(c){ return elenco(VILLAGGIO+'/registrazioni/'+c.name).then(function(p){ return {c:c, p:p.filter(function(o){ return /^pezzo-\d+/.test(o.name); })}; }); })).then(function(tutte){
+        var n=0; tutte.forEach(function(t){ if(!t.p.length) return; n++; $('pezzi').appendChild(cartaPezzi(t.c, t.p, !!nomiInteri[t.c.name])); });
+        $('pezzi-box').hidden=!n;
+        stato(n||intere.length?'':'Negli ultimi '+GIORNI+' giorni nel deposito non trovo registrazioni: può darsi che questo accesso non possa leggere l\'elenco.', !(n||intere.length)); }); })
+    .catch(function(e){ stato('L\'elenco del deposito non si legge con questo accesso: '+((e&&e.message)||e), true); });
+  }
+
+  db.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session;
+    if(!s){ stato('Per vedere le registrazioni serve entrare.'); $('entra-a').href='accesso.html?torna='+encodeURIComponent(location.pathname+location.search); $('entra').hidden=false; return; }
+    parti(); });
+})();
+</script>
+</body>
+</html>
