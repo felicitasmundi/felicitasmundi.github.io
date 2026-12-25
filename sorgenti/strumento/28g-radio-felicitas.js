@@ -35,7 +35,7 @@ function rfElenco(){
    La durata di una parte non ancora aperta si stima dal peso del file (mp3 a 128 kbps = 16.000 byte al secondo); quando si apre vale quella vera. */
 function rfParti(x){
   var l=Array.isArray(x.parti)&&x.parti.length?x.parti:[{indirizzo:x.indirizzo,dimensione:x.dimensione}];
-  return l.filter(function(y){return y&&y.indirizzo;}).map(function(y){return {indirizzo:String(y.indirizzo),sec:l.length>1&&y.dimensione>0?y.dimensione/16000:0};});
+  return l.filter(function(y){return y&&y.indirizzo;}).map(function(y){return {indirizzo:String(y.indirizzo),sec:l.length>1&&y.dimensione>0?y.dimensione/8000:0};});
 }
 function rfMaiuscola(t){t=String(t||"").trim();return t.charAt(0).toUpperCase()+t.slice(1);}
 /* «13 notti sante · notte 4» = serie «13 notti sante», puntata «Notte 4»; un titolo senza « · » è una puntata a sé */
@@ -71,8 +71,18 @@ function rfT(){return rfOra&&rfA?rfPrima(rfOra.i)+(rfA.currentTime||0):0;}
 function rfTot(){if(!rfOra)return 0;var s=0,ok=true;rfOra.parti.forEach(function(y){if(y.sec>0)s+=y.sec;else ok=false;});return ok?s:0;}
 function rfApri(i,da,suona){
   var a=rfAudio(),y=rfOra.parti[i],id=rfOra.id;rfOra.i=i;a.src=rfFirme[y.indirizzo];
-  a.addEventListener("loadedmetadata",function(){if(!rfOra||rfOra.id!==id||rfOra.i!==i)return;if(isFinite(a.duration)&&a.duration>0){y.sec=a.duration;if(da>0&&da<a.duration-1)a.currentTime=da;}rfDisegna();},{once:true});
+  a.addEventListener("loadedmetadata",function(){if(!rfOra||rfOra.id!==id||rfOra.i!==i)return;if(isFinite(a.duration)&&a.duration>0){y.sec=a.duration;y.vera=true;if(da>0&&da<a.duration-1)a.currentTime=da;}rfDisegna();},{once:true});
   if(suona)a.play().catch(function(){});
+}
+/* la durata vera di ogni parte si legge dal file, appena la puntata parte: la barra non dipende da come è stata registrata.
+   Fino a quel momento vale una stima dai byte. */
+function rfMisura(){
+  if(!rfOra||rfOra.parti.length<2)return;var id=rfOra.id;
+  rfOra.parti.forEach(function(y,j){if(y.vera||y.misuro||j===rfOra.i||!rfFirme[y.indirizzo])return;y.misuro=true;
+    var m=new Audio();m.preload="metadata";
+    var fine=function(){y.misuro=false;m.removeAttribute("src");try{m.load();}catch(e){}};
+    m.addEventListener("loadedmetadata",function(){if(isFinite(m.duration)&&m.duration>0){y.sec=m.duration;y.vera=true;if(rfOra&&rfOra.id===id)rfDisegna();}fine();},{once:true});
+    m.addEventListener("error",fine,{once:true});m.src=rfFirme[y.indirizzo];});
 }
 function rfVai(T){
   if(!rfOra||!rfA)return;T=Math.max(0,T);
@@ -137,6 +147,7 @@ function rfTocca(p,serie){
     var da=rfPosti()[p.id]||0,i=0,s=0,tot=rfTot();
     if(da>5&&pt.length>1&&tot&&da<tot-10){while(i<pt.length-1&&da>=s+pt[i].sec){s+=pt[i].sec;i++;}}else if(!(da>5&&pt.length===1))da=0;
     if(rfFirme[pt[i].indirizzo])rfApri(i,da-s,true);else{i=0;rfApri(0,0,true);}
+    rfMisura();
     rfDisegna();
     if("mediaSession" in navigator){try{
       navigator.mediaSession.metadata=new MediaMetadata({title:(p.sopra?p.sopra+" · ":"")+p.nome,artist:"Radio Felicitas",album:serie||"FelicitasMundi",artwork:[{src:"casa/nexus.png",sizes:"256x256",type:"image/png"}]});
