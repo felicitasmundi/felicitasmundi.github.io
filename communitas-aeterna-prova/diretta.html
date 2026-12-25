@@ -94,7 +94,7 @@ body.soglia .rapidi,body.soglia .dona-sala{display:none!important}
 .rapidi .rp{min-width:0;display:flex}
 .rapidi .rp>button{flex:1;min-width:0}
 .rapidi .rp small{white-space:nowrap}
-.suoni-ora{display:none;margin-top:8px}
+.suoni-ora{display:none;margin-top:8px;scroll-margin-bottom:260px}
 .coordina .suoni-ora{display:block}
 body.soglia .suoni-ora{display:none!important}
 .suoni-ora .so{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;border:1px solid var(--oro);background:var(--carta);margin-top:6px}
@@ -285,8 +285,8 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     <a class="dona-sala" id="dona-sala" href="https://buy.stripe.com/aFadRa6IQ58ugF80EF5EY0A" target="_blank" rel="noopener noreferrer" data-conta="tasto:Donazione sala">Donazione consapevole</a>
     <div class="griglia" style="margin-top:12px"></div>
     <div class="rapidi" id="cs-rapidi" aria-label="Suoni"></div>
-    <div class="suoni-ora" id="cs-ora" aria-live="off"></div>
     <div class="rapidi-vol"><label for="cs-vol2">Volume</label><input type="range" id="cs-vol2" min="0" max="100" value="70"></div>
+    <div class="suoni-ora" id="cs-ora" aria-live="off"></div>
     <div class="vu" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="chi-parla"><div class="c" id="cp-c" style="display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--oro)">·</div><div><b id="cp-nome">nessuno sta parlando</b><small id="cp-sot">entra per sentire</small></div><span class="reg" id="reg-segno" style="display:none"><i></i>REC</span></div>
     <div class="sot" id="reg-stato" style="display:none;margin-top:8px;position:relative"></div>
@@ -1043,7 +1043,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     return s.localParticipant.publishTrack(traccia,{name:'console',dtx:false,red:false}).then(function(p){ pubblica=p; if(S().registra()) S().mescola(traccia); }); }
   function suonaTasto(i){ var x=pad[i]; if(!x) return; prepara().then(function(){ if(ctx.state==='suspended') ctx.resume();
       var a=new Audio(URL.createObjectURL(x.blob)); var n=ctx.createMediaElementSource(a); n.connect(vol); suona[i]={a:a,n:n}; a.onended=function(){ ferma(i); }; return a.play(); })
-    .then(function(){ disegna(); esito(''); },function(e){ delete suona[i]; disegna(); var t=(e&&e.message)||'Il suono non parte.'; esito(t); if($('console').hidden) S().dice(t,true); }); }
+    .then(function(){ disegna(); esito(''); /* la riga del suono partito resta in vista sopra le barre in basso */ try{ if($('console').hidden&&$('cs-ora')) $('cs-ora').scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} },function(e){ delete suona[i]; disegna(); var t=(e&&e.message)||'Il suono non parte.'; esito(t); if($('console').hidden) S().dice(t,true); }); }
   function ferma(i){ var x=suona[i]; if(!x) return; try{ x.a.pause(); x.n.disconnect(); URL.revokeObjectURL(x.a.src); }catch(e){} delete suona[i]; disegna(); }
   $('cs-ferma').onclick=function(){ Object.keys(suona).forEach(function(i){ ferma(+i); }); };
   /* il volume dei suoni: lo stesso cursore sotto i tre tasti e nella console; resta ricordato su questo dispositivo */
