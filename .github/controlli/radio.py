@@ -3,8 +3,10 @@
 
 Scrive <cartella>/radio/<id>.html: titolo, descrizione e copertina per l'anteprima quando il link
 si condivide (WhatsApp, Telegram...), e il rimando che apre subito l'app su quella puntata.
-Le puntate sono quelle uscite col sito (elenco RF_SITO nel pezzo 28g-radio-felicitas.js) piu' quelle
-che il database da' a tutti (fm_radio_elenco, SQL 449). La copertina e' quella della serie, altrimenti il Nexus.
+Le puntate sono quelle uscite col sito (elenco RF_SITO nel pezzo 28g-radio-felicitas.js), quelle
+che il database da' a tutti (fm_radio_elenco, SQL 449 e 450) e tutte le dirette delle serie in programma (ELENCHI):
+cosi' il link di una puntata esiste gia' prima che vada in onda, e fino ad allora dice quando.
+La copertina e' quella della serie, altrimenti il Nexus.
 
 Uso: python3 .github/controlli/radio.py <cartella del sito da pubblicare>
 Variabili: FM_SUPABASE_URL, FM_SUPABASE_CHIAVE (la chiave pubblica che usa gia' l'app).
@@ -27,13 +29,17 @@ def dal_pezzo(nome):
     return json.loads(m.group(1)) if m else []
 
 
-def dal_database():
+# le serie in programma: la funzione che da' tutte le loro dirette (id, titolo, inizio_il)
+ELENCHI = ["fm_dirette_13_notti"]
+
+
+def dal_database(funzione="fm_radio_elenco", corpo=None):
     url = os.environ.get("FM_SUPABASE_URL", "").rstrip("/")
     chiave = os.environ.get("FM_SUPABASE_CHIAVE", "")
     if not url or not chiave:
         return []
     try:
-        req = urllib.request.Request(url + "/rest/v1/rpc/fm_radio_elenco", data=b"{}", method="POST",
+        req = urllib.request.Request(url + "/rest/v1/rpc/" + funzione, data=json.dumps(corpo or {}).encode(), method="POST",
             headers={"apikey": chiave, "Authorization": "Bearer " + chiave, "Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=30) as r:
             d = json.load(r)
@@ -53,14 +59,22 @@ def pagina(p, copertine):
     serie = pezzi[0].strip() if len(pezzi) > 1 else ""
     puntata = maiuscola(" · ".join(pezzi[1:])) if serie else str(p.get("titolo") or "Puntata")
     titolo = (serie + " · " if serie else "") + puntata
-    sotto = str(p.get("sottotitolo") or "").strip()
+    # la sala aggiunge la durata di ogni parte in coda al sottotitolo: qui non serve
+    sotto = " · ".join(x for x in (y.strip() for y in str(p.get("sottotitolo") or "").split(" · ")) if x and not re.fullmatch(r"durata \d+:\d\d(:\d\d)?", x))
     giorno = ""
     try:
         d = datetime.fromisoformat(str(p.get("inizio_il")).replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome"))
         giorno = f"{d.day} {MESI[d.month - 1]} {d.year}"
     except Exception:
         pass
-    descr = " · ".join(x for x in (sotto, giorno, "Radio Felicitas") if x)
+    # una puntata non ancora registrata dice quando va in onda
+    ora = ""
+    if not p.get("indirizzo"):
+        try:
+            ora = f"ore {d.hour}:{d.minute:02d}"
+        except Exception:
+            pass
+    descr = " · ".join(x for x in (sotto, giorno, ora, "Radio Felicitas") if x)
     img = IMMAGINE_BASE
     for regola, file in copertine:
         if re.search(regola, serie, re.I) and os.path.isfile(os.path.join(RADICE, "communitas-aeterna-prova", file)):
@@ -108,6 +122,13 @@ def main():
         if re.fullmatch(r"[0-9a-f-]{36}", pid) and pid not in viste:
             viste.add(pid)
             puntate.append(p)
+    for funzione in ELENCHI:
+        for p in dal_database(funzione):
+            pid = str((p or {}).get("id") or "")
+            if re.fullmatch(r"[0-9a-f-]{36}", pid) and pid not in viste:
+                viste.add(pid)
+                scheda = dal_database("fm_radio_scheda", {"p_id": pid})
+                puntate.append(scheda[0] if scheda and scheda[0].get("id") else p)
     os.makedirs(os.path.join(cartella, "radio"), exist_ok=True)
     for p in puntate:
         with open(os.path.join(cartella, "radio", p["id"] + ".html"), "w", encoding="utf-8") as f:
