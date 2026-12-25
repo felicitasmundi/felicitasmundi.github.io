@@ -113,6 +113,19 @@ def pagina(p, copertine):
 """
 
 
+def video(cartella):
+    """L'elenco dei video delle puntate: uno per ogni coppia <id>.mp4 + <id>.jpg nella cartella radio/video
+    dell'app. Mettere i due file nella cartella basta: l'app legge questo elenco e mostra il video sulla puntata."""
+    d = os.path.join(cartella, "communitas-aeterna-prova", "radio", "video")
+    if not os.path.isdir(d):
+        return
+    ids = sorted(f[:-4] for f in os.listdir(d)
+                 if f.endswith(".mp4") and re.fullmatch(r"[0-9a-f-]{36}", f[:-4]) and os.path.exists(os.path.join(d, f[:-4] + ".jpg")))
+    with open(os.path.join(cartella, "communitas-aeterna-prova", "radio", "video.json"), "w", encoding="utf-8") as f:
+        json.dump(ids, f)
+    print(f"Radio Felicitas: {len(ids)} video di puntata")
+
+
 def main():
     cartella = sys.argv[1] if len(sys.argv) > 1 else "_sito"
     copertine = dal_pezzo("RF_COPERTINE")
@@ -134,6 +147,7 @@ def main():
         with open(os.path.join(cartella, "radio", p["id"] + ".html"), "w", encoding="utf-8") as f:
             f.write(pagina(p, copertine))
     print(f"Radio Felicitas: {len(puntate)} pagine di puntata")
+    video(cartella)
 
 
 if __name__ == "__main__":
