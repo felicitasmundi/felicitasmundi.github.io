@@ -35,7 +35,7 @@ function rfElenco(){
    La durata di una parte non ancora aperta si stima dal peso del file (mp3 a 128 kbps = 16.000 byte al secondo); quando si apre vale quella vera. */
 function rfParti(x){
   var l=Array.isArray(x.parti)&&x.parti.length?x.parti:[{indirizzo:x.indirizzo,dimensione:x.dimensione}];
-  return l.filter(function(y){return y&&y.indirizzo;}).map(function(y){return {indirizzo:String(y.indirizzo),sec:l.length>1&&y.dimensione>0?y.dimensione/16000:0};});
+  return l.filter(function(y){return y&&y.indirizzo;}).map(function(y){return {indirizzo:String(y.indirizzo),sec:l.length>1&&y.dimensione>0?y.dimensione/8000:0};});
 }
 function rfMaiuscola(t){t=String(t||"").trim();return t.charAt(0).toUpperCase()+t.slice(1);}
 /* «13 notti sante · notte 4» = serie «13 notti sante», puntata «Notte 4»; un titolo senza « · » è una puntata a sé */
