@@ -23,6 +23,9 @@ h1{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:30px;line-he
 .carta .dati{color:var(--grigio);font-size:18px;margin-top:4px}
 .carta .avviso{color:#ffb38a;font-size:18px;margin-top:6px}
 .carta .bene{color:#9fd8a0;font-size:18px;margin-top:6px}
+select#puntata{margin:0 0 6px}
+.giorno{font-size:18px;color:var(--grigio);margin:18px 0 8px}
+.prova{opacity:.72}
 .tasti{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .tasti .fm-tasto{font-size:18px;padding:10px 18px}
 audio{width:100%;margin-top:12px}
@@ -40,10 +43,17 @@ h3{font-size:18px;letter-spacing:.14em;text-transform:uppercase;color:var(--oro)
   <p class="sot">Le registrazioni delle dirette rimaste nel deposito. Qui non si cancella niente.</p>
   <p id="stato">Un momento…</p>
   <p id="entra" hidden><a class="fm-tasto" id="entra-a" href="accesso.html">Entra</a></p>
-  <div id="pezzi-box" hidden><h3>Rimaste a pezzi</h3><div id="pezzi"></div></div>
-  <div id="intere-box" hidden><h3>Intere nel deposito</h3><div id="intere"></div></div>
+  <div id="pun-box" class="carta" hidden>
+    <h2>La puntata</h2>
+    <select id="puntata"></select>
+    <div class="dati" id="pun-dati"></div>
+    <div class="dati" id="pun-esito"></div>
+    <div class="tasti"><button type="button" class="fm-tasto secondario" id="chiudi" hidden>Chiudi la diretta</button></div>
+  </div>
+  <div id="lista"></div>
 </div>
 <script src="/communitas-aeterna-prova/comune/lib/supabase-js-2.119.0.js"></script>
+<script src="comune/fm-sali.js?v=12251030"></script>
 <script>
 (function(){
   var FM_URL="https://gfnveesogkfvkrdudpfg.supabase.co", FM_CHIAVE="sb_publishable_4_kJlYwWuqsahMBw7Um2mg_lsYH9ogU";
@@ -51,7 +61,8 @@ h3{font-size:18px;letter-spacing:.14em;text-transform:uppercase;color:var(--oro)
   var VILLAGGIO='5839d11d-9901-49bb-9b2f-f94236bbe2a1';
   var dep=db.storage.from('dirette');
   var GIORNI=4;                       /* si mostrano le registrazioni degli ultimi giorni */
-  var puntate=[];                     /* le dirette su cui si può mettere una registrazione */
+  var NELL_APP=!!window.FelicitasApp; /* nell'app Android un file «blob» non si scarica: lì si scarica dal deposito */
+  var puntate=[], aperte={}, voci=[];  /* voci: una per registrazione {nome, d, pez|null, file|null, unita, salita} */
   var chiesta=(new URLSearchParams(location.search)).get('puntata')||'';
   function $(i){ return document.getElementById(i); }
   function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
@@ -60,92 +71,111 @@ h3{font-size:18px;letter-spacing:.14em;text-transform:uppercase;color:var(--oro)
   function tempo(s){ s=Math.max(0,Math.round(s)); var h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return (h?h+':':'')+String(m).padStart(h?2:1,'0')+':'+String(x).padStart(2,'0'); }
   /* dal nome «diretta-2026-12-25-08-04-10» (ora UTC) all'ora di qui */
   function quando(nome){ var m=/(\d{4})-(\d\d)-(\d\d)-(\d\d)-(\d\d)(?:-(\d\d))?/.exec(nome); if(!m) return null; return new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0))); }
-  function dice(d){ return d?d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+', ore '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):''; }
+  function ora(d){ return d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}); }
+  function giorno(d){ return d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}); }
   function recente(nome){ var d=quando(nome); return d&&(Date.now()-d.getTime())<GIORNI*86400000; }
   /* l'elenco di una cartella, anche oltre i 100 nomi: si chiede a blocchi finché finiscono */
   function elenco(cartella){ var tutti=[], BL=100;
     function giro(da){ return dep.list(cartella,{limit:BL,offset:da,sortBy:{column:'name',order:'asc'}}).then(function(r){ if(r.error) throw r.error; tutti=tutti.concat(r.data||[]); if((r.data||[]).length===BL) return giro(da+BL); return tutti; }); }
     return giro(0); }
   function peso(o){ return (o&&o.metadata&&o.metadata.size)||0; }
+  function scelta(){ var id=$('puntata').value; return puntate.filter(function(p){ return p.id===id; })[0]||(id?{id:id,titolo:'',inizio_il:null}:null); }
 
-  function scegliPuntata(box, nome){ var s=el('select'); var d=quando(nome), meglio='', dist=1e18;
-    s.appendChild(new Option('Su quale puntata?',''));
-    puntate.forEach(function(p){ var t=p.inizio_il?new Date(p.inizio_il):null; s.appendChild(new Option(p.titolo+(t?' · '+t.toLocaleDateString('it-IT',{day:'numeric',month:'numeric'}):''), p.id));
-      if(chiesta&&p.id===chiesta){ meglio=p.id; dist=-1; } else if(d&&t&&dist>=0){ var q=Math.abs(t.getTime()-d.getTime()); if(q<dist&&q<4*3600000){ dist=q; meglio=p.id; } } });
-    if(chiesta&&!puntate.some(function(p){ return p.id===chiesta; })&&/^[0-9a-f-]{36}$/i.test(chiesta)){ s.appendChild(new Option('La puntata del collegamento',chiesta)); meglio=chiesta; }
-    s.value=meglio; box.appendChild(s); return s; }
+  /* il file intero sale a blocchi e riprende se la rete cade; non sostituisce mai */
+  function sali(v, esito, barra){ if(v.salita) return Promise.resolve(); barra.hidden=false; var bi=barra.firstChild;
+    return fmSali({db:db,url:FM_URL,chiave:FM_CHIAVE,deposito:'dirette',via:VILLAGGIO+'/'+v.nomeFile,blob:v.unita,tipo:v.tipo,
+      avanza:function(f,t){ bi.style.width=(100*f/t)+'%'; esito.className='dati'; esito.textContent='Sale nel deposito: '+mb(f)+' di '+mb(t); },
+      dice:function(t){ if(t){ esito.className='avviso'; esito.textContent=t; } }}).then(function(){ v.salita=true; barra.hidden=true; }); }
 
-  /* mette un file già nel deposito sulla puntata scelta: due tocchi, il secondo conferma */
-  function tastoMetti(box, sel, esito, pronto){ var b=el('button','fm-tasto','Metti sulla puntata'); b.type='button'; var conf=false, t=null;
-    b.onclick=function(){ if(b.disabled) return; if(!sel.value){ esito.className='avviso'; esito.textContent='Scegli la puntata.'; return; }
+  function tastoMetti(tasti, v, esito, barra){ var b=el('button','fm-tasto','Metti sulla puntata'); b.type='button'; var conf=false, t=null;
+    b.onclick=function(){ if(b.disabled) return; var p=scelta(); if(!p){ esito.className='avviso'; esito.textContent='Scegli la puntata in alto.'; return; }
       if(!conf){ conf=true; b.textContent='Tocca ancora per confermare'; clearTimeout(t); t=setTimeout(function(){ conf=false; b.textContent='Metti sulla puntata'; },6000); return; }
-      clearTimeout(t); b.disabled=true; b.textContent='Un momento…'; esito.className='dati'; esito.textContent='';
-      pronto().then(function(f){ return db.rpc('fm_diretta_registrazione',{p_diretta:sel.value,p_indirizzo:'dirette/'+f.via,p_dimensione:f.byte,p_secondi:f.secondi,p_visibilita:'pubblico'}); })
+      clearTimeout(t); b.disabled=true; b.textContent='Un momento…';
+      sali(v, esito, barra).then(function(){ esito.className='dati'; esito.textContent='La metto sulla puntata…';
+          return db.rpc('fm_diretta_registrazione',{p_diretta:p.id,p_indirizzo:'dirette/'+VILLAGGIO+'/'+v.nomeFile,p_dimensione:v.byte,p_secondi:v.secondi(),p_visibilita:'pubblico'}); })
         .then(function(x){ if(x.error) throw x.error; esito.className='bene'; esito.textContent='Fatto: la registrazione è sulla puntata.'; b.textContent='Messa sulla puntata'; })
-        .catch(function(e){ esito.className='avviso'; esito.textContent='Non riuscito: '+((e&&e.message)||e); b.disabled=false; conf=false; b.textContent='Metti sulla puntata'; }); };
-    box.appendChild(b); return b; }
+        .catch(function(e){ esito.className='avviso'; esito.textContent='Non riuscito: '+((e&&e.message)||e)+' Tocca per riprovare.'; b.disabled=false; conf=false; b.textContent='Metti sulla puntata'; }); };
+    tasti.appendChild(b); return b; }
 
-  /* una registrazione rimasta a pezzi */
-  function cartaPezzi(cart, pez, intera){ var c=el('div','carta'); var d=quando(cart.name);
-    var est=(/\.[a-z0-9]+$/i.exec(pez[0].name)||['.mp3'])[0], tipo=est==='.mp3'?'audio/mpeg':(est==='.webm'?'audio/webm':'audio/mp4');
-    var num=pez.map(function(p){ return +(/pezzo-(\d+)/.exec(p.name)||[0,0])[1]; }), max=Math.max.apply(null,num), manca=[];
-    for(var i=1;i<=max;i++) if(num.indexOf(i)<0) manca.push(i);
-    var byte=pez.reduce(function(a,p){ return a+peso(p); },0);
-    c.appendChild(el('h2','',dice(d)||cart.name));
-    c.appendChild(el('div','dati',pez.length+' pezzi · circa '+tempo(pez.length*30)+(byte?' · '+mb(byte):'')));
-    c.appendChild(el('div',manca.length?'avviso':'bene',manca.length?'Mancano i pezzi '+manca.join(', ')+': in quei punti c\'è un salto.':'Nessun pezzo mancante.'));
-    if(intera) c.appendChild(el('div','dati','Questa registrazione è anche intera nel deposito (più sotto).'));
-    var barra=el('div','barra'), bi=el('i'); barra.appendChild(bi); barra.hidden=true; c.appendChild(barra);
+  /* «Scarica»: dal deposito (anche dentro l'app Android), oppure dal file unito qui */
+  function scaricaDalDeposito(v, esito){ return dep.createSignedUrl(VILLAGGIO+'/'+v.nomeFile,3600,{download:v.nomeFile}).then(function(r){ if(r.error) throw r.error; location.href=r.data.signedUrl; })
+    .catch(function(e){ esito.className='avviso'; esito.textContent='Non si scarica: '+((e&&e.message)||e); }); }
+
+  function carta(v){ var p=scelta(), ini=p&&p.inizio_il?new Date(p.inizio_il):null;
+    var stessoGiorno=ini&&Math.abs(v.d.getTime()-ini.getTime())<8*3600000, prova=stessoGiorno&&v.d.getTime()<ini.getTime()-2000, sua=stessoGiorno&&!prova;
+    var c=el('div','carta'+(prova?' prova':''));
+    var durata=v.pez?v.pez.length*30:Math.round(v.byte/8000), fine=new Date(v.d.getTime()+durata*1000);
+    c.appendChild(el('h2','','dalle '+ora(v.d)+' alle '+ora(fine)+' circa'));
+    c.appendChild(el('div','dati',(v.file?'intera nel deposito':v.pez.length+' pezzi da 30 secondi')+' · circa '+tempo(durata)+(v.byte?' · '+mb(v.byte):'')));
+    if(v.pez&&!v.file) c.appendChild(el('div',v.manca.length?'avviso':'bene',v.manca.length?'Mancano i pezzi '+v.manca.join(', ')+': in quei punti c\'è un salto.':'Nessun pezzo mancante.'));
+    if(prova) c.appendChild(el('div','avviso','Prova: nata prima dell\'inizio della puntata (ore '+ora(ini)+'). Non va sulla puntata.'));
+    else if(p&&!sua) c.appendChild(el('div','dati','Di un altro momento rispetto alla puntata scelta in alto.'));
+    var barra=el('div','barra'); barra.appendChild(el('i')); barra.hidden=true; c.appendChild(barra);
     var esito=el('div','dati',''); c.appendChild(esito);
     var au=el('audio'); au.controls=true; au.preload='metadata'; au.hidden=true; c.appendChild(au);
-    var sel=scegliPuntata(c, cart.name); sel.hidden=true;
     var tasti=el('div','tasti'); c.appendChild(tasti);
-    var bu=el('button','fm-tasto','Unisci e ascolta'); bu.type='button'; tasti.appendChild(bu);
-    var sc=el('a','fm-tasto secondario','Scarica'); sc.hidden=true; tasti.appendChild(sc);
-    var unita=null, nome=cart.name+est, via=VILLAGGIO+'/'+nome;
-    bu.onclick=function(){ if(bu.disabled) return; bu.disabled=true; barra.hidden=false; var parti=[], i=0;
-      (function prossimo(){ if(i>=pez.length) return fine(); esito.className='dati'; esito.textContent='Prendo il pezzo '+(i+1)+' di '+pez.length+'…';
-        dep.download(VILLAGGIO+'/registrazioni/'+cart.name+'/'+pez[i].name).then(function(r){ if(r.error) throw r.error; parti.push(r.data); i++; bi.style.width=(100*i/pez.length)+'%'; prossimo(); })
-          .catch(function(e){ esito.className='avviso'; esito.textContent='Il pezzo '+(i+1)+' non si scarica: '+((e&&e.message)||e)+'. Tocca per riprovare.'; bu.disabled=false; bu.textContent='Riprova'; bu.onclick=function(){ bu.disabled=true; prossimo(); }; }); })();
-      function fine(){ unita=new Blob(parti,{type:tipo}); var u=URL.createObjectURL(unita); barra.hidden=true; bu.hidden=true;
-        esito.className='bene'; esito.textContent='Unita: '+mb(unita.size)+'. Ascoltala, poi scegli.';
-        au.src=u; au.hidden=false; sc.href=u; sc.download=nome; sc.hidden=false; sel.hidden=false;
-        tastoMetti(tasti, sel, esito, function(){ esito.textContent='La salvo intera nel deposito…';
-          var sec=(isFinite(au.duration)&&au.duration>0)?Math.round(au.duration):pez.length*30;
-          return dep.upload(via, unita, {contentType:tipo, upsert:false}).then(function(r){ if(r.error&&!/already exists|duplicate/i.test(r.error.message||'')) throw r.error; return {via:via, byte:unita.size, secondi:sec}; }); }); } };
+    v.secondi=function(){ return (isFinite(au.duration)&&au.duration>0)?Math.round(au.duration):durata; };
+    function pronta(){ /* si può ascoltare: compaiono Scarica e, se è della puntata, Metti */
+      var sc=el('button','fm-tasto secondario','Scarica'); sc.type='button'; tasti.appendChild(sc);
+      sc.onclick=function(){ if(v.salita) return scaricaDalDeposito(v, esito);
+        if(!NELL_APP){ var a=el('a'); a.href=v.url; a.download=v.nomeFile; document.body.appendChild(a); a.click(); a.remove(); return; }
+        sc.disabled=true; sali(v, esito, barra).then(function(){ esito.className='bene'; esito.textContent='È nel deposito: si apre lo scaricamento.'; sc.disabled=false; return scaricaDalDeposito(v, esito); })
+          .catch(function(e){ esito.className='avviso'; esito.textContent='Non riuscito: '+((e&&e.message)||e); sc.disabled=false; }); };
+      if(sua) tastoMetti(tasti, v, esito, barra); }
+    if(v.file){ var ba=el('button','fm-tasto secondario','Ascolta'); ba.type='button'; tasti.appendChild(ba);
+      ba.onclick=function(){ dep.createSignedUrl(VILLAGGIO+'/'+v.nomeFile,3600).then(function(r){ if(r.error) throw r.error; au.src=r.data.signedUrl; au.hidden=false; ba.hidden=true; })
+        .catch(function(e){ esito.className='avviso'; esito.textContent='Non si apre: '+((e&&e.message)||e); }); };
+      pronta(); }
+    else if(v.unita){ au.src=v.url; au.hidden=false; esito.className='bene'; esito.textContent='Unita: '+mb(v.unita.size)+'.'; pronta(); }
+    else { var bu=el('button','fm-tasto','Unisci e ascolta'); bu.type='button'; tasti.appendChild(bu);
+      var parti=[], i=0;
+      bu.onclick=function(){ if(bu.disabled) return; bu.disabled=true; barra.hidden=false; prossimo(); };
+      function prossimo(){ if(i>=v.pez.length) return fine2(); esito.className='dati'; esito.textContent='Prendo il pezzo '+(i+1)+' di '+v.pez.length+'…';
+        dep.download(VILLAGGIO+'/registrazioni/'+v.nome+'/'+v.pez[i].name).then(function(r){ if(r.error) throw r.error; parti.push(r.data); i++; barra.firstChild.style.width=(100*i/v.pez.length)+'%'; prossimo(); })
+          .catch(function(e){ esito.className='avviso'; esito.textContent='Il pezzo '+(i+1)+' non si scarica: '+((e&&e.message)||e)+'. Tocca per riprendere da lì.'; bu.disabled=false; bu.textContent='Riprendi'; }); }
+      function fine2(){ v.unita=new Blob(parti,{type:v.tipo}); v.byte=v.unita.size; v.url=URL.createObjectURL(v.unita); barra.hidden=true; barra.firstChild.style.width='0'; bu.remove();
+        au.src=v.url; au.hidden=false; esito.className='bene'; esito.textContent='Unita: '+mb(v.unita.size)+'. Ascoltala, poi scegli.'; pronta(); } }
     return c; }
 
-  /* una registrazione già intera nel deposito */
-  function cartaIntera(f){ var c=el('div','carta'); var d=quando(f.name), byte=peso(f), via=VILLAGGIO+'/'+f.name;
-    c.appendChild(el('h2','',dice(d)||f.name));
-    c.appendChild(el('div','dati',f.name+(byte?' · '+mb(byte)+' · circa '+tempo(byte/8000):'')));
-    var esito=el('div','dati',''); c.appendChild(esito);
-    var au=el('audio'); au.controls=true; au.preload='metadata'; au.hidden=true; c.appendChild(au);
-    var sel=scegliPuntata(c, f.name);
-    var tasti=el('div','tasti'); c.appendChild(tasti);
-    var ba=el('button','fm-tasto secondario','Ascolta'); ba.type='button'; tasti.appendChild(ba);
-    var sc=el('a','fm-tasto secondario','Scarica'); sc.hidden=true; sc.target='_blank'; sc.rel='noopener'; tasti.appendChild(sc);
-    ba.onclick=function(){ dep.createSignedUrl(via,3600,{download:f.name}).then(function(r){ if(r.error) throw r.error; sc.href=r.data.signedUrl; sc.hidden=false; return dep.createSignedUrl(via,3600); })
-      .then(function(r){ if(r.error) throw r.error; au.src=r.data.signedUrl; au.hidden=false; ba.hidden=true; })
-      .catch(function(e){ esito.className='avviso'; esito.textContent='Non si apre: '+((e&&e.message)||e); }); };
-    tastoMetti(tasti, sel, esito, function(){ var sec=(isFinite(au.duration)&&au.duration>0)?Math.round(au.duration):Math.round(byte/8000); return Promise.resolve({via:via, byte:byte, secondi:sec}); });
-    return c; }
+  function disegna(){ var box=$('lista'); box.textContent=''; var p=scelta(), ini=p&&p.inizio_il?new Date(p.inizio_il):null, ult='';
+    $('pun-dati').textContent=ini?'Inizio: '+giorno(ini)+', ore '+ora(ini)+'.'+(aperte[p.id]?' La diretta risulta ancora aperta.':''):'';
+    $('chiudi').hidden=!(p&&aperte[p.id]);
+    /* prima il giorno della puntata scelta, poi gli altri dal più recente; dentro il giorno in ordine di orario */
+    var chiaveG=function(v){ return v.d.toLocaleDateString('sv-SE'); }, gp=ini?ini.toLocaleDateString('sv-SE'):'';
+    voci.slice().sort(function(a,b){ var ga=chiaveG(a), gb=chiaveG(b); if(ga!==gb){ if(ga===gp) return -1; if(gb===gp) return 1; return gb.localeCompare(ga); } return a.d-b.d; })
+      .forEach(function(v){ var g=giorno(v.d); if(g!==ult){ ult=g; box.appendChild(el('div','giorno',g)); } box.appendChild(carta(v)); }); }
+
+  (function(){ var b=$('chiudi'), conf=false, t=null; b.onclick=function(){ var p=scelta(); if(!p||b.disabled) return;
+    if(!conf){ conf=true; b.textContent='Tocca ancora: chiude per tutti'; clearTimeout(t); t=setTimeout(function(){ conf=false; b.textContent='Chiudi la diretta'; },6000); return; }
+    clearTimeout(t); b.disabled=true; b.textContent='Un momento…';
+    db.rpc('fm_chiudi_diretta',{p_id:p.id}).then(function(x){ if(x.error) throw x.error; b.disabled=false; conf=false; b.textContent='Chiudi la diretta';
+        if(x.data===0){ $('pun-esito').className='avviso'; $('pun-esito').textContent='Non chiusa: era già chiusa, oppure questo accesso non può chiuderla.'; return; }
+        delete aperte[p.id]; $('pun-esito').className='bene'; $('pun-esito').textContent='La diretta è chiusa. Le registrazioni si possono mettere anche adesso.'; disegna(); })
+      .catch(function(e){ b.disabled=false; conf=false; b.textContent='Chiudi la diretta'; $('pun-esito').className='avviso'; $('pun-esito').textContent='Non riuscito: '+((e&&e.message)||e); }); }; })();
 
   function parti(){
     stato('Cerco le registrazioni…');
     var pt=Promise.all([db.rpc('fm_dirette_in_programma'), db.rpc('fm_dirette_13_notti')]).then(function(v){ var visti={};
+      (v[0]&&!v[0].error&&Array.isArray(v[0].data)?v[0].data:[]).forEach(function(p){ aperte[p.id]=1; });
       v.forEach(function(r){ (r&&!r.error&&Array.isArray(r.data)?r.data:[]).forEach(function(p){ if(!visti[p.id]){ visti[p.id]=1; puntate.push(p); } }); });
       puntate.sort(function(a,b){ return String(a.inizio_il).localeCompare(String(b.inizio_il)); }); },function(){});
-    var cart=elenco(VILLAGGIO+'/registrazioni'), radice=elenco(VILLAGGIO);
-    Promise.all([cart, radice, pt]).then(function(v){
-      var cartelle=v[0].filter(function(o){ return /^diretta-/.test(o.name)&&recente(o.name); }).sort(function(a,b){ return b.name.localeCompare(a.name); });
-      var intere=v[1].filter(function(o){ return /^diretta-.*\.[a-z0-9]+$/i.test(o.name)&&recente(o.name); }).sort(function(a,b){ return b.name.localeCompare(a.name); });
-      var nomiInteri={}; intere.forEach(function(o){ nomiInteri[o.name.replace(/\.[a-z0-9]+$/i,'')]=1; });
-      intere.forEach(function(f){ $('intere').appendChild(cartaIntera(f)); }); $('intere-box').hidden=!intere.length;
-      return Promise.all(cartelle.map(function(c){ return elenco(VILLAGGIO+'/registrazioni/'+c.name).then(function(p){ return {c:c, p:p.filter(function(o){ return /^pezzo-\d+/.test(o.name); })}; }); })).then(function(tutte){
-        var n=0; tutte.forEach(function(t){ if(!t.p.length) return; n++; $('pezzi').appendChild(cartaPezzi(t.c, t.p, !!nomiInteri[t.c.name])); });
-        $('pezzi-box').hidden=!n;
-        stato(n||intere.length?'':'Negli ultimi '+GIORNI+' giorni nel deposito non trovo registrazioni: può darsi che questo accesso non possa leggere l\'elenco.', !(n||intere.length)); }); })
+    Promise.all([elenco(VILLAGGIO+'/registrazioni'), elenco(VILLAGGIO), pt]).then(function(r){
+      var cartelle=r[0].filter(function(o){ return /^diretta-/.test(o.name)&&recente(o.name); });
+      var intere=r[1].filter(function(o){ return /^diretta-.*\.[a-z0-9]+$/i.test(o.name)&&recente(o.name); }), per={};
+      intere.forEach(function(f){ var n=f.name.replace(/\.[a-z0-9]+$/i,''); per[n]={nome:n, d:quando(n), pez:null, file:f, nomeFile:f.name, byte:peso(f), salita:true, tipo:'audio/mpeg'}; });
+      return Promise.all(cartelle.map(function(c){ if(per[c.name]) return null; return elenco(VILLAGGIO+'/registrazioni/'+c.name).then(function(p){ p=p.filter(function(o){ return /^pezzo-\d+/.test(o.name); }); if(!p.length) return;
+          var est=(/\.[a-z0-9]+$/i.exec(p[0].name)||['.mp3'])[0], num=p.map(function(x){ return +(/pezzo-(\d+)/.exec(x.name)||[0,0])[1]; }), max=Math.max.apply(null,num), manca=[];
+          for(var i=1;i<=max;i++) if(num.indexOf(i)<0) manca.push(i);
+          per[c.name]={nome:c.name, d:quando(c.name), pez:p, file:null, manca:manca, nomeFile:c.name+est, byte:p.reduce(function(a,x){ return a+peso(x); },0), salita:false, tipo:est==='.mp3'?'audio/mpeg':(est==='.webm'?'audio/webm':'audio/mp4')}; }); })).then(function(){
+        voci=Object.keys(per).map(function(k){ return per[k]; });
+        /* la puntata: quella del collegamento, altrimenti la più vicina alla registrazione più recente */
+        var s=$('puntata'); s.appendChild(new Option('Su quale puntata?',''));
+        puntate.forEach(function(p){ var t=p.inizio_il?new Date(p.inizio_il):null; s.appendChild(new Option(p.titolo+(t?' · '+t.toLocaleDateString('it-IT',{day:'numeric',month:'numeric'}):''), p.id)); });
+        if(/^[0-9a-f-]{36}$/i.test(chiesta)&&!puntate.some(function(p){ return p.id===chiesta; })) s.appendChild(new Option('La puntata del collegamento',chiesta));
+        var meglio=/^[0-9a-f-]{36}$/i.test(chiesta)?chiesta:'', ult=voci.reduce(function(a,v){ return !a||v.d>a?v.d:a; },null), dist=1e18;
+        if(!meglio&&ult) puntate.forEach(function(p){ if(!p.inizio_il) return; var q=Math.abs(new Date(p.inizio_il).getTime()-ult.getTime()); if(q<dist&&q<8*3600000){ dist=q; meglio=p.id; } });
+        s.value=meglio; s.onchange=disegna; $('pun-box').hidden=false; disegna();
+        stato(voci.length?'':'Negli ultimi '+GIORNI+' giorni nel deposito non trovo registrazioni: può darsi che questo accesso non possa leggere l\'elenco.', !voci.length); }); })
     .catch(function(e){ stato('L\'elenco del deposito non si legge con questo accesso: '+((e&&e.message)||e), true); });
   }
 
