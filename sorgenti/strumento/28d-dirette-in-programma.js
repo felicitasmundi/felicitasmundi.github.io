@@ -91,7 +91,7 @@ function g4Dirette(questo){
            sotto il nome della serie stanno solo le sue puntate, coi suoi tasti; le altre dirette per tutti hanno il loro giro, a parte, sopra. */
         /* una puntata già andata in onda: stessa slide, col giorno; se la registrazione c'è, Condividi in alto e l'ascolto sotto */
         var slP=function(d){var x=typeof rfTrova==="function"?rfTrova([d],d.id):null;if(!x)return "";var q=x.p,ha=!!d.indirizzo;if(ha)legare.push(x);
-          return '<article class="g4-dir-sl g4-dir-fatta">'+(ha?'<button type="button" class="abx-cond g4-dir-cond" data-rf-cond="'+esc(d.id)+'">Condividi</button>':'')+
+          return '<article class="g4-dir-sl g4-dir-fatta">'+(ha?'<button type="button" class="abx-cond g4-dir-cond" data-rf-cond="'+esc(d.id)+'">Condividi</button>':'')+(ha&&typeof rfVideoPosto==="function"?rfVideoPosto(d.id):'')+
             (q.sopra?'<p class="g4-dir-k">'+esc(q.sopra)+'</p>':'')+'<h4 class="g4-dir-n">'+esc(q.nome)+'</h4>'+(q.sotto?'<p class="g4-dir-z">'+esc(q.sotto)+'</p>':'')+
             '<p class="g4-dir-q">'+esc(giornoSl(d.inizio_il))+'</p>'+
             (ha?'<div class="rf rf-voce"><div class="rf-sl" data-rf="'+esc(d.id)+'">'+rfComandi(q)+'</div></div>':'')+'</article>';};
@@ -111,6 +111,7 @@ function g4Dirette(questo){
     legare.forEach(function(x){var c=B.querySelector('.rf-sl[data-rf="'+x.p.id+'"]'),cd=B.querySelector('[data-rf-cond="'+x.p.id+'"]');
       if(c)rfLega(c,x.p,x.s.nome);if(cd)cd.addEventListener("click",function(){rfCondividi(x.p,x.s.nome,cd);});});
     if(legare.length){rfFirma(legare.map(function(x){return x.p;}));rfDisegna();}
+    if(typeof rfVideoMetti==="function")rfVideoMetti();
     /* il giro della serie si apre sulla diretta di oggi o sulla prossima; se la persona l'ha già scorso resta dov'era */
     var gs=B.querySelector(".g4-dir-ser");
     if(gs){var pr=gs.querySelector(".g4-dir-sl:not(.g4-dir-fatta)")||gs.querySelector(".g4-dir-sl:last-child");
