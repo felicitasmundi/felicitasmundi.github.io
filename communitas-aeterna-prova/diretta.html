@@ -391,6 +391,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
 <!-- 27/11: la libreria della sala si carica subito, così il tocco su «Entra» sblocca l'audio (Gab 11/11: «c era chi non mi sentiva.. come se qualcuno dovesse confermare l ascolto») -->
 <script src="/communitas-aeterna-prova/comune/lib/livekit-client-2.22.0.js" defer></script>
 <script src="comune/fm-attesa.js?v=11082140"></script>
+<script src="comune/fm-sali.js?v=12251030"></script>
 <script>
 (function(){
   function $(i){return document.getElementById(i)}
@@ -716,10 +717,24 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   /* 24/12: ogni parte tiene la SUA registrazione (u.reg). Prima si leggeva «reg» a invio finito: se intanto era partita la parte nuova,
      venivano tolti i pezzi da 30 secondi della parte nuova e restavano quelli della vecchia. */
   function salvaCopia(){ var u=ultimo; if(!u||u.salvato) return; var e=$('pub-esito'); e.textContent='Salvo una copia nel deposito…';
-    u.copia=db.storage.from('dirette').upload(VILLAGGIO+'/'+u.nome, u.blob,{contentType:u.tipo,upsert:false}).then(function(r){
+    /* 25/12 · Gab, notte 2: «La copia nel deposito non è salita (nessuna risposta)» con 7 MB sulla rete del telefono → la copia sale a blocchi
+       e riprende da dove era arrivata (comune/fm-sali.js), senza limite di tempo */
+    var MB=function(n){ return (n/1048576).toFixed(1).replace('.',','); };
+    u.copia=(window.fmSali?fmSali({db:db,url:FM_URL,chiave:FM_CHIAVE,deposito:'dirette',via:VILLAGGIO+'/'+u.nome,blob:u.blob,tipo:u.tipo,
+        avanza:function(f,t){ if(ultimo===u) e.textContent='Salvo una copia nel deposito: '+MB(f)+' di '+MB(t)+' MB'; }, dice:function(t){ if(t&&ultimo===u) e.textContent=t; }}).then(function(){ return {}; })
+      :db.storage.from('dirette').upload(VILLAGGIO+'/'+u.nome, u.blob,{contentType:u.tipo,upsert:false})).then(function(r){
       if(r.error&&!/already exists|duplicate/i.test(r.error.message||'')) throw r.error; u.salvato=true; u.copiaIntera=true; e.textContent='Salvata nel deposito della diretta ('+u.nome+').'; var r0=u.reg; if(r0){ var togli=function(){ if(r0.nomi.length) db.storage.from('dirette').remove(r0.nomi).then(function(){},function(){}); }; if(r0.coda.length) r0.dopo=togli; else togli(); } })
-    .catch(function(err){ e.textContent='La copia nel deposito non è salita ('+(err&&err.message?err.message:'—')+'). I pezzi da 30 secondi sono nel deposito; per sicurezza scarica anche il file.'; u.salvato=!!(u.reg&&!u.reg.coda.length&&u.reg.nomi.length); }); }
-  $('file-scarica').addEventListener('click',function(ev){ if(!ultimo) return; try{ var f=new File([ultimo.blob],ultimo.nome,{type:ultimo.tipo});
+    .catch(function(err){ u.copiaFallita=true; e.textContent='La copia nel deposito non è salita ('+(err&&err.message?err.message:'—')+'). I pezzi da 30 secondi sono nel deposito; per sicurezza scarica anche il file.'; u.salvato=!!(u.reg&&!u.reg.coda.length&&u.reg.nomi.length); }); }
+  /* 25/12 · Gab: «Dal telefono non mi fa scaricare» → dentro l'app Android un file tenuto in memoria non si scarica (l'app passa lo
+     scaricamento al browser, che quel file non lo vede) e la condivisione dei file lì non c'è: nell'app si scarica dal deposito */
+  function scaricaDalDeposito(u){ var e=$('pub-esito');
+    return db.storage.from('dirette').createSignedUrl(VILLAGGIO+'/'+u.nome,3600,{download:u.nome}).then(function(r){ if(r.error) throw r.error; location.href=r.data.signedUrl; })
+      .catch(function(err){ e.textContent='Non si scarica ('+(err&&err.message?err.message:'—')+').'; }); }
+  $('file-scarica').addEventListener('click',function(ev){ if(!ultimo) return;
+    if(window.FelicitasApp){ ev.preventDefault(); var u=ultimo; if(u.copiaIntera) return scaricaDalDeposito(u);
+      $('pub-esito').textContent='Nell\'app il file si scarica dal deposito: prima lo faccio salire…'; if(!u.copia||u.copiaFallita){ u.salvato=false; u.copiaFallita=false; salvaCopia(); }
+      Promise.resolve(u.copia).then(function(){ if(u.copiaIntera) scaricaDalDeposito(u); }); return; }
+    try{ var f=new File([ultimo.blob],ultimo.nome,{type:ultimo.tipo});
       if(navigator.canShare&&navigator.canShare({files:[f]})&&/iPhone|iPad|Android/i.test(navigator.userAgent)){ ev.preventDefault(); (SALVA_VERO||navigator.share.bind(navigator))({files:[f],title:ultimo.nome}).then(function(){ if(window.fmConta) window.fmConta('tasto','Salva registrazione'); },function(){}); } }catch(e){} });
   /* 20 ott 18:36, Gab: «l'ideale è che ci sia subito una registrazione della diretta quando si schiaccia registra e che rimanga nel database …
      fino a 25 megabyte» · 18:39 «Vai» → mentre registri, ogni 30 secondi un pezzo sale da solo nel deposito (dirette/<villaggio>/registrazioni/…):
