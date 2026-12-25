@@ -19,7 +19,7 @@
   .then(function(l){if(!Array.isArray(l))throw 0;clearTimeout(t);var ora=Date.now();
     var on=l.filter(function(d){if(!d||!/^13 notti sante/i.test(d.titolo||"")||!/^[0-9a-f-]{36}$/i.test(d.id||""))return false;
       var q=new Date(d.inizio_il).getTime();return q-ora<=9e5&&ora-q<144e5;})[0];
-    vai(on?A+"diretta-bozza.html?puntata="+on.id:A+"strumento.html?v=giornale&serie=13-notti-sante");})
+    vai(on?A+"diretta.html?puntata="+on.id:A+"strumento.html?v=giornale&serie=13-notti-sante");})
   .catch(function(){clearTimeout(t);vai(art);});
 })();
 </script>
