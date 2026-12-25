@@ -98,7 +98,12 @@ body.soglia .rapidi,body.soglia .dona-sala{display:none!important}
 .rapidi button.suona{background:var(--oro);color:var(--inchiostro);border-color:var(--oro)}
 .dona-sala{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin-top:10px;padding:0 18px;border-radius:980px;border:1px solid rgba(212,175,106,.6);color:var(--oro);font:600 15px 'DM Sans',system-ui,sans-serif;text-decoration:none;position:relative}
 #pt-foglio{position:fixed;left:0;right:0;bottom:0;z-index:43;background:var(--notte,#0f1226);border-top:1px solid rgba(212,175,106,.35);border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-width:var(--fm-larghezza,430px);margin:0 auto}
-#pt-foglio[hidden]{display:none}
+#pt-foglio[hidden],#reg-scelta[hidden]{display:none}
+#reg-scelta{position:fixed;left:0;right:0;bottom:0;z-index:44;background:var(--notte,#0f1226);border-top:1px solid rgba(212,175,106,.35);border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-width:var(--fm-larghezza,430px);margin:0 auto}
+#reg-scelta h3{margin:0 0 14px;font-size:22px}
+#reg-scelta .fila{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#reg-scelta .fila button{min-height:52px;border-radius:14px;border:1px solid var(--riga);color:var(--avorio);font:600 17px 'DM Sans',system-ui,sans-serif;background:var(--carta)}
+#reg-scelta .fila button.oro{background:var(--oro);color:var(--inchiostro);border-color:var(--oro)}
 #pt-foglio h3{margin:0 0 2px;font-size:22px}
 #pt-foglio .sotto{color:var(--grigio);font-size:15px;margin:0 0 14px}
 #pt-foglio label{display:flex;justify-content:space-between;font-size:15px;color:var(--grigio);margin-bottom:6px}
@@ -352,6 +357,10 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
 </div></div>
 
 <!-- ═══ Impostazioni (3/11, «ok per le tue proopste di impostazione») ═══ -->
+<div id="reg-scelta" hidden role="dialog" aria-labelledby="rs-t">
+  <h3 id="rs-t">La registrazione è ferma</h3>
+  <div class="fila"><button type="button" id="rs-pub" class="oro">Pubblica</button><button type="button" id="rs-rip">Riprendi</button></div>
+</div>
 <div id="pt-foglio" hidden role="dialog" aria-labelledby="pf-nome">
   <h3 id="pf-nome"></h3>
   <p class="sotto" id="pf-stato"></p>
@@ -618,7 +627,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   function tieniAcceso(){ try{ if(!stanza||sveglia||!navigator.wakeLock||document.visibilityState!=='visible') return; navigator.wakeLock.request('screen').then(function(w){ sveglia=w; w.addEventListener('release',function(){ sveglia=null; }); }).catch(function(){}); }catch(e){} }
   function lasciaSpegnere(){ try{ if(sveglia) sveglia.release(); }catch(e){} sveglia=null; }
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'){ tieniAcceso(); if(stanza&&!stanza.canPlaybackAudio) stanza.startAudio().catch(function(){}); } });
-  function fuori(t){ appDiretta(false); lasciaScheda(); $('pt-foglio').hidden=true; ptAperto=''; Object.keys(spinte).forEach(spintaVia); vols={}; lasciaSpegnere(); giorno.inizio=''; scriviGiorno(); if(rec&&rec.state==='recording') ferma(); lasciando=true; if(stanza){ try{ stanza.disconnect(); }catch(e){} } stanza=null; lasciando=false; $('suono').hidden=true; $('pausa').hidden=true; try{ if(navigator.mediaSession) navigator.mediaSession.playbackState='none'; }catch(e){} if(actx){ try{ actx.close(); }catch(e){} actx=null; analizza=null; } clearInterval(orologio2); $('suoni').innerHTML=''; $('onda').classList.add('fuori'); $('live-t').textContent=FM_MATRICE.marchio.toUpperCase(); document.body.classList.add('soglia'); document.body.classList.remove('coordina'); $('live').style.color='var(--grigio)'; var i=$('live').querySelector('i'); i.style.background='var(--grigio)'; i.style.animation='none'; $('entra').hidden=false; $('entra').disabled=false; $('esci').hidden=true; $('chiudi').hidden=true; if(entrato===false) $('ospite-dati').hidden=false; ['b-mic','b-mano','b-rec','b-file'].forEach(function(k){ $(k).disabled=true; $(k).classList.remove('on'); }); document.querySelector('.griglia').innerHTML=''; document.getElementById('app').classList.remove('coordina'); dice(t||''); }
+  function fuori(t){ appDiretta(false); lasciaScheda(); $('reg-scelta').hidden=true; stopAMano=false; $('pt-foglio').hidden=true; ptAperto=''; Object.keys(spinte).forEach(spintaVia); vols={}; lasciaSpegnere(); giorno.inizio=''; scriviGiorno(); if(rec&&rec.state==='recording') ferma(); lasciando=true; if(stanza){ try{ stanza.disconnect(); }catch(e){} } stanza=null; lasciando=false; $('suono').hidden=true; $('pausa').hidden=true; try{ if(navigator.mediaSession) navigator.mediaSession.playbackState='none'; }catch(e){} if(actx){ try{ actx.close(); }catch(e){} actx=null; analizza=null; } clearInterval(orologio2); $('suoni').innerHTML=''; $('onda').classList.add('fuori'); $('live-t').textContent=FM_MATRICE.marchio.toUpperCase(); document.body.classList.add('soglia'); document.body.classList.remove('coordina'); $('live').style.color='var(--grigio)'; var i=$('live').querySelector('i'); i.style.background='var(--grigio)'; i.style.animation='none'; $('entra').hidden=false; $('entra').disabled=false; $('esci').hidden=true; $('chiudi').hidden=true; if(entrato===false) $('ospite-dati').hidden=false; ['b-mic','b-mano','b-rec','b-file'].forEach(function(k){ $(k).disabled=true; $(k).classList.remove('on'); }); document.querySelector('.griglia').innerHTML=''; document.getElementById('app').classList.remove('coordina'); dice(t||''); }
   $('esci').onclick=function(){ cancellaSegno(); fuori(''); };
   $('b-esci').onclick=function(){ if(stanza&&io.coordina){ $('lascia-f').hidden=false; return; } $('esci').onclick(); };
   $('lf-no').onclick=function(){ $('lascia-f').hidden=true; };
@@ -651,6 +660,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   /* 15 ott 09:23, Gab: «se finisce la chiacchierata, non devo solo leggere esci, devo leggere chiudi la diretta» — la chiude per tutti (sala-regia · chiudi_diretta) */
   var chiudiSicuro=false;
   $('chiudi').onclick=function(){ if(!stanza||!io.coordina) return; var gia=chiudiSicuro; chiudiSicuro=false; if(!gia&&!confirm('Chiudi la diretta per tutti?')) return;
+    $('reg-scelta').hidden=true;
     var fineParte=(rec&&rec.state==='recording')?new Promise(function(v){ attesaFine=v; setTimeout(v,8000); }):Promise.resolve();
     if(rec&&rec.state==='recording') ferma();   /* la registrazione si ferma e resta qui sotto, da scaricare o pubblicare */
     $('chiudi').disabled=true; dice('Chiudo la diretta…');
@@ -701,7 +711,11 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
      codifica mentre si registra: poca memoria anche per un'ora). Se lamejs non si carica, resta il registratore del navigatore (webm/m4a). */
   function finito(blob, tipo, est){ ultimo={blob:blob,tipo:tipo,secondi:Math.round((Date.now()-t0)/1000),reg:reg,nata:t0}; parti.push(ultimo); var url=URL.createObjectURL(blob);
     var nome=reg&&reg.nome?reg.nome:'diretta-'+new Date().toISOString().slice(0,16).replace(/[T:]/g,'-')+est; ultimo.nome=nome;
-    $('reg-box').style.display='block'; $('reg-info').textContent=nome+' · '+Math.round(blob.size/1024)+' KB'; $('file-audio').src=url; $('file-scarica').href=url; $('file-scarica').download=nome; $('pubblica').disabled=false; $('pubblica').textContent='Pubblica nel Lunario'; $('pub-esito').textContent='';  salvaCopia(); if(attesaFine){ var af=attesaFine; attesaFine=null; af(); } }
+    $('reg-box').style.display='block'; $('reg-info').textContent=nome+' · '+Math.round(blob.size/1024)+' KB'; $('file-audio').src=url; $('file-scarica').href=url; $('file-scarica').download=nome; $('pubblica').disabled=false; $('pubblica').textContent='Pubblica nel Lunario'; $('pub-esito').textContent='';  salvaCopia();
+    /* 25/12 · Gab: «non era meglio farla partire quando chiudo la registrazione?» → fermata a mano la registrazione di una diretta per tutti, si sceglie: «Pubblica» (va nel Lunario) o «Riprendi» (parte nuova).
+       Gli stop automatici (ora d'inizio, tetto) e «Chiudi per tutti» non chiedono niente. */
+    if(stopAMano){ stopAMano=false; if(stanza&&autoDaPubblicare().length) $('reg-scelta').hidden=false; }
+    if(attesaFine){ var af=attesaFine; attesaFine=null; af(); } }
   /* 20 ott 17:32, Gab: «ho schiacciato registra e poi ho messo scarica e non ho ancora iniziato a scaricare» →
      (1) appena si ferma, una copia sale da sola nel deposito della diretta (dirette/<villaggio>/), così non si perde chiudendo la pagina;
      (2) «Scarica il file» sul telefono apre la condivisione (iPhone: «Salva in File»), dove il download diretto non parte */
@@ -734,7 +748,9 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
      (mai team né interne) «Chiudi per tutti» pubblica da sola le parti della puntata. Le prove fatte prima dell'ora d'inizio restano fuori:
      all'ora d'inizio la registrazione chiude la parte in corso e ne apre una nuova; si pubblicano solo le parti nate dall'ora d'inizio in poi.
      Il tasto «Pubblica nel Lunario» resta, per quando serve a mano. */
-  var autoP={ok:false,inizio:0,t:null,va:false}, attesaFine=null;
+  var autoP={ok:false,inizio:0,t:null,va:false}, attesaFine=null, stopAMano=false;
+  $('rs-pub').onclick=function(){ $('reg-scelta').hidden=true; autoPubblica(); };
+  $('rs-rip').onclick=function(){ $('reg-scelta').hidden=true; if(stanza&&!(rec&&rec.state==='recording')) registra(); };
   function autoLeggi(){ autoP.ok=false; if(!io.coordina||!/^[0-9a-f-]{36}$/i.test(CHIAVE_PUNTATA)) return;
     db.from('orme').select('inizio_il,squadra_id,visibilita').eq('id',CHIAVE_PUNTATA).maybeSingle().then(function(r){ var o=r&&r.data; if(!o) return;
       autoP.ok=!o.squadra_id&&o.visibilita==='pubblico'; autoP.inizio=o.inizio_il?new Date(o.inizio_il).getTime():0; autoSveglia(); },function(){}); }
@@ -770,7 +786,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     rec.start(PEZZO_MS); t0=Date.now(); $('reg-segno').style.display=''; $('b-rec').classList.add('on'); $('b-rec').innerHTML='<i class="ic">■</i><span id="rec-t">In registrazione 00:00</span>'; chat_sys('● la registrazione è partita: si salva da sola ogni 30 secondi');
     avviaOrologio(); }
   function ferma(){ if(rec&&rec.state!=='inactive') rec.stop(); clearInterval(orologio); clearInterval(pezziT); $('reg-segno').style.display='none'; $('reg-segno').innerHTML='<i></i>REC'; $('b-rec').classList.remove('on'); $('b-rec').innerHTML='<i class="ic">●</i><span id="rec-t">Registra</span>'; chat_sys('■ la registrazione è ferma: il file è qui sotto'); }
-  $('b-rec').onclick=function(){ if($('b-rec').disabled) return; if(rec&&rec.state==='recording') ferma(); else registra(); };
+  $('b-rec').onclick=function(){ if($('b-rec').disabled) return; if(rec&&rec.state==='recording'){ stopAMano=true; ferma(); } else { $('reg-scelta').hidden=true; registra(); } };
   /* 17/12: per la console dei suoni e le funzioni del microfono (script in fondo) */
   window.FM_SALA={ stanza:function(){ return stanza; }, io:function(){ return io; }, registra:function(){ return !!(rec&&rec.state==='recording'); }, mescola:function(t){ mescola(t); }, dice:function(t,m){ dice(t,m); }, chat:function(t){ chat_sys(t); } };
 
@@ -785,7 +801,9 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
       function vecchia(){ return db.rpc('fm_pubblica_diretta',{p_villaggio:VILLAGGIO,p_titolo:PUNTATA.titolo,p_descrizione:$('chi').textContent+' · registrazione della diretta · trascrizione: la fai tu',p_indirizzo:via,p_dimensione:u.blob.size,p_secondi:u.secondi}); } })
     .then(function(r){ if(r.error) throw r.error; u.salvato=true; u.pubblicata=true; }); }
   $('pubblica').onclick=function(){ if(!ultimo) return; var e=$('pub-esito'); e.textContent='Carico il file…'; $('pubblica').disabled=true;
-    var per=(document.querySelector('input[name="pub-per"]:checked')||{}).value||'pubblico', da=parti.filter(function(u){ return !u.pubblicata; });
+    var per=(document.querySelector('input[name="pub-per"]:checked')||{}).value||'pubblico', da=parti.filter(function(u){ return !u.pubblicata; }), puntata=autoDaPubblicare();
+    /* 25/12: nelle dirette per tutti il tasto a mano pubblica le stesse parti della pubblicazione da sola (le prove prima dell'ora d'inizio restano fuori); se di quelle non ce ne sono, pubblica ciò che c'è */
+    if(puntata.length) da=puntata;
     da.reduce(function(p,u){ return p.then(function(){ e.textContent='Carico il file…'; return pubblicaParte(u,per); }); },Promise.resolve())
     .then(function(){ e.textContent='Pubblicata nel Lunario.'; $('pubblica').textContent='Pubblicata ✓'; })
     .catch(function(err){ $('pubblica').disabled=false; e.textContent='Non pubblicata: '+(err&&err.message?err.message:'—'); }); };
