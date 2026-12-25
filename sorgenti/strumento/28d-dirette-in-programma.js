@@ -57,7 +57,7 @@ function g4Dirette(questo){
         return '<article class="g4-dir-sl'+(su?' on':'')+'">'+
           (sopra?'<p class="g4-dir-k">'+esc(sopra)+'</p>':'')+'<h4 class="g4-dir-n">'+esc(nome)+'</h4>'+(segno?'<p class="g4-dir-z">'+esc(segno)+'</p>':'')+
           (su?'<p class="g4-dir-q"><span class="g4-dir-on">Diretta in onda</span></p>':'<p class="g4-dir-q">'+esc(giornoSl(d.inizio_il))+'<br><span>ore '+esc(oraSl(d.inizio_il))+'</span></p>')+
-          (og?'<a class="g4-dir-e g4-dir-entra" href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra in diretta ›</a>':'')+'</article>';};
+          (og?'<a class="g4-dir-e g4-dir-entra" href="diretta.html?puntata='+encodeURIComponent(d.id)+'">Entra in diretta ›</a>':'')+'</article>';};
         /* 24/12 · Gab: una diretta che «non c'entra nulla con le 13 notti» è finita «nei quadranti delle 13 notti»:
            sotto il nome della serie stanno solo le sue puntate, coi suoi tasti; le altre dirette per tutti hanno il loro giro, a parte, sopra. */
         /* una puntata già andata in onda: stessa slide, col giorno; se la registrazione c'è, Condividi in alto e l'ascolto sotto */
