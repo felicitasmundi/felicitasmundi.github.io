@@ -121,15 +121,19 @@ function rfVideoMetti(){
   var posti=[].slice.call(document.querySelectorAll(".rf-vid[data-rf-video]")).filter(function(c){return !c.firstChild;});if(!posti.length)return;
   rfVideo().then(function(v){posti.forEach(function(c){var id=c.getAttribute("data-rf-video");if(!v[id]||c.firstChild||!c.isConnected)return;
     var f="radio/video/"+id;
-    c.innerHTML='<button type="button" class="rf-vb" aria-label="Guarda il video"><img src="'+f+'.jpg" alt="" loading="lazy" decoding="async"><span class="rf-vp" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span></button>';
+    /* la copertina è uno sfondo, senza immagine né tasto del sistema sotto il dito: da lì il dito fa scorrere le card e la pagina
+       come da qualunque altro punto; solo un tocco fermo fa partire il video */
+    c.innerHTML='<div class="rf-vb" role="button" tabindex="0" aria-label="Guarda il video" style="background-image:url('+f+'.jpg)"><span class="rf-vp" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span></div>';
     c.hidden=false;
     /* nel giro di una serie le slide senza video restano raccolte: titolo, giorno e ora vicini */
     var gi=c.closest(".g4-dir-giro");if(gi)gi.classList.add("rf-con-video");
-    c.firstChild.addEventListener("click",function(){
+    var via=function(){
       if(rfA&&!rfA.paused)rfA.pause();
       document.querySelectorAll("video.rf-vv").forEach(function(x){x.pause();});
       c.innerHTML='<video class="rf-vv" controls playsinline preload="auto" poster="'+f+'.jpg" src="'+f+'.mp4"></video>';
-      var p=c.firstChild.play();if(p&&p.catch)p.catch(function(){});});});});
+      var p=c.firstChild.play();if(p&&p.catch)p.catch(function(){});};
+    c.firstChild.addEventListener("click",via);
+    c.firstChild.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();via();}});});});
 }
 function rfComandi(p){
   return rfDa(p)+'<button type="button" class="rf-b" aria-pressed="false" aria-label="'+esc((p.sopra?p.sopra+" · ":"")+p.nome)+'">'+RF_PLAY+'<span>Ascolta</span></button>'+
@@ -294,7 +298,7 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
   ".rf .rf-c{align-self:flex-end;margin:0 0 4px}.rf-voce .rf-c{display:none}"+
   ".rf-pag .rf-sl{display:flex;flex-direction:column;gap:6px;margin-top:10px}.rf-pag .rf-cop{display:block;width:100%;height:auto;border-radius:14px;margin:6px 0 12px}.rf-pag .rf-h{margin:0}"+
   ".rf-vid{align-self:center;position:relative;width:100%;max-width:250px;aspect-ratio:9/16;margin:2px auto 12px;border-radius:18px;overflow:hidden;background:#0a1430;box-shadow:0 10px 30px rgba(0,0,0,.35)}"+
-  ".rf-vid[hidden]{display:none}.rf-vid .rf-vb{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer}.rf-vid img,.rf-vid video{display:block;width:100%;height:100%;object-fit:cover}"+
+  ".rf-vid[hidden]{display:none}.rf-vid,.rf-vid *{touch-action:pan-x pan-y}.rf-vid .rf-vb{display:block;width:100%;height:100%;background:#0a1430 center/cover no-repeat;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.rf-vid img,.rf-vid video{display:block;width:100%;height:100%;object-fit:cover}"+
   ".rf-vid .rf-vp{position:absolute;left:50%;top:80.5%;transform:translate(-50%,-50%);width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430;box-shadow:0 6px 20px rgba(0,0,0,.4)}"+
   ".rf-pag .rf-vid:not([hidden])+.rf-cop{display:none}.g4-dir .rf-vid{max-width:190px;margin:0 auto 8px}.g4-dir .rf-vid .rf-vp{width:40px;height:40px}.g4-dir .rf-vid .rf-vp svg{width:20px;height:20px}.g4-dir .g4-dir-giro.rf-con-video{align-items:flex-start}.g4-dir .rf-con-video .g4-dir-sl .g4-dir-q{margin-top:8px}"+
   ".rf .rf-da{margin:0 0 10px;font:400 18px/1.35 var(--sans);color:var(--inchiostro)}.rf .rf-entra{text-decoration:none}.rf .rf-tutte{margin-top:22px;min-height:48px;padding:0 22px;border-radius:99px;border:1px solid rgba(212,175,106,.5);background:transparent;color:var(--oro,#D4AF6A);font:600 18px var(--sans);cursor:pointer}"+
