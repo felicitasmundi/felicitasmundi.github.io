@@ -56,10 +56,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Prima ogni giro apriva un browser vuoto e riscaricava da capo le stesse foto vere: circa 40 volte a collaudo, per centinaia di collaudi.
 // Ora la prima volta la foto si scarica e si tiene nella cartella FOTO (su GitHub la conserva actions/cache tra un collaudo e l'altro);
 // dopo, il browser riceve la copia: i controlli sulle immagini (intere, non ritagliate) lavorano sulla foto vera, come prima.
-// Una copia vale 7 giorni, poi si riscarica: una foto tolta dall'archivio non resta «buona» per sempre.
+// Una copia vale un giorno, poi si riscarica: una foto tolta o rotta nell'archivio si vede entro un giorno.
 // Fuori dalla copia: richieste a pezzi (audio e video in ascolto) e risposte che non sono 200, che passano come prima.
 const FOTO = process.env.FM_FOTO || path.join(QUI, '.foto');
-const FOTO_GIORNI = 7, FOTO_MAX = 8 * 1024 * 1024;
+const FOTO_GIORNI = 1, FOTO_MAX = 8 * 1024 * 1024;
 fs.mkdirSync(FOTO, { recursive: true });
 const archivio = { copia: 0, scaricati: 0, byteCopia: 0, byteScaricati: 0, altri: 0, byteAltri: 0 };
 const FOTO_ATTESE = new Map();
@@ -95,6 +95,17 @@ async function fotoDallaCopia(route) {
   if (!e) { await route.continue().catch(() => {}); return true; }
   if (e.resp) { await route.fulfill({ response: e.resp }).catch(() => route.continue().catch(() => {})); return true; }
   await route.fulfill({ status: 200, body: e.corpo, headers: { 'content-type': e.tipo, 'access-control-allow-origin': '*', 'cache-control': 'max-age=3600' } });
+  return true;
+}
+// la copertina di un link, quando sta nell'archivio: si guarda prima nella copia, e se si scarica si tiene
+async function copertinaSiApre(page, og) {
+  let k = null; try { k = chiaveFoto(og); } catch {}
+  const f = k && path.join(FOTO, k);
+  try { if (f && Date.now() - fs.statSync(f).mtimeMs < FOTO_GIORNI * 864e5) { archivio.copia++; archivio.byteCopia += fs.statSync(f).size; return true; } } catch {}
+  const img = await page.request.get(og).catch(() => null);
+  if (!img || !img.ok()) return false;
+  if (k) { try { const corpo = await img.body(); archivio.scaricati++; archivio.byteScaricati += corpo.length;
+    if (corpo.length <= FOTO_MAX) { fs.writeFileSync(f, corpo); fs.writeFileSync(f + '.json', JSON.stringify({ tipo: img.headers()['content-type'] || 'application/octet-stream', url: new URL(og).pathname })); } } catch {} }
   return true;
 }
 function fotoPulisci() {
@@ -465,8 +476,8 @@ async function giroPagine(browser, larg) {
       const segna = rifatta ? rotto : avviso;
       if (!og) segna(dove, 'il link non ha la copertina (WhatsApp lo mostra senza foto)');
       else if (larg === 'telefono') {
-        const img = await page.request.get(og.startsWith(BASE) && SITO ? og : og).catch(() => null);
-        if (!SITO && (!img || !img.ok())) segna(dove, `la copertina del link non si apre (${og})`);
+        const siApre = await copertinaSiApre(page, og);
+        if (!SITO && !siApre) segna(dove, `la copertina del link non si apre (${og})`);
       }
       if (!s.condividiAlto) segna(dove, 'manca «Condividi» in alto');
       if (s.tasti !== 5) segna(dove, 'mancano i 5 tasti del menu');
