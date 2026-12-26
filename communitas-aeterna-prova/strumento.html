@@ -4576,7 +4576,9 @@ function g4Articoli(arti,firme){
   var pub=arti.filter(function(x){return x.o.visibilita==="pubblico";}),dentro=arti.filter(function(x){return x.o.visibilita!=="pubblico";});
   var tutti=pub.concat(io.id?dentro:[]),A=$("#g4-art"),Q=$("#gz-quanti");
   /* 11/12 · prima gli articoli fissati in cima, nel loro ordine (SQL 381), poi gli altri come prima */
-  tutti=tutti.map(function(x,i){return [x,i];}).sort(function(p,q){return (p[0].ev||1000)-(q[0].ev||1000)||p[1]-q[1];}).map(function(z){return z[0];});
+  /* 24/12 · prima gli articoli degli eventi con prenotazione, poi i nuovi del giorno dal più recente, poi gli altri tenuti in evidenza */
+  var gzGr=function(x){return GZ_PRENOTA[x.o.id]?0:(x.ev?2:1);};
+  tutti=tutti.map(function(x,i){return [x,i];}).sort(function(p,q){var a=gzGr(p[0]),b=gzGr(q[0]);return a-b||(a===1?(q[0].t-p[0].t):((p[0].ev||1000)-(q[0].ev||1000)))||p[1]-q[1];}).map(function(z){return z[0];});
   if(Q){Q.textContent=tutti.length===1?"1 articolo in questo numero":tutti.length+" articoli in questo numero";Q.hidden=!tutti.length;}
   gzMetti(tutti,firme);gzDettagli(tutti,firme);
   if(io.id&&db&&!team.lista&&!g4TeamLetti&&tutti.some(function(x){return x.o.squadra_id;})){g4TeamLetti=1;leggiTeam().then(function(l){if(l&&vista==="giornale"){gzMetti(tutti,firme);g4Lavora();}});}
