@@ -1024,7 +1024,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   function mmss(t){ t=Math.max(0,Math.floor(t||0)); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); }
   function stato(i){ var x=suona[i]; return !x?'':(x.a.paused?'pausa':'suona'); }
   function sotto(i){ var x=suona[i]; return !x?'▶ tocca':(x.a.paused?'▶ pausa ':'❚❚ ')+mmss(x.a.currentTime); }
-  function tocco(i){ var x=suona[i]; if(!pad[i]) return scegli(i); if(!x) return suonaTasto(i); if(x.a.paused){ if(ctx&&ctx.state==='suspended') ctx.resume(); x.a.play().then(disegna,function(){ disegna(); }); } else { x.a.pause(); disegna(); } }
+  function tocco(i){ var x=suona[i]; if(!pad[i]) return scegli(i); if(!x) return suonaTasto(i); if(x.a.paused){ motore().then(function(){ return x.a.play(); }).then(disegna,function(e){ disegna(); var t=(e&&e.message)||'Il suono non parte.'; esito(t); if($('console').hidden) S().dice(t,true); }); } else { x.a.pause(); disegna(); } }
   function disegna(){ var nome=function(x){ return x.nome.replace(/[<>&]/g,''); };
     $('cs-pad').innerHTML=pad.map(function(x,i){ return x?'<button type="button" class="ps '+stato(i)+'" data-i="'+i+'"><span>'+nome(x)+'</span><small data-t="'+i+'">'+sotto(i)+'</small><span class="cambia" data-c="'+i+'" role="button" aria-label="cambia il suono">✎</span>'+(suona[i]?'<span class="alt" data-s="'+i+'" role="button" aria-label="ferma">■</span>':'')+'</button>':'<button type="button" class="ps vuoto" data-c="'+i+'"><span>Tasto '+(i+1)+'</span><small>+ scegli un suono</small></button>'; }).join('');
     $('cs-pad').querySelectorAll('[data-c]').forEach(function(b){ b.addEventListener('click',function(ev){ ev.stopPropagation(); scegli(+b.getAttribute('data-c')); }); });
@@ -1046,8 +1046,16 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   function prepara(){ if(ctx) return Promise.resolve(); var s=st(), L=LK(); if(!s||!L) return Promise.reject(new Error('Prima entra nella diretta.'));
     ctx=new (window.AudioContext||window.webkitAudioContext)(); vol=ctx.createGain(); vol.gain.value=$('cs-vol').value/100; uscita=ctx.createMediaStreamDestination(); vol.connect(uscita); vol.connect(ctx.destination);
     var mt=uscita.stream.getAudioTracks()[0]; traccia=new L.LocalAudioTrack(mt,undefined,true);
-    return s.localParticipant.publishTrack(traccia,{name:'console',dtx:false,red:false}).then(function(p){ pubblica=p; if(S().registra()) S().mescola(traccia); }); }
-  function suonaTasto(i){ var x=pad[i]; if(!x) return; prepara().then(function(){ if(ctx.state==='suspended') ctx.resume();
+    return manda(); }
+  function manda(){ return st().localParticipant.publishTrack(traccia,{name:'console',dtx:false,red:false}).then(function(p){ pubblica=p; if(S().registra()) S().mescola(traccia); }); }
+  /* 26/12 · Gab, notte 3: «nella prova il jingle è partito ma durante la diretta no». Prima di ogni suono si controlla il motore:
+     se è stato chiuso si rifà, se la traccia non è più nella stanza si rimanda, se dorme (in qualunque stato) si risveglia;
+     se resta muto lo si dice, invece di mostrare un suono «in onda» che nessuno sente. */
+  function inStanza(){ var s=st(), c=false; if(!s||!traccia) return false; try{ s.localParticipant.audioTrackPublications.forEach(function(p){ if(p&&p.track===traccia) c=true; }); }catch(e){} return c; }
+  function motore(){ if(ctx&&ctx.state==='closed'){ Object.keys(suona).forEach(function(i){ ferma(+i); }); ctx=null; traccia=null; pubblica=null; }
+    var nuovo=!ctx; return prepara().then(function(){ if(!nuovo&&!inStanza()) return manda(); }).then(function(){ if(ctx.state==='running') return;
+      return Promise.race([ctx.resume(), new Promise(function(ok){ setTimeout(ok,1500); })]).then(function(){ if(ctx.state!=='running') throw new Error('Il suono non esce da questo dispositivo: tocca ancora il tasto.'); }); }); }
+  function suonaTasto(i){ var x=pad[i]; if(!x) return; motore().then(function(){
       var a=new Audio(URL.createObjectURL(x.blob)); var n=ctx.createMediaElementSource(a); n.connect(vol); suona[i]={a:a,n:n}; a.onended=function(){ ferma(i); }; return a.play(); })
     .then(function(){ disegna(); esito(''); /* la riga del suono partito resta in vista sopra le barre in basso */ try{ if($('console').hidden&&$('cs-ora')) $('cs-ora').scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} },function(e){ delete suona[i]; disegna(); var t=(e&&e.message)||'Il suono non parte.'; esito(t); if($('console').hidden) S().dice(t,true); }); }
   function ferma(i){ var x=suona[i]; if(!x) return; try{ x.a.pause(); x.n.disconnect(); URL.revokeObjectURL(x.a.src); }catch(e){} delete suona[i]; disegna(); }
