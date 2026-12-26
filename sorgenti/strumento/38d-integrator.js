@@ -72,7 +72,7 @@ var IG_AREE=[["persone","aria","Persone","Team, richieste, contatti","persone"],
   ["emporio","terra","Emporio","Prodotti, ordini, conti","emporio"],["indice","etere","Indice","Voci e obiettivi","indice"]];
 var IG_RIGHE={"int-ric":["busta","Nuove e in carico"],team:["persone","Le chat dei gruppi"],pers:["persone","Chi ha un ruolo"],ct:["rubrica","La rubrica"],
   iscr:["stella","Chi viene al Festival"],"int-radio":["radio","Dirette e lezioni"],agenda:["agenda","Incontri e appuntamenti"],"int-nl":["busta","Iscritti"],
-  "int-conf":["spunta","Prodotti e persone nuove"],"int-ord":["pacco","Da spedire e spediti"],prod:["emporio","Quelli in vendita"],cassa:["euro","Incassi"],
+  "int-conf":["spunta","Prodotti e persone nuove"],"int-tab":["emporio","Tutti, in tabella"],"int-ord":["pacco","Da spedire e spediti"],prod:["emporio","Quelli in vendita"],cassa:["euro","Incassi"],
   libro:["libro","Entrate e uscite"],voci:["indice","Proposte per il Cervello"],"int-div":["stella","Proposte del karma yoga"],"int-bz":["matita","Da mostrare e pubblicare"],ob:["bersaglio","Gli obiettivi dei team"]};
 var IG_OGGI=[["int-ric","richiesta da seguire","richieste da seguire"],["int-conf","da confermare","da confermare"],["int-ord","ordine da spedire","ordini da spedire"],
   ["int-div","proposta «Fai diventare»","proposte «Fai diventare»"],["int-bz","bozza da decidere","bozze da decidere"],["voci","voce dell'indice da guardare","voci dell'indice da guardare"]];
@@ -82,7 +82,7 @@ function intGestionale(){
     persone:'<span id="int-ge-ric" hidden></span>'+abxCard("team","aria","team","Team e chat",false)+(guido?abxCard("pers","aria","team","Persone e ruoli",false):'')+
       abxCard("ct","acqua","ct","Contatti",false)+'<span id="int-ge-iscr" hidden></span>',
     comunicare:(possoDiretta()?rdCard():'')+'<button type="button" class="abx-cd" data-int="agenda"><b>Agenda</b></button><span id="int-ge-nl" hidden></span>',
-    emporio:'<span id="int-ge-conf" hidden></span><span id="int-ge-ord" hidden></span><span id="int-ge-prod" hidden></span><span id="int-ge-cassa" hidden></span>'+abxCard("libro","oro","libro","Libro contabile",false),
+    emporio:'<span id="int-ge-tab" hidden></span><span id="int-ge-conf" hidden></span><span id="int-ge-ord" hidden></span><span id="int-ge-prod" hidden></span><span id="int-ge-cassa" hidden></span>'+abxCard("libro","oro","libro","Libro contabile",false),
     indice:'<span id="int-ge-voci" hidden></span><span id="int-ge-div" hidden></span><span id="int-ge-bz" hidden></span>'+abxCard("ob","etere","ob","Obiettivi",false)};
   d.innerHTML='<div class="ig">'+
     '<div class="ig-home"'+(INT.area?' hidden':'')+'><div class="ig-testa"><h2 class="ig-sez">Oggi</h2><button type="button" class="ig-piu" id="int-piu" aria-label="Gesti rapidi">'+intIc("piu")+'</button></div>'+
@@ -126,6 +126,10 @@ function intGestionale(){
     var n=x[0].length+x[1].length;if(vista!=="integrator")return;
     metti("#int-ge-conf",'<button type="button" class="abx-cd larga'+(n?' int-pieno':'')+'" id="int-conf" style="--k:var(--fm-oro)"><span class="abx-su"><strong class="int-n">'+n+'</strong><span class="abx-fr">›</span></span><b>Da confermare</b></button>');
     var b=$("#int-conf");if(b)b.onclick=function(){prodottiDaConfermare();};});
+  /* SQL 457: la tabella dei prodotti, per il nucleo e i ruoli Logistica; finché la funzione non c'è la riga non compare */
+  if(tpPosso())db.rpc("fm_prodotti_tabella").then(function(r){if(!r||r.error||vista!=="integrator")return;
+    metti("#int-ge-tab",'<button type="button" class="abx-cd larga" id="int-tab" style="--k:var(--fm-terra)"><span class="abx-su"><span class="abx-fr">›</span></span><b>Prodotti</b></button>');
+    var b=$("#int-tab");if(b)b.onclick=function(){prodottiTabella();};},function(){});
   if(io.nucleo)db.from("cervello_proposte").select("id",{count:"exact",head:true}).eq("stato","in_attesa").is("squadra_id",null).then(function(r){
     var k=(r&&!r.error&&r.count)||0;if(vista!=="integrator")return;
     metti("#int-ge-voci",'<button type="button" class="abx-cd" data-abx="voci" style="--k:var(--fm-etere)"><span class="abx-su"><strong class="int-n">'+k+'</strong><span class="abx-fr">›</span></span><b>Voci dell\'indice</b></button>');},function(){});
