@@ -12,6 +12,8 @@ Ferma l'uscita: errori di programma, letture rifiutate dal database (400), un ta
 
 Non scrive mai nel database (le scritture si bloccano dentro la prova) e non paga nulla.
 
+Le foto dell'archivio (Supabase) si scaricano **una volta sola**: la prima volta la foto vera finisce nella cartella `.foto`, che GitHub conserva tra un collaudo e l'altro; dopo, il browser riceve quella copia e i controlli sulle immagini restano gli stessi. Una copia vale un giorno: una foto tolta o rotta nell'archivio si vede entro un giorno. In fondo all'esito c'è la riga «Archivio delle foto» con quante sono arrivate dalla copia e quante sono state scaricate. Dal container: `FM_FOTO=<cartella>` per tenere la copia dove vuoi. (26/12: prima ogni giro le riscaricava da capo e il traffico di Supabase è andato a 54 GB su 5.)
+
 ## Quando tocca a un thread
 
 - **Hai rifatto una pagina nella veste nuova?** Aggiungi `rifatta` accanto alla sua riga in `pagine.txt` (o aggiungi la riga).

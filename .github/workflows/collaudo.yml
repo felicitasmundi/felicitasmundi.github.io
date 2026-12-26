@@ -54,9 +54,26 @@ jobs:
           python3 .github/controlli/giornale.py _sito
           python3 .github/controlli/voci.py _sito
           echo "FM_SITO=--sito $GITHUB_WORKSPACE/_sito" >> "$GITHUB_ENV"
+      # 26/12: le foto dell'archivio si scaricano una volta sola. La copia passa da un collaudo all'altro;
+      # si salva di nuovo solo quando il collaudo ha scaricato qualcosa che non aveva.
+      - name: Copia delle foto dell'archivio
+        uses: actions/cache/restore@v4
+        with:
+          path: .github/collaudo/.foto
+          key: foto-${{ matrix.vista }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            foto-${{ matrix.vista }}-
+            foto-
       - name: Collaudo · ${{ matrix.vista }}
+        id: collaudo
         working-directory: .github/collaudo
         run: node collaudo.mjs --vista ${{ matrix.vista }} --uscita "$GITHUB_WORKSPACE/esito" $FM_SITO
+      - name: Tieni la copia delle foto
+        if: always() && steps.collaudo.outputs.foto_nuove != '' && steps.collaudo.outputs.foto_nuove != '0'
+        uses: actions/cache/save@v4
+        with:
+          path: .github/collaudo/.foto
+          key: foto-${{ matrix.vista }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Schermate
         if: always()
         uses: actions/upload-artifact@v4
