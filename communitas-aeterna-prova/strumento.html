@@ -5717,12 +5717,14 @@ function rfPagina(x){
   var B=$("#g4-radio");if(!B||vista!=="giornale"||!RF_DEEP)return;
   var p=x.p,s=x.s,q=rfGiorno(p.quando),ha=!!(p.parti&&p.parti.length),quando=new Date(p.quando||0).getTime(),oggi=!ha&&quando-Date.now()<18e5&&Date.now()-quando<144e5,gia=B.querySelector('.rf-pag .rf-sl[data-rf="'+p.id+'"]');
   if(!gia){
+    /* la puntata di una serie porta alla pagina della serie: lì stanno le altre puntate, la prossima diretta e la prenotazione */
+    var se=typeof g4Serie==="function"&&s.nome?g4Serie(s.nome):null,va=se&&se.chiave?'<a class="rf-va" href="strumento.html?v=giornale&serie='+encodeURIComponent(se.chiave)+'">'+esc(s.nome)+' ›</a>':'';
     B.innerHTML='<div class="gz rf-gz"><section class="gz-lastra rf rf-pag" aria-label="Radio Felicitas"><div class="rf-su"><p class="gz-occ"><i></i>Radio Felicitas</p></div>'+
       '<article class="rf-sl" data-rf="'+esc(p.id)+'"><button type="button" class="abx-cond rf-c">Condividi</button>'+rfVideoPosto(p.id)+'<img class="rf-cop" src="'+esc(rfCopertina(s.nome))+'" alt="'+esc(s.nome||"Radio Felicitas")+'">'+
       (s.nome?'<h3 class="rf-h">'+esc(s.nome)+'</h3>':'')+(p.sopra?'<p class="rf-k">'+esc(p.sopra)+'</p>':'')+'<h4 class="rf-n">'+esc(p.nome)+'</h4>'+(p.sotto?'<p class="rf-z">'+esc(p.sotto)+'</p>':'')+
       (q?'<p class="rf-q">'+esc(q)+(ha?'':' · ore '+esc(hhmm(p.quando)))+'</p>':'')+
       (ha?rfComandi(p):rfDa(p)+(oggi?'<a class="rf-b rf-entra" href="diretta.html?puntata='+encodeURIComponent(p.id)+'"><span>Entra in diretta ›</span></a>':''))+'</article>'+
-      '<button type="button" class="rf-tutte">Radio Felicitas ›</button></section></div>';
+      '<div class="rf-giu">'+va+'<button type="button" class="rf-tutte">Radio Felicitas ›</button></div></section></div>';
     if(ha)rfLega(B.querySelector(".rf-sl"),p,s.nome);else{var cd=B.querySelector(".rf-c");cd.addEventListener("click",function(){rfCondividi(p,s.nome,cd);});}
     B.querySelector(".rf-tutte").addEventListener("click",function(){rfEsci();vGiornale();});
     if(ha)rfFirma([p]);
@@ -5797,7 +5799,7 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
   ".rf-vid[hidden]{display:none}.rf-vid,.rf-vid *{touch-action:pan-x pan-y}.rf-vid .rf-vb{display:block;width:100%;height:100%;background:#0a1430 center/cover no-repeat;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.rf-vid img,.rf-vid video{display:block;width:100%;height:100%;object-fit:cover}"+
   ".rf-vid .rf-vp{position:absolute;left:50%;top:80.5%;transform:translate(-50%,-50%);width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430;box-shadow:0 6px 20px rgba(0,0,0,.4)}"+
   ".rf-pag .rf-vid:not([hidden])+.rf-cop{display:none}.g4-dir .rf-vid{max-width:190px;margin:0 auto 8px}.g4-dir .rf-vid .rf-vp{width:40px;height:40px}.g4-dir .rf-vid .rf-vp svg{width:20px;height:20px}.g4-dir .g4-dir-giro.rf-con-video{align-items:flex-start}.g4-dir .rf-con-video .g4-dir-sl .g4-dir-q{margin-top:8px}"+
-  ".rf .rf-da{margin:0 0 10px;font:400 18px/1.35 var(--sans);color:var(--inchiostro)}.rf .rf-entra{text-decoration:none}.rf .rf-tutte{margin-top:22px;min-height:48px;padding:0 22px;border-radius:99px;border:1px solid rgba(212,175,106,.5);background:transparent;color:var(--oro,#D4AF6A);font:600 18px var(--sans);cursor:pointer}"+
+  ".rf .rf-da{margin:0 0 10px;font:400 18px/1.35 var(--sans);color:var(--inchiostro)}.rf .rf-entra{text-decoration:none}.rf .rf-giu{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}.rf .rf-va{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:99px;background:var(--oro,#D4AF6A);color:#0a1430;font:600 18px var(--sans);text-decoration:none}.rf .rf-tutte{min-height:48px;padding:0 22px;border-radius:99px;border:1px solid rgba(212,175,106,.5);background:transparent;color:var(--oro,#D4AF6A);font:600 18px var(--sans);cursor:pointer}"+
   ".rf-voce .rf-sl{display:block;margin-top:10px}.rf-voce .rf-sl .rf-b{margin-top:0}.onda .rf-voce span{display:inline}.onda .rf-voce .rf-b span{color:inherit!important;font-size:18px}.onda .rf-voce .rf-o{font-size:18px}"+
   ".rf-gz{padding-top:0}.rf .rf-serie+.rf-serie{margin-top:22px}"+
   ".rf .rf-h{margin:6px 0 12px;font:600 30px/1.1 'Cormorant Garamond',Georgia,serif;color:#f3dca6}"+
