@@ -6,7 +6,8 @@ si condivide (WhatsApp, Telegram...), e il rimando che apre subito l'app su quel
 Le puntate sono quelle uscite col sito (elenco RF_SITO nel pezzo 28g-radio-felicitas.js), quelle
 che il database da' a tutti (fm_radio_elenco, SQL 449 e 450) e tutte le dirette delle serie in programma (ELENCHI):
 cosi' il link di una puntata esiste gia' prima che vada in onda, e fino ad allora dice quando.
-La copertina e' quella della serie, altrimenti il Nexus.
+La copertina e' quella del video della puntata se c'e' (radio/video/<id>-mail.jpg), altrimenti quella
+della serie, altrimenti il Nexus.
 
 Uso: python3 .github/controlli/radio.py <cartella del sito da pubblicare>
 Variabili: FM_SUPABASE_URL, FM_SUPABASE_CHIAVE (la chiave pubblica che usa gia' l'app).
@@ -80,6 +81,11 @@ def pagina(p, copertine):
         if re.search(regola, serie, re.I) and os.path.isfile(os.path.join(RADICE, "communitas-aeterna-prova", file)):
             img = f"{SITO}/communitas-aeterna-prova/{file}"
             break
+    # la puntata che ha il video si condivide con la copertina del video (quella col segno del play)
+    del_video = os.path.join("radio", "video", pid + "-mail.jpg")
+    if (os.path.isfile(os.path.join(RADICE, "communitas-aeterna-prova", del_video))
+            and os.path.isfile(os.path.join(RADICE, "communitas-aeterna-prova", "radio", "video", pid + ".mp4"))):
+        img = f"{SITO}/communitas-aeterna-prova/radio/video/{pid}-mail.jpg"
     m = misura(img)
     indirizzo = f"{SITO}/radio/{pid}.html"
     app = f"/communitas-aeterna-prova/strumento.html?v=giornale&puntata={pid}"
