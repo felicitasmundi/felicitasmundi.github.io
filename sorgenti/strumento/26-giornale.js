@@ -16,12 +16,11 @@ function g4Testa(g){
   var ico=function(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true">'+d+'</svg>';};
   var s1=function(x){return ' g4-sale';};
   var gG=g.getDate(),gS=g.toLocaleDateString("it-IT",{weekday:"long"}),gM=g.toLocaleDateString("it-IT",{month:"long"});
-  var sc=typeof scTasto==="function"?scTasto("gz-scarica"):"",cond=gzCondividiB({id:G4_ANIM_ID,titolo:"Cervello Digitale Evoluto",visibilita:"pubblico"});
-  var frase="Sistema di Coscienza per aziende, gruppi di lavoro e Individui in cammino";
+  var sc=typeof scTasto==="function"?scTasto("gz-scarica"):"";
   /* 20/12 Gab: «e lì in quel design che va aggiunto il tasto app» → «Scarica l'app» sale nella testata, accanto a Condividi (prima era sotto l'animazione) */
   /* 19/12 · regola dell'11/12: «Condividi» in alto anche nel Giornale (prima c'era solo sotto l'animazione e dentro gli articoli) */
   var testa='<section class="gzB-cielo"><div class="gzB-su lunB-su"><span class="gzB-su-t">'+sc+'<button type="button" class="abx-cond" id="gz-cond">Condividi</button></span></div>'+lunTitolo()+'<div class="gzB-giorno"><span class="gzB-num">'+gG+'</span><span class="gzB-mese">'+esc(gS)+'<br>'+esc(gM)+'<small>Edizione delle 9</small></span><span class="gzB-luna" title="'+esc(L.nome)+'">'+L.svg+'</span></div>'+lunStriscia()+'<p class="gzB-righe" id="g4-cielo" hidden></p></section>'+
-    '<div id="g4-onda" style="margin-top:16px"></div><section id="g4-anim" class="gzB-prima"><div class="gzB-vetro">'+videoHTML("cervello")+'</div><h2 class="gzB-tit">Cervello Digitale Evoluto</h2><p class="gzB-frase">'+frase+'</p><div class="gzB-tasti">'+cond+'</div></section>';
+    '<div id="g4-onda" style="margin-top:16px"></div>';
   return '<div class="gz">'+testa+'<p class="gz-quanti" id="gz-quanti" hidden></p>'+
       '<div id="g4-dir" hidden></div><div id="g4-art"></div><div id="g4-cerv" hidden></div><div id="g4-arg" hidden></div><div id="g4-oggi" style="margin-top:22px"></div><div class="gz-doppio"></div></div>'+
     '<div class="g4-apre"><p class="grande" id="g4-mosse" hidden></p></div>'+
