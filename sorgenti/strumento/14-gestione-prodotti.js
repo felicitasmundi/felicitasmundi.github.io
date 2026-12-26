@@ -135,6 +135,9 @@ function prodottiDaConfermare(){
     db.rpc("fm_prodotti_proposte").then(function(r){var box=$("#pd-lista");if(!box)return;
       if(!r||r.error){box.innerHTML='<p>'+esc(errore(r&&r.error))+'</p>';return;}
       var l=r.data||[];if(!l.length){box.innerHTML=$("#in-lista")&&$("#in-lista").children.length?'':'<p>Niente da confermare.</p>';return;}
+      /* SQL 457: chi conferma li vede nella tabella dei prodotti, una riga ciascuno, al posto delle schede lunghe */
+      if(tabella){box.innerHTML='<button type="button" class="tc-btn" id="pd-tab">Prodotti · '+l.length+' da confermare</button>';
+        $("#pd-tab").onclick=function(){f.remove();TP.filtro="conf";prodottiTabella();};return;}
       box.innerHTML=l.map(function(p,i){
         return '<div class="tm-ric pd-c">'+(p.foto?'<img src="'+esc(/^https?:/.test(p.foto)?p.foto:"../communitas-aeterna/"+p.foto)+'" alt="" loading="lazy">':'')+'<b>'+esc(p.nome)+'</b>'+
           '<span class="m">'+esc(p.produttore)+(p.luogo?' · '+esc(p.luogo):'')+(p.il?' · '+esc(assQuando(p.il)):'')+(p.aggiunte?' · tipologie nuove di un prodotto già nell\'Emporio':'')+'</span>'+
@@ -167,7 +170,9 @@ function prodottiDaConfermare(){
       box.querySelectorAll("[data-pd-mio]").forEach(function(b){b.onclick=function(){var p=l[b.getAttribute("data-pd-mio")];f.remove();formProdotto(p);};});
     },function(){var box=$("#pd-lista");if(box)box.innerHTML='<p>Riprova tra poco.</p>';});
   }
-  ingressiDaConfermare();disegna();rifaiLink();
+  var tabella=false;
+  ingressiDaConfermare();rifaiLink();
+  if(tpPosso())db.rpc("fm_prodotti_tabella").then(function(r){tabella=!!(r&&!r.error);disegna();},function(){disegna();});else disegna();
   /* SQL 391: i prodotti già nell'Emporio hanno un link senza spedizione né indirizzo → «Rifai i link», uno dopo l'altro;
      quelli senza spedizione aspettano che il produttore la scriva in «I miei prodotti» */
   function rifaiLink(){
