@@ -6,7 +6,8 @@ si condivide (WhatsApp, Telegram...), e il rimando che apre subito l'app su quel
 Le puntate sono quelle uscite col sito (elenco RF_SITO nel pezzo 28g-radio-felicitas.js), quelle
 che il database da' a tutti (fm_radio_elenco, SQL 449 e 450) e tutte le dirette delle serie in programma (ELENCHI):
 cosi' il link di una puntata esiste gia' prima che vada in onda, e fino ad allora dice quando.
-La copertina e' quella della serie, altrimenti il Nexus.
+La copertina e' quella del video della puntata se c'e' (radio/video/<id>-mail.jpg), altrimenti quella
+della serie, altrimenti il Nexus.
 
 Uso: python3 .github/controlli/radio.py <cartella del sito da pubblicare>
 Variabili: FM_SUPABASE_URL, FM_SUPABASE_CHIAVE (la chiave pubblica che usa gia' l'app).
@@ -74,12 +75,25 @@ def pagina(p, copertine):
             ora = f"ore {d.hour}:{d.minute:02d}"
         except Exception:
             pass
-    descr = " · ".join(x for x in (sotto, giorno, ora, "Radio Felicitas") if x)
+    # la puntata gia' registrata dice anche quando va in onda la prossima della serie, finche' non e' passata
+    prossima = ""
+    try:
+        q = datetime.fromisoformat(str(p.get("_prossima")).replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome"))
+        if p.get("indirizzo") and q > datetime.now(ZoneInfo("Europe/Rome")):
+            prossima = f"Prossima puntata: {q.day} {MESI[q.month - 1]}, ore {q.hour}:{q.minute:02d}"
+    except Exception:
+        pass
+    descr = " · ".join(x for x in (sotto, giorno, ora, prossima, "Radio Felicitas") if x)
     img = IMMAGINE_BASE
     for regola, file in copertine:
         if re.search(regola, serie, re.I) and os.path.isfile(os.path.join(RADICE, "communitas-aeterna-prova", file)):
             img = f"{SITO}/communitas-aeterna-prova/{file}"
             break
+    # la puntata che ha il video si condivide con la copertina del video (quella col segno del play)
+    del_video = os.path.join("radio", "video", pid + "-mail.jpg")
+    if (os.path.isfile(os.path.join(RADICE, "communitas-aeterna-prova", del_video))
+            and os.path.isfile(os.path.join(RADICE, "communitas-aeterna-prova", "radio", "video", pid + ".mp4"))):
+        img = f"{SITO}/communitas-aeterna-prova/radio/video/{pid}-mail.jpg"
     m = misura(img)
     indirizzo = f"{SITO}/radio/{pid}.html"
     app = f"/communitas-aeterna-prova/strumento.html?v=giornale&puntata={pid}"
@@ -142,6 +156,13 @@ def main():
                 viste.add(pid)
                 scheda = dal_database("fm_radio_scheda", {"p_id": pid})
                 puntate.append(scheda[0] if scheda and scheda[0].get("id") else p)
+    # per ogni puntata di una serie, l'inizio di quella che viene dopo
+    for funzione in ELENCHI:
+        serie = sorted((x for x in dal_database(funzione) if (x or {}).get("inizio_il")), key=lambda x: str(x["inizio_il"]))
+        dopo = {str(x.get("id")): y["inizio_il"] for x, y in zip(serie, serie[1:])}
+        for p in puntate:
+            if p["id"] in dopo:
+                p["_prossima"] = dopo[p["id"]]
     os.makedirs(os.path.join(cartella, "radio"), exist_ok=True)
     for p in puntate:
         with open(os.path.join(cartella, "radio", p["id"] + ".html"), "w", encoding="utf-8") as f:
