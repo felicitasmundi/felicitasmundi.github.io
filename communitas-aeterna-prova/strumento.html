@@ -9303,7 +9303,7 @@ function argModulo(k,et,testo,salva){var bz=tbBozza(k);
     '<div class="tp-az"><button type="button" class="tp-b" id="arg-salva">'+esc(salva)+'</button><button type="button" class="tp-b sec" id="arg-annulla">Annulla</button></div></div>';}
 function argEs(t){var e=$("#arg-es");if(e)e.textContent=t||"";}
 function argDopo(id,testo){ARG.cosa=null;ARG.testo=testo||ARG.testo;ARG.dati=null;delete ARG.leg[(INT.nodi[id]||{}).capitolo_id];
-  INT.nodi=null;INT.card={};intCarica().then(function(){var n=INT.nodi&&INT.nodi[id];return n?intCaricaCard(n):null;}).then(function(){if(INT.nodi&&INT.nodi[id]){ARG.aperta=id;if(ARG.testo==="ultimo"){var f=intFigli(id).filter(function(x){return x.tipo!=="voce";});ARG.testo=f.length?f[f.length-1].id:null;}}argDisegna();});}
+  INT.nodi=null;INT.card={};intCarica().then(function(){var n=INT.nodi&&INT.nodi[id];return n?intCaricaCard(n):null;}).then(function(){if(INT.nodi&&INT.nodi[id]){ARG.aperta=id;if(ARG.testo==="ultimo"){var f=intFigli(id).filter(function(x){return x.tipo!=="voce";});ARG.testo=f.length?f[f.length-1].id:null;}}argDisegna();if(INT.nodi&&INT.nodi[id])argLegami(INT.nodi[id]);});}
 function argLega(n){
   var b=$("#arg"),scrive=argPosso(n);if(!b)return;intFirma(b);argLegaLeg();
   b.querySelectorAll("[data-arg]").forEach(function(x){x.onclick=function(){var k=x.getAttribute("data-arg");
