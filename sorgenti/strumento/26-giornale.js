@@ -100,6 +100,11 @@ function gzParole(h,usate){
   return h;
 }
 function gzLeggiParole(){
+  /* 27/12/2026 · SQL 460: le parole del Lunario stanno nel glossario unico (38o), che le segna in ogni testo; questo elenco resta per quando il glossario non risponde */
+  if(typeof gloCarica==="function"){GZ_PAROLE=GZ_PAROLE||[];return gloCarica().then(function(){if(GLO.lista&&GLO.lista.length)return;GZ_PAROLE=null;return gzLeggiParoleVecchie();});}
+  return gzLeggiParoleVecchie();
+}
+function gzLeggiParoleVecchie(){
   if(GZ_PAROLE||!db)return Promise.resolve();
   return db.from("giornale_parole").select("parola,link").then(function(r){
     GZ_PAROLE=(r&&!r.error&&r.data||[]).filter(function(w){return w&&w.parola;}).sort(function(a,b){return b.parola.length-a.parola.length;});
