@@ -7979,7 +7979,7 @@ function intMetti(n,b,scatto,dopo){if(!n)return;
       if(!est)throw {message:"Questo tipo di file non entra: prova JPG, PNG, MP4, MP3, M4A o PDF."};
       var perc=n.id+"/"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+"."+est;
       return db.from("integrator_media").insert({nodo_id:n.id,percorso:perc,nome:String(f.name||tipo).slice(0,200),tipo:tipo,peso:x.size,creato_da:io.id}).select("id").then(function(q){
-        if(q&&q.error)throw q.error;var id=q.data&&q.data[0]&&q.data[0].id;
+        if(q&&q.error)throw (q.error.code==="42501"?{message:"Questa voce la modifica il suo team."}:q.error);var id=q.data&&q.data[0]&&q.data[0].id;
         return db.storage.from("integrator").upload(perc,x,{contentType:t,upsert:false}).then(function(u){
           if(u&&u.error){return db.from("integrator_media").delete().eq("id",id).then(function(){throw u.error;});}});});
     }).then(function(){if(dopo){dopo();return;}if(n.tipo!=="parte"&&n.tipo!=="voce")INT.letti[n.id]=1;else INT.aperti[n.id]=1;intRicarica();},
@@ -7988,8 +7988,10 @@ function intMetti(n,b,scatto,dopo){if(!n)return;
 }
 function intTogliUno(id,b,dopo){if(!confirm("Togliere questo media?"))return;b.disabled=true;
   var m=null;Object.keys(INT.media).forEach(function(k){INT.media[k].forEach(function(x){if(x.id===id)m=x;});});if(!m)return;
-  db.storage.from("integrator").remove([m.percorso]).then(function(){return db.from("integrator_media").delete().eq("id",id);}).then(function(x){
-    if(x&&x.error){b.disabled=false;alert(errore(x.error));return;}if(dopo)dopo();else intRicarica();},function(e){b.disabled=false;alert(errore(e));});}
+  /* SQL 463: fuori dal proprio team il server non toglie niente e non dà errore: lo si dice */
+  db.storage.from("integrator").remove([m.percorso]).then(function(){return db.from("integrator_media").delete().eq("id",id).select("id");}).then(function(x){
+    if(x&&x.error){b.disabled=false;alert(errore(x.error));return;}
+    if(x&&x.data&&!x.data.length){b.disabled=false;alert("Questa voce la modifica il suo team.");return;}if(dopo)dopo();else intRicarica();},function(e){b.disabled=false;alert(errore(e));});}
 function intApriTutto(){
   Object.keys(INT.nodi).forEach(function(k){var n=INT.nodi[k];if(n.tipo==="parte"||n.tipo==="voce")INT.aperti[k]=1;});intSalvaAperti();
   intDisegna();intCaricaTutte().then(intDisegna);}
