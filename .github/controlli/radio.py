@@ -54,6 +54,10 @@ def maiuscola(t):
     return t[:1].upper() + t[1:]
 
 
+# Il nome «Radio Felicitas» nei titoli e nelle anteprime dei link: spento insieme a RF_ACCESA del pezzo 28g.
+RADIO_ACCESA = False
+
+
 def pagina(p, copertine):
     pid = p["id"]
     pezzi = str(p.get("titolo") or "").split(" · ")
@@ -83,7 +87,7 @@ def pagina(p, copertine):
             prossima = f"Prossima puntata: {q.day} {MESI[q.month - 1]}, ore {q.hour}:{q.minute:02d}"
     except Exception:
         pass
-    descr = " · ".join(x for x in (sotto, giorno, ora, prossima, "Radio Felicitas") if x)
+    descr = " · ".join(x for x in (sotto, giorno, ora, prossima, "Radio Felicitas" if RADIO_ACCESA else "") if x)
     img = IMMAGINE_BASE
     for regola, file in copertine:
         if re.search(regola, serie, re.I) and os.path.isfile(os.path.join(RADICE, "communitas-aeterna-prova", file)):
@@ -103,7 +107,7 @@ def pagina(p, copertine):
 <script>location.replace("{app}");</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>{E(titolo)} · Radio Felicitas</title>
+<title>{E(titolo)} · {"Radio Felicitas" if RADIO_ACCESA else "FelicitasMundi"}</title>
 <meta name="description" content="{E(descr)}">
 <link rel="canonical" href="{indirizzo}">
 <meta property="og:type" content="music.song">
@@ -116,7 +120,7 @@ def pagina(p, copertine):
 <meta property="og:image:secure_url" content="{E(img)}">
 <meta property="og:image:type" content="{"image/png" if img.lower().endswith(".png") else "image/jpeg"}">
 {f'<meta property="og:image:width" content="{m[0]}">' + chr(10) + f'<meta property="og:image:height" content="{m[1]}">' if m else ""}
-<meta property="og:image:alt" content="{E(serie or "Radio Felicitas")}">
+<meta property="og:image:alt" content="{E(serie or ("Radio Felicitas" if RADIO_ACCESA else titolo))}">
 <meta name="twitter:image" content="{E(img)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/communitas-aeterna-prova/favicon-felicitas-48.png">
