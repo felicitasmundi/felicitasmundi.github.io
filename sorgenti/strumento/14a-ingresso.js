@@ -111,25 +111,33 @@ function ingressiDaConfermare(){
       (x.luogo?'<span class="m">'+esc(x.luogo)+'</span>':'')+'<p>'+esc(x.descrizione||"")+'</p>'+
       ((x.prodotti||[]).length?'<p class="m">'+x.prodotti.map(esc).join(" · ")+'</p>':'')+'</div>';}).join("")||'<p>Ancora nessuno.</p>';};
   },function(){});
+  /* 27/12/2026: gli ingressi da confermare sullo stampo unico della tabella (38n): una riga per ingresso, il resto dentro la riga aperta */
   db.rpc("fm_ingressi_da_confermare").then(function(r){if(!r||r.error){box.innerHTML="";return;}var l=r.data||[];if(!l.length){box.innerHTML="";return;}
-    box.innerHTML='<p class="m">Cassette 2027</p>'+l.map(function(x,i){
-      return '<div class="tm-ric pd-c">'+(x.foto?'<img src="'+esc(x.foto)+'" alt="" loading="lazy">':'')+'<b>'+esc(x.voce)+'</b>'+
-        '<span class="m">'+esc(x.chi||"")+(x.luogo?' · '+esc(x.luogo):'')+(x.il?' · '+esc(assQuando(x.il)):'')+'</span>'+
-        (x.dove?'<p class="m">'+esc(x.dove)+'</p>':'')+'<p>'+esc(x.descrizione||"")+'</p><p>'+esc(x.storia||"")+'</p>'+
-        (x.lavorazione?'<p>'+esc(x.lavorazione)+'</p>':'')+(x.abilitazione?'<p class="m">'+esc(x.abilitazione)+'</p>':'')+
+    var st=ingressiDaConfermare.st=ingressiDaConfermare.st||{aperta:null,chiuso:false,no:null};
+    var dentro=function(x){
+      return '<div class="tp-tel"><p><span>Luogo</span>'+(x.luogo?esc(x.luogo):'<span class="tp-v">—</span>')+'</p><p><span>Quando</span>'+(x.il?esc(assQuando(x.il)):'<span class="tp-v">—</span>')+'</p></div>'+
+        (x.foto?'<img class="in-ft" src="'+esc(x.foto)+'" alt="" loading="lazy">':'')+(x.dove?'<p class="tp-sp"><span>Dove</span>'+esc(x.dove)+'</p>':'')+
+        [x.descrizione,x.storia,x.lavorazione].filter(Boolean).map(function(t){return '<p class="ar-desc">'+esc(t)+'</p>';}).join("")+
+        (x.abilitazione?'<p class="tp-sp"><span>Abilitazione</span>'+esc(x.abilitazione)+'</p>':'')+
         (x.audio&&/^https:/.test(x.audio)?'<audio controls preload="none" src="'+esc(x.audio)+'" style="width:100%"></audio>':'')+
-        '<div class="pd-due"><button type="button" class="tc-btn" data-in-ok="'+i+'">Conferma</button><button type="button" class="tc-btn sec" data-in-no="'+i+'">Da correggere</button></div>'+
-        '<div data-in-box="'+i+'"></div><p class="tc-nota" data-in-es="'+i+'" aria-live="polite"></p></div>';}).join("");
-    box.querySelectorAll("[data-in-ok]").forEach(function(b){b.onclick=function(){var i=b.getAttribute("data-in-ok"),es=box.querySelector('[data-in-es="'+i+'"]');
-      b.disabled=true;es.textContent="Un momento…";
-      db.rpc("fm_ingresso_conferma",{p_id:l[i].id,p_ok:true,p_nota:null}).then(function(x){b.disabled=false;
-        if(x&&x.error){es.textContent=errore(x.error);return;}if(x.data!=="ok"){es.textContent=x.data;return;}ingressiDaConfermare();contaProposte();},
-        function(){b.disabled=false;es.textContent="Riprova tra poco.";});};});
-    box.querySelectorAll("[data-in-no]").forEach(function(b){b.onclick=function(){var i=b.getAttribute("data-in-no"),c=box.querySelector('[data-in-box="'+i+'"]');
-      c.innerHTML='<textarea class="pd-t" maxlength="1000" aria-label="Cosa va corretto"></textarea><button type="button" class="tc-btn">Invia</button>';
-      var t=c.querySelector("textarea"),bi=c.querySelector("button"),es=box.querySelector('[data-in-es="'+i+'"]');t.focus();
-      bi.onclick=function(){bi.disabled=true;db.rpc("fm_ingresso_conferma",{p_id:l[i].id,p_ok:false,p_nota:t.value}).then(function(x){bi.disabled=false;
-        if(x&&x.error){es.textContent=errore(x.error);return;}if(x.data!=="ok"){es.textContent=x.data;return;}ingressiDaConfermare();contaProposte();},
-        function(){bi.disabled=false;es.textContent="Riprova tra poco.";});};};});
+        '<div class="tp-az"><button type="button" class="tp-b" id="in-ok">Conferma</button><button type="button" class="tp-b sec" id="in-no" aria-expanded="'+(st.no===x.id)+'">Da correggere</button></div>'+
+        (st.no===x.id?'<div class="tp-conf"><textarea id="in-nota" maxlength="1000" aria-label="Cosa va corretto">'+esc(tbBozza("in-"+x.id))+'</textarea><button type="button" class="tp-b" id="in-invia">Invia</button></div>':'')+
+        '<p class="tp-es" id="in-es" aria-live="polite"></p>';};
+    var disegna=function(){
+      tbDisegna(box,{colonne:[{t:"Ingresso",v:function(x){return '<div class="ar-tx"><span class="ar-n">'+esc(x.voce||"")+'</span><span class="ar-fr">'+esc(x.chi||"")+'</span></div>';}},
+          {t:"Luogo",x:1,v:function(x){return x.luogo?esc(x.luogo):'<span class="tp-v">—</span>';}},{t:"Quando",x:1,v:function(x){return x.il?esc(assQuando(x.il)):'<span class="tp-v">—</span>';}}],
+        gruppi:[{k:"c",nome:"Cassette 2027",righe:l}],chiave:function(x){return String(x.id);},aperta:st.aperta,
+        gruppoAperto:function(){return !st.chiuso;},dentro:dentro,
+        suGruppo:function(){st.chiuso=!st.chiuso;disegna();},suRiga:function(k){st.aperta=st.aperta===k?null:k;st.no=null;disegna();}});
+      var x=l.filter(function(q){return String(q.id)===st.aperta;})[0],es=$("#in-es");if(!x||!$("#in-ok"))return;
+      var manda=function(b,ok,nota){b.disabled=true;es.textContent="Un momento…";
+        db.rpc("fm_ingresso_conferma",{p_id:x.id,p_ok:ok,p_nota:nota}).then(function(q){b.disabled=false;
+          if(q&&q.error){es.textContent=errore(q.error);return;}if(q.data!=="ok"){es.textContent=q.data;return;}
+          tbBozza("in-"+x.id,null);st.aperta=null;st.no=null;ingressiDaConfermare();contaProposte();},
+          function(){b.disabled=false;es.textContent=(navigator.onLine===false?"Sei senza rete. ":"")+"Riprova tra poco.";});};
+      $("#in-ok").onclick=function(){manda(this,true,null);};
+      $("#in-no").onclick=function(){st.no=st.no===x.id?null:x.id;disegna();var t=$("#in-nota");if(t)t.focus();};
+      var t=$("#in-nota");if(t){t.oninput=function(){tbBozza("in-"+x.id,t.value);};$("#in-invia").onclick=function(){manda(this,false,t.value);};}};
+    disegna();
   },function(){box.innerHTML="";});
 }
