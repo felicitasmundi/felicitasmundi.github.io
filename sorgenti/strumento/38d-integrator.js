@@ -263,6 +263,8 @@ function intFirma(box){
 /* la pagina: Cerca, i comandi per tutto, poi le righe */
 function intDisegna(){
   var d=$("#int-dentro");if(!d||INT.spazio!=="si")return;
+  /* 27/12/2026 · il Sistema informativo si apre in tabella (38n); l'indice a righe resta dietro «Indice a righe» */
+  if(typeof argDisegna==="function"&&argVista()==="tab"){argDisegna();return;}
   if(INT.errore){d.innerHTML='<p class="abx-t">'+(INT.errore==="pronto"?'Il sistema informativo è in preparazione.':'Non risponde, riprova tra poco.')+'</p>'+
     (INT.errore==="rete"?'<button type="button" class="abx-vuoto" id="int-riprova">Riprova</button>':'');var b=$("#int-riprova");if(b)b.onclick=function(){INT.nodi=null;intSistema();};return;}
   var su=window.scrollY;
@@ -270,8 +272,9 @@ function intDisegna(){
     /* 19/12 veste nuova: Cerca e un solo «···»; «Apri tutto», «Chiudi tutto», le voci vuote e l'indice analitico stanno lì dentro */
     d.innerHTML='<div class="io-cerca"><input type="search" class="int-cerca" id="int-cerca" placeholder="Cerca nell\'indice" value="'+esc(INT.cerca)+'">'+
       '<button type="button" class="io-altro" id="int-altro" aria-label="Altro">'+intIc("altro")+'</button></div>'+
-      '<div class="io-filtro" id="int-filtro"></div><h2 class="io-h" id="int-h">Indice</h2><div id="int-risu"></div><div class="io" id="int-ol" role="tree"></div>';
+      '<div class="io-filtro" id="int-filtro"></div><button type="button" class="tp-b sec ar-torna" id="int-tab">Tabella</button><h2 class="io-h" id="int-h">Indice</h2><div id="int-risu"></div><div class="io" id="int-ol" role="tree"></div>';
     var q=$("#int-cerca");q.oninput=function(){INT.cerca=q.value;intRisultati();};
+    $("#int-tab").onclick=function(){try{localStorage.setItem("fm-int-vista","tab");}catch(e){}d.innerHTML="";intDisegna();};
     $("#int-altro").onclick=function(){
       var c=intMenu("Indice",'<button type="button" data-m="tutto">Apri tutto</button><button type="button" data-m="chiudi">Chiudi tutto</button>'+
         '<button type="button" data-m="vuote">'+(INT.vuote?'Tutte le voci':'Voci vuote')+'</button><button type="button" data-idx-apri="1">Indice analitico</button>',"oro");
@@ -546,7 +549,10 @@ function intVersioni(n){if(!n)return;
       if(x&&x.error)throw x.error;if(x.data!=="ok")throw {message:x.data};abxChiudi();delete INT.card[n.riga_id];INT.letti[n.id]=1;INT.dopo=n.id;intRicarica();},function(er){b.disabled=false;alert(errore(er));});};});},
     function(){var e=$("#int-ver");if(e)e.innerHTML='<p class="nota">Non risponde, riprova tra poco.</p>';});}
 /* porta a una riga: apre i rami sopra, la apre e ci scende */
-function intMostra(id){var n=INT.nodi[id];if(!n)return;var x=INT.nodi[n.padre_id];while(x){INT.aperti[x.id]=1;x=x.padre_id?INT.nodi[x.padre_id]:null;}
+function intMostra(id){var n=INT.nodi[id];if(!n)return;
+  if(typeof argDisegna==="function"&&argVista()==="tab"&&INT.spazio==="si"&&n.tipo!=="parte"){var av=n;while(av&&av.tipo!=="voce")av=av.padre_id?INT.nodi[av.padre_id]:null;
+    if(av){argDisegna();if(ARG.dati)argApri(av.id,av===n?null:n.id);else ARG.vai=[av.id,av===n?null:n.id];return;}}
+  var x=INT.nodi[n.padre_id];while(x){INT.aperti[x.id]=1;x=x.padre_id?INT.nodi[x.padre_id]:null;}
   if(n.tipo==="parte"||n.tipo==="voce"){INT.aperti[n.id]=1;INT.qui=n.id;}else INT.letti[n.id]=1;intSalvaAperti();INT.cerca="";var q=$("#int-cerca");if(q)q.value="";
   var p=n.tipo==="voce"?n:INT.nodi[n.padre_id];
   (p&&p.tipo==="voce"?intCaricaCard(p):Promise.resolve()).then(function(){intDisegna();var r=document.querySelector('[data-r="'+id+'"]');
