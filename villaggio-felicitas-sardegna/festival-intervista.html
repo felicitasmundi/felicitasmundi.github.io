@@ -660,6 +660,22 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   function tieniAcceso(){ try{ if(!stanza||sveglia||!navigator.wakeLock||document.visibilityState!=='visible') return; navigator.wakeLock.request('screen').then(function(w){ sveglia=w; w.addEventListener('release',function(){ sveglia=null; }); }).catch(function(){}); }catch(e){} }
   function lasciaSpegnere(){ try{ if(sveglia) sveglia.release(); }catch(e){} sveglia=null; }
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'){ tieniAcceso(); if(stanza&&!stanza.canPlaybackAudio) stanza.startAudio().catch(function(){}); } });
+  /* 27/12, Gab: Monica «è uscita dalla chat perché doveva mandare un link su WhatsApp. Uscendo non le ha più funzionato il microfono ed è dovuta rientrare 2 volte»
+     → passando a un'altra app il telefono può spegnere o togliere il microfono alla pagina, e al ritorno non sempre lo ridà: il tasto restava «aperto» su un microfono morto.
+     Tornando davanti (e ogni 5 s finché la pagina è davanti) si guarda il microfono vero: se è spento o tolto lo si richiede da capo, senza uscire dalla sala,
+     e lo si rimette nella registrazione e nel misuratore. Vale per tutti i presenti. Se il telefono non lo ridà, lo si dice. */
+  var micUltimo=null, micProva=0, micVa=false;
+  function micDiOra(){ var p=null; try{ stanza.localParticipant.audioTrackPublications.forEach(function(x){ if(x.source==='microphone'||(x.track&&x.track.source==='microphone')) p=x; }); }catch(e){} return p&&p.track?p.track:null; }
+  function micRimetti(t){ var m=t&&t.mediaStreamTrack; if(!m||m===micUltimo) return; var primo=!micUltimo; micUltimo=m; if(primo) return; mescola(t); ascolta(t); }
+  function micCura(){ if(!stanza||micVa||document.visibilityState!=='visible') return; var lp=stanza.localParticipant; if(!lp||!lp.isMicrophoneEnabled){ micUltimo=null; return; }
+    var t=micDiOra(), m=t&&t.mediaStreamTrack; if(!t||!m) return;
+    if(m.readyState!=='ended'&&!m.muted){ micRimetti(t); if(/^Il microfono si è fermato/.test($('esito').textContent)) dice(''); return; }
+    if(!t.restartTrack||Date.now()-micProva<12000) return; micProva=Date.now(); micVa=true; if(!micUltimo) micUltimo=m;
+    t.restartTrack().then(function(){ micVa=false; var t2=micDiOra(), m2=t2&&t2.mediaStreamTrack; if(m2&&m2.readyState!=='ended'&&!m2.muted){ micRimetti(t2); dice(''); } else dice('Il microfono si è fermato: tocca «Muto» e riaprilo.',true); tessere(); },
+      function(){ micVa=false; dice('Il microfono si è fermato: tocca «Muto» e riaprilo.',true); });
+  }
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'){ setTimeout(micCura,1500); setTimeout(micCura,4000); } });
+  setInterval(micCura,5000);
   function fuori(t){ appDiretta(false); lasciaScheda(); $('reg-scelta').hidden=true; stopAMano=false; $('pt-foglio').hidden=true; ptAperto=''; Object.keys(spinte).forEach(spintaVia); vols={}; lasciaSpegnere(); giorno.inizio=''; scriviGiorno(); if(rec&&rec.state==='recording') ferma(); lasciando=true; if(stanza){ try{ stanza.disconnect(); }catch(e){} } stanza=null; lasciando=false; $('suono').hidden=true; $('pausa').hidden=true; try{ if(navigator.mediaSession) navigator.mediaSession.playbackState='none'; }catch(e){} if(actx){ try{ actx.close(); }catch(e){} actx=null; analizza=null; } clearInterval(orologio2); $('suoni').innerHTML=''; $('onda').classList.add('fuori'); $('live-t').textContent=FM_MATRICE.marchio.toUpperCase(); document.body.classList.add('soglia'); document.body.classList.remove('coordina'); $('live').style.color='var(--grigio)'; var i=$('live').querySelector('i'); i.style.background='var(--grigio)'; i.style.animation='none'; $('entra').hidden=false; $('entra').disabled=false; $('esci').hidden=true; $('chiudi').hidden=true; if(entrato===false) $('ospite-dati').hidden=false; ['b-mic','b-mano','b-rec','b-file'].forEach(function(k){ $(k).disabled=true; $(k).classList.remove('on'); }); document.querySelector('.griglia').innerHTML=''; document.getElementById('app').classList.remove('coordina'); dice(t||''); }
   $('esci').onclick=function(){ cancellaSegno(); fuori(''); };
   $('b-esci').onclick=function(){ if(stanza&&io.coordina){ $('lascia-f').hidden=false; return; } $('esci').onclick(); };
