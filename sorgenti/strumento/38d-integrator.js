@@ -83,9 +83,9 @@ function intGestionale(){
       abxCard("ct","acqua","ct","Contatti",false)+'<span id="int-ge-iscr" hidden></span>',
     comunicare:(possoDiretta()?rdCard():'')+'<button type="button" class="abx-cd" data-int="agenda"><b>Agenda</b></button><span id="int-ge-nl" hidden></span>',
     emporio:'<span id="int-ge-tab" hidden></span><span id="int-ge-conf" hidden></span><span id="int-ge-ord" hidden></span><span id="int-ge-prod" hidden></span><span id="int-ge-cassa" hidden></span>'+abxCard("libro","oro","libro","Libro contabile",false),
-    indice:'<span id="int-ge-voci" hidden></span><span id="int-ge-div" hidden></span><span id="int-ge-bz" hidden></span>'+abxCard("ob","etere","ob","Obiettivi",false)};
+    indice:'<span id="int-ge-voci" hidden></span><span id="int-ge-div" hidden></span><span id="int-ge-bz" hidden></span>'+abxCard("ob","etere","ob","Obiettivi",false)+(typeof gloCard==="function"?gloCard():'')};
   d.innerHTML='<div class="ig">'+
-    '<div class="ig-home"'+(INT.area?' hidden':'')+'><div class="ig-testa"><h2 class="ig-sez">Oggi</h2><button type="button" class="ig-piu" id="int-piu" aria-label="Gesti rapidi">'+intIc("piu")+'</button></div>'+
+    '<div class="ig-home"'+(INT.area?' hidden':'')+'>'+(typeof mieSu==="function"?mieSu():'')+'<div class="ig-testa"><h2 class="ig-sez">Oggi</h2><button type="button" class="ig-piu" id="int-piu" aria-label="Gesti rapidi">'+intIc("piu")+'</button></div>'+
       '<div class="ig-oggi" id="ig-oggi"><p class="ig-vuoto">Niente in attesa.</p></div>'+
       '<h2 class="ig-sez">Aree</h2><div class="ig-aree">'+IG_AREE.map(function(a){
         return '<button type="button" class="ig-ar" data-ig-area="'+a[0]+'" style="--k:var(--fm-'+a[1]+')"><span class="ig-ai">'+intIc(a[4])+'</span><b>'+a[2]+'</b><small>'+a[3]+'</small><em class="ig-bd" hidden></em></button>';}).join("")+'</div></div>'+
@@ -263,6 +263,8 @@ function intFirma(box){
 /* la pagina: Cerca, i comandi per tutto, poi le righe */
 function intDisegna(){
   var d=$("#int-dentro");if(!d||INT.spazio!=="si")return;
+  /* 27/12/2026 · il Sistema informativo si apre in tabella (38n); l'indice a righe resta dietro «Indice a righe» */
+  if(typeof argDisegna==="function"&&argVista()==="tab"){argDisegna();return;}
   if(INT.errore){d.innerHTML='<p class="abx-t">'+(INT.errore==="pronto"?'Il sistema informativo è in preparazione.':'Non risponde, riprova tra poco.')+'</p>'+
     (INT.errore==="rete"?'<button type="button" class="abx-vuoto" id="int-riprova">Riprova</button>':'');var b=$("#int-riprova");if(b)b.onclick=function(){INT.nodi=null;intSistema();};return;}
   var su=window.scrollY;
@@ -270,8 +272,9 @@ function intDisegna(){
     /* 19/12 veste nuova: Cerca e un solo «···»; «Apri tutto», «Chiudi tutto», le voci vuote e l'indice analitico stanno lì dentro */
     d.innerHTML='<div class="io-cerca"><input type="search" class="int-cerca" id="int-cerca" placeholder="Cerca nell\'indice" value="'+esc(INT.cerca)+'">'+
       '<button type="button" class="io-altro" id="int-altro" aria-label="Altro">'+intIc("altro")+'</button></div>'+
-      '<div class="io-filtro" id="int-filtro"></div><h2 class="io-h" id="int-h">Indice</h2><div id="int-risu"></div><div class="io" id="int-ol" role="tree"></div>';
+      '<div class="io-filtro" id="int-filtro"></div><button type="button" class="tp-b sec ar-torna" id="int-tab">Tabella</button><h2 class="io-h" id="int-h">Indice</h2><div id="int-risu"></div><div class="io" id="int-ol" role="tree"></div>';
     var q=$("#int-cerca");q.oninput=function(){INT.cerca=q.value;intRisultati();};
+    $("#int-tab").onclick=function(){try{localStorage.setItem("fm-int-vista","tab");}catch(e){}d.innerHTML="";intDisegna();};
     $("#int-altro").onclick=function(){
       var c=intMenu("Indice",'<button type="button" data-m="tutto">Apri tutto</button><button type="button" data-m="chiudi">Chiudi tutto</button>'+
         '<button type="button" data-m="vuote">'+(INT.vuote?'Tutte le voci':'Voci vuote')+'</button><button type="button" data-idx-apri="1">Indice analitico</button>',"oro");
@@ -427,8 +430,9 @@ function intSalva(){
   p.then(function(){if(m.tipo==="modifica")delete INT.card[n.riga_id];INT.modifica=null;intRicarica();},function(e){b.disabled=false;es.textContent=errore(e);});
 }
 /* + Media: prima la riga del media, poi il file nello spazio privato; se il file non entra, la riga si toglie */
-function intMetti(n,b){if(!n)return;
-  var inp=document.createElement("input");inp.type="file";inp.accept="image/*,video/mp4,video/quicktime,audio/*,application/pdf";
+/* scatto: apre subito la fotocamera del telefono; dopo: cosa fare a file entrato (la tabella ridisegna la sua riga) */
+function intMetti(n,b,scatto,dopo){if(!n)return;
+  var inp=document.createElement("input");inp.type="file";inp.accept=scatto?"image/*":"image/*,video/mp4,video/quicktime,audio/*,application/pdf";if(scatto)inp.setAttribute("capture","environment");
   inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return;
     var ty=f.type||"",tipo=/^image\//.test(ty)?"foto":/^video\//.test(ty)?"video":/^audio\//.test(ty)?"audio":(/pdf/.test(ty)||/\.pdf$/i.test(f.name||""))?"pdf":"";
     if(!tipo){alert("Si mettono foto, video, audio o PDF.");return;}
@@ -439,17 +443,19 @@ function intMetti(n,b){if(!n)return;
       if(!est)throw {message:"Questo tipo di file non entra: prova JPG, PNG, MP4, MP3, M4A o PDF."};
       var perc=n.id+"/"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+"."+est;
       return db.from("integrator_media").insert({nodo_id:n.id,percorso:perc,nome:String(f.name||tipo).slice(0,200),tipo:tipo,peso:x.size,creato_da:io.id}).select("id").then(function(q){
-        if(q&&q.error)throw q.error;var id=q.data&&q.data[0]&&q.data[0].id;
+        if(q&&q.error)throw (q.error.code==="42501"?{message:"Questa voce la modifica il suo team."}:q.error);var id=q.data&&q.data[0]&&q.data[0].id;
         return db.storage.from("integrator").upload(perc,x,{contentType:t,upsert:false}).then(function(u){
           if(u&&u.error){return db.from("integrator_media").delete().eq("id",id).then(function(){throw u.error;});}});});
-    }).then(function(){if(n.tipo!=="parte"&&n.tipo!=="voce")INT.letti[n.id]=1;else INT.aperti[n.id]=1;intRicarica();},
+    }).then(function(){if(dopo){dopo();return;}if(n.tipo!=="parte"&&n.tipo!=="voce")INT.letti[n.id]=1;else INT.aperti[n.id]=1;intRicarica();},
       function(e){b.disabled=false;b.textContent=era;alert(errore(e));});};
   inp.click();
 }
-function intTogliUno(id,b){if(!confirm("Togliere questo media?"))return;b.disabled=true;
+function intTogliUno(id,b,dopo){if(!confirm("Togliere questo media?"))return;b.disabled=true;
   var m=null;Object.keys(INT.media).forEach(function(k){INT.media[k].forEach(function(x){if(x.id===id)m=x;});});if(!m)return;
-  db.storage.from("integrator").remove([m.percorso]).then(function(){return db.from("integrator_media").delete().eq("id",id);}).then(function(x){
-    if(x&&x.error){b.disabled=false;alert(errore(x.error));return;}intRicarica();},function(e){b.disabled=false;alert(errore(e));});}
+  /* SQL 463: fuori dal proprio team il server non toglie niente e non dà errore: lo si dice */
+  db.storage.from("integrator").remove([m.percorso]).then(function(){return db.from("integrator_media").delete().eq("id",id).select("id");}).then(function(x){
+    if(x&&x.error){b.disabled=false;alert(errore(x.error));return;}
+    if(x&&x.data&&!x.data.length){b.disabled=false;alert("Questa voce la modifica il suo team.");return;}if(dopo)dopo();else intRicarica();},function(e){b.disabled=false;alert(errore(e));});}
 function intApriTutto(){
   Object.keys(INT.nodi).forEach(function(k){var n=INT.nodi[k];if(n.tipo==="parte"||n.tipo==="voce")INT.aperti[k]=1;});intSalvaAperti();
   intDisegna();intCaricaTutte().then(intDisegna);}
@@ -546,7 +552,10 @@ function intVersioni(n){if(!n)return;
       if(x&&x.error)throw x.error;if(x.data!=="ok")throw {message:x.data};abxChiudi();delete INT.card[n.riga_id];INT.letti[n.id]=1;INT.dopo=n.id;intRicarica();},function(er){b.disabled=false;alert(errore(er));});};});},
     function(){var e=$("#int-ver");if(e)e.innerHTML='<p class="nota">Non risponde, riprova tra poco.</p>';});}
 /* porta a una riga: apre i rami sopra, la apre e ci scende */
-function intMostra(id){var n=INT.nodi[id];if(!n)return;var x=INT.nodi[n.padre_id];while(x){INT.aperti[x.id]=1;x=x.padre_id?INT.nodi[x.padre_id]:null;}
+function intMostra(id){var n=INT.nodi[id];if(!n)return;
+  if(typeof argDisegna==="function"&&argVista()==="tab"&&INT.spazio==="si"&&n.tipo!=="parte"){var av=n;while(av&&av.tipo!=="voce")av=av.padre_id?INT.nodi[av.padre_id]:null;
+    if(av){argDisegna();if(ARG.dati)argApri(av.id,av===n?null:n.id);else ARG.vai=[av.id,av===n?null:n.id];return;}}
+  var x=INT.nodi[n.padre_id];while(x){INT.aperti[x.id]=1;x=x.padre_id?INT.nodi[x.padre_id]:null;}
   if(n.tipo==="parte"||n.tipo==="voce"){INT.aperti[n.id]=1;INT.qui=n.id;}else INT.letti[n.id]=1;intSalvaAperti();INT.cerca="";var q=$("#int-cerca");if(q)q.value="";
   var p=n.tipo==="voce"?n:INT.nodi[n.padre_id];
   (p&&p.tipo==="voce"?intCaricaCard(p):Promise.resolve()).then(function(){intDisegna();var r=document.querySelector('[data-r="'+id+'"]');

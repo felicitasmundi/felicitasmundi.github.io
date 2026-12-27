@@ -60,6 +60,7 @@ function tpDentro(p){
   var h='<div class="tp-tel"><p><span>Produttore</span>'+tpV(p.produttore)+'</p><p><span>Dettagli</span>'+tpV(tpDett(p))+'</p><p><span>Costo</span>'+tpV(p.costo==null?"":tpE(p.costo))+'</p><p><span>Magazzino</span>'+tpV(p.spedito_da)+'</p></div>'+
     (t.length>1?'<ul class="pd-tipi">'+t.map(function(x){return '<li><span>'+esc(pdTipo(x)||p.nome)+'</span><b>'+(x.prezzo==null?'—':esc(tpE(x.prezzo)))+(x.quantita!=null?' · '+esc(String(x.quantita))+' '+esc(x.unita||""):'')+'</b></li>';}).join("")+'</ul>':'')+
     '<p class="tp-sp"><span>Spedizione</span>'+tpV(p.spedizione==null?"":tpE(p.spedizione))+'</p>'+
+    '<p class="tp-sp" id="tp-arg" hidden></p>'+
     (p.nota?'<p class="pd-nota">'+esc(p.nota)+'</p>':'')+(p.corretto?'<p class="tp-corr">'+esc(p.corretto)+'</p>':'')+
     '<div class="tp-az"><button type="button" class="tp-b sec" data-tp="bio" aria-expanded="'+(TP.cosa==="bio")+'">Biografia</button><button type="button" class="tp-b sec" data-tp="mod" aria-expanded="'+(TP.cosa==="mod")+'">Modifica</button>'+
       (p.da_confermare?'<button type="button" class="tp-b" data-tp="ok">Conferma</button>'+(p.risponde?'<button type="button" class="tp-b sec" data-tp="no" aria-expanded="'+(TP.cosa==="no")+'">Da correggere</button>':''):'')+'</div>';
@@ -75,6 +76,7 @@ function tpDentro(p){
 }
 function tpLega(b,p){
   var es=function(t){var e=$("#tp-es");if(e)e.textContent=t||"";};
+  tpArgomento(p);
   b.querySelectorAll("[data-tp]").forEach(function(x){x.onclick=function(){var k=x.getAttribute("data-tp");TP.cosa=TP.cosa===k?null:k;tpDisegna();
     var a=$("#tp-nota")||$("#tp-da");if(a&&(k==="no"||k==="mod")&&TP.cosa)a.focus();};});
   var s=$("#tp-salva");if(s)s.onclick=function(){
@@ -99,4 +101,22 @@ function tpLega(b,p){
   var i=$("#tp-invia");if(i)i.onclick=function(){i.disabled=true;
     db.rpc("fm_prodotto_correggi",{p_id:p.id,p_nota:$("#tp-nota").value}).then(function(x){i.disabled=false;
       if(x&&x.error){es(errore(x.error));return;}if(x.data!=="ok"){es(x.data);return;}TP.cosa=null;tpCarica();},function(){i.disabled=false;es("Riprova tra poco.");});};
+}
+/* 27/12/2026 · «Legato a» nell'altro senso: dal prodotto all'argomento del Sistema informativo dove sta (tabella dei legami e pagina nata dal prodotto) */
+function tpArgomento(p){
+  var ids=[p.id].concat((p.tipologie||[]).map(function(t){return t.id;})).filter(Boolean),dati=function(r){return (r&&!r.error&&r.data)||[];},no=function(){return [];};
+  if(!ids.length)return;
+  Promise.all([db.from("cervello_legami").select("voce_id").eq("tipo","prodotto").in("contenuto_id",ids).then(dati,no),
+    db.from("cervello_righe").select("capitolo_id").in("prodotto_id",ids).then(dati,no)]).then(function(v){
+    var c=v[0].map(function(x){return x.voce_id;}).concat(v[1].map(function(x){return x.capitolo_id;}));c=c.filter(function(x,i){return x&&c.indexOf(x)===i;});
+    if(!c.length)return;
+    return Promise.all([db.from("cervello_capitoli").select("id,titolo").in("id",c).then(dati,no),db.from("integrator_nodi").select("id,capitolo_id").in("capitolo_id",c).then(dati,no)]).then(function(w){
+      var e=$("#tp-arg");if(!e||TP.aperta!==p.gruppo||!w[0].length)return;
+      e.innerHTML='<span>Argomento</span>'+w[0].map(function(k){var n=w[1].filter(function(x){return x.capitolo_id===k.id;})[0];
+        return n?'<button type="button" class="ar-lk" data-tp-arg="'+n.id+'">'+esc(k.titolo)+' ›</button>':esc(k.titolo);}).join(" ");e.hidden=false;
+      e.querySelectorAll("[data-tp-arg]").forEach(function(b){b.onclick=function(){try{localStorage.setItem("fm-int-vista","tab");}catch(er){}
+        /* il foglio che si chiude fa un passo indietro nella cronologia (07a) e il browser rimette la pagina dov'era: si va all'argomento dopo quel passo */
+        var k=b.getAttribute("data-tp-arg"),fatto=false,va=function(){if(fatto)return;fatto=true;window.removeEventListener("popstate",va);
+          setTimeout(function(){window.fmIntegratorRiga=k;vIntegrator();},0);};
+        window.addEventListener("popstate",va);setTimeout(va,500);abxChiudi();};});});},function(){});
 }
