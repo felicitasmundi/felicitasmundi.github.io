@@ -821,6 +821,8 @@ html.fm-scala .gzB-su,html.fm-scala .lunT,html.fm-scala .gzB-giorno,html.fm-scal
 .ar-lg{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:baseline;margin:0 0 8px}.ar-lg>span{flex:0 0 96px}.ar-lg>div{flex:1 1 220px;display:flex;flex-wrap:wrap;gap:8px}
 .ar-lk{display:inline-flex;align-items:center;min-height:44px;border:1px solid rgba(212,175,106,.5);border-radius:99px;padding:4px 16px;background:transparent;color:#f3dca6;font:500 18px 'DM Sans',system-ui,sans-serif;text-decoration:none;cursor:pointer;text-align:left}
 .ar-lk.ar-f{border-style:dashed;color:#F5F0E6;cursor:default}
+.ar-ll{display:inline-flex;align-items:center;gap:4px}.ar-x{width:44px;height:44px;border-radius:50%;border:1px solid rgba(224,122,85,.6);background:transparent;color:#E07A55;font:500 24px/1 'DM Sans',system-ui,sans-serif;cursor:pointer}
+#arg-lega-r{display:flex;flex-wrap:wrap;gap:8px}.ar-leg .tp-az{align-items:center}.ar-leg .tp-chips{padding-bottom:0;flex-wrap:wrap;overflow:visible}.ar-leg .tp-chip{font-size:18px}
 .ar-testi{max-width:820px;margin-top:10px}.ar-testi article{border-top:1px solid rgba(212,175,106,.2);padding:2px 0}.ar-testi article.qui{padding-bottom:14px}
 .ar-tt{display:flex;gap:4px;width:100%;min-height:52px;align-items:center;text-align:left;background:none;border:0;color:#f3dca6;font:600 22px/1.25 'Cormorant Garamond',Georgia,serif;cursor:pointer;padding:6px 0}.ar-tt em{font:500 18px 'DM Sans',system-ui,sans-serif;color:#E07A55}
 .ar-testi p{margin:0 0 10px;font-size:19px;line-height:1.6;color:#F5F0E6;white-space:pre-wrap;overflow-wrap:anywhere}.ar-testi img{display:block;max-width:100%;height:auto;border-radius:12px;margin:10px 0}
@@ -9209,7 +9211,8 @@ function argApri(id,testo){
   if(!n){argTab();return;}
   for(var x=n;x;x=x.padre_id?INT.nodi[x.padre_id]:null)if(x.tipo==="parte")ARG.gr[x.id]=true;
   ARG.scorri=true;argTab();
-  intCaricaCard(n).then(function(){if(ARG.aperta===id)argTab();});argLegami(n);
+  /* i legami si rileggono a ogni apertura: possono essere cambiati da un'altra pagina */
+  delete ARG.leg[n.capitolo_id];intCaricaCard(n).then(function(){if(ARG.aperta===id)argTab();});argLegami(n);
 }
 function argVai(id){var n=INT.nodi[id];if(!n)return;ARG.q="";var q=$("#arg-q");if(q)q.value="";argApri(id);}
 /* «Legato a»: dove sta nell'indice (sopra e dentro) e i contenuti legati alla voce: articoli, prodotti, puntate */
@@ -9225,18 +9228,50 @@ function argLegami(n){var cid=n.capitolo_id;if(!cid||ARG.leg[cid])return;var L=A
     return Promise.all([a.length?db.from("orme").select("id,titolo,momento").in("id",a).then(dati,no):[],
       p.length?db.from("prodotti").select("id,nome").in("id",p).then(dati,no):[],
       u.length?db.from("giornale_video").select("id,link_titolo,messo_il").in("id",u).then(dati,no):[]]).then(function(w){
-      L.art=v[1].concat(w[0]);L.pro=w[1];L.pun=v[3].concat(w[2]);L.ok=true;});
-  }).then(function(){if(ARG.aperta===n.id&&!ARG.cosa){var e=$("#arg-leg");if(e)e.outerHTML=argLegato(n);argLegaLeg();}},function(){L.ok=true;});}
+      /* «scelto»: il legame sta nella tabella dei legami, quindi dalla riga si può togliere */
+      var sc=function(t){return function(o){o.scelto=v[0].some(function(x){return x.tipo===t&&x.contenuto_id===o.id;});return o;};};
+      L.art=v[1].concat(w[0]).map(sc("articolo"));L.pro=w[1].map(sc("prodotto"));L.pun=v[3].concat(w[2]).map(sc("diretta"));L.ok=true;});
+  }).then(function(){if(ARG.aperta===n.id){var e=$("#arg-leg");if(e)e.outerHTML=argLegato(n);argLegaLeg();}},function(){L.ok=true;});}
 function argLegato(n){var L=ARG.leg[n.capitolo_id]||{},su=n.padre_id&&INT.nodi[n.padre_id],giu=intFigli(n.id).filter(function(x){return x.tipo==="voce";});
   var voce=function(x){return '<button type="button" class="ar-lk" data-arg-vai="'+x.id+'">'+esc(intTitolo(x))+' ›</button>';};
-  var gr=function(t,h){return h?'<div class="ar-lg"><span>'+t+'</span><div>'+h+'</div></div>':'';};
+  var gr=function(t,h){return h?'<div class="ar-lg"><span>'+t+'</span><div>'+h+'</div></div>':'';},puo=argPosso(n);
+  var togli=function(t,o){return puo&&o.scelto?'<button type="button" class="ar-x" data-arg-slega="'+t+'|'+o.id+'" aria-label="Togli il legame con '+esc(o.titolo||o.nome||o.link_titolo||"")+'">×</button>':'';};
   var h=gr("Sopra",su&&su.tipo==="voce"?voce(su):su?'<span class="ar-lk ar-f">'+esc(intTitolo(su))+'</span>':'')+gr("Dentro",giu.map(voce).join(""))+
-    gr("Articoli",(L.art||[]).map(function(o){return '<a class="ar-lk" href="strumento.html?v=giornale&amp;articolo='+encodeURIComponent(o.id)+'">'+esc(o.titolo||"Articolo")+' ›</a>';}).join(""))+
-    gr("Prodotti",(L.pro||[]).map(function(o){return '<span class="ar-lk ar-f">'+esc(o.nome)+'</span>';}).join(""))+
-    gr("Puntate",(L.pun||[]).map(function(o){return '<span class="ar-lk ar-f">'+esc(o.link_titolo||"Puntata")+'</span>';}).join(""));
+    gr("Articoli",(L.art||[]).map(function(o){return '<span class="ar-ll"><a class="ar-lk" href="strumento.html?v=giornale&amp;articolo='+encodeURIComponent(o.id)+'">'+esc(o.titolo||"Articolo")+' ›</a>'+togli("articolo",o)+'</span>';}).join(""))+
+    gr("Prodotti",(L.pro||[]).map(function(o){return '<span class="ar-ll"><span class="ar-lk ar-f">'+esc(o.nome)+'</span>'+togli("prodotto",o)+'</span>';}).join(""))+
+    gr("Puntate",(L.pun||[]).map(function(o){return '<span class="ar-ll"><span class="ar-lk ar-f">'+esc(o.link_titolo||"Puntata")+'</span>'+togli("diretta",o)+'</span>';}).join(""));
   return '<div class="ar-leg" id="arg-leg"><p class="ar-et">Legato a</p>'+h+(L.ok?'':'<p class="nota">Un momento…</p>')+
-    '<a class="ar-lk" href="strumento.html?voce='+encodeURIComponent(n.capitolo_id)+'">Come si legge in Coscienza ›</a></div>';}
-function argLegaLeg(){document.querySelectorAll("#arg [data-arg-vai]").forEach(function(b){b.onclick=function(){argVai(b.getAttribute("data-arg-vai"));};});}
+    '<div class="tp-az"><a class="ar-lk" href="strumento.html?voce='+encodeURIComponent(n.capitolo_id)+'">Come si legge in Coscienza ›</a>'+
+    (puo&&L.ok?'<button type="button" class="tp-b sec" id="arg-lega" aria-expanded="'+(ARG.lega===n.id)+'">+ Lega</button>':'')+'</div>'+
+    (puo&&ARG.lega===n.id?'<div class="ar-mod" id="arg-lega-qui"><div class="tp-chips">'+[["articolo","Articolo"],["prodotto","Prodotto"],["diretta","Puntata"]].map(function(k){
+        return '<button type="button" class="tp-chip'+(ARG.legaTipo===k[0]?' on':'')+'" data-arg-lt="'+k[0]+'" aria-pressed="'+(ARG.legaTipo===k[0])+'">'+k[1]+'</button>';}).join("")+'</div>'+
+      '<label>Cerca per titolo<input type="search" id="arg-lega-q" value="'+esc(ARG.legaQ||"")+'"></label><div id="arg-lega-r"></div></div>':'')+
+    '<p class="tp-es" id="arg-leg-es" aria-live="polite"></p></div>';}
+/* legare dalla riga (SQL 459): si cerca un articolo, un prodotto o una puntata tra quelli pubblici e si tocca; «×» toglie un legame scelto */
+function argLegaCerca(n){var b=$("#arg-lega-r"),q=String(ARG.legaQ||"").trim(),t=ARG.legaTipo||"articolo";if(!b)return;
+  if(q.length<2){b.innerHTML='<p class="ar-desc">Scrivi almeno due lettere del titolo.</p>';return;}
+  var like="%"+q.replace(/[%_,()]/g," ")+"%",giro=ARG.legaGiro=(ARG.legaGiro||0)+1,p;
+  if(t==="articolo")p=db.from("orme").select("id,titolo,momento").eq("tipo","articolo").eq("visibilita","pubblico").ilike("titolo",like).order("momento",{ascending:false}).limit(12);
+  else if(t==="prodotto")p=db.from("prodotti").select("id,nome").eq("stato","pubblico").ilike("nome",like).order("nome").limit(12);
+  else p=db.from("giornale_video").select("id,link_titolo,messo_il").ilike("link_titolo",like).order("messo_il",{ascending:false}).limit(12);
+  b.innerHTML='<p class="nota">Un momento…</p>';
+  p.then(function(r){if(giro!==ARG.legaGiro||!$("#arg-lega-r"))return;var l=(r&&!r.error&&r.data)||[],L=ARG.leg[n.capitolo_id]||{},gia=(t==="articolo"?L.art:t==="prodotto"?L.pro:L.pun)||[];
+    l=l.filter(function(o){return !gia.some(function(g){return g.id===o.id;});});
+    b.innerHTML=l.length?l.map(function(o){return '<button type="button" class="ar-lk" data-arg-lega="'+o.id+'">'+esc(o.titolo||o.nome||o.link_titolo||"Senza titolo")+
+      (o.momento||o.messo_il?' · '+esc(new Date(o.momento||o.messo_il).toLocaleDateString("it-IT")):'')+'</button>';}).join(""):'<p class="ar-desc">Niente con queste parole.</p>';
+    b.querySelectorAll("[data-arg-lega]").forEach(function(x){x.onclick=function(){x.disabled=true;argLegaFai(n,t,x.getAttribute("data-arg-lega"),false);};});},
+    function(){if($("#arg-lega-r"))b.innerHTML='<p class="nota">Riprova tra poco.</p>';});}
+function argLegaFai(n,t,id,togli){var es=function(x){var e=$("#arg-leg-es");if(e)e.textContent=x||"";};es(togli?"Tolgo…":"Lego…");
+  db.rpc("fm_argomento_lega",{p_nodo:n.id,p_tipo:t,p_contenuto:id,p_togli:!!togli}).then(function(x){if(x&&x.error)throw x.error;if(x.data!=="ok")throw {message:x.data};
+    delete ARG.leg[n.capitolo_id];var d=argD(n);if(d.legami!=null)d.legami=Math.max(0,d.legami+(togli?-1:1));argTab();argLegami(n);}).then(null,
+    function(e){es(argManca(e)||errore(e));document.querySelectorAll("#arg-lega-r [disabled]").forEach(function(b){b.disabled=false;});});}
+function argLegaLeg(){document.querySelectorAll("#arg [data-arg-vai]").forEach(function(b){b.onclick=function(){argVai(b.getAttribute("data-arg-vai"));};});
+  var n=ARG.aperta&&INT.nodi[ARG.aperta],lb=$("#arg-lega");if(!n)return;
+  if(lb)lb.onclick=function(){ARG.lega=ARG.lega===n.id?null:n.id;ARG.legaTipo=ARG.legaTipo||"articolo";var e=$("#arg-leg");if(e)e.outerHTML=argLegato(n);argLegaLeg();var q=$("#arg-lega-q");if(q)q.focus();};
+  document.querySelectorAll("#arg [data-arg-lt]").forEach(function(b){b.onclick=function(){ARG.legaTipo=b.getAttribute("data-arg-lt");var e=$("#arg-leg");if(e)e.outerHTML=argLegato(n);argLegaLeg();};});
+  var q=$("#arg-lega-q");if(q){var tm=null;q.oninput=function(){ARG.legaQ=q.value;clearTimeout(tm);tm=setTimeout(function(){argLegaCerca(n);},300);};argLegaCerca(n);}
+  document.querySelectorAll("#arg [data-arg-slega]").forEach(function(b){b.onclick=function(){var k=b.getAttribute("data-arg-slega").split("|");
+    if(!confirm("Il legame si toglie. Il contenuto resta dov'è."))return;b.disabled=true;argLegaFai(n,k[0],k[1],true);};});}
 function argDentro(n){
   var v=INT.capi[n.capitolo_id]||{},scrive=argPosso(n),c=argChi(n),fig=intFigli(n.id).filter(function(x){return x.tipo!=="voce";});
   var h='<div class="tp-tel"><p><span>Team</span>'+argV(argTeam(n))+'</p><p><span>Chi lo vede</span>'+c[0]+'</p></div>'+
