@@ -430,8 +430,9 @@ function intSalva(){
   p.then(function(){if(m.tipo==="modifica")delete INT.card[n.riga_id];INT.modifica=null;intRicarica();},function(e){b.disabled=false;es.textContent=errore(e);});
 }
 /* + Media: prima la riga del media, poi il file nello spazio privato; se il file non entra, la riga si toglie */
-function intMetti(n,b){if(!n)return;
-  var inp=document.createElement("input");inp.type="file";inp.accept="image/*,video/mp4,video/quicktime,audio/*,application/pdf";
+/* scatto: apre subito la fotocamera del telefono; dopo: cosa fare a file entrato (la tabella ridisegna la sua riga) */
+function intMetti(n,b,scatto,dopo){if(!n)return;
+  var inp=document.createElement("input");inp.type="file";inp.accept=scatto?"image/*":"image/*,video/mp4,video/quicktime,audio/*,application/pdf";if(scatto)inp.setAttribute("capture","environment");
   inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return;
     var ty=f.type||"",tipo=/^image\//.test(ty)?"foto":/^video\//.test(ty)?"video":/^audio\//.test(ty)?"audio":(/pdf/.test(ty)||/\.pdf$/i.test(f.name||""))?"pdf":"";
     if(!tipo){alert("Si mettono foto, video, audio o PDF.");return;}
@@ -445,14 +446,14 @@ function intMetti(n,b){if(!n)return;
         if(q&&q.error)throw q.error;var id=q.data&&q.data[0]&&q.data[0].id;
         return db.storage.from("integrator").upload(perc,x,{contentType:t,upsert:false}).then(function(u){
           if(u&&u.error){return db.from("integrator_media").delete().eq("id",id).then(function(){throw u.error;});}});});
-    }).then(function(){if(n.tipo!=="parte"&&n.tipo!=="voce")INT.letti[n.id]=1;else INT.aperti[n.id]=1;intRicarica();},
+    }).then(function(){if(dopo){dopo();return;}if(n.tipo!=="parte"&&n.tipo!=="voce")INT.letti[n.id]=1;else INT.aperti[n.id]=1;intRicarica();},
       function(e){b.disabled=false;b.textContent=era;alert(errore(e));});};
   inp.click();
 }
-function intTogliUno(id,b){if(!confirm("Togliere questo media?"))return;b.disabled=true;
+function intTogliUno(id,b,dopo){if(!confirm("Togliere questo media?"))return;b.disabled=true;
   var m=null;Object.keys(INT.media).forEach(function(k){INT.media[k].forEach(function(x){if(x.id===id)m=x;});});if(!m)return;
   db.storage.from("integrator").remove([m.percorso]).then(function(){return db.from("integrator_media").delete().eq("id",id);}).then(function(x){
-    if(x&&x.error){b.disabled=false;alert(errore(x.error));return;}intRicarica();},function(e){b.disabled=false;alert(errore(e));});}
+    if(x&&x.error){b.disabled=false;alert(errore(x.error));return;}if(dopo)dopo();else intRicarica();},function(e){b.disabled=false;alert(errore(e));});}
 function intApriTutto(){
   Object.keys(INT.nodi).forEach(function(k){var n=INT.nodi[k];if(n.tipo==="parte"||n.tipo==="voce")INT.aperti[k]=1;});intSalvaAperti();
   intDisegna();intCaricaTutte().then(intDisegna);}

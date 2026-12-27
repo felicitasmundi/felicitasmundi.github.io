@@ -173,7 +173,10 @@ function argDentro(n){
     if(ARG.cosa==="card-"+x.id)return '<article class="qui">'+t+argModulo("card-"+x.id,"Il testo: la prima riga è il titolo",r?r.testo:"","Salva")+'</article>';
     return '<article class="qui">'+t+pr.map(function(p){return '<p>'+intTestoP(p)+'</p>';}).join("")+intMediaHTML(ml)+
       (r?'<p class="ar-q">cambiato il '+esc(new Date(r.modificata_il).toLocaleDateString("it-IT"))+'</p>':'')+
-      (scrive&&x.riga_id?'<div class="tp-az"><button type="button" class="tp-b sec" data-arg-mod="'+x.id+'">Modifica il testo</button><button type="button" class="tp-b sec" data-arg-ver="'+x.id+'">Versioni</button></div>':'')+'</article>';}).join("")+'</div>';
+      (scrive?'<div class="tp-az">'+(x.riga_id?'<button type="button" class="tp-b sec" data-arg-mod="'+x.id+'">Modifica il testo</button>':'')+
+        '<button type="button" class="tp-b sec" data-arg-scatta="'+x.id+'">Scatta una foto</button><button type="button" class="tp-b sec" data-arg-file="'+x.id+'">Foto e file</button>'+
+        (x.riga_id?'<button type="button" class="tp-b sec" data-arg-ver="'+x.id+'">Versioni</button>':'')+'</div>'+
+        ((INT.media[x.id]||[]).length?'<div class="tp-az ar-tm">'+INT.media[x.id].map(function(m){return '<button type="button" class="tp-b sec" data-arg-togli="'+m.id+'|'+x.id+'">Togli '+esc(m.nome||m.tipo)+'</button>';}).join("")+'</div>':''):'')+'</article>';}).join("")+'</div>';
 }
 function argModulo(k,et,testo,salva){var bz=tbBozza(k);
   return '<div class="ar-mod" data-arg-modulo="'+esc(k)+'"><label>'+esc(et)+'<textarea id="arg-ta" rows="9" maxlength="4000">'+esc(bz||testo||"")+'</textarea></label>'+
@@ -190,6 +193,8 @@ function argLega(n){
   b.querySelectorAll("[data-arg-t]").forEach(function(x){x.onclick=function(){var k=x.getAttribute("data-arg-t"),ap=ARG.testo||(intFigli(n.id).filter(function(y){return y.tipo!=="voce";})[0]||{}).id;
     ARG.testo=ap===k?"-":k;ARG.cosa=null;argTab();};});
   b.querySelectorAll("[data-arg-mod]").forEach(function(x){x.onclick=function(){ARG.cosa="card-"+x.getAttribute("data-arg-mod");argTab();var a=$("#arg-ta");if(a)a.focus();};});
+  ["scatta","file"].forEach(function(q){b.querySelectorAll("[data-arg-"+q+"]").forEach(function(x){x.onclick=function(){var id=x.getAttribute("data-arg-"+q);intMetti(INT.nodi[id],x,q==="scatta",function(){argDopo(n.id,id);});};});});
+  b.querySelectorAll("[data-arg-togli]").forEach(function(x){x.onclick=function(){var k=x.getAttribute("data-arg-togli").split("|");intTogliUno(k[0],x,function(){argDopo(n.id,k[1]);});};});
   b.querySelectorAll("[data-arg-ver]").forEach(function(x){x.onclick=function(){intVersioni(INT.nodi[x.getAttribute("data-arg-ver")]);};});
   var ta=$("#arg-ta"),mo=b.querySelector("[data-arg-modulo]"),k=mo&&mo.getAttribute("data-arg-modulo");
   if(ta&&k){ta.oninput=function(){tbBozza(k,ta.value);};
