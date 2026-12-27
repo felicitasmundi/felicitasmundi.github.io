@@ -105,7 +105,7 @@ function g4Dirette(questo){
             '<a class="g4-dir-do" href="'+esc(se0.dona)+'" target="_blank" rel="noopener noreferrer">Donazione</a></div>':'');})()+'</section>';
     B.hidden=false;
     if(G4_SOLA){var cs=B.querySelector("#g4-dir-cs"),sola=G4_SOLA;
-      if(cs)cs.addEventListener("click",function(){if(navigator.share){navigator.share({title:nomeSe+" · Radio Felicitas",url:sola.link}).catch(function(){});return;}
+      if(cs)cs.addEventListener("click",function(){if(navigator.share){navigator.share({title:nomeSe+(typeof RF_ACCESA!=="undefined"&&RF_ACCESA?" · Radio Felicitas":""),url:sola.link}).catch(function(){});return;}
         if(navigator.clipboard)navigator.clipboard.writeText(sola.link).then(function(){cs.textContent="Copiato";setTimeout(function(){cs.textContent="Condividi";},1500);},function(){});});
       g4Pronto();}
     legare.forEach(function(x){var c=B.querySelector('.rf-sl[data-rf="'+x.p.id+'"]'),cd=B.querySelector('[data-rf-cond="'+x.p.id+'"]');
