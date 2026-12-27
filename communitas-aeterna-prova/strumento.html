@@ -5399,7 +5399,7 @@ function g4Dirette(questo){
             '<a class="g4-dir-do" href="'+esc(se0.dona)+'" target="_blank" rel="noopener noreferrer">Donazione</a></div>':'');})()+'</section>';
     B.hidden=false;
     if(G4_SOLA){var cs=B.querySelector("#g4-dir-cs"),sola=G4_SOLA;
-      if(cs)cs.addEventListener("click",function(){if(navigator.share){navigator.share({title:nomeSe+" · Radio Felicitas",url:sola.link}).catch(function(){});return;}
+      if(cs)cs.addEventListener("click",function(){if(navigator.share){navigator.share({title:nomeSe+(typeof RF_ACCESA!=="undefined"&&RF_ACCESA?" · Radio Felicitas":""),url:sola.link}).catch(function(){});return;}
         if(navigator.clipboard)navigator.clipboard.writeText(sola.link).then(function(){cs.textContent="Copiato";setTimeout(function(){cs.textContent="Condividi";},1500);},function(){});});
       g4Pronto();}
     legare.forEach(function(x){var c=B.querySelector('.rf-sl[data-rf="'+x.p.id+'"]'),cd=B.querySelector('[data-rf-cond="'+x.p.id+'"]');
@@ -5701,6 +5701,10 @@ var RF_PRIMA=[/^13 notti sante/i]; /* le serie che stanno davanti alle altre, in
 var rfA=null,rfOra=null,rfFirme={},rfFirmeIl=0;
 /* Le puntate che escono insieme al sito: il file sta nella cartella radio/ e si ascolta senza passare dal deposito.
    Se la stessa puntata arriva anche dall'elenco, vale questa. */
+/* Interruttore del nome e della sezione «Radio Felicitas»: spento, la sezione in fondo al Lunario e il nome non compaiono;
+   le puntate delle serie restano dove sono (riquadro della serie, pagina e link di ogni puntata, voce nel giorno).
+   Per rimetterla: true qui e RADIO_ACCESA = True in .github/controlli/radio.py. */
+var RF_ACCESA=false;
 var RF_SITO=/*RF_SITO*/[
   {"id":"dee710c0-0b2e-4dc2-b6e1-dfc05007f151","titolo":"13 notti sante · notte 1","sottotitolo":"Il Matto · Capricorno","inizio_il":"2026-12-24T08:00:00+00:00","indirizzo":"radio/13-notti-sante-notte-1-2026-12-24.mp3"}
 ]/*RF_SITO*/;
@@ -5715,7 +5719,7 @@ function rfCopertina(serie){var c=RF_COPERTINE.filter(function(x){return new Reg
 var RF_DEEP=null;try{RF_DEEP=new URLSearchParams(location.search).get("puntata");if(!/^[0-9a-f-]{36}$/i.test(RF_DEEP||""))RF_DEEP=null;}catch(e){RF_DEEP=null;}
 function rfLink(p){return "https://app.felicitasmundi.com/radio/"+p.id+".html";}
 function rfCondividi(p,serie,b){
-  var t=(serie?serie+" · ":"")+(p.sopra||p.nome)+" · Radio Felicitas",u=rfLink(p);
+  var t=(serie?serie+" · ":"")+(p.sopra||p.nome)+(RF_ACCESA?" · Radio Felicitas":""),u=rfLink(p);
   if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
   if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){b.textContent="Copiato";setTimeout(function(){b.textContent="Condividi";},1500);},function(){});
 }
@@ -5873,7 +5877,7 @@ function rfTocca(p,serie){
     rfMisura();
     rfDisegna();
     if("mediaSession" in navigator){try{
-      navigator.mediaSession.metadata=new MediaMetadata({title:(p.sopra?p.sopra+" · ":"")+p.nome,artist:"Radio Felicitas",album:serie||"FelicitasMundi",artwork:[{src:"casa/nexus.png",sizes:"256x256",type:"image/png"}]});
+      navigator.mediaSession.metadata=new MediaMetadata({title:(p.sopra?p.sopra+" · ":"")+p.nome,artist:RF_ACCESA?"Radio Felicitas":"FelicitasMundi",album:serie||"FelicitasMundi",artwork:[{src:"casa/nexus.png",sizes:"256x256",type:"image/png"}]});
       navigator.mediaSession.setActionHandler("play",function(){a.play().catch(function(){});});
       navigator.mediaSession.setActionHandler("pause",function(){a.pause();});
       navigator.mediaSession.setActionHandler("seekbackward",function(){rfVai(rfT()-15);});
@@ -5919,14 +5923,14 @@ function rfPagina(x){
   if(!gia){
     /* la puntata di una serie porta alla pagina della serie: lì stanno le altre puntate, la prossima diretta e la prenotazione */
     var se=typeof g4Serie==="function"&&s.nome?g4Serie(s.nome):null,va=se&&se.chiave?'<a class="rf-va" href="strumento.html?v=giornale&serie='+encodeURIComponent(se.chiave)+'">'+esc(s.nome)+' ›</a>':'';
-    B.innerHTML='<div class="gz rf-gz"><section class="gz-lastra rf rf-pag" aria-label="Radio Felicitas"><div class="rf-su"><p class="gz-occ"><i></i>Radio Felicitas</p></div>'+
-      '<article class="rf-sl" data-rf="'+esc(p.id)+'"><button type="button" class="abx-cond rf-c">Condividi</button>'+rfVideoPosto(p.id)+'<img class="rf-cop" src="'+esc(rfCopertina(s.nome))+'" alt="'+esc(s.nome||"Radio Felicitas")+'">'+
+    B.innerHTML='<div class="gz rf-gz"><section class="gz-lastra rf rf-pag" aria-label="'+esc(RF_ACCESA?"Radio Felicitas":(s.nome||p.nome))+'">'+(RF_ACCESA?'<div class="rf-su"><p class="gz-occ"><i></i>Radio Felicitas</p></div>':'')+
+      '<article class="rf-sl" data-rf="'+esc(p.id)+'"><button type="button" class="abx-cond rf-c">Condividi</button>'+rfVideoPosto(p.id)+'<img class="rf-cop" src="'+esc(rfCopertina(s.nome))+'" alt="'+esc(s.nome||(RF_ACCESA?"Radio Felicitas":p.nome))+'">'+
       (s.nome?'<h3 class="rf-h">'+esc(s.nome)+'</h3>':'')+(p.sopra?'<p class="rf-k">'+esc(p.sopra)+'</p>':'')+'<h4 class="rf-n">'+esc(p.nome)+'</h4>'+(p.sotto?'<p class="rf-z">'+esc(p.sotto)+'</p>':'')+
       (q?'<p class="rf-q">'+esc(q)+(ha?'':' · ore '+esc(hhmm(p.quando)))+'</p>':'')+
       (ha?rfComandi(p):rfDa(p)+(oggi?'<a class="rf-b rf-entra" href="diretta.html?puntata='+encodeURIComponent(p.id)+'"><span>Entra in diretta ›</span></a>':''))+'</article>'+
-      '<div class="rf-giu">'+va+'<button type="button" class="rf-tutte">Radio Felicitas ›</button></div></section></div>';
+      '<div class="rf-giu">'+va+(RF_ACCESA?'<button type="button" class="rf-tutte">Radio Felicitas ›</button>':'')+'</div></section></div>';
     if(ha)rfLega(B.querySelector(".rf-sl"),p,s.nome);else{var cd=B.querySelector(".rf-c");cd.addEventListener("click",function(){rfCondividi(p,s.nome,cd);});}
-    B.querySelector(".rf-tutte").addEventListener("click",function(){rfEsci();vGiornale();});
+    var tu=B.querySelector(".rf-tutte");if(tu)tu.addEventListener("click",function(){rfEsci();vGiornale();});
     if(ha)rfFirma([p]);
   }
   rfDisegna();
@@ -5948,6 +5952,8 @@ function rfMostra(){
     var B=$("#g4-radio");if(vista!=="giornale"||!B)return;
     if(!l.length){B.innerHTML="";rfMostra.serie=[];return;}
     var serie=rfSerie(l),tutte=[],diChi={};
+    if(!RF_ACCESA){/* sezione spenta: resta l'ascolto dalla voce del giorno */
+      B.innerHTML="";serie.forEach(function(s){s.puntate.forEach(function(p){tutte.push(p);});});rfMostra.serie=serie;rfGiornata();rfDisegna();rfFirma(tutte);return;}
     var giorno=rfGiorno;
     B.innerHTML='<div class="gz rf-gz"><section class="gz-lastra rf" aria-label="Radio Felicitas"><p class="gz-occ"><i></i>Radio Felicitas</p>'+
       serie.map(function(s,n){
