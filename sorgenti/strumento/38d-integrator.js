@@ -85,7 +85,7 @@ function intGestionale(){
     emporio:'<span id="int-ge-tab" hidden></span><span id="int-ge-conf" hidden></span><span id="int-ge-ord" hidden></span><span id="int-ge-prod" hidden></span><span id="int-ge-cassa" hidden></span>'+abxCard("libro","oro","libro","Libro contabile",false),
     indice:'<span id="int-ge-voci" hidden></span><span id="int-ge-div" hidden></span><span id="int-ge-bz" hidden></span>'+abxCard("ob","etere","ob","Obiettivi",false)+(typeof gloCard==="function"?gloCard():'')};
   d.innerHTML='<div class="ig">'+
-    '<div class="ig-home"'+(INT.area?' hidden':'')+'><div class="ig-testa"><h2 class="ig-sez">Oggi</h2><button type="button" class="ig-piu" id="int-piu" aria-label="Gesti rapidi">'+intIc("piu")+'</button></div>'+
+    '<div class="ig-home"'+(INT.area?' hidden':'')+'>'+(typeof mieSu==="function"?mieSu():'')+'<div class="ig-testa"><h2 class="ig-sez">Oggi</h2><button type="button" class="ig-piu" id="int-piu" aria-label="Gesti rapidi">'+intIc("piu")+'</button></div>'+
       '<div class="ig-oggi" id="ig-oggi"><p class="ig-vuoto">Niente in attesa.</p></div>'+
       '<h2 class="ig-sez">Aree</h2><div class="ig-aree">'+IG_AREE.map(function(a){
         return '<button type="button" class="ig-ar" data-ig-area="'+a[0]+'" style="--k:var(--fm-'+a[1]+')"><span class="ig-ai">'+intIc(a[4])+'</span><b>'+a[2]+'</b><small>'+a[3]+'</small><em class="ig-bd" hidden></em></button>';}).join("")+'</div></div>'+
