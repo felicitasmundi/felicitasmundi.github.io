@@ -91,8 +91,10 @@ body.soglia .rapidi,body.soglia .dona-sala{display:none!important}
 .rapidi button.vuoto{border-style:dashed;color:var(--grigio);font-weight:500}
 .rapidi button.suona{background:var(--oro);color:var(--inchiostro);border-color:var(--oro)}
 /* 25/12 sera · Gab: «Fai con pausa stop play?» · «Posso impostare il volume?» → il tasto fa partire, mette in pausa e riprende; ■ accanto ferma e riporta all'inizio */
-.rapidi .rp{min-width:0;display:flex}
-.rapidi .rp>button{flex:1;min-width:0}
+.rapidi .rp{min-width:0;display:flex;flex-direction:column;gap:6px}
+.rapidi .rp>button{min-width:0}
+/* 27/12 · Gab: «hai messo sul jingle solo la pausa e non lo stop» → lo stop sta sotto il suo tasto, largo quanto lui, finché il suono è partito (anche in pausa) */
+.rapidi .rp>button.stop{min-height:46px;flex-direction:row;gap:8px;background:transparent;border:1.5px solid var(--avorio);color:var(--avorio);font-size:15px;font-weight:700;letter-spacing:.02em}
 .rapidi .rp small{white-space:nowrap}
 .suoni-ora{display:none;margin-top:8px;scroll-margin-bottom:260px}
 .coordina .suoni-ora{display:block}
@@ -963,7 +965,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
 #console .ps.suona{background:#D4AF6A;color:#0a1430;border-color:#D4AF6A}
 #console .ps small{font-size:12px;opacity:.75;font-weight:500}
 #console .ps.pausa{border-color:#D4AF6A;color:#D4AF6A}
-#console .ps .alt{position:absolute;bottom:6px;right:8px;font-size:17px;padding:6px 8px;cursor:pointer}
+#console .ps .alt{position:absolute;bottom:2px;right:2px;min-width:46px;min-height:46px;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer}
 #console .ps .cambia{position:absolute;top:6px;right:8px;font-size:13px;opacity:.7;background:none;border:0;color:inherit;padding:4px;cursor:pointer}
 #console .giu{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
 #console .giu label{font-size:15px;color:#A8A49B}#console input[type=range]{flex:1;min-width:140px;accent-color:#D4AF6A}
@@ -1033,7 +1035,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   /* 25/12 sera · ogni tasto: fermo → suona → in pausa → riprende; ■ ferma e riporta all'inizio. Lo stesso nei tre tasti in vista e nella console. */
   function mmss(t){ t=Math.max(0,Math.floor(t||0)); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); }
   function stato(i){ var x=suona[i]; return !x?'':(x.a.paused?'pausa':'suona'); }
-  function sotto(i){ var x=suona[i]; return !x?(attesa[i]||!(pad[i]&&pad[i].blob)?'…':'▶ tocca'):(x.a.paused?'▶ pausa ':'❚❚ ')+mmss(x.a.currentTime); }
+  function sotto(i){ var x=suona[i]; if(!x) return attesa[i]||!(pad[i]&&pad[i].blob)?'…':'▶ tocca'; var d=x.a.duration; return x.a.paused?'▶ riprendi '+mmss(x.a.currentTime):'❚❚ '+mmss(x.a.currentTime)+(isFinite(d)&&d>0?' / '+mmss(d):''); }
   function tocco(i){ var x=suona[i]; if(!pad[i]) return scegli(i); if(!pad[i].blob) return; if(!x) return suonaTasto(i); if(x.a.paused){ motore().then(function(){ return x.a.play(); }).then(disegna,function(e){ disegna(); dico(e); }); } else { x.a.pause(); disegna(); } }
   function disegna(){ var nome=function(x){ return x.nome.replace(/[<>&]/g,''); };
     $('cs-pad').innerHTML=pad.map(function(x,i){ return x?'<button type="button" class="ps '+stato(i)+'" data-i="'+i+'"><span>'+nome(x)+'</span><small data-t="'+i+'">'+sotto(i)+'</small><span class="cambia" data-c="'+i+'" role="button" aria-label="cambia il suono">✎</span>'+(suona[i]?'<span class="alt" data-s="'+i+'" role="button" aria-label="ferma">■</span>':'')+'</button>':'<button type="button" class="ps vuoto" data-c="'+i+'"><span>Tasto '+(i+1)+'</span><small>+ scegli un suono</small></button>'; }).join('');
@@ -1041,10 +1043,11 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     $('cs-pad').querySelectorAll('[data-s]').forEach(function(b){ b.addEventListener('click',function(ev){ ev.stopPropagation(); ferma(+b.getAttribute('data-s')); }); });
     $('cs-pad').querySelectorAll('.ps[data-i]').forEach(function(b){ b.onclick=function(){ tocco(+b.getAttribute('data-i')); }; });
     /* 25/12 · i primi tre tasti della console stanno anche in vista, sotto i nomi, per chi coordina: stessi suoni, nessun secondo sistema */
-    var rp=$('cs-rapidi'); if(rp){ rp.innerHTML=pad.slice(0,3).map(function(x,i){ return x?'<div class="rp"><button type="button" class="'+stato(i)+'" data-r="'+i+'"><span>'+nome(x)+'</span><small data-t="'+i+'">'+sotto(i)+'</small></button></div>':'<div class="rp"><button type="button" class="vuoto" data-r="'+i+'"><span>Suono '+(i+1)+'</span><small>+ scegli</small></button></div>'; }).join('');
-      rp.querySelectorAll('[data-r]').forEach(function(b){ b.onclick=function(){ tocco(+b.getAttribute('data-r')); }; }); }
+    var rp=$('cs-rapidi'); if(rp){ rp.innerHTML=pad.slice(0,3).map(function(x,i){ return x?'<div class="rp"><button type="button" class="'+stato(i)+'" data-r="'+i+'"><span>'+nome(x)+'</span><small data-t="'+i+'">'+sotto(i)+'</small></button>'+(suona[i]?'<button type="button" class="stop" data-s="'+i+'" aria-label="ferma e torna all\'inizio">■ stop</button>':'')+'</div>':'<div class="rp"><button type="button" class="vuoto" data-r="'+i+'"><span>Suono '+(i+1)+'</span><small>+ scegli</small></button></div>'; }).join('');
+      rp.querySelectorAll('[data-r]').forEach(function(b){ b.onclick=function(){ tocco(+b.getAttribute('data-r')); }; });
+      rp.querySelectorAll('[data-s]').forEach(function(b){ b.onclick=function(){ ferma(+b.getAttribute('data-s')); }; }); }
     /* i suoni partiti: una riga ciascuno con il tempo, pausa/riprendi e ferma */
-    var ora=$('cs-ora'); if(ora){ ora.innerHTML=Object.keys(suona).map(function(k){ var i=+k, x=suona[i], f=!x.a.paused; return pad[i]?'<div class="so"><b>'+nome(pad[i])+'</b><i data-o="'+i+'">'+mmss(x.a.currentTime)+'</i><button type="button" class="'+(f?'va':'')+'" data-p="'+i+'" aria-label="'+(f?'pausa':'riprendi')+'">'+(f?'❚❚':'▶')+'</button><button type="button" data-s="'+i+'" aria-label="ferma">■</button></div>':''; }).join('');
+    var ora=$('cs-ora'); if(ora){ ora.innerHTML=Object.keys(suona).map(function(k){ var i=+k, x=suona[i], f=!x.a.paused; return pad[i]&&i>=3?'<div class="so"><b>'+nome(pad[i])+'</b><i data-o="'+i+'">'+mmss(x.a.currentTime)+'</i><button type="button" class="'+(f?'va':'')+'" data-p="'+i+'" aria-label="'+(f?'pausa':'riprendi')+'">'+(f?'❚❚':'▶')+'</button><button type="button" data-s="'+i+'" aria-label="ferma">■</button></div>':''; }).join('');
       ora.querySelectorAll('[data-p]').forEach(function(b){ b.onclick=function(){ tocco(+b.getAttribute('data-p')); }; });
       ora.querySelectorAll('[data-s]').forEach(function(b){ b.onclick=function(){ ferma(+b.getAttribute('data-s')); }; }); } }
   setInterval(function(){ if(!Object.keys(suona).length) return; document.querySelectorAll('[data-t]').forEach(function(e){ var t=sotto(+e.getAttribute('data-t')); if(e.textContent!==t) e.textContent=t; });
