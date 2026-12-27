@@ -42,7 +42,9 @@ function argStato(n){var d=argD(n),t=argTesti(n);if(!t)return ["Manca il testo",
   return d.foto?["Testo e foto","ok"]:["Mancano le foto","att"];}
 function argChi(n){var l=intVisLiv(n);if(l==="ruolo"||l==="nucleo")return ["Privata","no"];
   if(l==="ospiti"&&(ARG.senza||argD(n).aperti>0))return ["Per tutti","ok"];return ["Solo iscritti","att"];}
-function argTeam(n){var g=intGruppo(n);return g?INT.gruppi[g].nome:"";}
+function argTeam(n){var g=intGruppo(n);return g?INT.gruppi[g].nome:"Senza team";}
+/* ogni team modifica le sue voci (SQL 458): il nucleo tutto, un ruolo le voci dei suoi team e quelle senza team; gli altri propongono */
+function argPosso(n){if(!intScrive())return false;if(io.nucleo)return true;var g=intGruppo(n);return !g||!!INT.gruppi[g].mio;}
 function argV(s){return s==null||s===""?'<span class="tp-v">—</span>':esc(String(s));}
 function argTrova(x){var q=ARG.q;if(!q)return true;var n=x.n;return (intTitolo(n)+" "+(argD(n).inizio||"")+" "+((INT.capi[n.capitolo_id]||{}).descrizione||"")).toLowerCase().indexOf(q)>=0;}
 function argNome(x){var n=x.n,u=fmMediaUrl(argD(n).immagine),fr=argInizio(n),l=argD(n).legami||0,st=argStato(n);
@@ -116,7 +118,7 @@ function argLegato(n){var L=ARG.leg[n.capitolo_id]||{},su=n.padre_id&&INT.nodi[n
     '<a class="ar-lk" href="strumento.html?voce='+encodeURIComponent(n.capitolo_id)+'">Come si legge in Coscienza ›</a></div>';}
 function argLegaLeg(){document.querySelectorAll("#arg [data-arg-vai]").forEach(function(b){b.onclick=function(){argVai(b.getAttribute("data-arg-vai"));};});}
 function argDentro(n){
-  var v=INT.capi[n.capitolo_id]||{},scrive=intScrive(),c=argChi(n),fig=intFigli(n.id).filter(function(x){return x.tipo!=="voce";});
+  var v=INT.capi[n.capitolo_id]||{},scrive=argPosso(n),c=argChi(n),fig=intFigli(n.id).filter(function(x){return x.tipo!=="voce";});
   var h='<div class="tp-tel"><p><span>Team</span>'+argV(argTeam(n))+'</p><p><span>Chi lo vede</span>'+c[0]+'</p></div>'+
     (v.descrizione?'<p class="ar-desc">'+esc(v.descrizione)+'</p>':'')+
     '<div class="tp-az">'+(scrive?'<button type="button" class="tp-b" data-arg="testo" aria-expanded="'+(ARG.cosa==="testo")+'">+ Aggiungi testo</button>'+
@@ -148,7 +150,7 @@ function argEs(t){var e=$("#arg-es");if(e)e.textContent=t||"";}
 function argDopo(id,testo){ARG.cosa=null;ARG.testo=testo||ARG.testo;ARG.dati=null;delete ARG.leg[(INT.nodi[id]||{}).capitolo_id];
   INT.nodi=null;INT.card={};intCarica().then(function(){var n=INT.nodi&&INT.nodi[id];return n?intCaricaCard(n):null;}).then(function(){if(INT.nodi&&INT.nodi[id]){ARG.aperta=id;if(ARG.testo==="ultimo"){var f=intFigli(id).filter(function(x){return x.tipo!=="voce";});ARG.testo=f.length?f[f.length-1].id:null;}}argDisegna();});}
 function argLega(n){
-  var b=$("#arg"),scrive=intScrive();if(!b)return;intFirma(b);argLegaLeg();
+  var b=$("#arg"),scrive=argPosso(n);if(!b)return;intFirma(b);argLegaLeg();
   b.querySelectorAll("[data-arg]").forEach(function(x){x.onclick=function(){var k=x.getAttribute("data-arg");
     if(k==="sposta"){INT.dopo=null;intSpostaIn(n);return;}
     ARG.cosa=ARG.cosa===k?null:k;argTab();var a=$("#arg-ta")||$("#arg-nome");if(a&&ARG.cosa)a.focus();};});
@@ -181,7 +183,8 @@ function argManca(e){return e&&(e.code==="PGRST202"||e.code==="42883")?"Questa p
 /* «+ Aggiungi argomento»: nome e dove va; nasce vuoto e si apre subito, pronto per il primo testo */
 function argNuovo(){
   var q=$("#arg-nuovo-qui");if(!q)return;if(ARG.cosa!=="nuovo"||!intScrive()){q.innerHTML="";return;}
-  var dove=[];intFigli("").filter(function(p){return p.tipo==="parte";}).forEach(function(p){dove.push({n:p,lv:0});argVoci(p,1,dove);});
+  var dove=[];intFigli("").filter(function(p){return p.tipo==="parte";}).forEach(function(p){dove.push({n:p,lv:0});argVoci(p,1,dove);});dove=dove.filter(function(x){return argPosso(x.n);});
+  if(!dove.length){q.innerHTML='<p class="ar-desc">Qui aggiunge il team che segue la voce: nelle voci dei tuoi team trovi «+ Aggiungi testo».</p>';return;}
   var qui=ARG.aperta&&INT.nodi[ARG.aperta]?ARG.aperta:(dove[0]||{n:{}}).n.id,bz=tbBozza("arg-nuovo");
   q.innerHTML='<div class="ar-mod ar-nuovo"><label>Nome dell\'argomento<input type="text" id="arg-n-nome" maxlength="200" value="'+esc(bz)+'"></label>'+
     '<label>Dove va<select id="arg-n-dove">'+dove.map(function(x){return '<option value="'+x.n.id+'"'+(x.n.id===qui?' selected':'')+'>'+new Array(x.lv+1).join("— ")+esc(intTitolo(x.n))+'</option>';}).join("")+'</select></label>'+
