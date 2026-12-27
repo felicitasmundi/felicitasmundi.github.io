@@ -4690,6 +4690,11 @@ function gzParole(h,usate){
   return h;
 }
 function gzLeggiParole(){
+  /* 27/12/2026 · SQL 460: le parole del Lunario stanno nel glossario unico (38o), che le segna in ogni testo; questo elenco resta per quando il glossario non risponde */
+  if(typeof gloCarica==="function"){GZ_PAROLE=GZ_PAROLE||[];return gloCarica().then(function(){if(GLO.lista&&GLO.lista.length)return;GZ_PAROLE=null;return gzLeggiParoleVecchie();});}
+  return gzLeggiParoleVecchie();
+}
+function gzLeggiParoleVecchie(){
   if(GZ_PAROLE||!db)return Promise.resolve();
   return db.from("giornale_parole").select("parola,link").then(function(r){
     GZ_PAROLE=(r&&!r.error&&r.data||[]).filter(function(w){return w&&w.parola;}).sort(function(a,b){return b.parola.length-a.parola.length;});
@@ -7392,7 +7397,7 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 "#abx-foglio{position:fixed;top:0;left:0;right:0;bottom:0;z-index:9;background:rgba(5,11,31,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:8vh;box-sizing:border-box}"+
 "#abx-foglio .abx-fo-in{width:100%;max-width:640px;margin-top:auto;flex:none;box-sizing:border-box;border-radius:28px 28px 0 0;padding:16px 18px calc(24px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,#1a2148,#0f1a40);border-color:color-mix(in srgb,var(--k) 45%,transparent);color:#F5F0E6;font-family:'DM Sans',system-ui,sans-serif}"+
 "#abx-foglio h2{margin:8px 0 12px;font:600 32px/1.05 'Cormorant Garamond',serif;color:var(--k)}"+
-".abx-torna{background:none;border:0;color:#f3dca6;font:inherit;font-size:17px;cursor:pointer;padding:6px 0}"+
+".abx-torna{background:none;border:0;color:#f3dca6;font:inherit;font-size:18px;min-height:44px;cursor:pointer;padding:6px 0}"+
 ".ge-pag{margin-bottom:12px}.ge-testa .abx-torna{display:block;margin:0 0 4px}.ge-testa h1{font-size:40px;line-height:1.05}"+
 ".abx-t{font-size:18px;line-height:1.45;margin:0 0 10px}"+
 ".abx-oro{min-height:48px;padding:0 22px;border-radius:16px;border:0;background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430;font:inherit;font-weight:600;font-size:17px;cursor:pointer}"+
@@ -7631,9 +7636,9 @@ function intGestionale(){
       abxCard("ct","acqua","ct","Contatti",false)+'<span id="int-ge-iscr" hidden></span>',
     comunicare:(possoDiretta()?rdCard():'')+'<button type="button" class="abx-cd" data-int="agenda"><b>Agenda</b></button><span id="int-ge-nl" hidden></span>',
     emporio:'<span id="int-ge-tab" hidden></span><span id="int-ge-conf" hidden></span><span id="int-ge-ord" hidden></span><span id="int-ge-prod" hidden></span><span id="int-ge-cassa" hidden></span>'+abxCard("libro","oro","libro","Libro contabile",false),
-    indice:'<span id="int-ge-voci" hidden></span><span id="int-ge-div" hidden></span><span id="int-ge-bz" hidden></span>'+abxCard("ob","etere","ob","Obiettivi",false)};
+    indice:'<span id="int-ge-voci" hidden></span><span id="int-ge-div" hidden></span><span id="int-ge-bz" hidden></span>'+abxCard("ob","etere","ob","Obiettivi",false)+(typeof gloCard==="function"?gloCard():'')};
   d.innerHTML='<div class="ig">'+
-    '<div class="ig-home"'+(INT.area?' hidden':'')+'><div class="ig-testa"><h2 class="ig-sez">Oggi</h2><button type="button" class="ig-piu" id="int-piu" aria-label="Gesti rapidi">'+intIc("piu")+'</button></div>'+
+    '<div class="ig-home"'+(INT.area?' hidden':'')+'>'+(typeof mieSu==="function"?mieSu():'')+'<div class="ig-testa"><h2 class="ig-sez">Oggi</h2><button type="button" class="ig-piu" id="int-piu" aria-label="Gesti rapidi">'+intIc("piu")+'</button></div>'+
       '<div class="ig-oggi" id="ig-oggi"><p class="ig-vuoto">Niente in attesa.</p></div>'+
       '<h2 class="ig-sez">Aree</h2><div class="ig-aree">'+IG_AREE.map(function(a){
         return '<button type="button" class="ig-ar" data-ig-area="'+a[0]+'" style="--k:var(--fm-'+a[1]+')"><span class="ig-ai">'+intIc(a[4])+'</span><b>'+a[2]+'</b><small>'+a[3]+'</small><em class="ig-bd" hidden></em></button>';}).join("")+'</div></div>'+
@@ -9380,6 +9385,338 @@ function argNuovo(){
       INT.nodi=null;ARG.dati=null;intCarica().then(function(){ARG.cosa=null;argDisegna();if(INT.nodi&&INT.nodi[id])argApri(id);});}).then(null,
       function(e){s.disabled=false;es((navigator.onLine===false?"Sei senza rete. ":"Non salvato: "+errore(e)+" ")+"Il nome resta qui: riprova.");});};
 }
+/* ═══ GLOSSARIO · un solo elenco di termini per tutta la piattaforma · 27/12/2026 · SQL 460 ═══
+   Gab 27/12: «un termine in un articolo porti alla sua spiegazione presa da un libro».
+   Un elenco solo (integrator_indice › termini, letto con fm_glossario) al posto di tre: le parole del Lunario, l'Indice analitico
+   e l'elenco a mano dell'anteprima. La definizione non si scrive: è la risposta del libro che sta già nel Cervello (una card).
+   Se nessun libro del Cervello spiega il termine: una citazione breve da un'altra fonte (altri libri, Treccani, PubMed, enti ufficiali),
+   salvata nel database con autore, fonte, collegamento, licenza e giorno di lettura. Mai Wikipedia, giornali, siti generici.
+   Due parti:
+   1. chi legge: i termini si toccano dove c'è un testo (articoli, voci, argomenti, schede) e aprono la risposta sotto il capoverso;
+   2. chi lavora: Integrator › Gestionale › Indice › «Glossario», in tabella con lo stampo unico (tbDisegna, 38n).
+   Per far toccare i termini in una pagina nuova basta mettere data-glo-testo sul contenitore del testo. */
+var GLO={lista:null,card:{},libri:{},re:null,per:{},carico:null,aperta:null,cosa:null,gr:{},q:"",trovati:null};
+var GLO_DOVE=".gz-t,#cl-righe p,.ar-testi p,.ar-desc,.io-corpo .abx-t,.pd-bio p,[data-glo-testo] p,p[data-glo-testo]";
+function gloForme(t){return [t.termine].concat(t.varianti||[]).map(function(x){return String(x||"").trim();}).filter(Boolean);}
+/* un termine si tocca se chi legge può aprire qualcosa: la risposta del libro (card che può leggere) oppure un link */
+function gloHa(t){return !!((t.riga_id&&GLO.card[t.riga_id])||(t.citazione&&t.fonte_nome));}
+function gloApre(t){return gloHa(t)||!!t.link;}
+function gloCarica(){
+  if(GLO.carico)return GLO.carico;
+  if(!db){GLO.lista=[];return Promise.resolve();}
+  var dati=function(r){return (r&&!r.error&&r.data)||[];},no=function(){return [];};
+  GLO.carico=db.rpc("fm_glossario").then(function(r){GLO.senza=!!(r&&r.error);return dati(r);},function(){GLO.senza=true;return [];}).then(function(l){
+    GLO.lista=l;var ids=l.map(function(t){return t.riga_id;}).filter(function(x,i,a){return x&&a.indexOf(x)===i;});
+    if(!ids.length)return;
+    return db.from("cervello_righe").select("id,testo,capitolo_id").in("id",ids).then(dati,no).then(function(c){
+      c.forEach(function(x){GLO.card[x.id]=x;});
+      var cap=c.map(function(x){return x.capitolo_id;}).filter(function(x,i,a){return x&&a.indexOf(x)===i;});
+      if(!cap.length)return;
+      return db.from("cervello_capitoli").select("id,titolo,descrizione").in("id",cap).then(dati,no).then(function(v){v.forEach(function(x){GLO.libri[x.id]=x;});});});
+  }).then(function(){gloPrepara();gloSegna(document);},function(){GLO.lista=GLO.lista||[];});
+  return GLO.carico;
+}
+function gloRicarica(){GLO.carico=null;GLO.lista=null;GLO.card={};GLO.libri={};return gloCarica();}
+/* una sola ricerca per tutte le forme, le più lunghe per prime («oli essenziali» prima di «oli») */
+function gloPrepara(){
+  GLO.per={};var f=[];
+  (GLO.lista||[]).forEach(function(t){if(!gloApre(t)||(!t.confermato&&!gloLavora()))return;gloForme(t).forEach(function(x){var k=x.toLowerCase();if(!GLO.per[k]){GLO.per[k]=t;f.push(x);}});});
+  f.sort(function(a,b){return b.length-a.length;});
+  GLO.re=f.length?new RegExp("(^|[^\\p{L}\\p{N}])("+f.map(function(x){return x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}).join("|")+")(?![\\p{L}\\p{N}])","giu"):null;
+}
+function gloLavora(){return typeof intScrive==="function"&&intScrive();}
+/* segna i termini nei testi: la prima volta che compaiono in ogni testo (articolo, voce, argomento) */
+function gloSegna(radice){
+  if(!GLO.re||!radice||!radice.querySelectorAll)return;
+  var l=[];if(radice.matches&&radice.matches(GLO_DOVE))l.push(radice);radice.querySelectorAll(GLO_DOVE).forEach(function(e){l.push(e);});
+  l.forEach(function(e){
+    if(e.getAttribute("data-glo")==="1"||e.closest(".glo-box,.ar-mod,[contenteditable]"))return;e.setAttribute("data-glo","1");
+    var amb=e.closest("[data-glo-ambito],article,#cl-righe,.ar-testi,.io-corpo")||e.parentNode||e;amb.gloUsate=amb.gloUsate||{};
+    var w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT,null),nodi=[],n;
+    while((n=w.nextNode())){if(!n.parentNode.closest("a,button,input,textarea,select,.glo-p"))nodi.push(n);}
+    nodi.forEach(function(nodo){
+      var s=nodo.nodeValue,fr=null,da=0,m;GLO.re.lastIndex=0;
+      while((m=GLO.re.exec(s))){
+        var t=GLO.per[m[2].toLowerCase()];if(!t||amb.gloUsate[t.id]){continue;}amb.gloUsate[t.id]=1;
+        fr=fr||document.createDocumentFragment();var i=m.index+m[1].length;
+        fr.appendChild(document.createTextNode(s.slice(da,i)));
+        var b;if(gloHa(t)){b=document.createElement("button");b.type="button";b.className="glo-p";b.setAttribute("data-glo-t",t.id);b.setAttribute("aria-expanded","false");}
+        else{b=document.createElement("a");b.className="glo-p glo-l";b.href=t.link;if(/^https?:/.test(t.link)){b.target="_blank";b.rel="noopener";}}
+        b.textContent=m[2];fr.appendChild(b);da=i+m[2].length;}
+      if(fr){fr.appendChild(document.createTextNode(s.slice(da)));nodo.parentNode.replaceChild(fr,nodo);}});});
+}
+/* la risposta: prima riga della card = la domanda, il resto = la risposta; sotto, il libro da cui viene */
+function gloRisposta(t,tutta){
+  var c=GLO.card[t.riga_id];if(!c)return gloCitazione(t);var pr=String(c.testo||"").split(/\n\s*\n/).map(function(x){return x.trim();}).filter(Boolean),dom=pr.shift()||t.termine,lb=GLO.libri[c.capitolo_id];
+  var lungo=pr.join(" ").length>700&&!tutta;if(lungo){var tot=0;pr=pr.filter(function(x){tot+=x.length;return tot<=700||tot===x.length;});}
+  return '<p class="glo-dom">'+esc(dom)+'</p>'+pr.map(function(x){return '<p class="glo-ris">'+esc(x)+'</p>';}).join("")+
+    (lungo?'<button type="button" class="glo-b" data-glo-tutta="'+esc(t.id)+'">Leggi tutta la risposta</button>':'')+
+    (lb?'<p class="glo-fonte">Dal libro <b>'+esc(lb.titolo)+'</b></p><a class="glo-b" href="strumento.html?voce='+encodeURIComponent(lb.id)+'">Apri il libro ›</a>':'');
+}
+/* la citazione da una fonte esterna: frase breve tra virgolette, poi chi l'ha scritta, dove, e il tasto per continuare a leggere lì */
+function gloCitazione(t){
+  if(!t.citazione||!t.fonte_nome)return "";var q=String(t.citazione).trim().replace(/^[«"“]+|[»"”]+$/g,""),d=t.fonte_letta_il?new Date(t.fonte_letta_il+"T12:00:00").toLocaleDateString("it-IT",{day:"numeric",month:"long",year:"numeric"}):"";
+  return '<blockquote class="glo-ris glo-cit">«'+esc(q)+'»</blockquote><p class="glo-fonte">'+(GLO_TIPI[t.fonte_tipo]?GLO_TIPI[t.fonte_tipo][0]:"Fonte")+': <b>'+esc(t.fonte_nome)+'</b>'+(t.fonte_autore?', '+esc(t.fonte_autore):'')+(d?' · letta il '+esc(d):'')+'</p>'+
+    (t.fonte_link?'<a class="glo-b" href="'+esc(t.fonte_link)+'" target="_blank" rel="noopener">Continua a leggere nella fonte ›</a>':'');
+}
+function gloChiudi(){var b=document.querySelector(".glo-box");if(b)b.remove();document.querySelectorAll('.glo-p[aria-expanded="true"]').forEach(function(x){x.setAttribute("aria-expanded","false");});}
+function gloApri(btn){
+  var t=(GLO.lista||[]).filter(function(x){return x.id===btn.getAttribute("data-glo-t");})[0],era=btn.getAttribute("aria-expanded")==="true";gloChiudi();if(!t||era)return;
+  var blocco=btn.closest("p,li,blockquote")||btn,box=document.createElement("div");box.className="glo-box";box.setAttribute("role","note");box.setAttribute("data-glo","1");
+  box.innerHTML='<div class="glo-testa"><b>'+esc(btn.textContent||t.termine)+'</b><button type="button" class="glo-x" aria-label="Chiudi">×</button></div><div class="glo-dentro">'+gloRisposta(t)+'</div>';
+  blocco.insertAdjacentElement("afterend",box);btn.setAttribute("aria-expanded","true");
+  box.querySelector(".glo-x").onclick=gloChiudi;
+  var r=box.getBoundingClientRect();if(r.bottom>window.innerHeight)box.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+document.addEventListener("click",function(ev){
+  var p=ev.target.closest&&ev.target.closest("button.glo-p");if(p){ev.preventDefault();ev.stopPropagation();gloApri(p);return;}
+  var tu=ev.target.closest&&ev.target.closest("[data-glo-tutta]");
+  if(tu){var t=(GLO.lista||[]).filter(function(x){return x.id===tu.getAttribute("data-glo-tutta");})[0],d=tu.closest(".glo-dentro");if(t&&d)d.innerHTML=gloRisposta(t,true);return;}
+  var a=ev.target.closest&&ev.target.closest("[data-glo-apri]");if(a)gloTabella();
+},true);
+/* i testi arrivano dopo, a pezzi: ogni volta che la pagina cambia si guardano solo i pezzi nuovi */
+(function(){var coda=null;
+  var oss=new MutationObserver(function(ml){if(!GLO.re)return;if(coda)return;coda=setTimeout(function(){coda=null;gloSegna(document);},120);});
+  var via=function(){oss.observe(document.body,{childList:true,subtree:true});
+    /* prima il contenuto: il glossario si legge dopo che la pagina ha mostrato ciò che è stato chiesto */
+    setTimeout(gloCarica,1500);};
+  if(document.body)via();else document.addEventListener("DOMContentLoaded",via);
+})();
+
+/* ── la tabella del Glossario, per chi lavora ── */
+/* la tessera compare solo se il glossario risponde (prima della SQL 460 non c'è) */
+function gloCard(){if(typeof intPuo!=="function"||!intPuo())return '';
+  gloCarica().then(function(){var e=$("#int-ge-glo");if(e&&!GLO.senza)e.outerHTML='<button type="button" class="abx-cd" data-glo-apri="1" style="--k:var(--fm-etere)"><span class="abx-su"><span class="abx-fr" aria-hidden="true">›</span></span><b>Glossario</b></button>';});
+  return '<span id="int-ge-glo" hidden></span>';}
+var GLO_TIPI={libro:["Libro","un libro"],enciclopedia:["Enciclopedia","un'enciclopedia"],studio:["Studio","uno studio"],ente:["Ente ufficiale","un ente ufficiale"],testimonianza:["Testimonianza","una testimonianza"]};
+function gloStato(t){
+  if(t.riga_id)return t.confermato?["Dal libro","ok","libro"]:["Da confermare","att","conf"];
+  if(t.citazione&&t.fonte_nome)return t.confermato?[GLO_TIPI[t.fonte_tipo]?"Da "+GLO_TIPI[t.fonte_tipo][1]:"Da una fonte","ok","libro"]:["Da confermare","att","conf"];
+  if(t.link)return ["Apre un link","ok","altri"];
+  if(t.spiega)return ["Nota a mano","att","altri"];
+  return ["Senza spiegazione","no","senza"];
+}
+function gloLibro(t){var c=GLO.card[t.riga_id],lb=c&&GLO.libri[c.capitolo_id];return lb?lb.titolo:(t.citazione&&t.fonte_nome?t.fonte_nome:"");}
+function gloTabella(){
+  abxFoglio("Glossario",'<div id="glo" class="arg glo-tab"><div class="io-cerca"><input type="search" class="int-cerca" id="glo-q" placeholder="Cerca un termine"></div>'+
+    (gloLavora()?'<div class="glo-nuovo"><input type="text" id="glo-n" maxlength="160" placeholder="Termine nuovo" aria-label="Termine nuovo"><button type="button" class="tp-b" id="glo-n-ok">Aggiungi</button></div>':'')+
+    '<p class="tp-es" id="glo-es" aria-live="polite"></p><div id="glo-t"><p class="nota">Un momento…</p></div></div>',"etere");
+  GLO.aperta=null;GLO.cosa=null;GLO.q="";
+  var q=$("#glo-q");q.oninput=function(){GLO.q=q.value.trim().toLowerCase();gloDisegna();};
+  var n=$("#glo-n");if(n){var agg=function(){var v=n.value.trim();if(!v)return;gloEs("");
+      db.from("integrator_indice").insert({tipo:"termini",termine:v,origine:"indice"}).then(function(r){
+        if(r&&r.error){gloEs(r.error.code==="23505"?"C'è già.":errore(r.error));return;}n.value="";gloRicarica().then(gloDisegna);},function(e){gloEs(errore(e));});};
+    $("#glo-n-ok").onclick=agg;n.onkeydown=function(ev){if(ev.key==="Enter"){ev.preventDefault();agg();}};}
+  gloRicarica().then(gloDisegna);
+}
+function gloEs(t){var e=$("#glo-es");if(e)e.textContent=t||"";}
+function gloDisegna(){
+  var b=$("#glo-t");if(!b)return;
+  var ord=[["conf","Da confermare"],["senza","Senza spiegazione"],["libro","Con la spiegazione"],["altri","Altri termini"]];
+  var l=(GLO.lista||[]).filter(function(t){return !GLO.q||(gloForme(t).join(" ")+" "+gloLibro(t)).toLowerCase().indexOf(GLO.q)>=0;});
+  tbDisegna(b,{colonne:[
+      {t:"Termine",v:function(t){var s=gloStato(t),f=(t.varianti||[]).join(", ");return '<span class="ar-tx"><span class="ar-n">'+esc(t.termine)+'</span>'+(f?'<span class="ar-fr">anche: '+esc(f)+'</span>':'')+
+        '<span class="ar-sotto"><span class="tp-st '+s[1]+'">'+s[0]+'</span></span></span>';}},
+      {t:"Libro o fonte",x:1,v:function(t){return gloLibro(t)?esc(gloLibro(t)):'<span class="tp-v">—</span>';}}],
+    gruppi:ord.map(function(g){return {k:g[0],nome:g[1],righe:l.filter(function(t){return gloStato(t)[2]===g[0];})};}),
+    chiave:function(t){return t.id;},aperta:GLO.aperta,vuoto:GLO.q?"Nessun termine con queste parole":"Ancora nessun termine",
+    gruppoAperto:function(k){return !!GLO.q||!!GLO.gr[k];},dentro:gloDentro,
+    suGruppo:function(k){GLO.gr[k]=!GLO.gr[k];gloDisegna();},
+    suRiga:function(k){GLO.aperta=GLO.aperta===k?null:k;GLO.cosa=null;GLO.trovati=null;gloDisegna();}});
+  var t=GLO.aperta&&(GLO.lista||[]).filter(function(x){return x.id===GLO.aperta;})[0];if(t&&$("#glo .tp-sotto"))gloLega(t);
+}
+function gloDentro(t){
+  var sc=gloLavora(),h='<div class="glo-dentro" data-glo="1">'+(gloHa(t)?gloRisposta(t,true):
+    t.riga_id?'<p class="ar-desc">La risposta è in una card che qui non si può leggere.</p>':
+    '<p class="ar-desc ar-manca">Nessun libro e nessuna fonte spiegano ancora questo termine.</p>')+
+    (t.spiega?'<p class="glo-fonte">Nota: '+esc(t.spiega)+'</p>':'')+(t.link?'<p class="glo-fonte">Link: '+esc(t.link)+'</p>':'')+'</div>';
+  if(!sc)return h;
+  h+='<div class="tp-az">'+((t.riga_id||(t.citazione&&t.fonte_nome))&&!t.confermato?'<button type="button" class="tp-b" data-glo-fa="ok">Conferma</button>':'')+
+    '<button type="button" class="tp-b sec" data-glo-fa="cerca" aria-expanded="'+(GLO.cosa==="cerca")+'">'+(t.riga_id?'Cambia la risposta':'Scegli la risposta')+'</button>'+
+    '<button type="button" class="tp-b sec" data-glo-fa="fonte" aria-expanded="'+(GLO.cosa==="fonte")+'">'+(t.fonte_nome?'Cambia la fonte':'Cita una fonte')+'</button>'+
+    '<button type="button" class="tp-b sec" data-glo-fa="mod" aria-expanded="'+(GLO.cosa==="mod")+'">Modifica</button>'+
+    '<button type="button" class="tp-b sec" data-glo-fa="via" aria-expanded="'+(GLO.cosa==="via")+'">Togli</button></div>';
+  if(GLO.cosa==="cerca")h+='<div class="ar-mod"><label>Cerca nei libri e nelle voci la risposta giusta<input type="search" id="glo-c" value="'+esc(GLO.cq||t.termine)+'"></label>'+
+    '<div class="tp-az"><button type="button" class="tp-b" id="glo-c-ok">Cerca</button>'+(t.riga_id?'<button type="button" class="tp-b sec" data-glo-fa="stacca">Stacca la risposta</button>':'')+'</div>'+
+    '<div id="glo-c-l">'+(GLO.trovati?(GLO.trovati.length?GLO.trovati.map(function(x){return '<button type="button" class="glo-tr" data-glo-riga="'+esc(x.riga_id)+'"><b>'+esc(x.voce)+'</b><span>'+esc(String(x.frammento||"").replace(/\n+/g," · "))+'</span></button>';}).join(""):'<p class="nota">Niente trovato.</p>'):'')+'</div></div>';
+  if(GLO.cosa==="mod")h+='<div class="ar-mod"><label>Termine<input type="text" id="glo-m-t" maxlength="160" value="'+esc(t.termine)+'"></label>'+
+    '<label>Altre forme della stessa parola, divise da una virgola<input type="text" id="glo-m-v" value="'+esc((t.varianti||[]).join(", "))+'"></label>'+
+    '<label>Link (solo se il termine apre una pagina)<input type="url" id="glo-m-l" maxlength="500" value="'+esc(t.link||"")+'"></label>'+
+    '<div class="tp-az"><button type="button" class="tp-b" id="glo-m-ok">Salva</button><button type="button" class="tp-b sec" data-glo-fa="mod">Annulla</button></div></div>';
+  if(GLO.cosa==="fonte")h+='<div class="ar-mod"><p class="ar-desc">Libri, Treccani, PubMed, università, enti ufficiali, riviste scientifiche. Una frase breve, copiata com\'è dalla fonte.</p>'+
+    '<label>La frase citata<textarea id="glo-f-c" rows="4" maxlength="600">'+esc(t.citazione||"")+'</textarea></label>'+
+    '<label>Che cos\'è<select id="glo-f-t">'+Object.keys(GLO_TIPI).map(function(k){return '<option value="'+k+'"'+((t.fonte_tipo||"libro")===k?' selected':'')+'>'+GLO_TIPI[k][0]+'</option>';}).join("")+'</select></label>'+
+    '<label>Fonte (titolo del libro o nome dell\'opera)<input type="text" id="glo-f-n" maxlength="200" value="'+esc(t.fonte_nome||"")+'"></label>'+
+    '<label>Autore<input type="text" id="glo-f-a" maxlength="200" value="'+esc(t.fonte_autore||"")+'"></label>'+
+    '<label>Collegamento<input type="url" id="glo-f-l" maxlength="500" placeholder="https://" value="'+esc(t.fonte_link||"")+'"></label>'+
+    '<label>Licenza (se il testo è libero, scrivi quale)<input type="text" id="glo-f-z" maxlength="200" value="'+esc(t.fonte_licenza||"")+'"></label>'+
+    '<div class="tp-az"><button type="button" class="tp-b" id="glo-f-ok">Salva</button><button type="button" class="tp-b sec" data-glo-fa="fonte">Annulla</button>'+
+    (t.fonte_nome?'<button type="button" class="tp-b sec" data-glo-fa="via-fonte">Togli la fonte</button>':'')+'</div></div>';
+  if(GLO.cosa==="via")h+='<div class="ar-mod"><p class="ar-desc">Togliere «'+esc(t.termine)+'» dal glossario? La risposta nel libro resta dov\'è.</p>'+
+    '<div class="tp-az"><button type="button" class="tp-b" id="glo-via-ok">Sì, togli</button><button type="button" class="tp-b sec" data-glo-fa="via">Annulla</button></div></div>';
+  return h;
+}
+function gloLega(t){
+  var b=$("#glo .tp-sotto");if(!b)return;
+  var cambia=function(v,btn){if(btn)btn.disabled=true;gloEs("");
+    return db.from("integrator_indice").update(v).eq("id",t.id).select("id").then(function(r){if(btn)btn.disabled=false;
+      if(!r||r.error||!(r.data||[]).length){gloEs(r&&r.error?(r.error.code==="23505"?"C'è già un termine con questo nome.":errore(r.error)):"Non è stato salvato: riprova.");return;}
+      GLO.cosa=null;GLO.trovati=null;return gloRicarica().then(gloDisegna);},function(e){if(btn)btn.disabled=false;gloEs(errore(e));});};
+  b.querySelectorAll("[data-glo-fa]").forEach(function(x){x.onclick=function(){var k=x.getAttribute("data-glo-fa");
+    if(k==="ok"){cambia({confermato:true},x);return;}
+    if(k==="via-fonte"){cambia({citazione:null,fonte_nome:null,fonte_tipo:null,fonte_autore:null,fonte_link:null,fonte_letta_il:null,fonte_licenza:null,confermato:!!t.riga_id&&t.confermato},x);return;}
+    if(k==="stacca"){cambia({riga_id:null,confermato:false,origine:"da spiegare"},x);return;}
+    GLO.cosa=GLO.cosa===k?null:k;GLO.trovati=null;GLO.cq="";gloDisegna();var f=$("#glo-c")||$("#glo-m-t")||$("#glo-f-c");if(f&&GLO.cosa)f.focus();};});
+  var c=$("#glo-c-ok");if(c){var cerca=function(){var v=$("#glo-c").value.trim();if(!v)return;GLO.cq=v;c.disabled=true;
+      db.rpc("fm_cervello_cerca_parole",{p_testo:v,p_elemento:null,p_ambito:null,p_quanti:40}).then(function(r){
+        GLO.trovati=((r&&!r.error&&r.data)||[]).filter(function(x){return x.riga_id;}).slice(0,12);gloDisegna();},function(){GLO.trovati=[];gloDisegna();});};
+    c.onclick=cerca;$("#glo-c").onkeydown=function(ev){if(ev.key==="Enter"){ev.preventDefault();cerca();}};}
+  b.querySelectorAll("[data-glo-riga]").forEach(function(x){x.onclick=function(){cambia({riga_id:x.getAttribute("data-glo-riga"),confermato:true,origine:"libri"},x);};});
+  var m=$("#glo-m-ok");if(m)m.onclick=function(){var n=$("#glo-m-t").value.trim(),l=$("#glo-m-l").value.trim();if(!n){gloEs("Scrivi il termine.");return;}
+    if(l&&!/^(https:\/\/|strumento\.html|\/)/.test(l)){gloEs("Il link deve cominciare con https://");return;}
+    cambia({termine:n,varianti:$("#glo-m-v").value.split(",").map(function(s){return s.trim();}).filter(function(s,i,a){return s&&s.toLowerCase()!==n.toLowerCase()&&a.indexOf(s)===i;}),link:l||null},m);};
+  var fo=$("#glo-f-ok");if(fo)fo.onclick=function(){var c=$("#glo-f-c").value.trim(),n=$("#glo-f-n").value.trim(),l=$("#glo-f-l").value.trim();
+    if(!c||!n){gloEs("Servono la frase e il nome della fonte.");return;}
+    if(l&&!/^https:\/\//.test(l)){gloEs("Il collegamento deve cominciare con https://");return;}
+    if(/wikipedia\.org/i.test(l)||/wikipedia/i.test(n)){gloEs("Wikipedia non si usa come fonte.");return;}
+    cambia({citazione:c,fonte_nome:n,fonte_tipo:$("#glo-f-t").value,fonte_autore:$("#glo-f-a").value.trim()||null,fonte_link:l||null,fonte_licenza:$("#glo-f-z").value.trim()||null,
+      fonte_letta_il:(c===t.citazione&&t.fonte_letta_il)||new Date().toISOString().slice(0,10),origine:t.riga_id?t.origine:"fonte",confermato:true},fo);};
+  var v=$("#glo-via-ok");if(v)v.onclick=function(){v.disabled=true;gloEs("");
+    db.from("integrator_indice").delete().eq("id",t.id).select("id").then(function(r){v.disabled=false;
+      if(!r||r.error||!(r.data||[]).length){gloEs(r&&r.error?errore(r.error):"Non è stato tolto: riprova.");return;}GLO.aperta=null;GLO.cosa=null;gloRicarica().then(gloDisegna);},function(e){v.disabled=false;gloEs(errore(e));});};
+}
+document.head.insertAdjacentHTML("beforeend","<style>"+
+".glo-p{display:inline;font:inherit;color:inherit;background:none;border:0;padding:6px 0;margin:-6px 0;cursor:pointer;text-align:inherit;border-radius:0;text-decoration:underline dotted #D4AF6A;text-decoration-thickness:2px;text-underline-offset:5px}"+
+"a.glo-p{font-weight:600}.glo-p[aria-expanded=true]{color:#f3dca6;text-decoration-style:solid}.glo-p:focus-visible{outline:2px solid #D4AF6A;outline-offset:3px}"+
+".glo-box{margin:10px 0 16px;border:1px solid rgba(212,175,106,.55);border-radius:14px;background:#1a2148;padding:12px 14px;max-width:820px;text-align:left}"+
+".glo-testa{display:flex;align-items:center;justify-content:space-between;gap:10px}.glo-testa b{font:600 22px/1.25 'Cormorant Garamond',Georgia,serif;color:#f3dca6}"+
+".glo-x{flex:none;width:44px;height:44px;border-radius:99px;border:1px solid rgba(212,175,106,.45);background:transparent;color:#F5F0E6;font-size:24px;line-height:1;cursor:pointer}"+
+".glo-dom{font-size:18px;font-weight:600;color:#D4AF6A;margin:6px 0}.glo-ris{font-size:19px;line-height:1.6;color:#F5F0E6;margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}"+
+".glo-cit{border-left:3px solid #D4AF6A;padding:2px 0 2px 12px;margin:8px 0 10px;font-style:italic}.glo-fonte{font-size:18px;color:rgba(245,240,230,.8);margin:8px 0}.glo-fonte b{color:#F5F0E6;font-weight:600}"+
+".glo-b{display:inline-flex;align-items:center;min-height:44px;border:1px solid rgba(212,175,106,.5);border-radius:99px;padding:4px 16px;background:transparent;color:#f3dca6;font:500 18px 'DM Sans',system-ui,sans-serif;text-decoration:none;cursor:pointer;margin:0 8px 6px 0}"+
+".glo-nuovo{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}.glo-nuovo input{flex:1 1 220px;min-height:52px;border-radius:12px;border:1px solid rgba(212,175,106,.4);background:#141b3f;color:#F5F0E6;font:400 19px 'DM Sans',system-ui,sans-serif;padding:10px 12px;box-sizing:border-box}"+
+".glo-tr{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;min-height:52px;border:0;border-top:1px solid rgba(212,175,106,.2);background:none;color:#F5F0E6;font:400 18px/1.45 'DM Sans',system-ui,sans-serif;padding:10px 0;cursor:pointer}.glo-tr b{color:#f3dca6;font-weight:600}"+
+".glo-tab .glo-dentro{max-width:820px}"+
+"</style>");
+/* ═══ LE MIE COSE · IL NOSTRO TAVOLO · Integrator › Gestionale, in cima · SQL 461 · 27/12/2026 ═══
+   «Le mie cose»: in un posto solo quello che aspetta chi è entrato: le righe di Integrator col suo nome nella colonna «chi»,
+   gli obiettivi presi, le proposte e i prodotti che aspettano una risposta, i team con messaggi nuovi. L'assistenza resta fuori.
+   «Il nostro tavolo»: una riga per team (i suoi; il nucleo li vede tutti) con soli numeri, mai nomi di persone.
+   Stesso stampo delle altre tabelle di Integrator (tbDisegna). Le due righe compaiono solo quando la 461 risponde.
+   Niente si salva da qui: ogni riga porta al posto dove quella cosa si fa già. */
+var MIE={cose:null,tavolo:null,senza:false,carico:null,gr:{},aperta:null,tgr:{miei:true},taperta:null};
+var MIE_TIPI=[["riga","Righe per me"],["obiettivo","Obiettivi"],["proposta","Proposte che aspettano"],["prodotto","Prodotti che aspettano"],["chat","Messaggi nuovi"]];
+function mieCarica(){
+  if(MIE.carico)return MIE.carico;
+  if(!db){MIE.senza=true;return Promise.resolve();}
+  var leggi=function(n){return db.rpc(n).then(function(r){if(r&&r.error){MIE.senza=true;return [];}return (r&&r.data)||[];},function(){MIE.senza=true;return [];});};
+  MIE.senza=false;
+  MIE.carico=Promise.all([leggi("fm_mie_cose_tutte"),leggi("fm_tavolo")]).then(function(v){MIE.cose=v[0];MIE.tavolo=v[1];});
+  return MIE.carico;
+}
+function mieRicarica(){MIE.carico=null;return mieCarica();}
+/* le due righe in cima al Gestionale: il posto c'è subito, i numeri arrivano dopo */
+function mieSu(){
+  if(typeof intPuo!=="function"||!intPuo())return '';
+  mieRicarica().then(mieRighe);
+  return '<div class="ig-oggi mie-su" id="mie-su" hidden></div>';
+}
+function mieRighe(){
+  var e=$("#mie-su");if(!e||MIE.senza)return;
+  var n=(MIE.cose||[]).length,t=(MIE.tavolo||[]).length,ch=typeof intIc==="function"?intIc("chev"):"›";
+  e.innerHTML='<button type="button" class="ig-og" data-mie="cose" style="--k:var(--fm-oro)"><b>'+n+'</b><span>Le mie cose</span><span class="ig-ch">'+ch+'</span></button>'+
+    (t?'<button type="button" class="ig-og" data-mie="tavolo" style="--k:var(--fm-aria)"><b>'+t+'</b><span>'+(t===1?"Il nostro tavolo":"I nostri tavoli")+'</span><span class="ig-ch">'+ch+'</span></button>':'');
+  e.hidden=false;
+  e.querySelectorAll("[data-mie]").forEach(function(b){b.onclick=function(){if(b.getAttribute("data-mie")==="cose")mieCose();else mieTavolo();};});
+}
+function mieData(d){return d?(typeof dataBreve==="function"?dataBreve(d):String(d).slice(0,10)):"";}
+function mieScaduta(d){return !!d&&String(d).slice(0,10)<new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Rome"});}
+
+/* ── Le mie cose ── */
+function mieCose(){
+  abxFoglio("Le mie cose",'<div id="mie" class="arg mie-tab"><p class="tp-es" id="mie-es" aria-live="polite"></p><div id="mie-t"><p class="nota">Un momento…</p></div></div>',"oro");
+  MIE.aperta=null;
+  mieRicarica().then(function(){MIE_TIPI.forEach(function(g){if(MIE.gr[g[0]]===undefined)MIE.gr[g[0]]=true;});mieCoseDisegna();mieRighe();});
+}
+function mieChiave(x){return x.tipo+"|"+x.id;}
+function mieCoseDisegna(){
+  var b=$("#mie-t");if(!b)return;
+  if(MIE.senza){b.innerHTML='<p class="nota">Questa parte si accende col prossimo aggiornamento.</p>';return;}
+  var l=MIE.cose||[];
+  tbDisegna(b,{colonne:[
+      {t:"Cosa",v:function(x){var sc=mieScaduta(x.entro_il);
+        return '<span class="ar-tx"><span class="ar-n">'+esc(x.titolo||"")+'</span>'+(x.dove?'<span class="ar-fr">'+esc(x.dove)+'</span>':'')+
+          (x.tipo==="chat"?'<span class="ar-sotto"><span class="tp-st att">'+(+x.quanti)+(+x.quanti===1?' messaggio nuovo':' messaggi nuovi')+'</span></span>':
+           x.entro_il?'<span class="ar-sotto"><span class="tp-st '+(sc?'no':'')+'">'+(sc?'scaduto il ':'entro il ')+esc(mieData(x.entro_il))+'</span></span>':'')+'</span>';}},
+      {t:"Dove",x:1,v:function(x){return x.dove?esc(x.dove):'<span class="tp-v">—</span>';}}],
+    gruppi:MIE_TIPI.map(function(g){return {k:g[0],nome:g[1],righe:l.filter(function(x){return x.tipo===g[0];})};}),
+    chiave:mieChiave,aperta:MIE.aperta,vuoto:"Niente che ti aspetta, per ora",
+    gruppoAperto:function(k){return MIE.gr[k]!==false;},dentro:mieCoseDentro,
+    suGruppo:function(k){MIE.gr[k]=MIE.gr[k]===false;mieCoseDisegna();},
+    suRiga:function(k){MIE.aperta=MIE.aperta===k?null:k;mieCoseDisegna();}});
+  mieLega(b);
+}
+function mieCoseDentro(x){
+  var t={riga:["Apri la riga","riga"],proposta:["Apri la proposta","riga"],obiettivo:["Apri gli obiettivi","ob"],prodotto:["Apri i miei prodotti","prod"],chat:["Apri la chat del team","team"]}[x.tipo]||["Apri","ob"];
+  var cosa={riga:"Il tuo nome è nella colonna «chi» di questa riga.",proposta:"L'hai proposta tu: aspetta la risposta di chi segue la voce.",
+    obiettivo:"L'hai presa tu.",prodotto:"Aspetta la conferma.",chat:""}[x.tipo]||"";
+  return '<div class="ar-ap mie-ap">'+(cosa?'<p class="ar-desc">'+cosa+'</p>':'')+
+    '<div class="tp-az"><button type="button" class="tp-b" data-mie-va="'+t[1]+'" data-mie-id="'+esc(x.tipo==="chat"?x.team_id:x.id)+'">'+t[0]+'</button></div></div>';
+}
+/* ogni tasto porta al posto dove quella cosa si fa già */
+function mieLega(b){
+  b.querySelectorAll("[data-mie-va]").forEach(function(x){x.onclick=function(ev){ev.stopPropagation();var k=x.getAttribute("data-mie-va"),id=x.getAttribute("data-mie-id");
+    if(k==="riga"){abxChiudi();window.fmIntegratorRiga=id;vIntegrator();}
+    else if(k==="team"){abxChiudi();team.id=id;team.tipo="team";vai("team");}
+    else if(k==="voci"){abxChiudi();INT.mio=true;INT.spazio="si";try{localStorage.setItem("fm-int-spazio","si");}catch(e){}vIntegrator();}
+    else abxApri(k,typeof settGuido==="function"&&settGuido());};});
+}
+
+/* ── Il nostro tavolo ── */
+function mieTavolo(){
+  abxFoglio((MIE.tavolo||[]).length===1?"Il nostro tavolo":"I nostri tavoli",'<div id="mie" class="arg mie-tab"><div id="mie-t"><p class="nota">Un momento…</p></div></div>',"aria");
+  var l=MIE.tavolo||[];MIE.taperta=l.length===1?l[0].team_id:null;
+  mieRicarica().then(function(){mieTavoloDisegna();mieRighe();});
+}
+function mieNum(n){return +n?String(+n):'<span class="tp-v">—</span>';}
+function mieTavoloDisegna(){
+  var b=$("#mie-t");if(!b)return;
+  if(MIE.senza){b.innerHTML='<p class="nota">Questa parte si accende col prossimo aggiornamento.</p>';return;}
+  var l=MIE.tavolo||[],miei=l.filter(function(t){return t.mio;}),altri=l.filter(function(t){return !t.mio;});
+  tbDisegna(b,{colonne:[
+      {t:"Team",v:function(t){return '<span class="ar-tx"><span class="ar-n">'+esc(t.nome)+'</span>'+
+        (+t.messaggi?'<span class="ar-sotto"><span class="tp-st att">'+(+t.messaggi)+(+t.messaggi===1?' messaggio nuovo':' messaggi nuovi')+'</span></span>':'')+'</span>';}},
+      {t:"Voci",x:1,cls:"tp-n",v:function(t){return mieNum(t.voci);}},
+      {t:"Righe assegnate",x:1,cls:"tp-n",v:function(t){return mieNum(t.righe);}},
+      {t:"Obiettivi",x:1,cls:"tp-n",v:function(t){return mieNum(t.obiettivi);}},
+      {t:"Da fare",x:1,cls:"tp-n",v:function(t){return mieNum(t.da_fare);}}],
+    gruppi:altri.length?[{k:"miei",nome:"I miei team",righe:miei},{k:"altri",nome:"Gli altri team",righe:altri}]:[{k:"miei",nome:miei.length===1?"Il mio team":"I miei team",righe:miei}],
+    chiave:function(t){return t.team_id;},aperta:MIE.taperta,vuoto:"Ancora nessun team",
+    gruppoAperto:function(k){return !!MIE.tgr[k];},dentro:mieTavoloDentro,
+    suGruppo:function(k){MIE.tgr[k]=!MIE.tgr[k];mieTavoloDisegna();},
+    suRiga:function(k){MIE.taperta=MIE.taperta===k?null:k;mieTavoloDisegna();}});
+  mieLega(b);
+}
+function mieTavoloDentro(t){
+  function q(n,uno,tanti){return '<span class="mie-q"><b>'+(+n||0)+'</b><span>'+((+n===1)?uno:tanti)+'</span></span>';}
+  return '<div class="ar-ap mie-ap">'+
+    (t.aggiornamento?'<div class="mie-agg"><span class="ar-et">Aggiornamento'+(t.aggiornato_il?' · '+esc(mieData(t.aggiornato_il)):'')+'</span><p class="ar-desc">'+esc(t.aggiornamento)+'</p></div>':'')+
+    '<div class="mie-qq">'+q(t.voci,"voce","voci")+q(t.righe,"riga assegnata","righe assegnate")+q(t.obiettivi,"obiettivo aperto","obiettivi aperti")+
+      q(t.da_fare,"cosa da fare","cose da fare")+q(t.messaggi,"messaggio nuovo","messaggi nuovi")+q(t.persone,"persona","persone")+'</div>'+
+    '<div class="tp-az"><button type="button" class="tp-b" data-mie-va="team" data-mie-id="'+esc(t.team_id)+'">Chat del team</button>'+
+      (t.mio?'<button type="button" class="tp-b sec" data-mie-va="voci" data-mie-id="'+esc(t.team_id)+'">Voci del mio gruppo</button>':'')+
+      '<button type="button" class="tp-b sec" data-mie-va="ob" data-mie-id="'+esc(t.team_id)+'">Obiettivi</button></div></div>';
+}
+document.head.insertAdjacentHTML("beforeend","<style>"+
+".mie-su{margin:14px 0 4px}"+
+".mie-tab .tp-n{text-align:center;font-variant-numeric:lining-nums;font-size:20px}"+
+".mie-ap .ar-desc{margin:0 0 12px}"+
+".mie-agg{margin:0 0 14px;padding:12px 14px;border-radius:16px;border:1px solid rgba(245,240,230,.14);background:rgba(255,255,255,.04)}.mie-agg .ar-desc{margin:6px 0 0;white-space:pre-line}"+
+".mie-qq{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 14px}"+
+".mie-q{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;border:1px solid rgba(245,240,230,.14)}"+
+".mie-q b{font:600 26px/1.1 'DM Sans',system-ui,sans-serif;font-variant-numeric:lining-nums;color:#D4AF6A}.mie-q span{font-size:18px;color:rgba(245,240,230,.85)}"+
+".mie-ap .tp-az{display:flex;flex-wrap:wrap;gap:8px}"+
+"</style>");
 /* CARTELLE: i cinque elementi, con i file già mandati che chi guarda può leggere */
 var cartella="tutte";
 /* I MIEI DATI · 19 ott 12:37, Gab: «i dati account va inserita […] mostrami la finestra e all ok rendi tutto operativo, nessuna voce deve portare al vuoto».

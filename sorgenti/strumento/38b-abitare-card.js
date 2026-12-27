@@ -184,7 +184,7 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 "#abx-foglio{position:fixed;top:0;left:0;right:0;bottom:0;z-index:9;background:rgba(5,11,31,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:8vh;box-sizing:border-box}"+
 "#abx-foglio .abx-fo-in{width:100%;max-width:640px;margin-top:auto;flex:none;box-sizing:border-box;border-radius:28px 28px 0 0;padding:16px 18px calc(24px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,#1a2148,#0f1a40);border-color:color-mix(in srgb,var(--k) 45%,transparent);color:#F5F0E6;font-family:'DM Sans',system-ui,sans-serif}"+
 "#abx-foglio h2{margin:8px 0 12px;font:600 32px/1.05 'Cormorant Garamond',serif;color:var(--k)}"+
-".abx-torna{background:none;border:0;color:#f3dca6;font:inherit;font-size:17px;cursor:pointer;padding:6px 0}"+
+".abx-torna{background:none;border:0;color:#f3dca6;font:inherit;font-size:18px;min-height:44px;cursor:pointer;padding:6px 0}"+
 ".ge-pag{margin-bottom:12px}.ge-testa .abx-torna{display:block;margin:0 0 4px}.ge-testa h1{font-size:40px;line-height:1.05}"+
 ".abx-t{font-size:18px;line-height:1.45;margin:0 0 10px}"+
 ".abx-oro{min-height:48px;padding:0 22px;border-radius:16px;border:0;background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430;font:inherit;font-weight:600;font-size:17px;cursor:pointer}"+
