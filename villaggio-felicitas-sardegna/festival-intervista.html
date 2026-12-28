@@ -607,7 +607,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   /* 24/12: lo stesso controllo che fa LiveKit prima di collegarsi */
   function browserVa(){ try{ return typeof RTCPeerConnection!=='undefined'&&('addTransceiver' in RTCPeerConnection.prototype||'addTrack' in RTCPeerConnection.prototype); }catch(e){ return false; } }
   function avvisoBrowser(){ $('avviso-browser').hidden=false; $('esito').textContent=''; }
-  $('ab-copia').onclick=function(){ var b=$('ab-copia'), u=location.href, fatto=function(){ b.textContent='Link copiato'; setTimeout(function(){ b.textContent='Copia il link'; },3000); };
+  $('ab-copia').onclick=function(){ var b=$('ab-copia'), u=(window.FM_LINK?window.FM_LINK():location.href), fatto=function(){ b.textContent='Link copiato'; setTimeout(function(){ b.textContent='Copia il link'; },3000); };
     try{ navigator.clipboard.writeText(u).then(fatto,vecchio); }catch(e){ vecchio(); }
     function vecchio(){ try{ var t=document.createElement('textarea'); t.value=u; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); fatto(); }catch(e){} } };
   if(!browserVa()) avvisoBrowser();
@@ -701,7 +701,14 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){ var C=window.AudioContext||window.webkitAudioContext, c=new C(), an=c.createAnalyser(), dati=new Uint8Array(256); an.fftSize=512; c.createMediaStreamSource(st).connect(an); var fine=Date.now()+6000;
       (function giro(){ an.getByteTimeDomainData(dati); var m=0; for(var i=0;i<dati.length;i++){ m=Math.max(m,Math.abs(dati[i]-128)); } $('imp-livello').style.width=Math.min(100,m*1.6)+'%'; if(Date.now()<fine&&!$('imp').hidden) requestAnimationFrame(giro); else { st.getTracks().forEach(function(t){t.stop();}); c.close(); $('imp-livello').style.width='0'; b.disabled=false; b.textContent='Prova'; permesso(); } })(); })
     .catch(function(){ b.disabled=false; b.textContent='Prova'; $('imp-perm').textContent='Negato: il telefono non ti fa parlare.'; $('imp-come').hidden=false; }); };
-  $('b-invia').onclick=function(){ var u=location.origin+location.pathname+location.search, t=(PUNTATA&&PUNTATA.titolo?PUNTATA.titolo:FM_MATRICE.qui().nome)+': entra con il tuo accesso.';
+  /* 28/12, Gab: «Figura ancora la parola diretta prova nel link» → il link che si manda è pulito e con la copertina:
+     per le 13 notti quello unico della serie (in diretta porta in sala), per le altre /diretta/ con la stessa puntata.
+     Si prepara prima del tocco: la condivisione del telefono vuole partire subito dal gesto. */
+  var ORIGINE=/^(localhost|127\.)/.test(location.hostname)?location.origin:'https://app.felicitasmundi.com';
+  var linkPulito=ORIGINE+'/diretta/'+location.search;
+  function linkPrepara(){ try{ if(window.FM_SALA&&FM_SALA.serie) FM_SALA.serie().then(function(x){ if(x==='13-notti') linkPulito=ORIGINE+'/notti-sante/'; },function(){}); }catch(e){} }
+  setTimeout(linkPrepara,0); window.FM_LINK=function(){ return linkPulito; };
+  $('b-invia').onclick=function(){ var u=linkPulito, t=(PUNTATA&&PUNTATA.titolo?PUNTATA.titolo:FM_MATRICE.qui().nome)+': entra con il tuo accesso.';
     if(navigator.share){ (SALVA_VERO||navigator.share.bind(navigator))({title:t, text:t, url:u}).catch(function(e){ if(e&&e.name==='AbortError') return; window.open('https://wa.me/?text='+encodeURIComponent(t+' '+u),'_blank'); }); return; }
     try{ navigator.clipboard.writeText(u).then(function(){ var bi=$('b-invia'); bi.textContent='Link copiato: incollalo dove vuoi'; setTimeout(function(){ bi.textContent='Invia la diretta'; },3000); },function(){ window.open('https://wa.me/?text='+encodeURIComponent(t+' '+u),'_blank'); }); }catch(e){ window.open('https://wa.me/?text='+encodeURIComponent(t+' '+u),'_blank'); } };
   $('imp-silenzia').onclick=function(){ $('silenzia').onclick(); $('imp').hidden=true; };
