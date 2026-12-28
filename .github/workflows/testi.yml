@@ -1,0 +1,45 @@
+name: Controllo testi
+
+# Ogni mezz'ora legge il Giornale come un ospite e controlla gli articoli pubblici degli ultimi 3 giorni:
+# firma o data dentro il testo, autore mancante, parole vietate, refusi evidenti, link «Condividi» che non si apre,
+# link rotti, articoli in cima oltre la loro data, link Stripe di prova nelle pagine.
+# Non cambia nulla. Se trova un problema NUOVO finisce con la X rossa e GitHub manda a Gab la mail «Run failed»:
+# una mail per problema, mai la stessa due volte; niente mail se va tutto bene (Gab 6/12: «mail»).
+# L'elenco si legge aprendo la mail › «View workflow run» › Summary.
+on:
+  schedule:
+    - cron: "22,52 * * * *"   # un quarto d'ora dopo la pubblicazione delle pagine articolo (7,37)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: controllo-testi
+  cancel-in-progress: false
+
+jobs:
+  controlla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dizionari italiano e inglese
+        run: sudo apt-get install -y -qq hunspell hunspell-it hunspell-en-us >/dev/null
+      - name: Problemi già segnalati
+        uses: actions/cache/restore@v4
+        with:
+          path: .stato-testi
+          key: testi-${{ github.run_id }}
+          restore-keys: testi-
+      - name: Controllo dei testi del Giornale
+        id: controllo
+        env:
+          FM_SUPABASE_URL: https://gfnveesogkfvkrdudpfg.supabase.co
+        run: python3 .github/controlli/testi.py online --stato .stato-testi/segnalati.json
+      - name: Ricorda cosa è già stato segnalato
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .stato-testi
+          key: testi-${{ github.run_id }}
