@@ -995,11 +995,27 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   });
   /* 17/12: in onda il tasto «indietro» del telefono non fa uscire dalla sala: chiude il pannello, oppure resta qui.
      Per uscire c'è «Lascia». */
+  /* 28/12, Gab in onda: «quando do la parola devo per forza toccare chiudi, quando basterebbe toccare l area fuori dalla finestra»
+     → ogni finestra della sala (persona, Impostazioni, Console dei suoni, «Lascia») si chiude toccando fuori: sotto c'è un velo che prende il tocco,
+     così non si preme per sbaglio quello che sta dietro. Anche il tasto «indietro» del telefono chiude la finestra aperta.
+     La scelta «Pubblica / Riprendi» della registrazione ferma resta: lì una risposta serve. */
+  var FIN=[['pt-foglio',function(){ var b=document.querySelector('#pf-tasti button.chiudi'); if(b) b.click(); else document.getElementById('pt-foglio').hidden=true; }],
+           ['console',function(){ document.getElementById('cs-chiudi').click(); }],
+           ['lascia-f',function(){ document.getElementById('lf-no').click(); }],
+           ['imp',function(){ document.getElementById('imp-chiudi').click(); }]];
+  var fv=document.createElement('div'); fv.id='fin-velo'; fv.hidden=true; fv.setAttribute('aria-hidden','true'); fv.style.cssText='position:fixed;inset:0;z-index:39;background:rgba(5,6,13,.45);display:none'; document.body.appendChild(fv);
+  function finAperte(){ return FIN.filter(function(x){ var e=document.getElementById(x[0]); return e&&!e.hidden; }); }
+  function finChiudi(){ var a=finAperte(); a.forEach(function(x){ try{ x[1](); }catch(e){} var el=document.getElementById(x[0]); if(el&&!el.hidden) el.hidden=true; }); return a.length>0; }
+  function finVelo(){ var su=finAperte().length>0; fv.hidden=!su; fv.style.display=su?'block':'none'; }
+  fv.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); finChiudi(); });
+  function finGuarda(){ try{ var fo=new MutationObserver(finVelo); FIN.forEach(function(x){ var e=document.getElementById(x[0]); if(e) fo.observe(e,{attributes:true,attributeFilter:['hidden']}); }); finVelo(); }catch(e){} }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',finGuarda); else finGuarda();
   var tappo=false;
   function metti(){ if(tappo) return; try{ history.pushState({fmOnda:1},''); tappo=true; }catch(e){} }
   window.addEventListener('popstate',function(){
     if(!tappo) return; tappo=false;
     if(!inOnda()) return;
+    if(finChiudi()){ metti(); return; }
     chiudi(); metti();
     try{ var d=document.getElementById('esito'); if(d){ d.textContent='Sei in onda: per uscire tocca «Lascia».'; } }catch(e){}
   });
