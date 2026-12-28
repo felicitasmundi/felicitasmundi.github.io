@@ -254,7 +254,7 @@ a{color:var(--blu)}
 #g4-fissi{margin:6px 0 14px} #g4-fissi .gr{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:8px 0 0;padding:12px 16px;border-radius:14px;background:#1a2148;border:1px solid rgba(212,175,106,.45);color:#F5F0E6;text-decoration:none} #g4-fissi .gr .et{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#D4AF6A} #g4-fissi .gr .tx{font-size:18px} #g4-fissi .gr-s{display:block;margin:6px 4px 0;font-size:18px;color:#D4AF6A;text-decoration:none}
 .gq{margin:14px 0;padding:22px 20px;border-radius:18px;background:#1a2148;border:1px solid rgba(212,175,106,.55);color:#F5F0E6} .gq .et{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#D4AF6A;margin:0 0 10px} .gq h3{font-family:Georgia,serif;font-size:23px;line-height:1.25;font-weight:600;margin:0 0 12px} .gq p{font-size:18px;line-height:1.5;margin:0 0 10px} .gq .pz{color:#D4AF6A;font-weight:600} .gq a.t{display:block;text-align:center;margin-top:14px;padding:14px;border-radius:999px;background:#D4AF6A;color:#0a1430;font-weight:700;font-size:18px;text-decoration:none} .gq a.s{display:block;text-align:center;margin-top:10px;color:#D4AF6A;font-size:17px;text-decoration:none}
 .ce-cerca{margin:10px 0 16px;padding:16px;border-radius:16px;background:#1a2148;border:1px solid rgba(212,175,106,.45)}.cc-lab{display:block;font:600 18px var(--sans);color:#D4AF6A;margin:0 0 8px}.cc-riga{display:flex;gap:8px}.cc-riga input{font-size:18px;flex:1;min-width:0}.cc-filtri{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.cc-ch{display:inline-flex;align-items:center;gap:6px;font:16px var(--sans);padding:7px 12px;border-radius:99px;background:transparent;color:#F5F0E6;border:1px solid rgba(245,240,230,.3);cursor:pointer}.cc-ch[aria-pressed="true"]{background:#D4AF6A;border-color:#D4AF6A;color:#0a1430}.cc-ic{display:inline-flex;width:20px;height:20px}.cc-ic svg{width:20px;height:20px}#cc-esito{display:flex;flex-direction:column;gap:8px;margin-top:12px}.cc-voce{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px 14px;border-radius:12px;background:rgba(10,20,48,.55);border:1px solid rgba(245,240,230,.15);color:#F5F0E6;cursor:pointer;font:18px/1.45 var(--sans)}.cc-voce b{color:#D4AF6A;font-weight:600}.cc-voce span{font-size:16px;color:rgba(245,240,230,.8)}
-.cc-ris{display:flex;flex-direction:column;gap:4px}.cc-link{align-self:flex-start;font:16px var(--sans);color:#D4AF6A;padding:4px 2px}
+.cc-ris{display:flex;flex-direction:column;gap:4px}
 .mc-foto{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;margin:6px 0}.mc-foto img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}.mc-agg{display:inline-flex;align-items:center;cursor:pointer}.mc-es{min-height:1em}
 .ab-scad .fine{gap:8px}.ab-sp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.ab-sp input{font-size:18px}.ab-es{color:#E07A55;margin:6px 0 0}.ab-p .st-in .card{margin-bottom:8px}
 /* 28/11: categorie di ricerca nella casella Cerca */
@@ -860,7 +860,12 @@ html.vl-su{overflow:hidden}html.vl-su #nav{z-index:7}
 #vl-linea .vl-an{font:600 21px/1.1 "Cormorant Garamond",serif;color:var(--vl-tenue);white-space:nowrap;transition:color .2s}
 #vl-linea .vl-mi{display:flex;gap:3px;height:34px}#vl-linea .vl-mi img{height:34px;width:34px;object-fit:cover;border-radius:5px;opacity:.55}
 #vl-linea button.qui .vl-pt{background:var(--vl-oro);transform:scale(1.35);box-shadow:0 0 14px var(--vl-oro)}#vl-linea button.qui .vl-an{color:#fff}#vl-linea button.qui .vl-mi img{opacity:1}
-#vl-pag{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#vl-pag{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:var(--vl-capo,0px)}
+/* la testata sta sopra il testo e si ritira mentre si scende: resta la linea delle parti, senza i disegni piccoli */
+#vl-capo{position:absolute;z-index:2;left:0;right:0;top:0;transition:transform .22s ease;will-change:transform}
+#vl.vl-rit #vl-capo{transform:translateY(calc(-1 * var(--vl-su,0px)))}
+#vl.vl-rit #vl-linea{height:calc(76px + env(safe-area-inset-top));padding-top:calc(10px + env(safe-area-inset-top));overflow-y:hidden}
+@media (prefers-reduced-motion:reduce){#vl-capo{transition:none}}
 #vl-testo{max-width:760px;margin:0 auto;padding:18px 20px 90px}
 #vl-testo h1{font:600 38px/1.1 "Cormorant Garamond",serif;margin:0 0 10px;letter-spacing:.01em;color:#F5F0E6;text-transform:none}
 #vl-testo .vl-chiusa{display:inline-block;font-size:18px;line-height:1.3;color:var(--vl-oro);border:1px solid rgba(212,175,106,.6);border-radius:999px;padding:4px 14px;margin:0 0 14px}
@@ -1482,6 +1487,8 @@ function vCoscienza(){
     $("#lc-mappa-torna").onclick=vCoscienza;});
   /* chi non è entrato non può usare fm_cervello_indice: l'indice si compone dalle voci «per tutti» (livello ospiti) e dalle card visibili a tutti */
   var PARTI_OSP={base_filosofica:[1,"Base filosofica"],tecnologia:[2,"Tecnologia"],comunita:[3,"Comunità"],logistica:[4,"Logistica"]};
+  /* una voce aperta a tutti che sta fuori dalle quattro parti (le «categorie») si apre comunque a chi ne ha il link */
+  function parteOsp(r){return PARTI_OSP[r.sezione]||(r.id===voce0?[9,"Categorie di ricerca"]:null);}
   function indiceOspite(){
     return Promise.all([db.from("cervello_capitoli").select("id,titolo,sezione,padre_id,ordine,livello,elemento,descrizione").not("livello","is",null).limit(2000),
       db.from("cervello_righe").select("capitolo_id").eq("visibile_a_tutti",true).limit(5000)]).then(function(x){
@@ -1489,9 +1496,9 @@ function vCoscienza(){
       var per={};v.forEach(function(r){per[r.id]=r;});
       function prof(r){var k=0;while(r&&r.padre_id&&per[r.padre_id]&&k<3){r=per[r.padre_id];k++;}return k;}
       function rad(r){var k=0;while(r&&r.padre_id&&per[r.padre_id]&&k<3){r=per[r.padre_id];k++;}return r;}
-      return v.map(function(r){var s=rad(r).sezione,p=PARTI_OSP[s]||[9,s];
+      return v.map(function(r){var s=rad(r).sezione,p=PARTI_OSP[s]||[9,"Categorie di ricerca"];
         return {id:r.id,titolo:r.titolo,sezione:s,sezione_nome:p[1],sezione_ordine:p[0],padre_id:per[r.padre_id]?r.padre_id:null,profondita:prof(r),ordine:r.ordine,
-          livello:r.livello,elemento:r.elemento,descrizione:r.descrizione,card:n[r.id]||0,ultima:null};}).filter(function(r){return r.profondita<3&&PARTI_OSP[r.sezione];});
+          livello:r.livello,elemento:r.elemento,descrizione:r.descrizione,card:n[r.id]||0,ultima:null};}).filter(function(r){return r.profondita<3&&parteOsp(r);});
     },function(){return [];});}
   function righeCap(id){return db.from("cervello_righe").select("id,testo,scritta_il").eq("capitolo_id",id).order("scritta_il").then(function(q){
     return ((q&&!q.error&&q.data)||[]).map(function(g){return {id:g.id,titolo:String(g.testo||"").trim().split("\n")[0],scritta_il:g.scritta_il};});});}
@@ -1515,7 +1522,7 @@ function vCoscienza(){
       if(!voceSu||voceSali>=5){avviso();return;}
       voceSali++;db.from("cervello_capitoli").select("padre_id").eq("id",voceSu).limit(1).then(function(r){
         var p=r&&!r.error&&r.data&&r.data[0]&&r.data[0].padre_id;if(!p||!window.fmLibro){avviso();return;}voceSu=p;window.fmLibro.apriVoce(p);},avviso);},
-    condividi:function(v){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?voce="+encodeURIComponent(v.id),t=v.titolo||"Cervello";
+    condividi:function(v){var u=window.fmLinkVoce(v.id),t=v.titolo||"Cervello";
       if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
       window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");}, /* 25/11: l'avviso dell'autunno è superato (indice e ricerca sono online) */
     indice:function(){return db.rpc("fm_cervello_indice").then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return indiceOspite();});},
@@ -6311,10 +6318,6 @@ function cercaVai(){
     e.innerHTML=ord.map(function(v){return '<div class="cc-ris"><button type="button" class="cc-voce" data-cc-voce="'+esc(v.id)+'"><b>'+esc(v.titolo)+'</b>'+
       v.fr.map(function(f){return '<span>'+esc(f).replace(/\n+/g," · ")+'</span>';}).join("")+'</button></div>';}).join("");
     e.querySelectorAll("[data-cc-voce]").forEach(function(b){b.onclick=function(){var v=per[b.getAttribute("data-cc-voce")];leggiCapLivello({id:v.id,titolo:v.titolo});};});
-    /* 28/11 Gab «come la treccani»: il link diretto alla pagina fissa della voce, quando è visibile a tutti */
-    if(window.fmIndirizziFissi)window.fmIndirizziFissi().then(function(m){if(!document.body.contains(e))return;
-      e.querySelectorAll("[data-cc-voce]").forEach(function(b){var u=m.voci&&m.voci[b.getAttribute("data-cc-voce")];if(!u)return;
-        b.insertAdjacentHTML("afterend",'<a class="cc-link" href="'+esc(u)+'" target="_blank" rel="noopener">Link diretto ›</a>');});});
   },function(){if(document.body.contains(e))e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';});
 }
 
@@ -6426,7 +6429,7 @@ function domandaVai(e,t){
    video al punto, ricerca dentro la voce, parole del glossario unico (38o), voci collegate, Aa, Condividi.
    La voce viene da fm_voce_coscienza (SQL 464): testa e testi col segno, in ordine, coi permessi di chi guarda.
    Una voce senza testi col segno non passa di qui: si apre nel libro come prima (aggancio in comune/libro-cervello.js). */
-var VL={cache:{},dati:null,ctx:null,foto:[],li:0,mk:[],mi:0,ora:-1,fi:0};
+var VL={cache:{},dati:null,ctx:null,foto:[],li:0,mk:[],mi:0,ora:-1,fi:0,alta:0,bassa:0,ferma:function(){return false;}};
 var VL_FS=[24,27,30,21];
 function vlLeggi(id){
   if(!db||!id)return Promise.resolve(null);
@@ -6487,9 +6490,12 @@ function vlAttesa(id){
 }
 function vlChiudi(){
   var v=$("#vl");if(!v)return;v.remove();document.documentElement.classList.remove("vl-su");
-  VL.dati=null;VL.ctx=null;VL.foto=[];VL.mk=[];VL.ora=-1;
+  VL.dati=null;VL.ctx=null;VL.foto=[];VL.mk=[];VL.ora=-1;VL.alta=0;VL.bassa=0;VL.ferma=function(){return false;};
 }
-function vlVaiA(el){var p=$("#vl-pag");if(!p||!el)return;p.scrollTo({top:el.getBoundingClientRect().top-p.getBoundingClientRect().top+p.scrollTop-6,behavior:"smooth"});}
+/* porta un punto del testo sotto la testata: scendendo la testata si ritira e resta la sola linea, salendo torna intera */
+function vlVaiA(el){var p=$("#vl-pag"),c=$("#vl-capo");if(!p||!el)return;var su=p.getBoundingClientRect().top,y=el.getBoundingClientRect().top-su,ora=c?c.getBoundingClientRect().bottom-su:0;
+  var sotto=y>ora+8&&p.scrollTop+y>60&&!VL.ferma()?VL.bassa:VL.alta;
+  p.scrollTo({top:y+p.scrollTop-sotto-6,behavior:"smooth"});}
 function vlApri(d,ctx){
   ctx=ctx||{};VL.dati=d;VL.ctx=ctx;VL.foto=[];VL.mk=[];VL.ora=-1;
   var v=vlGuscio();v.removeAttribute("data-attesa");v.setAttribute("aria-label",d.nome||"Voce");
@@ -6506,11 +6512,11 @@ function vlApri(d,ctx){
   if(aperta)h+="</div></section>";
   sez.forEach(function(s,i){if(!s.t)return;linea+='<button type="button" data-vl-vai="'+i+'"'+(s.l===2?' class="vl-sub"':"")+'><span class="vl-pt"></span><span class="vl-an">'+esc(s.t)+'</span><span class="vl-mi"></span></button>';});
   var chiusa=io.id&&(d.livello!=="ospiti"||(d.testi||[]).some(function(t){return t.aperto===false;}));
-  v.innerHTML='<header id="vl-su"><div id="vl-dove"><button type="button" id="vl-torna">‹ Coscienza</button>'+sopra.map(function(x){return " › "+esc(x);}).join("")+" › <b>"+esc(d.nome||"")+"</b></div>"+
+  v.innerHTML='<div id="vl-capo"><header id="vl-su"><div id="vl-dove"><button type="button" id="vl-torna">‹ Coscienza</button>'+sopra.map(function(x){return " › "+esc(x);}).join("")+" › <b>"+esc(d.nome||"")+"</b></div>"+
       '<input id="vl-cerca" type="search" placeholder="Cerca" autocomplete="off" aria-label="Cerca nella voce"><button type="button" class="vl-tb" id="vl-aa" aria-label="Grandezza del testo">Aa</button>'+
       '<button type="button" class="vl-tb" id="vl-cond">Condividi</button>'+
       '<div id="vl-trov"><span id="vl-trov-n" aria-live="polite"></span><button type="button" class="vl-tb" id="vl-trov-s" aria-label="Risultato prima">‹</button><button type="button" class="vl-tb" id="vl-trov-d" aria-label="Risultato dopo">›</button></div></header>'+
-    (linea?'<nav id="vl-linea" aria-label="Le parti della voce"><div class="vl-bin">'+linea+"</div></nav>":"")+
+    (linea?'<nav id="vl-linea" aria-label="Le parti della voce"><div class="vl-bin">'+linea+"</div></nav>":"")+"</div>"+
     '<div id="vl-pag"><article id="vl-testo" data-glo-testo="1" data-glo-ambito="1"><h1>'+esc(d.nome||"")+"</h1>"+
       (chiusa?'<p class="vl-chiusa">Non ancora aperta a tutti</p>':"")+
       (d.apertura?'<p class="vl-lead">'+vlRiga(d.apertura)+"</p>":"")+
@@ -6535,7 +6541,18 @@ function vlApri(d,ctx){
   /* la linea delle parti muove il testo, e il testo che scorre muove la linea */
   var SEZ=[].slice.call(T.querySelectorAll("[data-vl-s]")),L=$("#vl-linea");
   if(L)L.onclick=function(e){var b=e.target.closest("[data-vl-vai]");if(b)vlVaiA(T.querySelector('[data-vl-s="'+b.getAttribute("data-vl-vai")+'"]'));};
-  function dove(){if(!L)return;var su=pag.getBoundingClientRect().top,q=-1;SEZ.forEach(function(s){if(s.getBoundingClientRect().top<su+120)q=+s.getAttribute("data-vl-s");});
+  /* la testata sta sopra il testo e si ritira mentre si scende, come nelle app di lettura: resta la linea delle parti;
+     torna intera appena si risale, in cima alla voce e finché si cerca. Il testo sotto non si sposta. */
+  var capo=$("#vl-capo"),su0=$("#vl-su"),ultimo=0;
+  function misura(){if(v.classList.contains("vl-rit")||VL.dati!==d)return;var a=capo.offsetHeight,sh=su0.offsetHeight,sic=Math.max(0,(parseFloat(getComputedStyle(su0).paddingTop)||8)-8);
+    VL.alta=a;VL.bassa=L?76+sic:0;v.style.setProperty("--vl-capo",a+"px");v.style.setProperty("--vl-su",sh+"px");}
+  VL.ferma=function(){return $("#vl-trov").classList.contains("si")||document.activeElement===$("#vl-cerca");};
+  function ritira(si){if(v.classList.contains("vl-rit")===si)return;if(si)misura();v.classList.toggle("vl-rit",si);if(!si)setTimeout(misura,260);}
+  misura();if(window.ResizeObserver)new ResizeObserver(misura).observe(capo);
+  pag.addEventListener("scroll",function(){var y=pag.scrollTop,dy=y-ultimo;if(Math.abs(dy)<10&&y>=60)return;ultimo=y;
+    ritira(y>=60&&dy>0&&!VL.ferma());},{passive:true});
+  su0.addEventListener("focusin",function(){ritira(false);});
+  function dove(){if(!L)return;var su=capo.getBoundingClientRect().bottom,q=-1;SEZ.forEach(function(s){if(s.getBoundingClientRect().top<su+40)q=+s.getAttribute("data-vl-s");});
     if(SEZ.length&&pag.scrollTop>0&&pag.scrollTop+pag.clientHeight>=pag.scrollHeight-4)q=+SEZ[SEZ.length-1].getAttribute("data-vl-s");/* in fondo alla voce è accesa l'ultima parte, anche se corta */
     if(q===VL.ora)return;VL.ora=q;var qui=null;[].forEach.call(L.querySelectorAll("[data-vl-vai]"),function(b){var si=+b.getAttribute("data-vl-vai")===q;b.classList.toggle("qui",si);if(si)qui=b;});
     if(qui)L.scrollTo({left:qui.offsetLeft-(L.clientWidth-qui.offsetWidth)/2,behavior:"smooth"});}
@@ -6562,7 +6579,7 @@ function vlApri(d,ctx){
   $("#vl-trov-s").onclick=function(){trova(-1);};$("#vl-trov-d").onclick=function(){trova(1);};
   /* grandezza del testo e Condividi */
   $("#vl-aa").onclick=function(){VL.fi=(VL.fi+1)%VL_FS.length;v.style.setProperty("--vl-fs",VL_FS[VL.fi]+"px");};
-  $("#vl-cond").onclick=function(){var c=this,u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?voce="+encodeURIComponent(d.id),t=d.nome||"Coscienza";
+  $("#vl-cond").onclick=function(){var c=this,u=window.fmLinkVoce(d.id),t=d.nome||"Coscienza";
     var f=function(){c.textContent="Link copiato";setTimeout(function(){c.textContent="Condividi";},1600);};
     function copia(){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(f,function(){prompt("Copia il link",u);});else prompt("Copia il link",u);}
     /* dove il foglio di condivisione del telefono non c'è o non parte, il link si copia */
@@ -10795,7 +10812,7 @@ function benvenutoKarma(){
   if(!io.id||io.nucleo||(io.ruoli||[]).length)return;
   /* 3/12: chi arriva dal link del modulo (?prodotto=1) vede prima il modulo; il benvenuto esce alla prossima apertura */
   try{if(new URLSearchParams(location.search).get("prodotto")==="1")return;}catch(e){}
-  if((typeof GZ_DEEP!=="undefined"&&GZ_DEEP)||(typeof RF_DEEP!=="undefined"&&RF_DEEP)||(typeof G4_SOLA!=="undefined"&&G4_SOLA)||(typeof BZ!=="undefined"&&BZ.codice))return;/* chi arriva dal link di un articolo (o di una bozza, SQL 438) vede prima l'articolo */
+  if(window.fmVoceIniziale||(typeof GZ_DEEP!=="undefined"&&GZ_DEEP)||(typeof RF_DEEP!=="undefined"&&RF_DEEP)||(typeof G4_SOLA!=="undefined"&&G4_SOLA)||(typeof BZ!=="undefined"&&BZ.codice))return;/* chi arriva dal link di un articolo (o di una bozza, SQL 438) vede prima l'articolo */
   var k="fm_benvenuto_karma_"+io.id;try{if(localStorage.getItem(k))return;}catch(e){return;}
   try{localStorage.setItem(k,"1");}catch(e){}
   var f0=document.createElement("div");f0.id="tc-foglio";document.body.appendChild(f0);
@@ -10812,7 +10829,7 @@ function benvenutoKarma(){
 function finestraPraticantato(){
   if(!io.id||document.getElementById("fp-velo"))return;
   /* chi arriva da un link a un articolo vede prima l'articolo: la finestra aspetta la prossima apertura */
-  if((typeof GZ_DEEP!=="undefined"&&GZ_DEEP)||(typeof RF_DEEP!=="undefined"&&RF_DEEP)||(typeof G4_SOLA!=="undefined"&&G4_SOLA)||(typeof BZ!=="undefined"&&BZ.codice))return;
+  if(window.fmVoceIniziale||(typeof GZ_DEEP!=="undefined"&&GZ_DEEP)||(typeof RF_DEEP!=="undefined"&&RF_DEEP)||(typeof G4_SOLA!=="undefined"&&G4_SOLA)||(typeof BZ!=="undefined"&&BZ.codice))return;
   var k="fm-praticantato-finestra-1";try{if(localStorage.getItem(k))return;}catch(e){return;}
   if(document.getElementById("tc-foglio")){setTimeout(finestraPraticantato,1500);return;}
   var oggi="";try{oggi=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}catch(e){}

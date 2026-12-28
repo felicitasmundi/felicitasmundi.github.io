@@ -21,8 +21,14 @@ function yt(u){var m=/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/.exec(u||""
 var fissiP=null;
 window.fmIndirizziFissi=function(){if(!fissiP)fissiP=fetch("/voci/elenco.json",{cache:"no-cache"}).then(function(r){return r.ok?r.json():{};}).catch(function(){return {};});return fissiP;};
 var indirizziFissi=window.fmIndirizziFissi;
+/* 28/12/2026 · il link che si manda di una voce: la sua pagina in /voci/ (titolo e copertina suoi, apre subito la voce nell'app);
+   una voce non aperta a tutti non ha pagina: il link porta all'app, che la apre solo a chi può leggerla */
+var fissi=null;
+window.fmLinkVoce=function(id){var A="https://app.felicitasmundi.com",u=fissi&&fissi.voci&&fissi.voci[id];
+  return u?A+u:A+"/communitas-aeterna-prova/strumento.html?voce="+encodeURIComponent(id);};
+window.fmLinkVoce.prepara=function(){indirizziFissi().then(function(m){fissi=m;});};
 window.libroCervello=function(box,fonte){
-  box.classList.add("lc");
+  box.classList.add("lc");window.fmLinkVoce.prepara();
   box.innerHTML='<div class="lc-indice"><p class="lc-vuoto">Un momento…</p></div><div class="lc-pagina" hidden></div>';
   var ind=box.querySelector(".lc-indice"),pag=box.querySelector(".lc-pagina");
   var righe=[],figli={},cacheCarte={},pienoDi={};

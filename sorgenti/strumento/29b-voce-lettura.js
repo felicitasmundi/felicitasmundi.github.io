@@ -6,7 +6,7 @@
    video al punto, ricerca dentro la voce, parole del glossario unico (38o), voci collegate, Aa, Condividi.
    La voce viene da fm_voce_coscienza (SQL 464): testa e testi col segno, in ordine, coi permessi di chi guarda.
    Una voce senza testi col segno non passa di qui: si apre nel libro come prima (aggancio in comune/libro-cervello.js). */
-var VL={cache:{},dati:null,ctx:null,foto:[],li:0,mk:[],mi:0,ora:-1,fi:0};
+var VL={cache:{},dati:null,ctx:null,foto:[],li:0,mk:[],mi:0,ora:-1,fi:0,alta:0,bassa:0,ferma:function(){return false;}};
 var VL_FS=[24,27,30,21];
 function vlLeggi(id){
   if(!db||!id)return Promise.resolve(null);
@@ -67,9 +67,12 @@ function vlAttesa(id){
 }
 function vlChiudi(){
   var v=$("#vl");if(!v)return;v.remove();document.documentElement.classList.remove("vl-su");
-  VL.dati=null;VL.ctx=null;VL.foto=[];VL.mk=[];VL.ora=-1;
+  VL.dati=null;VL.ctx=null;VL.foto=[];VL.mk=[];VL.ora=-1;VL.alta=0;VL.bassa=0;VL.ferma=function(){return false;};
 }
-function vlVaiA(el){var p=$("#vl-pag");if(!p||!el)return;p.scrollTo({top:el.getBoundingClientRect().top-p.getBoundingClientRect().top+p.scrollTop-6,behavior:"smooth"});}
+/* porta un punto del testo sotto la testata: scendendo la testata si ritira e resta la sola linea, salendo torna intera */
+function vlVaiA(el){var p=$("#vl-pag"),c=$("#vl-capo");if(!p||!el)return;var su=p.getBoundingClientRect().top,y=el.getBoundingClientRect().top-su,ora=c?c.getBoundingClientRect().bottom-su:0;
+  var sotto=y>ora+8&&p.scrollTop+y>60&&!VL.ferma()?VL.bassa:VL.alta;
+  p.scrollTo({top:y+p.scrollTop-sotto-6,behavior:"smooth"});}
 function vlApri(d,ctx){
   ctx=ctx||{};VL.dati=d;VL.ctx=ctx;VL.foto=[];VL.mk=[];VL.ora=-1;
   var v=vlGuscio();v.removeAttribute("data-attesa");v.setAttribute("aria-label",d.nome||"Voce");
@@ -86,11 +89,11 @@ function vlApri(d,ctx){
   if(aperta)h+="</div></section>";
   sez.forEach(function(s,i){if(!s.t)return;linea+='<button type="button" data-vl-vai="'+i+'"'+(s.l===2?' class="vl-sub"':"")+'><span class="vl-pt"></span><span class="vl-an">'+esc(s.t)+'</span><span class="vl-mi"></span></button>';});
   var chiusa=io.id&&(d.livello!=="ospiti"||(d.testi||[]).some(function(t){return t.aperto===false;}));
-  v.innerHTML='<header id="vl-su"><div id="vl-dove"><button type="button" id="vl-torna">‹ Coscienza</button>'+sopra.map(function(x){return " › "+esc(x);}).join("")+" › <b>"+esc(d.nome||"")+"</b></div>"+
+  v.innerHTML='<div id="vl-capo"><header id="vl-su"><div id="vl-dove"><button type="button" id="vl-torna">‹ Coscienza</button>'+sopra.map(function(x){return " › "+esc(x);}).join("")+" › <b>"+esc(d.nome||"")+"</b></div>"+
       '<input id="vl-cerca" type="search" placeholder="Cerca" autocomplete="off" aria-label="Cerca nella voce"><button type="button" class="vl-tb" id="vl-aa" aria-label="Grandezza del testo">Aa</button>'+
       '<button type="button" class="vl-tb" id="vl-cond">Condividi</button>'+
       '<div id="vl-trov"><span id="vl-trov-n" aria-live="polite"></span><button type="button" class="vl-tb" id="vl-trov-s" aria-label="Risultato prima">‹</button><button type="button" class="vl-tb" id="vl-trov-d" aria-label="Risultato dopo">›</button></div></header>'+
-    (linea?'<nav id="vl-linea" aria-label="Le parti della voce"><div class="vl-bin">'+linea+"</div></nav>":"")+
+    (linea?'<nav id="vl-linea" aria-label="Le parti della voce"><div class="vl-bin">'+linea+"</div></nav>":"")+"</div>"+
     '<div id="vl-pag"><article id="vl-testo" data-glo-testo="1" data-glo-ambito="1"><h1>'+esc(d.nome||"")+"</h1>"+
       (chiusa?'<p class="vl-chiusa">Non ancora aperta a tutti</p>':"")+
       (d.apertura?'<p class="vl-lead">'+vlRiga(d.apertura)+"</p>":"")+
@@ -115,7 +118,18 @@ function vlApri(d,ctx){
   /* la linea delle parti muove il testo, e il testo che scorre muove la linea */
   var SEZ=[].slice.call(T.querySelectorAll("[data-vl-s]")),L=$("#vl-linea");
   if(L)L.onclick=function(e){var b=e.target.closest("[data-vl-vai]");if(b)vlVaiA(T.querySelector('[data-vl-s="'+b.getAttribute("data-vl-vai")+'"]'));};
-  function dove(){if(!L)return;var su=pag.getBoundingClientRect().top,q=-1;SEZ.forEach(function(s){if(s.getBoundingClientRect().top<su+120)q=+s.getAttribute("data-vl-s");});
+  /* la testata sta sopra il testo e si ritira mentre si scende, come nelle app di lettura: resta la linea delle parti;
+     torna intera appena si risale, in cima alla voce e finché si cerca. Il testo sotto non si sposta. */
+  var capo=$("#vl-capo"),su0=$("#vl-su"),ultimo=0;
+  function misura(){if(v.classList.contains("vl-rit")||VL.dati!==d)return;var a=capo.offsetHeight,sh=su0.offsetHeight,sic=Math.max(0,(parseFloat(getComputedStyle(su0).paddingTop)||8)-8);
+    VL.alta=a;VL.bassa=L?76+sic:0;v.style.setProperty("--vl-capo",a+"px");v.style.setProperty("--vl-su",sh+"px");}
+  VL.ferma=function(){return $("#vl-trov").classList.contains("si")||document.activeElement===$("#vl-cerca");};
+  function ritira(si){if(v.classList.contains("vl-rit")===si)return;if(si)misura();v.classList.toggle("vl-rit",si);if(!si)setTimeout(misura,260);}
+  misura();if(window.ResizeObserver)new ResizeObserver(misura).observe(capo);
+  pag.addEventListener("scroll",function(){var y=pag.scrollTop,dy=y-ultimo;if(Math.abs(dy)<10&&y>=60)return;ultimo=y;
+    ritira(y>=60&&dy>0&&!VL.ferma());},{passive:true});
+  su0.addEventListener("focusin",function(){ritira(false);});
+  function dove(){if(!L)return;var su=capo.getBoundingClientRect().bottom,q=-1;SEZ.forEach(function(s){if(s.getBoundingClientRect().top<su+40)q=+s.getAttribute("data-vl-s");});
     if(SEZ.length&&pag.scrollTop>0&&pag.scrollTop+pag.clientHeight>=pag.scrollHeight-4)q=+SEZ[SEZ.length-1].getAttribute("data-vl-s");/* in fondo alla voce è accesa l'ultima parte, anche se corta */
     if(q===VL.ora)return;VL.ora=q;var qui=null;[].forEach.call(L.querySelectorAll("[data-vl-vai]"),function(b){var si=+b.getAttribute("data-vl-vai")===q;b.classList.toggle("qui",si);if(si)qui=b;});
     if(qui)L.scrollTo({left:qui.offsetLeft-(L.clientWidth-qui.offsetWidth)/2,behavior:"smooth"});}
@@ -142,7 +156,7 @@ function vlApri(d,ctx){
   $("#vl-trov-s").onclick=function(){trova(-1);};$("#vl-trov-d").onclick=function(){trova(1);};
   /* grandezza del testo e Condividi */
   $("#vl-aa").onclick=function(){VL.fi=(VL.fi+1)%VL_FS.length;v.style.setProperty("--vl-fs",VL_FS[VL.fi]+"px");};
-  $("#vl-cond").onclick=function(){var c=this,u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?voce="+encodeURIComponent(d.id),t=d.nome||"Coscienza";
+  $("#vl-cond").onclick=function(){var c=this,u=window.fmLinkVoce(d.id),t=d.nome||"Coscienza";
     var f=function(){c.textContent="Link copiato";setTimeout(function(){c.textContent="Condividi";},1600);};
     function copia(){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(f,function(){prompt("Copia il link",u);});else prompt("Copia il link",u);}
     /* dove il foglio di condivisione del telefono non c'è o non parte, il link si copia */
