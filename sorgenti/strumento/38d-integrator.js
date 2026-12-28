@@ -44,15 +44,18 @@ function vIntegrator(){
   if(!intPuo()){c.innerHTML='<div class="abx"><h1>Integrator</h1><p class="abx-t">Si apre a chi lavora nella comunità: nucleo, ruoli, operatori e karma yoga.</p></div>';return;}
   if(!INT.spazio){try{INT.spazio=localStorage.getItem("fm-int-spazio")||"si";}catch(e){INT.spazio="si";}}
   /* 23/12/2026 · da un'altra pagina: window.fmIntegratorRiga=<id della riga>;vai("integrator") apre il Sistema informativo su quella riga */
+  /* 28/12/2026 · un link condiviso (?v=integrator&riga=<id>) apre quella riga, una volta sola */
+  if(!INT.daLink){INT.daLink=1;try{var rl=new URLSearchParams(location.search).get("riga");if(rl&&/^[0-9a-f-]{36}$/.test(rl)&&!window.fmIntegratorRiga)window.fmIntegratorRiga=rl;}catch(e){}}
   if(window.fmIntegratorRiga)INT.spazio="si";
   if(INT.spazio==="co"&&!io.nucleo)INT.spazio="si";
   INT.area=null;
   c.innerHTML='<div class="abx int">'+
     '<div class="abx-testa"><div><span class="abx-sopra">Sistema informativo e gestionale</span><h1>Integrator</h1></div>'+
       '<button type="button" class="abx-cond" id="int-cond">Condividi</button></div>'+
-    '<div class="int-spazi'+(io.nucleo?' tre':'')+'" role="tablist">'+
+    '<div class="int-spazi'+(io.nucleo?' quattro':' tre')+'" role="tablist">'+
       '<button type="button" role="tab" data-spazio="si" aria-selected="'+(INT.spazio==="si")+'">Sistema informativo</button>'+
       '<button type="button" role="tab" data-spazio="ge" aria-selected="'+(INT.spazio==="ge")+'">Gestionale</button>'+
+      '<button type="button" role="tab" data-spazio="fi" aria-selected="'+(INT.spazio==="fi")+'">File</button>'+
       (io.nucleo?'<button type="button" role="tab" data-spazio="co" aria-selected="'+(INT.spazio==="co")+'">Controllo</button>':'')+'</div>'+
     '<div id="int-dentro"></div></div>';
   $("#int-cond").onclick=function(){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?v=integrator";
@@ -62,7 +65,7 @@ function vIntegrator(){
     c.querySelectorAll("[data-spazio]").forEach(function(x){x.setAttribute("aria-selected",String(x===b));});intSpazio();};});
   intSpazio();
 }
-function intSpazio(){if(INT.spazio==="ge")intGestionale();else if(INT.spazio==="co"&&io.nucleo)intControllo();else intSistema();}
+function intSpazio(){if(INT.spazio==="fi"&&typeof intFile==="function")intFile();else if(INT.spazio==="ge")intGestionale();else if(INT.spazio==="co"&&io.nucleo)intControllo();else intSistema();}
 
 /* ── GESTIONALE · veste nuova 19/12 (Gab sull'anteprima https://claude.ai/artifact/FivT6BRBDPctP9KgQVvYQ5: «perfetto… pubblica»;
    prima: «troppi tasti», «non viene voglia di schiacciare»): in alto «Oggi», solo ciò che aspetta, col numero; sotto quattro aree;
