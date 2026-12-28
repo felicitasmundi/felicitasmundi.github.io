@@ -143,9 +143,11 @@ function vlApri(d,ctx){
   /* grandezza del testo e Condividi */
   $("#vl-aa").onclick=function(){VL.fi=(VL.fi+1)%VL_FS.length;v.style.setProperty("--vl-fs",VL_FS[VL.fi]+"px");};
   $("#vl-cond").onclick=function(){var c=this,u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?voce="+encodeURIComponent(d.id),t=d.nome||"Coscienza";
-    if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
     var f=function(){c.textContent="Link copiato";setTimeout(function(){c.textContent="Condividi";},1600);};
-    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(f,function(){prompt("Copia il link",u);});else prompt("Copia il link",u);};
+    function copia(){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(f,function(){prompt("Copia il link",u);});else prompt("Copia il link",u);}
+    /* dove il foglio di condivisione del telefono non c'è o non parte, il link si copia */
+    if(navigator.share){navigator.share({title:t,url:u}).catch(function(e){if(!e||e.name!=="AbortError")copia();});return;}
+    copia();};
   /* voci collegate: le stesse del Cerca (pezzo 29); chi ne tocca una lascia questa pagina */
   var cl=$("#vl-coll");
   if(typeof cvCollegate==="function"&&d.nome){cvCollegate(cl,[d.nome],{voce:d.id,nomeVoce:d.nome});
