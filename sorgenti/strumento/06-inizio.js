@@ -7,7 +7,9 @@ var db=(window.supabase&&supabase.createClient)?supabase.createClient(URL_SB,KEY
 var ENTRA="accesso.html?torna="+encodeURIComponent("strumento.html");
 /* 17/12/2026: ogni «Entra» riporta alla parte da cui si è partiti (es. ?v=integrator); da Integrator la pagina Entra apre subito mail e password */
 document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href^="accesso.html?torna="]');if(!a||typeof vista==="undefined"||!vista)return;
-  var h="accesso.html?torna="+encodeURIComponent("strumento.html?v="+vista)+(vista==="integrator"?"&modo=password":"");a.setAttribute("href",h);},true);
+  /* 28/12/2026 · il link condiviso di una riga di Integrator (&riga=) resta anche dopo l'accesso */
+  var rg="";try{var rv=new URLSearchParams(location.search).get("riga");if(vista==="integrator"&&rv&&/^[0-9a-f-]{36}$/.test(rv))rg="&riga="+rv;}catch(e){}
+  var h="accesso.html?torna="+encodeURIComponent("strumento.html?v="+vista+rg)+(vista==="integrator"?"&modo=password":"");a.setAttribute("href",h);},true);
 
 /* 19/12/2026 · Gab: «in alto nella home nn c è un tasto per far partire la condivisione». Nell'app Android (WebView) navigator.share
    non esiste: ogni «Condividi» copiava solo il link. Se l'app offre FelicitasApp.condividi (APK dal 2026.12.19), si apre la condivisione del telefono. */
