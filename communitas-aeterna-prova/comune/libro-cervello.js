@@ -37,18 +37,27 @@ window.libroCervello=function(box,fonte){
     box.querySelectorAll("[data-sp]").forEach(function(x){var i=-1;racc.forEach(function(r,j){if(r.id===x.getAttribute("data-sp"))i=j;});x.checked=i>=0;
       var n=x.parentNode.querySelector(".lc-sp-n");if(n)n.textContent=i>=0?String(i+1):"";});}
 
+  /* 28/12/2026 · lettura nuova di una voce (pezzo 29b dell'app, voce presa dalla banca dati con fm_voce_coscienza).
+     Una voce che ha i testi col segno si apre nella pagina di lettura; le altre nel libro, come prima.
+     Se il pezzo non c'è o la banca dati non risponde, tutto resta com'era. */
+  var saltaLettura=0;
+  function lettura(id){var L=window.fmVoceLettura;if(!L||!id)return Promise.resolve(null);
+    try{return L.leggi(id).then(function(d){return d||null;},function(){return null;});}catch(e){return Promise.resolve(null);}}
+  function apreLettura(id,d){window.fmVoceLettura.apri(d,{via:via(id),apriVoce:vaiVoce});}
+  if(fonte.voceIniziale&&window.fmVoceLettura&&window.fmVoceLettura.attesa){try{window.fmVoceLettura.attesa(fonte.voceIniziale);}catch(e){}}
   fonte.indice().then(function(r){righe=(r||[]).slice().sort(function(a,b){return a.ordine-b.ordine;});
     righe.forEach(function(x){var p=x.padre_id||"_"+x.sezione;(figli[p]=figli[p]||[]).push(x);});pienoDi={};righe.forEach(function(x){if(+x.card>0||coll(x).length){var r=x;while(r){pienoDi[r.id]=1;var pid=r.padre_id;r=pid?righe.filter(function(y){return y.id===pid;})[0]:null;}}});disegnaIndice();if(fonte.voceIniziale)apriVoce(fonte.voceIniziale);},
     function(){ind.innerHTML='<p class="lc-vuoto">L\'indice non si legge adesso.</p>';});
   /* 11/12/2026 · Gab: «voglio poter mandare ai ragazzi la voce del pmo» → il link di una voce apre il libro su quella voce.
      L'indice dà solo le voci che chi apre può leggere: se la voce non c'è, la decide fonte.voceMancante (accesso o avviso). */
-  function apriVoce(id){
+  function apriVoce(id,libro){
+    if(!libro&&window.fmVoceLettura){lettura(id).then(function(d){if(d)apreLettura(id,d);else apriVoce(id,true);});return;}
     var r=righe.filter(function(x){return x.id===id;})[0];
     if(!r){if(fonte.voceMancante)fonte.voceMancante();return;}
     if(fonte.forma==="parti"&&parteAperta!==r.sezione){parteAperta=r.sezione;disegnaIndice();}
     var cat=[];while(r){cat.unshift(r.id);var pid=r.padre_id;r=pid?righe.filter(function(y){return y.id===pid;})[0]:null;}
     var d=null;cat.forEach(function(vid){var e=ind.querySelector('.lc-voce[data-voce="'+vid+'"]');if(!e)return;d=e;var b=d.querySelector(".lc-riga");
-      if(b&&!b.disabled&&b.getAttribute("aria-expanded")!=="true")b.click();});
+      if(b&&!b.disabled&&b.getAttribute("aria-expanded")!=="true"){saltaLettura=1;try{b.click();}finally{saltaLettura=0;}}});
     if(d)setTimeout(function(){d.scrollIntoView({block:"start",behavior:"smooth"});},60);
   }
 
@@ -94,9 +103,14 @@ window.libroCervello=function(box,fonte){
   function legaVoci(c){
     c.querySelectorAll(".lc-voce").forEach(function(d){if(d._legata)return;d._legata=1;
       var b=d.querySelector(".lc-riga"),dentro=d.querySelector(".lc-dentro");
-      if(b.disabled)return;b.onclick=function(){var aperta=b.getAttribute("aria-expanded")==="true";
+      if(b.disabled)return;
+      function apriChiudi(){var aperta=b.getAttribute("aria-expanded")==="true";
         b.setAttribute("aria-expanded",aperta?"false":"true");dentro.hidden=aperta;
-        if(!aperta&&!dentro._pieno){dentro._pieno=1;riempi(d.getAttribute("data-voce"),dentro);}};});
+        if(!aperta&&!dentro._pieno){dentro._pieno=1;riempi(d.getAttribute("data-voce"),dentro);}}
+      b.onclick=function(){var id=d.getAttribute("data-voce");
+        if(saltaLettura||!window.fmVoceLettura||b.getAttribute("aria-expanded")==="true"){apriChiudi();return;}
+        if(d._chiede)return;d._chiede=1;carte(id);/* intanto le pagine del libro si caricano: se la lettura nuova non c'è, la voce si apre senza aspettare due volte */
+        lettura(id).then(function(x){d._chiede=0;if(x)apreLettura(id,x);else apriChiudi();});};});
   }
   function riempi(id,dentro){
     var v=righe.filter(function(r){return r.id===id;})[0]||{},sub=figli[id]||[];

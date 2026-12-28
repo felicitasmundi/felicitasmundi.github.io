@@ -33,7 +33,7 @@ Promise.all(['500 1em "Cormorant Garamond"','italic 500 1em "Cormorant Garamond"
 <script src="comune/fm-installa.js?v=11020740"></script>
 <script src="comune/fm-notifiche.js?v=12121700"></script>
 <link rel="stylesheet" href="comune/libro-cervello.css?v=12241100">
-<script src="comune/libro-cervello.js?v=12241100"></script>
+<script src="comune/libro-cervello.js?v=12282000"></script>
 <script src="comune/indice-link.js?v=12061500"></script>
 <script src="comune/fm-proposte-vicinato.js?v=11161200"></script>
 <script src="comune/fm-vicinati-espandi.js?v=11171000"></script>
@@ -837,6 +837,58 @@ html.fm-scala .gzB-su,html.fm-scala .lunT,html.fm-scala .gzB-giorno,html.fm-scal
 #ord-l .tp-sp,#in-lista .tp-sp{font-size:19px}#ord-l .tp-sp span,#in-lista .tp-sp span{font-size:18px;letter-spacing:.02em;text-transform:none}
 #ord-l .tp-b,#in-lista .tp-b{font-size:18px}#ord-l .tp-es,#in-lista .tp-es{font-size:18px}.in-ft{display:block;max-width:100%;height:auto;border-radius:12px;margin:10px 0}
 #in-lista .tp-conf textarea{font-size:19px}#in-lista{margin:0 0 12px}.tc-foglio #in-lista .ar-desc,.tc-foglio #in-lista .tp-sp{color:#F5F0E6;font-size:19px}
+/* 28/12/2026 · pagina di lettura di una voce di Coscienza (pezzo 29b): una colonna sola a ogni larghezza, stampo provato sulla Storia */
+@font-face{font-family:"Literata";font-style:normal;font-weight:400 700;font-display:swap;src:url(comune/caratteri/literata-wght-normal.woff2) format("woff2")}
+@font-face{font-family:"Literata";font-style:italic;font-weight:400;font-display:swap;src:url(comune/caratteri/literata-wght-italic.woff2) format("woff2")}
+html.vl-su{overflow:hidden}html.vl-su #nav{z-index:7}
+#vl{position:fixed;z-index:6;left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;background:#0a1230;color:#F5F0E6;font:400 var(--vl-fs,24px)/1.62 "Literata",Georgia,serif;--vl-oro:#D4AF6A;--vl-tenue:rgba(245,240,230,.72);--vl-fine:rgba(245,240,230,.18);text-align:left}
+#vl *{box-sizing:border-box}
+#vl button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+#vl-su{flex:0 0 auto;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:#0d1740;border-bottom:1px solid var(--vl-fine);display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+#vl-dove{flex:1 1 100%;min-width:0;font:500 18px/1.3 "Literata",Georgia,serif;color:var(--vl-tenue)}#vl-dove b{color:#F5F0E6;font-weight:600}
+#vl #vl-torna{color:var(--vl-oro);font-weight:600;padding:6px 4px 6px 0;min-height:44px}
+#vl-cerca{flex:1 1 110px;min-width:0;height:44px;border-radius:999px;border:1px solid var(--vl-fine);background:rgba(255,255,255,.08);padding:0 16px;font:400 18px "Literata",Georgia,serif;color:#F5F0E6;outline:0}
+#vl-cerca::placeholder{color:rgba(245,240,230,.62)}#vl-cerca:focus{border-color:var(--vl-oro)}
+#vl .vl-tb{height:44px;min-width:48px;padding:0 15px;border-radius:999px;border:1px solid var(--vl-fine);background:rgba(255,255,255,.08);font:500 18px "Literata",Georgia,serif;white-space:nowrap}
+#vl-trov{flex:1 1 100%;display:none;align-items:center;gap:10px;font-size:18px;color:var(--vl-oro)}#vl-trov.si{display:flex}#vl #vl-trov .vl-tb{height:40px;min-width:44px;padding:0 10px}
+#vl-linea{flex:0 0 auto;background:#0d1740;border-bottom:1px solid var(--vl-fine);padding:10px 14px 12px;overflow-x:auto;scrollbar-width:none}#vl-linea::-webkit-scrollbar{display:none}
+#vl-linea .vl-bin{position:relative;display:flex;min-width:max-content;width:max-content;margin:0 auto}
+#vl-linea .vl-bin::before{content:"";position:absolute;left:0;right:0;top:21px;height:2px;background:var(--vl-fine)}
+#vl #vl-linea button{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 14px;min-width:92px}
+#vl-linea .vl-pt{width:16px;height:16px;border-radius:50%;background:#0d1740;border:2px solid var(--vl-oro);margin-top:13px;transition:all .2s}
+#vl-linea .vl-sub .vl-pt{width:12px;height:12px;margin-top:15px;margin-bottom:2px}
+#vl-linea .vl-an{font:600 21px/1.1 "Cormorant Garamond",serif;color:var(--vl-tenue);white-space:nowrap;transition:color .2s}
+#vl-linea .vl-mi{display:flex;gap:3px;height:34px}#vl-linea .vl-mi img{height:34px;width:34px;object-fit:cover;border-radius:5px;opacity:.55}
+#vl-linea button.qui .vl-pt{background:var(--vl-oro);transform:scale(1.35);box-shadow:0 0 14px var(--vl-oro)}#vl-linea button.qui .vl-an{color:#fff}#vl-linea button.qui .vl-mi img{opacity:1}
+#vl-pag{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#vl-testo{max-width:760px;margin:0 auto;padding:18px 20px 90px}
+#vl-testo h1{font:600 38px/1.1 "Cormorant Garamond",serif;margin:0 0 10px;letter-spacing:.01em;color:#F5F0E6;text-transform:none}
+#vl-testo .vl-chiusa{display:inline-block;font-size:18px;line-height:1.3;color:var(--vl-oro);border:1px solid rgba(212,175,106,.6);border-radius:999px;padding:4px 14px;margin:0 0 14px}
+#vl-testo .vl-lead{font-style:italic;color:#F5F0E6;margin:0 0 .9em}
+#vl-testo section{padding-top:8px}
+#vl-testo h2{font:600 36px/1.05 "Cormorant Garamond",serif;color:var(--vl-oro);margin:26px 0 12px;display:flex;align-items:baseline;gap:14px;letter-spacing:0;text-transform:none}#vl-testo h2::after{content:"";flex:1;min-width:20px;height:1px;background:var(--vl-fine)}
+#vl-testo h3{font:600 28px/1.15 "Cormorant Garamond",serif;margin:22px 0 8px;color:#F5F0E6;letter-spacing:0;text-transform:none}
+#vl-testo p{margin:0 0 .85em;font-size:inherit;line-height:inherit;color:inherit}
+#vl-testo section[data-vl-s] .vl-col>p:first-child::first-letter{font:600 3.1em/.82 "Cormorant Garamond",serif;float:left;padding:.06em .1em 0 0;color:var(--vl-oro)}
+#vl-testo figure{margin:0 0 1em;cursor:zoom-in}#vl-testo figure img{display:block;width:100%;height:auto;border-radius:10px;background:#050a1e;min-height:60px}
+#vl-testo figcaption{font-size:18px;line-height:1.35;margin-top:7px;color:var(--vl-tenue)}
+#vl-testo blockquote{margin:0 0 1em;padding:2px 0 2px 16px;border-left:3px solid var(--vl-oro)}#vl-testo blockquote p{margin:0 0 .3em;font-style:italic}#vl-testo cite{display:block;font-size:18px;font-style:normal;color:var(--vl-tenue)}
+#vl-testo ul{margin:0 0 1em;padding-left:1.2em}#vl-testo li{margin:0 0 .4em}
+#vl-testo ol.vl-fonti{padding-left:1.3em;margin:0 0 1em}
+#vl-testo .vl-apri{color:var(--vl-oro);white-space:nowrap;text-decoration:none;font-weight:600}
+#vl-testo .vl-vid{display:block;margin:0 0 1em;color:#F5F0E6;text-decoration:none}#vl-testo .vl-vi{position:relative;display:block;background:#050a1e;border-radius:10px;aspect-ratio:16/9;overflow:hidden}
+#vl-testo .vl-vi img{display:block;width:100%;height:100%;object-fit:cover}
+#vl-testo .vl-vi::after{content:"";position:absolute;left:50%;top:50%;margin:-14px 0 0 -9px;border-left:24px solid #fff;border-top:14px solid transparent;border-bottom:14px solid transparent;filter:drop-shadow(0 0 6px #000)}
+#vl-testo .vl-vid b{display:block;margin-top:6px;font-weight:600}
+#vl-testo mark{background:var(--vl-oro);color:#0a1230;border-radius:3px;padding:0 1px}#vl-testo mark.qui{background:#fff;outline:2px solid var(--vl-oro)}
+#vl #vl-testo .glo-p{font:inherit;color:inherit;text-decoration:underline;text-decoration-color:var(--vl-oro);text-decoration-thickness:2px;text-underline-offset:4px}
+#vl-coll small{font-size:18px}#vl-coll{margin-top:30px;font-family:var(--sans,"DM Sans",system-ui,sans-serif);font-size:18px;line-height:1.45}
+#vl-luce{position:absolute;inset:0;z-index:3;background:#03060f;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:58px 12px 16px}#vl-luce[hidden]{display:none}
+#vl-luce img{max-width:100%;max-height:68%;object-fit:contain;border-radius:8px}#vl-luce .vl-d{max-width:44em;text-align:center;margin-top:12px;font-size:19px;line-height:1.4;color:#F5F0E6}
+#vl #vl-luce .vl-x{position:absolute;top:calc(8px + env(safe-area-inset-top));right:12px}
+#vl #vl-luce .vl-fr{position:absolute;top:50%;margin-top:-26px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid var(--vl-fine);font-size:28px;line-height:1}#vl-luce .vl-s{left:8px}#vl-luce .vl-d2{right:8px}
+#vl-luce .vl-n{position:absolute;top:calc(18px + env(safe-area-inset-top));left:16px;font-size:18px;color:var(--vl-tenue)}
+@media (min-width:900px){#vl #vl-linea button{min-width:130px}#vl-testo{padding-top:26px}}
 </style>
 <style id="riordino-15-11">
 .esp-scorri,.tm-giro,.esp-riga{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:6px;scrollbar-width:none}
@@ -6366,6 +6418,170 @@ function domandaVai(e,t){
     if(parole&&typeof cvCollegate==="function")cvCollegate(e.querySelector(".dm-coll"),[parole],{nomeVoce:"",cerca:true});
   },function(){if(document.body.contains(e))e.innerHTML='<p class="nota">La ricerca non risponde adesso.</p>';});
 }
+/* VOCE DA LEGGERE · la pagina di lettura di una voce di Coscienza, presa dalla banca dati
+   28/12/2026 · Gab: «si» a costruire la pagina di lettura nuova e «I Vicinati del Cibo» come prima voce.
+   Gab 26/12: «grandi difficolta a leggere» · «mi interessa vederli tutti assieme in un interfaccia» · 27/12 9:01 sullo stampo provato
+   sulla Storia: «molto bello» · 27/12 14:55: «il modello con due colonne non piace molto, col telefono e col pc si vede proprio male».
+   Una colonna sola a ogni larghezza: testo subito, linea delle sezioni che muove il testo, foto al loro posto con la vista grande,
+   video al punto, ricerca dentro la voce, parole del glossario unico (38o), voci collegate, Aa, Condividi.
+   La voce viene da fm_voce_coscienza (SQL 464): testa e testi col segno, in ordine, coi permessi di chi guarda.
+   Una voce senza testi col segno non passa di qui: si apre nel libro come prima (aggancio in comune/libro-cervello.js). */
+var VL={cache:{},dati:null,ctx:null,foto:[],li:0,mk:[],mi:0,ora:-1,fi:0};
+var VL_FS=[24,27,30,21];
+function vlLeggi(id){
+  if(!db||!id)return Promise.resolve(null);
+  var k=id+"|"+(io.id||"");
+  if(!VL.cache[k]){
+    var tardi=new Promise(function(ok){setTimeout(function(){ok(undefined);},5000);});
+    VL.cache[k]=Promise.race([db.rpc("fm_voce_coscienza",{p_capitolo:id}).then(function(r){var d=r&&!r.error&&r.data;
+      return d&&Array.isArray(d.testi)&&d.testi.length?d:null;},function(){return undefined;}),tardi]).then(function(d){
+      if(d===undefined){delete VL.cache[k];return null;}return d;});
+  }
+  return VL.cache[k];
+}
+function vlYt(u){var m=/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/.exec(u||"");return m?m[1]:null;}
+function vlRiga(t){
+  return esc(t).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(^|[\s(«])\*([^*\s][^*]*)\*(?=[\s.,;:!?)»]|$)/g,"$1<i>$2</i>");
+}
+/* il testo di una sezione, nel formato dei testi delle voci: capoversi, > citazioni, ![didascalia](foto), [video](indirizzo "titolo"), - elenchi */
+function vlCorpo(testo,media,fonti){
+  var h="",par=[],el=[],cit=[];
+  function trova(n){var m=(media||[]).concat(VL.dati.media||[]).filter(function(x){return x.nome===n;})[0];return m?m.percorso:null;}
+  function chiudi(){
+    if(par.length){h+="<p>"+vlRiga(par.join(" "))+"</p>";par=[];}
+    if(el.length){h+=fonti?'<ol class="vl-fonti">':"<ul>";el.forEach(function(x){var p=x.split(/\s+\|\s+(?=https?:\/\/)/);
+      h+="<li>"+vlRiga(p[0])+(p[1]?' <a class="vl-apri" href="'+esc(p[1])+'" target="_blank" rel="noopener">Apri ›</a>':"")+"</li>";});h+=fonti?"</ol>":"</ul>";el=[];}
+    if(cit.length){var da=/^[—–-]\s*/.test(cit[cit.length-1])&&cit.length>1?cit.pop().replace(/^[—–-]\s*/,""):"";
+      h+="<blockquote><p>"+vlRiga(cit.join(" "))+"</p>"+(da?"<cite>"+vlRiga(da)+"</cite>":"")+"</blockquote>";cit=[];}
+  }
+  String(testo||"").split("\n").forEach(function(r){
+    var t=r.trim(),m;
+    if(!t){chiudi();return;}
+    if((m=/^!\[(.*)\]\((.+)\)$/.exec(t))){chiudi();var p=/^https:\/\//.test(m[2])?null:trova(m[2]),u=p?"":(/^https:\/\//.test(m[2])?m[2]:"");
+      if(!p&&!u)return;
+      h+='<figure><img alt="" loading="lazy"'+(p?' data-vl-m="'+esc(p)+'"':' src="'+esc(u)+'"')+'>'+(m[1]?"<figcaption>"+vlRiga(m[1])+"</figcaption>":"")+"</figure>";return;}
+    if((m=/^\[video\]\((\S+)(?:\s+"(.*)")?\)$/.exec(t))){chiudi();var y=vlYt(m[1]);if(!/^https:\/\//.test(m[1]))return;
+      h+='<a class="vl-vid" href="'+esc(m[1])+'" target="_blank" rel="noopener"><span class="vl-vi">'+(y?'<img alt="" loading="lazy" src="https://i.ytimg.com/vi/'+y+'/hqdefault.jpg">':"")+"</span><b>"+esc(m[2]||"Video")+"</b></a>";return;}
+    if((m=/^#{2,4}\s+(.+)$/.exec(t))){chiudi();h+="<h3>"+vlRiga(m[1])+"</h3>";return;}
+    if(/^>\s?/.test(t)){if(par.length||el.length)chiudi();cit.push(t.replace(/^>\s?/,""));return;}
+    if(/^-\s+/.test(t)){if(par.length||cit.length)chiudi();el.push(t.replace(/^-\s+/,""));return;}
+    if(el.length||cit.length)chiudi();par.push(t);
+  });
+  chiudi();return h;
+}
+function vlMargini(){
+  var v=$("#vl"),n=$("#nav");if(!v)return;var a=0,b=0,l=0;
+  if(n){var r=n.getBoundingClientRect(),W=window.innerWidth,H=window.innerHeight;
+    if(r.width>0&&r.height>0){if(r.width>=W*.6){if(r.top>H/2)b=Math.max(0,H-r.top);else a=Math.max(0,r.bottom);}else if(r.left<W/2)l=Math.max(0,r.right);}}
+  v.style.top=a+"px";v.style.bottom=b+"px";v.style.left=l+"px";
+}
+function vlGuscio(){
+  var v=$("#vl");if(v)return v;
+  v=document.createElement("div");v.id="vl";v.setAttribute("role","dialog");v.setAttribute("aria-modal","true");
+  document.body.appendChild(v);document.documentElement.classList.add("vl-su");vlMargini();return v;
+}
+/* il link di una voce: la pagina di lettura prende posto subito, il resto di Coscienza si carica dietro */
+function vlAttesa(id){
+  var v=vlGuscio();if(!v.firstChild)v.setAttribute("data-attesa",id);
+  vlLeggi(id).then(function(d){var w=$("#vl");if(!d&&w&&w.getAttribute("data-attesa")===id)vlChiudi();});
+}
+function vlChiudi(){
+  var v=$("#vl");if(!v)return;v.remove();document.documentElement.classList.remove("vl-su");
+  VL.dati=null;VL.ctx=null;VL.foto=[];VL.mk=[];VL.ora=-1;
+}
+function vlVaiA(el){var p=$("#vl-pag");if(!p||!el)return;p.scrollTo({top:el.getBoundingClientRect().top-p.getBoundingClientRect().top+p.scrollTop-6,behavior:"smooth"});}
+function vlApri(d,ctx){
+  ctx=ctx||{};VL.dati=d;VL.ctx=ctx;VL.foto=[];VL.mk=[];VL.ora=-1;
+  var v=vlGuscio();v.removeAttribute("data-attesa");v.setAttribute("aria-label",d.nome||"Voce");
+  var sopra=(ctx.via||[]).slice(0,-1),sez=[],h="",aperta=false,linea="";
+  function apri(titolo,livello){if(aperta)h+="</div></section>";aperta=true;var i=sez.length;sez.push({t:titolo,l:livello});
+    h+='<section data-vl-s="'+i+'">'+(titolo?"<h2>"+esc(titolo)+"</h2>":"")+'<div class="vl-col">';}
+  (d.testi||[]).slice().sort(function(a,b){return a.posto-b.posto;}).forEach(function(t){
+    var fonti=/^fonti$/i.test(String(t.titolo||"").trim());
+    if(t.livello===0){if(!aperta)apri("",0);}
+    else if(t.livello===1||!aperta)apri(t.titolo||"",1);
+    else{sez.push({t:t.titolo||"",l:2});h+='<h3 data-vl-s="'+(sez.length-1)+'">'+esc(t.titolo||"")+"</h3>";}
+    h+=vlCorpo(t.testo,t.media,fonti);
+  });
+  if(aperta)h+="</div></section>";
+  sez.forEach(function(s,i){if(!s.t)return;linea+='<button type="button" data-vl-vai="'+i+'"'+(s.l===2?' class="vl-sub"':"")+'><span class="vl-pt"></span><span class="vl-an">'+esc(s.t)+'</span><span class="vl-mi"></span></button>';});
+  var chiusa=io.id&&(d.livello!=="ospiti"||(d.testi||[]).some(function(t){return t.aperto===false;}));
+  v.innerHTML='<header id="vl-su"><div id="vl-dove"><button type="button" id="vl-torna">‹ Coscienza</button>'+sopra.map(function(x){return " › "+esc(x);}).join("")+" › <b>"+esc(d.nome||"")+"</b></div>"+
+      '<input id="vl-cerca" type="search" placeholder="Cerca" autocomplete="off" aria-label="Cerca nella voce"><button type="button" class="vl-tb" id="vl-aa" aria-label="Grandezza del testo">Aa</button>'+
+      '<button type="button" class="vl-tb" id="vl-cond">Condividi</button>'+
+      '<div id="vl-trov"><span id="vl-trov-n" aria-live="polite"></span><button type="button" class="vl-tb" id="vl-trov-s" aria-label="Risultato prima">‹</button><button type="button" class="vl-tb" id="vl-trov-d" aria-label="Risultato dopo">›</button></div></header>'+
+    (linea?'<nav id="vl-linea" aria-label="Le parti della voce"><div class="vl-bin">'+linea+"</div></nav>":"")+
+    '<div id="vl-pag"><article id="vl-testo" data-glo-testo="1" data-glo-ambito="1"><h1>'+esc(d.nome||"")+"</h1>"+
+      (chiusa?'<p class="vl-chiusa">Non ancora aperta a tutti</p>':"")+
+      (d.apertura?'<p class="vl-lead">'+vlRiga(d.apertura)+"</p>":"")+
+      (d.citazione?'<blockquote class="vl-cit"><p>'+vlRiga(d.citazione)+"</p>"+(d.citazione_da?"<cite>"+vlRiga(d.citazione_da)+"</cite>":"")+"</blockquote>":"")+
+      h+'<div id="vl-coll" hidden></div></article></div>'+
+    '<div id="vl-luce" hidden><span class="vl-n"></span><button type="button" class="vl-tb vl-x" aria-label="Chiudi">×</button><button type="button" class="vl-fr vl-s" aria-label="Foto prima">‹</button><img alt=""><div class="vl-d"></div><button type="button" class="vl-fr vl-d2" aria-label="Foto dopo">›</button></div>';
+  v.style.setProperty("--vl-fs",VL_FS[VL.fi]+"px");
+  var pag=$("#vl-pag"),T=$("#vl-testo");
+  $("#vl-torna").onclick=vlChiudi;
+  /* le foto del deposito: un indirizzo che vale un'ora, chiesto una volta per tutta la voce */
+  var imgs=[].slice.call(T.querySelectorAll("figure img"));
+  imgs.forEach(function(im,i){im.setAttribute("data-vl-i",i);var c=im.parentNode.querySelector("figcaption");VL.foto.push({im:im,d:c?c.innerHTML:""});});
+  var perc=imgs.map(function(im){return im.getAttribute("data-vl-m");}).filter(function(x,i,a){return x&&a.indexOf(x)===i;});
+  function miniature(){[].forEach.call(v.querySelectorAll("#vl-linea [data-vl-vai]"),function(b){var i=+b.getAttribute("data-vl-vai"),s=T.querySelector('section[data-vl-s="'+i+'"]');if(!s)return;
+    var f=[].slice.call(s.querySelectorAll("figure img")).filter(function(x){return x.getAttribute("src");}).slice(0,3);
+    b.querySelector(".vl-mi").innerHTML=f.map(function(x){return '<img alt="" src="'+esc(x.getAttribute("src"))+'">';}).join("");});}
+  if(perc.length&&db.storage)db.storage.from("integrator").createSignedUrls(perc,3600).then(function(r){var m={};((r&&r.data)||[]).forEach(function(x){if(x&&x.signedUrl)m[x.path]=x.signedUrl;});
+    if(VL.dati!==d)return;
+    imgs.forEach(function(im){var p=im.getAttribute("data-vl-m");if(!p)return;if(m[p])im.src=m[p];else im.parentNode.hidden=true;});miniature();},
+    function(){imgs.forEach(function(im){if(im.getAttribute("data-vl-m"))im.parentNode.hidden=true;});});
+  else miniature();
+  /* la linea delle parti muove il testo, e il testo che scorre muove la linea */
+  var SEZ=[].slice.call(T.querySelectorAll("[data-vl-s]")),L=$("#vl-linea");
+  if(L)L.onclick=function(e){var b=e.target.closest("[data-vl-vai]");if(b)vlVaiA(T.querySelector('[data-vl-s="'+b.getAttribute("data-vl-vai")+'"]'));};
+  function dove(){if(!L)return;var su=pag.getBoundingClientRect().top,q=-1;SEZ.forEach(function(s){if(s.getBoundingClientRect().top<su+120)q=+s.getAttribute("data-vl-s");});
+    if(SEZ.length&&pag.scrollTop>0&&pag.scrollTop+pag.clientHeight>=pag.scrollHeight-4)q=+SEZ[SEZ.length-1].getAttribute("data-vl-s");/* in fondo alla voce è accesa l'ultima parte, anche se corta */
+    if(q===VL.ora)return;VL.ora=q;var qui=null;[].forEach.call(L.querySelectorAll("[data-vl-vai]"),function(b){var si=+b.getAttribute("data-vl-vai")===q;b.classList.toggle("qui",si);if(si)qui=b;});
+    if(qui)L.scrollTo({left:qui.offsetLeft-(L.clientWidth-qui.offsetWidth)/2,behavior:"smooth"});}
+  pag.addEventListener("scroll",dove,{passive:true});dove();
+  /* foto grande */
+  var luce=$("#vl-luce");
+  function mostra(i){var n=VL.foto.length;if(!n)return;VL.li=(i+n)%n;var f=VL.foto[VL.li];if(!f.im.getAttribute("src")){return;}
+    luce.querySelector("img").src=f.im.getAttribute("src");luce.querySelector(".vl-d").innerHTML=f.d;luce.querySelector(".vl-n").textContent=(VL.li+1)+" di "+n;luce.hidden=false;}
+  T.addEventListener("click",function(e){var im=e.target.closest("figure img");if(im)mostra(+im.getAttribute("data-vl-i"));});
+  luce.onclick=function(e){if(e.target.closest(".vl-s"))mostra(VL.li-1);else if(e.target.closest(".vl-d2"))mostra(VL.li+1);else if(e.target.closest(".vl-x")||e.target===luce)luce.hidden=true;};
+  /* cerca dentro la voce */
+  function norm(x){return x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");}
+  function pulisci(){VL.mk.forEach(function(m){var p=m.parentNode;if(p){p.replaceChild(document.createTextNode(m.textContent),m);p.normalize();}});VL.mk=[];}
+  function trova(dd){var n=$("#vl-trov-n");if(!VL.mk.length){n.textContent="Nessun risultato";return;}VL.mi=(VL.mi+dd+VL.mk.length)%VL.mk.length;
+    VL.mk.forEach(function(m,k){m.classList.toggle("qui",k===VL.mi);});n.textContent=(VL.mi+1)+" di "+VL.mk.length;vlVaiA(VL.mk[VL.mi].closest("p,figure,h2,h3,li,a,blockquote")||VL.mk[VL.mi]);}
+  function cerca(q){pulisci();q=norm(q.trim());var tr=$("#vl-trov");if(q.length<2){tr.classList.remove("si");return;}
+    var w=document.createTreeWalker(T,NodeFilter.SHOW_TEXT,null),nodi=[],nn;while((nn=w.nextNode()))nodi.push(nn);
+    nodi.forEach(function(nd){var t=nd.textContent,s=norm(t);if(s.length!==t.length)return;var k=s.indexOf(q),da=0;if(k<0)return;var fr=document.createDocumentFragment();
+      while(k>=0){fr.appendChild(document.createTextNode(t.slice(da,k)));var m=document.createElement("mark");m.textContent=t.slice(k,k+q.length);fr.appendChild(m);VL.mk.push(m);da=k+q.length;k=s.indexOf(q,da);}
+      fr.appendChild(document.createTextNode(t.slice(da)));nd.parentNode.replaceChild(fr,nd);});
+    tr.classList.add("si");VL.mi=0;trova(0);}
+  var ct;$("#vl-cerca").addEventListener("input",function(){var x=this.value;clearTimeout(ct);ct=setTimeout(function(){cerca(x);},200);});
+  $("#vl-cerca").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();trova(1);}});
+  $("#vl-trov-s").onclick=function(){trova(-1);};$("#vl-trov-d").onclick=function(){trova(1);};
+  /* grandezza del testo e Condividi */
+  $("#vl-aa").onclick=function(){VL.fi=(VL.fi+1)%VL_FS.length;v.style.setProperty("--vl-fs",VL_FS[VL.fi]+"px");};
+  $("#vl-cond").onclick=function(){var c=this,u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?voce="+encodeURIComponent(d.id),t=d.nome||"Coscienza";
+    if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
+    var f=function(){c.textContent="Link copiato";setTimeout(function(){c.textContent="Condividi";},1600);};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(f,function(){prompt("Copia il link",u);});else prompt("Copia il link",u);};
+  /* voci collegate: le stesse del Cerca (pezzo 29); chi ne tocca una lascia questa pagina */
+  var cl=$("#vl-coll");
+  if(typeof cvCollegate==="function"&&d.nome){cvCollegate(cl,[d.nome],{voce:d.id,nomeVoce:d.nome});
+    cl.addEventListener("click",function(e){if(e.target.closest("[data-cv]"))vlChiudi();},true);}
+  /* le parole del glossario unico si segnano da sole (38o guarda i testi nuovi); qui si chiede solo che sia carico */
+  if(typeof gloCarica==="function")gloCarica().then(function(){if(VL.dati===d&&typeof gloSegna==="function")gloSegna(T);},function(){});
+  pag.scrollTop=0;
+}
+document.addEventListener("keydown",function(e){var v=$("#vl");if(!v||!v.firstChild)return;var luce=$("#vl-luce");
+  if(e.key==="Escape"){if(luce&&!luce.hidden)luce.hidden=true;return;}
+  if(luce&&!luce.hidden){var b=luce.querySelector(e.key==="ArrowLeft"?".vl-s":e.key==="ArrowRight"?".vl-d2":"x-x");if(b)b.click();}});
+window.addEventListener("resize",vlMargini);
+/* il tasto indietro del telefono chiude la pagina di lettura e lascia Coscienza dov'era (07a) */
+if(typeof FM_STRATI!=="undefined")FM_STRATI.push([function(){return $("#vl");},function(){vlChiudi();}]);
+window.fmVoceLettura={leggi:vlLeggi,apri:vlApri,attesa:vlAttesa,chiudi:vlChiudi};
+
 /* ═══ LA LOGISTICA DEL VILLAGGIO ═══
    20 ott 12:16, Gab: «io non posso vendere fuori qualcosa che non faccio dentro […] cosa stiamo proponendo fuori lo dobbiamo avere dentro, al massimo del livello» · 12:21 «Ok».
    20 ott 07:11, Gab: il Cervello è il gestionale: «chi c'è, chi sta facendo cosa, quanti sono i prodotti in uscita, quanti sono i prodotti in entrata, chi è stato pagato».
