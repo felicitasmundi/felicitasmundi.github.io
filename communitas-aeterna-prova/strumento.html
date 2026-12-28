@@ -9553,6 +9553,7 @@ function gloDentro(t){
     '<div id="glo-c-l">'+(GLO.trovati?(GLO.trovati.length?GLO.trovati.map(function(x){return '<button type="button" class="glo-tr" data-glo-riga="'+esc(x.riga_id)+'"><b>'+esc(x.voce)+'</b><span>'+esc(String(x.frammento||"").replace(/\n+/g," · "))+'</span></button>';}).join(""):'<p class="nota">Niente trovato.</p>'):'')+'</div></div>';
   if(GLO.cosa==="mod")h+='<div class="ar-mod"><label>Termine<input type="text" id="glo-m-t" maxlength="160" value="'+esc(t.termine)+'"></label>'+
     '<label>Altre forme della stessa parola, divise da una virgola<input type="text" id="glo-m-v" value="'+esc((t.varianti||[]).join(", "))+'"></label>'+
+    (GLO.sin&&GLO.sin[t.id]?'<label>Sinonimi: altri modi di dire la stessa cosa, divisi da una virgola. Chi cerca uno trova anche l\'altro<input type="text" id="glo-m-s" value="'+esc(GLO.sin[t.id].join(", "))+'"></label>':'')+
     '<label>Link (solo se il termine apre una pagina)<input type="url" id="glo-m-l" maxlength="500" value="'+esc(t.link||"")+'"></label>'+
     '<div class="tp-az"><button type="button" class="tp-b" id="glo-m-ok">Salva</button><button type="button" class="tp-b sec" data-glo-fa="mod">Annulla</button></div></div>';
   if(GLO.cosa==="fonte")h+='<div class="ar-mod"><p class="ar-desc">Libri, Treccani, PubMed, università, enti ufficiali, riviste scientifiche. Una frase breve, copiata com\'è dalla fonte.</p>'+
@@ -9578,7 +9579,13 @@ function gloLega(t){
     if(k==="ok"){cambia({confermato:true},x);return;}
     if(k==="via-fonte"){cambia({citazione:null,fonte_nome:null,fonte_tipo:null,fonte_autore:null,fonte_link:null,fonte_letta_il:null,fonte_licenza:null,confermato:!!t.riga_id&&t.confermato},x);return;}
     if(k==="stacca"){cambia({riga_id:null,confermato:false,origine:"da spiegare"},x);return;}
-    GLO.cosa=GLO.cosa===k?null:k;GLO.trovati=null;GLO.cq="";gloDisegna();var f=$("#glo-c")||$("#glo-m-t")||$("#glo-f-c");if(f&&GLO.cosa)f.focus();};});
+    GLO.cosa=GLO.cosa===k?null:k;GLO.trovati=null;GLO.cq="";gloDisegna();
+    /* SQL 466: i sinonimi stanno in una colonna a parte. Il campo compare solo se il database la dà. */
+    if(GLO.cosa==="mod"&&!GLO.sinNo&&!(GLO.sin&&GLO.sin[t.id]))db.from("integrator_indice").select("sinonimi").eq("id",t.id).maybeSingle().then(function(r){
+      if(!r||r.error||!r.data||!Array.isArray(r.data.sinonimi)){if(r&&r.error)GLO.sinNo=true;return;}
+      GLO.sin=GLO.sin||{};GLO.sin[t.id]=r.data.sinonimi;
+      if(GLO.cosa==="mod"&&$("#glo-m-t")&&!$("#glo-m-s")){var tv=$("#glo-m-t").value,vv=$("#glo-m-v").value,lv=$("#glo-m-l").value;gloDisegna();
+        if($("#glo-m-t")){$("#glo-m-t").value=tv;$("#glo-m-v").value=vv;$("#glo-m-l").value=lv;}}},function(){GLO.sinNo=true;});var f=$("#glo-c")||$("#glo-m-t")||$("#glo-f-c");if(f&&GLO.cosa)f.focus();};});
   var c=$("#glo-c-ok");if(c){var cerca=function(){var v=$("#glo-c").value.trim();if(!v)return;GLO.cq=v;c.disabled=true;
       db.rpc("fm_cervello_cerca_parole",{p_testo:v,p_elemento:null,p_ambito:null,p_quanti:40}).then(function(r){
         GLO.trovati=((r&&!r.error&&r.data)||[]).filter(function(x){return x.riga_id;}).slice(0,12);gloDisegna();},function(){GLO.trovati=[];gloDisegna();});};
@@ -9586,7 +9593,10 @@ function gloLega(t){
   b.querySelectorAll("[data-glo-riga]").forEach(function(x){x.onclick=function(){cambia({riga_id:x.getAttribute("data-glo-riga"),confermato:true,origine:"libri"},x);};});
   var m=$("#glo-m-ok");if(m)m.onclick=function(){var n=$("#glo-m-t").value.trim(),l=$("#glo-m-l").value.trim();if(!n){gloEs("Scrivi il termine.");return;}
     if(l&&!/^(https:\/\/|strumento\.html|\/)/.test(l)){gloEs("Il link deve cominciare con https://");return;}
-    cambia({termine:n,varianti:$("#glo-m-v").value.split(",").map(function(s){return s.trim();}).filter(function(s,i,a){return s&&s.toLowerCase()!==n.toLowerCase()&&a.indexOf(s)===i;}),link:l||null},m);};
+    var lista=function(id){return $(id).value.split(",").map(function(s){return s.trim();}).filter(function(s,i,a){return s&&s.toLowerCase()!==n.toLowerCase()&&a.indexOf(s)===i;});};
+    var v={termine:n,varianti:lista("#glo-m-v"),link:l||null};
+    if($("#glo-m-s")){v.sinonimi=lista("#glo-m-s");if(GLO.sin)delete GLO.sin[t.id];}
+    cambia(v,m);};
   var fo=$("#glo-f-ok");if(fo)fo.onclick=function(){var c=$("#glo-f-c").value.trim(),n=$("#glo-f-n").value.trim(),l=$("#glo-f-l").value.trim();
     if(!c||!n){gloEs("Servono la frase e il nome della fonte.");return;}
     if(l&&!/^https:\/\//.test(l)){gloEs("Il collegamento deve cominciare con https://");return;}
