@@ -5,7 +5,7 @@
    fmSali({db, url, chiave, deposito, via, blob, tipo, avanza(fatti,totale), dice(testo)}) → Promise<{gia:true|false}>
    avanza e dice sono facoltativi. Si ferma solo dopo molti tentativi di fila senza un byte in più. */
 (function(){
-  var BLOCCO=6*1024*1024, TUS='1.0.0', FERMO_DOPO=40;
+  var BLOCCO=6*1024*1024, TUS='1.0.0', FERMO_DOPO=40, FERMA_MS=(window.FM_SALI_FERMA_MS||45000);
   function b64(t){ return btoa(unescape(encodeURIComponent(String(t)))); }
   function chiaveMem(o){ return 'fm-sali:'+o.deposito+'/'+o.via+':'+o.blob.size; }
   function aspetta(ms){ return new Promise(function(f){ setTimeout(f,ms); }); }
@@ -15,7 +15,11 @@
     var x=new XMLHttpRequest(); x.open(metodo, dove, true);
     x.setRequestHeader('Authorization','Bearer '+tok); x.setRequestHeader('apikey',o.chiave); x.setRequestHeader('Tus-Resumable',TUS);
     Object.keys(teste||{}).forEach(function(k){ x.setRequestHeader(k,teste[k]); });
-    if(su&&x.upload) x.upload.onprogress=function(e){ su(e.loaded); };
+    /* 28/12, notte 5: una richiesta rimasta appesa senza errore teneva ferma la copia (e con lei la pubblicazione) senza limite.
+       Se per 45 secondi non passa un byte la richiesta si tronca: vale come rete caduta e si riprende da dove era arrivata. */
+    var cane=null, sveglia=function(){ clearTimeout(cane); cane=setTimeout(function(){ try{ x.abort(); }catch(e){} },FERMA_MS); };
+    if(x.upload) x.upload.onprogress=function(e){ sveglia(); if(su) su(e.loaded); };
+    x.onprogress=sveglia; x.onloadend=function(){ clearTimeout(cane); }; sveglia();
     x.onload=function(){ ok({stato:x.status, testa:function(n){ try{ return x.getResponseHeader(n); }catch(e){ return null; } }, testo:x.responseText||''}); };
     x.onerror=x.onabort=x.ontimeout=function(){ no(new Error('rete')); };
     x.send(corpo||null); }); }); }
