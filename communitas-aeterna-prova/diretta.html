@@ -423,7 +423,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
 <!-- 27/11: la libreria della sala si carica subito, così il tocco su «Entra» sblocca l'audio (Gab 11/11: «c era chi non mi sentiva.. come se qualcuno dovesse confermare l ascolto») -->
 <script src="/communitas-aeterna-prova/comune/lib/livekit-client-2.22.0.js" defer></script>
 <script src="comune/fm-attesa.js?v=11082140"></script>
-<script src="comune/fm-sali.js?v=12251030"></script>
+<script src="comune/fm-sali.js?v=12281100"></script>
 <script>
 (function(){
   function $(i){return document.getElementById(i)}
@@ -702,7 +702,10 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   $('imp-chiudi-dir').onclick=function(){ $('imp').hidden=true; $('chiudi').onclick(); };
   /* 15 ott 09:23, Gab: «se finisce la chiacchierata, non devo solo leggere esci, devo leggere chiudi la diretta» — la chiude per tutti (sala-regia · chiudi_diretta) */
   var chiudiSicuro=false;
-  $('chiudi').onclick=function(){ if(!stanza||!io.coordina) return; var gia=chiudiSicuro; chiudiSicuro=false; if(!gia&&!confirm('Chiudi la diretta per tutti?')) return;
+  $('chiudi').onclick=function(){ if(!stanza||!io.coordina) return; var gia=chiudiSicuro; chiudiSicuro=false;
+    /* 28/12, notte 5: la conferma era una finestra del telefono, che dentro l'app Android può non comparire: il tasto non faceva niente.
+       Ora la conferma è la finestra «Lascia» della sala, con «Chiudi per tutti». */
+    if(!gia){ $('imp').hidden=true; $('lascia-f').hidden=false; return; }
     $('reg-scelta').hidden=true;
     var fineParte=(rec&&rec.state==='recording')?new Promise(function(v){ attesaFine=v; setTimeout(v,8000); }):Promise.resolve();
     if(rec&&rec.state==='recording') ferma();   /* la registrazione si ferma e resta qui sotto, da scaricare o pubblicare */
@@ -776,7 +779,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
        e riprende da dove era arrivata (comune/fm-sali.js), senza limite di tempo */
     var MB=function(n){ return (n/1048576).toFixed(1).replace('.',','); };
     u.copia=(window.fmSali?fmSali({db:db,url:FM_URL,chiave:FM_CHIAVE,deposito:'dirette',via:VILLAGGIO+'/'+u.nome,blob:u.blob,tipo:u.tipo,
-        avanza:function(f,t){ if(ultimo===u) e.textContent='Salvo una copia nel deposito: '+MB(f)+' di '+MB(t)+' MB'; }, dice:function(t){ if(t&&ultimo===u) e.textContent=t; }}).then(function(){ return {}; })
+        avanza:function(f,t){ var x='Salvo una copia nel deposito: '+MB(f)+' di '+MB(t)+' MB'; if(ultimo===u) e.textContent=x; if(paCome==='va') avvisoSotto(x); }, dice:function(t){ if(t&&ultimo===u) e.textContent=t; if(t&&paCome==='va') avvisoSotto(t); }}).then(function(){ return {}; })
       :db.storage.from('dirette').upload(VILLAGGIO+'/'+u.nome, u.blob,{contentType:u.tipo,upsert:false})).then(function(r){
       if(r.error&&!/already exists|duplicate/i.test(r.error.message||'')) throw r.error; u.salvato=true; u.copiaIntera=true; e.textContent='Salvata nel deposito della diretta ('+u.nome+').'; var r0=u.reg; if(r0){ var togli=function(){ if(r0.nomi.length) db.storage.from('dirette').remove(r0.nomi).then(function(){},function(){}); }; if(r0.coda.length) r0.dopo=togli; else togli(); } })
     .catch(function(err){ u.copiaFallita=true; e.textContent='La copia nel deposito non è salita ('+(err&&err.message?err.message:'—')+'). I pezzi da 30 secondi sono nel deposito; per sicurezza scarica anche il file.'; u.salvato=!!(u.reg&&!u.reg.coda.length&&u.reg.nomi.length); }); }
