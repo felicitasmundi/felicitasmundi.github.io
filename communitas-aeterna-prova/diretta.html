@@ -232,6 +232,16 @@ body.soglia #entra{padding:15px;font-size:16px}
 body.soglia .esito{text-align:center}
 body.soglia .lingue,body.soglia .pannello,body.soglia .plancia,body.soglia .regia-box{display:none!important}
 body.soglia .app{padding-bottom:110px!important}
+/* 29/12 (notte 6), Gab: «Nn mi sta facendo usare il microfono e dal telefono nn posso chiudere la diretta» → una diretta finita lo dice in grande
+   e lascia un solo tasto, «Torna all'app»: niente «Entra», microfono o «Lascia». Quello che riguarda la puntata (#pub-avviso) resta sopra. */
+#finita{display:none}
+body.finita #finita{display:block;text-align:center;margin-top:26px;position:relative}
+#finita b{display:block;font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;line-height:1.15;color:var(--oro)}
+#finita a{display:inline-flex;justify-content:center;margin-top:20px;padding:15px 28px;font-size:18px;text-decoration:none}
+body.finita .onda .tasti,body.finita #ospite-dati,body.finita #avviso-reg,body.finita #avviso-browser,body.finita #esito,body.finita .plancia{display:none!important}
+body.finita .cerchio span i{animation:none;transform:scaleY(.25)}
+body.finita .cerchio{width:110px;height:110px;margin:24px auto 20px}
+body.ospite #finita a{display:none}
 #esci{display:none!important}
 body.ospite #torna,body.ospite .menu-app,body.ospite .ft-torna{display:none!important}
 body.ospite .plancia{bottom:calc(18px + env(safe-area-inset-bottom,0px))!important}
@@ -295,6 +305,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     <div class="vu" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="chi-parla"><div class="c" id="cp-c" style="display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--oro)">·</div><div><b id="cp-nome">nessuno sta parlando</b><small id="cp-sot">entra per sentire</small></div><span class="reg" id="reg-segno" style="display:none"><i></i>REC</span></div>
     <div class="sot" id="reg-stato" style="display:none;margin-top:8px;position:relative"></div>
+    <div id="finita" role="status" aria-live="polite"><b>La diretta è chiusa.</b><a class="fm-tasto pieno" href="strumento.html?v=azione">Torna all'app</a></div>
     <div id="ospite-dati" hidden style="display:flex;gap:8px;margin-top:12px;position:relative"><label>come ti chiami<input class="campo" id="osp-nome" maxlength="40" autocomplete="off" style="min-width:0;font:inherit;color:var(--avorio);outline:none"></label><label>da dove parli<input class="campo" id="osp-da" maxlength="40" autocomplete="off" style="min-width:0;font:inherit;color:var(--avorio);outline:none"></label></div>
     <div class="tasti" style="display:flex;gap:8px;margin-top:12px;position:relative"><button class="fm-tasto pieno" id="entra" style="flex:1;justify-content:center" data-s="entra nella diretta">Entra</button><button class="fm-tasto secondario" id="esci" hidden data-s="esci dalla diretta">Esci</button><button class="fm-tasto secondario" id="chiudi" hidden data-s="chiudi la diretta per tutti" style="color:var(--manca);border-color:rgba(180,87,74,.5)">Chiudi la diretta</button><button class="fm-tasto pieno" id="suono" hidden data-s="tocca per sentire" style="flex:1;justify-content:center">🔊 Tocca per sentire</button></div>
     <!-- 18/12, Gab «ok» (thread privacy): prima di entrare, ospite o entrato, si legge che la diretta è registrata; «Entra» è il tasto per continuare -->
@@ -628,7 +639,8 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
         invito(ok&&primaNo&&!stanza.localParticipant.isMicrophoneEnabled); if(!ok){ invito(false); chat_sys('✋ la parola è tolta'); } } });
       stanza.on(E.DataReceived,function(payload,p){ try{ var m=JSON.parse(dec.decode(payload)); if(m.t==='chat') chat_riga(m.n||(p&&p.name)||'?',m.m,false); if(m.t==='file') file_riga(m.nome,m.via,m.n||(p&&p.name)||'?'); if(m.t==='mano'&&p){ mani[p.identity]=Date.now(); tessere(); } if(m.t==='reg'&&p&&io.coordina&&meta(p).coordina) regArriva(m.s,p); if(m.t==='vol'&&p&&meta(p).coordina&&typeof m.id==='string'&&typeof m.v==='number'){ vols[m.id]=Math.max(0,Math.min(200,m.v)); volApplica(m.id); tessere(); } }catch(e){} });
       stanza.on(E.AudioPlaybackStatusChanged,function(){ if(!stanza.canPlaybackAudio) dice('Tocca lo schermo per sentire la diretta.'); else if(/Tocca lo schermo/.test($('esito').textContent)) dice(''); });
-      stanza.on(E.Disconnected,function(perche){ if(lasciando) return; var R=LivekitClient.DisconnectReason||{}; if(!(perche===R.DUPLICATE_IDENTITY&&schedaPersa)) cancellaSegno(); fuori(perche===R.ROOM_DELETED?'La diretta è chiusa.':(perche===R.DUPLICATE_IDENTITY?'Sei entrato da un\'altra pagina o da un altro telefono: qui sei uscito.':'Sei fuori dalla sala.')); });
+      if(E.Reconnected) stanza.on(E.Reconnected,guardaFinita);
+      stanza.on(E.Disconnected,function(perche){ if(lasciando) return; var R=LivekitClient.DisconnectReason||{}; if(!(perche===R.DUPLICATE_IDENTITY&&schedaPersa)) cancellaSegno(); if(perche===R.ROOM_DELETED&&CHIAVE_PUNTATA){ finita(); return; } fuori(perche===R.ROOM_DELETED?'La diretta è chiusa.':(perche===R.DUPLICATE_IDENTITY?'Sei entrato da un\'altra pagina o da un altro telefono: qui sei uscito.':'Sei fuori dalla sala.')); });
       return stanza.connect(d.dove,d.gettone).then(function(){ tieniAcceso(); return stanza.startAudio().catch(function(){}); }).then(function(){ segna();
         $('onda').classList.remove('fuori'); $('pausa').hidden=false; pausaSala(false); lettore(); $('live-t').textContent='IN ONDA'; document.body.classList.remove('soglia'); $('live').style.color='#ff6b6b'; var i=$('live').querySelector('i'); i.style.background='#ff4d4d'; i.style.animation='';
         $('entra').hidden=true; $('esci').hidden=false; $('ospite-dati').hidden=true; var puo=d.entrato===false?false:(!!d.parla||!!(stanza.localParticipant.permissions&&stanza.localParticipant.permissions.canPublish)); /* 11/12: l'ospite entra muto, parla quando gli danno la parola */ parlaPrima=puo; $('b-mic').disabled=!puo; $('b-mano').disabled=!d.entrato; $('b-rec').disabled=!d.coordina; $('b-file').disabled=!d.entrato;
@@ -643,7 +655,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
         /* regola fissa 3 (3/11): si entra muti, anche tornando dalle altre pagine */
         segna(false);
       });
-    }).catch(function(e){ $('entra').disabled=false; appDiretta(false); if(!(stanza&&stanza.state==='connected')) lasciaScheda(); var t=e&&e.message?e.message:'—'; if(entrato===false&&/serve il tuo accesso/.test(t)){ vaiAccesso(); return; } if(/supported on this browser|WebRTC isn't detected/i.test(t)){ avvisoBrowser(); return; } dice(/^Questa diretta/.test(t)?t+'.':'La sala non si apre: '+t,true); });
+    }).catch(function(e){ $('entra').disabled=false; appDiretta(false); if(!(stanza&&stanza.state==='connected')) lasciaScheda(); var t=e&&e.message?e.message:'—'; if(entrato===false&&/serve il tuo accesso/.test(t)){ vaiAccesso(); return; } if(/supported on this browser|WebRTC isn't detected/i.test(t)){ avvisoBrowser(); return; } if(/^Questa diretta è finita/.test(t)){ finita(); return; } dice(/^Questa diretta/.test(t)?t+'.':'La sala non si apre: '+t,true); });
   }
   /* 10/12, Gab: «se dopo 2 minuti non tocchi lo schermo, ti si spegne lo schermo e non senti più nessuno» · «la diretta deve essere sempre attiva»
      → in onda lo schermo resta acceso (Wake Lock), e si richiede quando la pagina torna davanti */
@@ -667,6 +679,15 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   }
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'){ setTimeout(micCura,1500); setTimeout(micCura,4000); } });
   setInterval(micCura,5000);
+  /* 29/12 (notte 6): la diretta è finita (chiusa qui, da un altro dispositivo o dal server). Si esce dalla sala, la registrazione si ferma e resta la scritta grande.
+     Un telefono rimasto indietro può credersi ancora in onda: lo si chiede alla diretta stessa all'apertura, quando la pagina torna davanti,
+     quando il collegamento riprende e ogni minuto. Se non risponde non si tocca niente. */
+  function finita(){ if(document.body.classList.contains('finita')) return; cancellaSegno(); var t=document.querySelector('.ft-torna'), a=$('finita').querySelector('a'); if(t){ a.href=t.href; a.textContent=t.textContent.replace('‹','').trim(); } document.body.classList.add('finita'); fuori(''); $('imp').hidden=true; $('lascia-f').hidden=true; }
+  var guardo=false;
+  function guardaFinita(){ if(guardo||document.body.classList.contains('finita')||!/^[0-9a-f-]{36}$/i.test(CHIAVE_PUNTATA)) return; guardo=true;
+    Promise.resolve(db.from('orme').select('finita_il').eq('id',CHIAVE_PUNTATA).maybeSingle()).then(function(r){ guardo=false; if(r&&r.data&&r.data.finita_il&&!$('chiudi').disabled) finita(); },function(){ guardo=false; }); }
+  guardaFinita(); setInterval(function(){ if(stanza) guardaFinita(); },60000);
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') guardaFinita(); });
   function fuori(t){ appDiretta(false); lasciaScheda(); regAltri={}; $('pt-foglio').hidden=true; ptAperto=''; Object.keys(spinte).forEach(spintaVia); vols={}; lasciaSpegnere(); giorno.inizio=''; scriviGiorno(); if(rec&&rec.state==='recording') ferma(); lasciando=true; if(stanza){ try{ stanza.disconnect(); }catch(e){} } stanza=null; lasciando=false; $('suono').hidden=true; $('pausa').hidden=true; try{ if(navigator.mediaSession) navigator.mediaSession.playbackState='none'; }catch(e){} if(actx){ try{ actx.close(); }catch(e){} actx=null; analizza=null; } clearInterval(orologio2); $('suoni').innerHTML=''; $('onda').classList.add('fuori'); $('live-t').textContent=FM_MATRICE.marchio.toUpperCase(); document.body.classList.add('soglia'); document.body.classList.remove('coordina'); $('live').style.color='var(--grigio)'; var i=$('live').querySelector('i'); i.style.background='var(--grigio)'; i.style.animation='none'; $('entra').hidden=false; $('entra').disabled=false; $('esci').hidden=true; $('chiudi').hidden=true; if(entrato===false) $('ospite-dati').hidden=false; ['b-mic','b-mano','b-rec','b-file'].forEach(function(k){ $(k).disabled=true; $(k).classList.remove('on'); }); document.querySelector('.griglia').innerHTML=''; document.getElementById('app').classList.remove('coordina'); dice(t||''); }
   $('esci').onclick=function(){ cancellaSegno(); fuori(''); };
   $('b-esci').onclick=function(){ if(stanza&&io.coordina){ $('lascia-f').hidden=false; return; } $('esci').onclick(); };
@@ -709,7 +730,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     db.functions.invoke('sala-regia',{body:dirCorpo({azione:'chiudi_diretta'})}).then(function(r){ if(r.error) throw r.error; var d=r.data||{}; if(d.errore) throw new Error(d.errore);
         /* 30/11 19:41, Gab: «ho messo chiudi, ma in giornale si vede ancora» → la diretta si segna finita (SQL 338): sparisce da Giornale e prima schermata */
         return db.rpc('fm_chiudi_diretta', /^[0-9a-f-]{36}$/i.test(CHIAVE_PUNTATA)?{p_id:CHIAVE_PUNTATA}:{}).then(function(){},function(){}); })
-      .then(function(){ autoP.chiusa=true; regFermaSegna(false); var VA='Pubblico la puntata: tieni aperta la pagina finché leggi «Pubblicata nel Lunario.»';
+      .then(function(){ autoP.chiusa=true; regFermaSegna(false); if(CHIAVE_PUNTATA) setTimeout(finita,3000);   /* 29/12: anche se il collegamento era già caduto e l'avviso di sala chiusa non arriva */ var VA='Pubblico la puntata: tieni aperta la pagina finché leggi «Pubblicata nel Lunario.»';
         if(!autoP.letta||(autoP.ok&&(parteInChiusura()||autoDaPubblicare().length||partiPerse().length))) avviso(VA,'va');
         return fineParte.then(function(){ if(autoP.letta) return; avviso(VA,'va'); return autoLeggi(); }).then(function(){
           if(!autoP.letta&&/^[0-9a-f-]{36}$/i.test(CHIAVE_PUNTATA)){ if(parti.some(function(u){ return !u.pubblicata; })||partiPerse().length||parteInChiusura()) avviso('Non pubblicata: premi «Pubblica nel Lunario».','manca'); else avviso(''); return; }
