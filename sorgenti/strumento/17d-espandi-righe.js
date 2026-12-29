@@ -2,14 +2,12 @@
    Gab 18/12: «vorrei che fosse una riga con piu slide per ogni argomento» (Praticantato con animazioni 3D, cofanetto e prodotti extra,
    assistenza spirituale con un corso per slide, Assistenza comunitaria integrata con operatori, servizi e costi; 18/12 23:35 «anche
    mettiti al servizio ha le sue slide»). 19/12 «esatto i costi si vedono»: i costi sono quelli della pagina Piani (piani.html).
-   19/12 «ok sviluppa». 22/12 Gab: «il dispositivo acqua kangen va inserito nei cofanetti (sia emporio che espandi)». Testi: parole di Gab; i corsi USCI e gli operatori si leggono dal Cervello (voci «Testi e centri spirituali di
+   19/12 «ok sviluppa». 30/12 Gab: «questa parte toglila da espandi ora» (la riga del cofanetto e dei prodotti extra: restano nell'Emporio). Testi: parole di Gab; i corsi USCI e gli operatori si leggono dal Cervello (voci «Testi e centri spirituali di
    riferimento» e «Operatori»): ciò che Gab aggiunge lì compare da solo. Tasto «Manuale» in fondo per tutti: apre la pagina del manuale (20/12). */
 var EXR_IC={
  cal:'<rect x="12" y="16" width="36" height="30" rx="6"/><path d="M12 25h36M21 11v8M39 11v8"/>',
  loto:'<path d="M30 46c-10 0-18-6-20-14 6 0 12 2 16 6-2-8 0-16 4-22 4 6 6 14 4 22 4-4 10-6 16-6-2 8-10 14-20 14z"/>',
  cuore:'<path d="M30 46c-11-7-17-14-17-21a8.5 8.5 0 0 1 17-3 8.5 8.5 0 0 1 17 3c0 7-6 14-17 21z"/>',
- scatola:'<path d="M12 24l18-9 18 9v18l-18 9-18-9z M12 24l18 9 18-9 M30 33v18"/>',
- goccia:'<path d="M30 12c8 11 13 18 13 25a13 13 0 0 1-26 0c0-7 5-14 13-25z"/>',
  libro:'<path d="M30 18c-5-4-12-5-18-4v28c6-1 13 0 18 4 5-4 12-5 18-4V14c-6-1-13 0-18 4zM30 18v28"/>',
  germoglio:'<path d="M30 48V28 M30 30c-8 0-12-5-12-12 8 0 12 5 12 12z M30 28c6 0 10-4 10-10-6 0-10 4-10 10z"/>',
  stella:'<path d="M30 12l4.5 12.5L48 26l-10.5 8 4 13L30 39.5 18.5 47l4-13L12 26l13.5-1.5z"/>',
@@ -29,7 +27,7 @@ var EXR_USCI=[["L'USCI","Comunità Hare Krishna","L’USCI, sostiene la Comunit�
    Sospeso solo il costo del Praticantato in ESPANDI: per rimetterlo basta true (Piani e pagina Praticantato non cambiano). */
 var EXR_PRAT_COSTO=false;
 function exrRighe(usci,oper){
-  var pren=function(){pagApri("praticantato.html?prenota=1");},emp=function(){vai("emporio");},ass=function(){vai("assistenza");};
+  var pren=function(){pagApri("praticantato.html?prenota=1");},ass=function(){vai("assistenza");};
   return [
   {el:"etere",su:"Inizia",t:"Praticantato Antaḥkaraṇa",so:"Cosa accade in un'ora",s:[
    {d:"ascolto",n:"1",t:"L'ascolto"},
@@ -37,14 +35,6 @@ function exrRighe(usci,oper){
    {d:"testi",n:"3",t:"La proposta di testi introspettivi e sacri"},
    {d:"insieme",n:"4",t:"La possibilità di fare le pratiche o assieme o online"},
    {i:"cal",n:EXR_PRAT_COSTO?"Costo":"Quando",t:"Una lezione di un'ora",x:"Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20 · Da soli o in gruppo",c:EXR_PRAT_COSTO?"20 €":"",b:"Prenota una lezione",f:pren}]},
-  {el:"terra",su:"Produzioni evolutive",t:"Il cofanetto degli strumenti di coscienza",so:"e i prodotti extra",s:[
-   {i:"scatola",n:"Cofanetto",t:"Cofanetto degli strumenti di coscienza",x:"Con il dispositivo acqua Kangen",b:"Emporio",f:emp},
-   {i:"goccia",n:"Prodotto extra",t:"Miele",b:"Emporio",f:emp},
-   {i:"goccia",n:"Nel cofanetto",t:"Acqua ionizzata Kangen",x:"Il dispositivo acqua Kangen",b:"Emporio",f:emp},
-   {i:"stella",n:"Prodotto extra",t:"Candele e bracciali con cristalli",b:"Emporio",f:emp},
-   {i:"libro",n:"Prodotto extra",t:"Libri evolutivi",b:"Emporio",f:emp},
-   {i:"goccia",n:"Prodotto extra",t:"Argento colloidale",b:"Emporio",f:emp},
-   {i:"germoglio",n:"Prodotto extra",t:"Kit per iniziare col micro green",x:"Semi e terra",b:"Emporio",f:emp}]},
   {el:"acqua",su:"Assistenza spirituale",t:"Con l'USCI",so:"Bhaktya Labhya das · Devaki Rupa DD · Akarsini Radhika DD",s:usci},
   {el:"fuoco",su:"Assistenza comunitaria integrata",t:"Percorsi e trattamenti",so:"Con gli operatori provenienti dai Vicinati Felicitas",s:[
    {i:"cuore",n:"Per cominciare",t:"Primo ascolto",x:"20-30 minuti, con un Felicitatore",c:"Gratis",b:"Chiedi",f:ass},
@@ -80,18 +70,17 @@ function vEspandiRighe(){
   var usci=EXR_USCI.map(function(u,i){var o={i:i?"germoglio":"loto",n:u[0],t:u[1],x:u[2],c:u[3]};if(u[4]){o.lungo=u[2]+"\n\n"+u[4];o.b="Argomenti";}if(u[5]){o.corso=u[5];o.b="Prenota";o.f=function(){exrPrenota(o);};}return o;});
   var oggi=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Rome"}),ciclo=oggi>="2026-12-09"&&oggi<"2027-01-07";
   var R=exrRighe(usci,[]),lv=exrLiv();exrDati=R;
+  /* 30/12 Gab: «togli anche questo.. non è il posto per veedere il gestionale» («Le mie richieste» e «Team»): le chat dei team si aprono da
+     Integrator › Gestionale e dagli avvisi, le risposte dell'Assistenza dalla sua pagina e dalla mail */
+  var pub=io.id?'<div class="abx-az"><button type="button" id="exx-pub"><i aria-hidden="true">✎</i>Pubblica</button></div>':'';
   c.innerHTML='<div class="abx exx exr">'+
     '<div class="abx-testa"><div><span class="abx-sopra">Espandi il modo in cui vivi</span><h1>KARMA YOGA</h1></div>'+
       '<button type="button" class="abx-cond" id="exx-cond">Condividi</button></div>'+
     (ciclo?'<div class="exr-ci"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="26" fill="#f3dca6" opacity=".18"/><path d="M48 16a26 26 0 1 0 0 48a20 20 0 0 1 0-48z" fill="#f3dca6"/></svg><div><small>Ciclo lunare di adesso</small><h2>Solstizio d\'inverno</h2><p>dal 9 dicembre al 7 gennaio</p></div></div>':'')+
     exrPasso(lv)+
-    (lv>=2?    (io.id?'<div class="abx-v exx-bl" style="--k:var(--fm-fuoco)"><div class="exx-righe"><button type="button" class="exx-r" id="exx-mie" style="--k:var(--fm-fuoco)"><i></i><b>Le mie richieste</b><span aria-hidden="true">›</span></button></div></div>'+
-      '<div class="abx-v exx-bl" id="exx-team" style="--k:var(--fm-aria)"><h2>Team</h2><div class="exx-righe" id="exx-tm"><p class="nota">Un momento…</p></div></div>'+
-      '<div class="abx-az"><button type="button" id="exx-pub"><i aria-hidden="true">✎</i>Pubblica</button></div>':'')+'<p class="exr-vt">La vetrina</p>':'')+
+    (lv>=2?pub+'<p class="exr-vt">La vetrina</p>':'')+
     '<div id="exr-righe" class="'+(lv>=2?'exr-pic':'')+'">'+exrHtml(R)+'</div>'+
-    (lv<2?    (io.id?'<div class="abx-v exx-bl" style="--k:var(--fm-fuoco)"><div class="exx-righe"><button type="button" class="exx-r" id="exx-mie" style="--k:var(--fm-fuoco)"><i></i><b>Le mie richieste</b><span aria-hidden="true">›</span></button></div></div>'+
-      '<div class="abx-v exx-bl" id="exx-team" style="--k:var(--fm-aria)"><h2>Team</h2><div class="exx-righe" id="exx-tm"><p class="nota">Un momento…</p></div></div>'+
-      '<div class="abx-az"><button type="button" id="exx-pub"><i aria-hidden="true">✎</i>Pubblica</button></div>':''):'')+
+    (lv<2?pub:'')+
     exrDopo(lv)+
     '<div class="exr-sot"><small>Come si cammina</small><p>Un ciclo lunare, da una Luna Nuova all\'altra, è un passo. Il ciclo è lo stesso per tutta la comunità: chi arriva entra in quello di adesso.</p></div>'+
     '<div class="exr-fondo"><button type="button" class="exr-man" id="exr-man" hidden>Manuale ›</button>'+scTasto("exx-scarica")+'</div>'+
@@ -100,9 +89,7 @@ function vEspandiRighe(){
   $("#exx-cond").onclick=function(){var u="https://app.felicitasmundi.com/pagine/espandi.html";
     if(navigator.share){navigator.share({title:"ESPANDI · FelicitasMundi",url:u}).catch(function(){});return;}
     if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){var b=$("#exx-cond");if(b){b.textContent="Copiato";setTimeout(function(){if($("#exx-cond"))$("#exx-cond").textContent="Condividi";},1500);}});};
-  if($("#exx-mie"))$("#exx-mie").onclick=function(){abxFoglio("Le mie richieste",'<div id="ass-mie"><p class="nota">Un momento…</p></div>',"fuoco");assMie();};
   if($("#exx-pub"))$("#exx-pub").onclick=function(){M.tipo="";M.fatto=null;M.msg="";vai("megafono");};
-  if(io.id)exxTeam();
   /* prima il contenuto: il Cervello arriva dopo e sostituisce solo le slide che cambiano */
   if(db)Promise.all([Promise.resolve([]),exrVoce("Operatori")]).then(function(v){
     if(vista!=="azione"||!$("#exr-righe"))return;
