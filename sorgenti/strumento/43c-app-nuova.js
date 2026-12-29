@@ -15,7 +15,7 @@
     l=l.filter(function(x){return BUONA.test(x);}).sort();
     return l.length?l[l.length-1]:"";}
   var mia=installata();
-  if(!mia||!BUONA.test(SC_VER)||mia>=SC_VER)return;
+  if(!SC_AVVISA||!mia||!BUONA.test(SC_VER)||mia>=SC_VER)return;
   function rimandata(){try{var x=JSON.parse(localStorage.getItem(K)||"null");return !!(x&&x.v===SC_VER&&Date.now()<x.fino);}catch(e){return false;}}
   function rimanda(giorni){try{localStorage.setItem(K,JSON.stringify({v:SC_VER,fino:Date.now()+giorni*GIORNO}));}catch(e){}}
   function daLink(){return (typeof GZ_DEEP!=="undefined"&&GZ_DEEP)||(typeof RF_DEEP!=="undefined"&&RF_DEEP)||(typeof G4_SOLA!=="undefined"&&G4_SOLA)||(typeof BZ!=="undefined"&&BZ.codice);}

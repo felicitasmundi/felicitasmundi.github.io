@@ -5,6 +5,8 @@
    Chi è già dentro l'app (APK o icona sullo schermo) non vede i tasti; la pagina, se la apre, gli dice che l'app c'è già
    e, dentro l'APK, gli lascia scaricare la versione nuova. */
 var SC_APK="felicitas.apk?v=20261229",SC_VER="2026.12.29";
+/* finestrella «Aggiorna l'app» (43c): false la spegne per tutti, per esempio se la versione nuova ha un guasto */
+var SC_AVVISA=true;
 /* da dentro l'app il file si prende da qui, così lo apre il navigatore del telefono (pagina «Scarica l'app» e finestrella 43c) */
 var SC_APP_LINK="https://raw.githubusercontent.com/felicitasmundi/felicitasmundi.github.io/main/communitas-aeterna-prova/"+SC_APK;
 var scInvito=null;
