@@ -20,7 +20,7 @@ window.FM_MATRICE = {
       puntata: "festival-intervista"
     }
   },
-  /* le puntate della sala delle dirette (diretta-bozza.html?puntata=<chiave>), spostate qui l'11/11 con le parole di Gab.
+  /* le puntate della sala delle dirette (diretta.html?puntata=<chiave>), spostate qui l'11/11 con le parole di Gab.
      Le dirette nuove stanno nel database (?puntata=<id>). 11/11, Gab: le puntate di ottobre «erano chiamate interne» e sono state tolte. */
   puntate: {
     /* 3 nov 13:46, Gab: «la chat si chiama Felicitas Festival Intervista. E poi mando l'invito a degli ospiti che possono accedere e parlare senza problemi» — solo col link */

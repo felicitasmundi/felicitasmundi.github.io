@@ -54,7 +54,7 @@ function diretteTeam(id){
     var l=r.data||[];
     box.innerHTML=(l.length?'<h3 class="dt-pa">Prossimo appuntamento</h3>':'')+l.map(function(d){var q=d.inizio_il?new Date(d.inizio_il).toLocaleString("it-IT",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
       return '<div class="dt-r"><span class="dt-t">'+(d.in_onda?'<span class="dt-on">● in onda</span> · ':'')+'<b>'+esc(d.titolo||"")+'</b>'+(d.sottotitolo?'<small>'+esc(d.sottotitolo)+'</small>':'')+(!d.in_onda&&q?'<small>'+esc(q)+'</small>':'')+'</span>'+
-        '<a href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra ›</a>'+((io.nucleo||(io.ruoli||[]).length)?'<button type="button" class="dt-b" data-dt-inv="'+esc(d.id)+'">Invita</button>':'')+(d.mia&&!d.in_onda?'<button type="button" class="dt-b" data-dt-canc="'+esc(d.id)+'">Cancella</button>':'')+'</div>';}).join("")+
+        '<a href="diretta.html?puntata='+encodeURIComponent(d.id)+'">Entra ›</a>'+((io.nucleo||(io.ruoli||[]).length)?'<button type="button" class="dt-b" data-dt-inv="'+esc(d.id)+'">Invita</button>':'')+(d.mia&&!d.in_onda?'<button type="button" class="dt-b" data-dt-canc="'+esc(d.id)+'">Cancella</button>':'')+'</div>';}).join("")+
       '<button type="button" class="dt-b" id="dt-attiva">Attiva diretta</button>';
     box.querySelectorAll("[data-dt-canc]").forEach(function(b){b.onclick=function(){if(!confirm("Cancellare la diretta?"))return;b.disabled=true;
       db.rpc("fm_cancella_diretta",{p_id:b.getAttribute("data-dt-canc")}).then(function(x){if(x&&x.error){b.disabled=false;$("#tc-err").textContent=dtErr(x.error);return;}cache.dirette=null;diretteTeam(id);},function(z){b.disabled=false;$("#tc-err").textContent=errore(z);});};});
@@ -68,7 +68,7 @@ function dtInvita(id,d,b){
   w.innerHTML='<p class="dt-e">Un momento…</p>';riga.insertAdjacentElement("afterend",w);b.disabled=true;
   var t=(team.lista||[]).filter(function(x){return x.team_id===id;})[0],nome=t?t.nome:"";
   var q=d.inizio_il?new Date(d.inizio_il).toLocaleString("it-IT",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):"adesso";
-  var ld=new URL("diretta-bozza.html?puntata="+encodeURIComponent(d.id),location.href).href;
+  var ld=new URL("diretta.html?puntata="+encodeURIComponent(d.id),location.href).href;
   db.rpc("fm_link_team",{p_squadra:id,p_funzione:null,p_ruolo:null,p_karma:true}).then(function(r){b.disabled=false;
     var lt=(r&&!r.error&&r.data)?new URL("../communitas-aeterna/invito-ruolo.html?c="+encodeURIComponent(r.data)+"&d="+encodeURIComponent(d.id),location.href).href:"";
     var msg=(d.titolo||"")+(d.sottotitolo?"\n"+d.sottotitolo:"")+"\n"+q+" · diretta nel team "+nome+
@@ -105,7 +105,7 @@ function diretteForm(id){
     db.rpc("fm_attiva_diretta",{p_titolo:t,p_sottotitolo:$("#dt-sot").value.trim()||null,p_inizio:poi?new Date(q).toISOString():null,p_team:pub?null:id}).then(function(x){
       if(x&&x.error){s.disabled=false;e.textContent=dtErr(x.error);return;}
       cache.dirette=null;
-      if(!poi&&x&&x.data){location.href="diretta-bozza.html?puntata="+encodeURIComponent(x.data);return;}
+      if(!poi&&x&&x.data){location.href="diretta.html?puntata="+encodeURIComponent(x.data);return;}
       diretteTeam(id);},function(z){s.disabled=false;e.textContent=errore(z);});};
 }
 /* 29/11/2026 18:26-18:29, Gab: «voglio un tasto stra visibile che dice "vai in diretta"» · «no su abitare / primo tasto» · «ovvio solo nucleo ruolo e karma yoga se è attivato» */
@@ -128,18 +128,31 @@ function mieDirette(){var box=$("#ab-dir-l");if(!box||!db||!io.id)return;
     box.innerHTML='<div id="tc-dt">'+l.map(function(d){var t=new Date(d.inizio_il).getTime(),on=t<=ora;
       var q=new Date(d.inizio_il).toLocaleString("it-IT",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
       return '<div class="dt-r"><span class="dt-t">'+(on?'<span class="dt-on">● in onda</span> · ':'')+'<b>'+esc(d.titolo||"")+'</b>'+(!on?'<small>'+esc(q)+'</small>':'')+'</span>'+
-        '<a href="diretta-bozza.html?puntata='+encodeURIComponent(d.id)+'">Entra ›</a></div>';}).join("")+'</div>';
+        '<a href="diretta.html?puntata='+encodeURIComponent(d.id)+'">Entra ›</a></div>';}).join("")+'</div>';
   });}
 function vaiDirettaLega(){mieDirette();var b=$("#vai-dir");if(!b)return;var tx=b.textContent;b.onclick=function(){var box=$("#ab-dir");
   box.innerHTML='<div class="dt-f"><label for="vd-tit">Titolo</label><input type="text" id="vd-tit" maxlength="120"><label for="vd-sot">Sottotitolo</label><input type="text" id="vd-sot" maxlength="200">'+
+    /* 24/12 · Gab: «era una diretta interna che non doveva essere neanche pubblicata»: da qui nasceva sempre pubblica, senza chiederlo.
+       Ora si sceglie per chi è, con «Solo il team» già scelto; chi sta in più team sceglie quale. */
+    '<fieldset><label><input type="radio" name="vd-v" value="team"> Solo il team</label><label><input type="radio" name="vd-v" value="pubblica"> Pubblica</label></fieldset>'+
+    '<select id="vd-team" aria-label="Team" hidden></select>'+
     '<button type="button" class="vai-dir" id="vd-ok">Vai in diretta</button><button type="button" class="dt-b" id="vd-no">Annulla</button><p class="dt-e" id="vd-e" aria-live="polite"></p></div>';
   $("#vd-tit").focus();
+  var vdT=box.querySelector('input[name="vd-v"][value="team"]'),vdS=$("#vd-team"),vdOk=$("#vd-ok");vdT.disabled=true;vdOk.disabled=true;
+  var vdVedi=function(){vdS.hidden=!(vdT.checked&&vdS.options.length>1);};
+  box.querySelectorAll('input[name="vd-v"]').forEach(function(x){x.onchange=vdVedi;});
+  db.rpc("fm_miei_team").then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];}).then(function(l){
+    if(!vdS.isConnected)return;
+    vdS.innerHTML=l.map(function(t){return '<option value="'+esc(t.team_id)+'">'+esc(t.nome||"Team")+'</option>';}).join("");
+    if(l.length){vdT.disabled=false;vdT.checked=true;}
+    vdOk.disabled=false;vdVedi();});
   $("#vd-no").onclick=function(){box.innerHTML='<button type="button" class="vai-dir" id="vai-dir"></button>';$("#vai-dir").textContent=tx;vaiDirettaLega();};
   $("#vd-ok").onclick=function(){var s=this,e=$("#vd-e"),t=$("#vd-tit").value.trim();if(!t){e.textContent="Scrivi il titolo.";return;}
+    var per=box.querySelector('input[name="vd-v"]:checked');if(!per||(per.value==="team"&&!vdS.value)){e.textContent="Scegli: Solo il team o Pubblica.";return;}
     s.disabled=true;e.textContent="";
-    db.rpc("fm_attiva_diretta",{p_titolo:t,p_sottotitolo:$("#vd-sot").value.trim()||null,p_inizio:null,p_team:null}).then(function(x){
+    db.rpc("fm_attiva_diretta",{p_titolo:t,p_sottotitolo:$("#vd-sot").value.trim()||null,p_inizio:null,p_team:per.value==="team"?vdS.value:null}).then(function(x){
       if(x&&x.error){s.disabled=false;e.textContent=dtErr(x.error);return;}
-      cache.dirette=null;if(x&&x.data)location.href="diretta-bozza.html?puntata="+encodeURIComponent(x.data);},function(z){s.disabled=false;e.textContent=errore(z);});};};}
+      cache.dirette=null;if(x&&x.data)location.href="diretta.html?puntata="+encodeURIComponent(x.data);},function(z){s.disabled=false;e.textContent=errore(z);});};};}
 document.head.insertAdjacentHTML("beforeend","<style>.vai-dir{display:block;width:100%;box-sizing:border-box;margin:6px 0 14px;padding:18px 16px;border:0;border-radius:18px;background:#D4AF6A;color:#0a1430;font:700 21px \"DM Sans\",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.35)}.vai-dir:disabled{opacity:.6}#ab-dir .dt-f .vai-dir{margin:8px 0 0}</style>");
 function dirette(){
   if(cache.dirette||!db)return Promise.resolve(cache.dirette||[]);
@@ -214,11 +227,14 @@ function testa(){
     /* 22/12 · Gab: «far vedere sempre la mail quando un account schiaccia sul tasto account» · solo a chi è dentro con quell'account */
     (io.id&&io.mail?'<p class="io-mail">'+esc(io.mail)+'</p>':'')+
     '<button type="button" data-invita="1">Invita</button><button type="button" data-piani="1">Piani</button>'+
+    /* 22/12 · Gab: «per me va bene il menu account , ok lista desideri» · si apre nell'Emporio, accanto al carrello */
+    '<button type="button" id="io-des">Lista desideri</button>'+
     (io.id?'<button type="button" data-alto="dati">I miei dati</button><button type="button" id="esci">Esci</button>':'<a href="'+ENTRA+'">Entra</a>')+'</div>';
   var cer=$("#io-cerchio"),men=$("#io-menu");
   function chiudiMenu(){men.hidden=true;cer.setAttribute("aria-expanded","false");}
   cer.onclick=function(ev){ev.stopPropagation();men.hidden=!men.hidden;cer.setAttribute("aria-expanded",men.hidden?"false":"true");};
   document.addEventListener("click",function(ev){if(!men.contains(ev.target))chiudiMenu();});
+  $("#io-des").onclick=function(){chiudiMenu();apriDesideri();};
   document.querySelectorAll("[data-alto]").forEach(function(b){b.onclick=function(){chiudiMenu();vai(b.getAttribute("data-alto"));};});
   /* 23 ott 17:59, Gab: «aggiungi il tasto invita in alto» · come l'Invita del Festival: WhatsApp, Telegram, Mail, copia il link dell'app. Testo: le parole di Gab in Oggi. */
   var ib=document.querySelector("[data-invita]");if(ib)ib.onclick=function(){
@@ -256,12 +272,15 @@ document.querySelectorAll("#nav button").forEach(function(b){b.onclick=function(
    La cornice resta caricata quando si va altrove, così tornando su Emporio si ritrova dove si era, senza ricaricare. */
 function empMisura(){var b=$("#emporio-box");if(!b||b.style.display==="none")return;var t=document.querySelector("header.top"),n=$("#nav");
   b.style.top=(t?Math.max(0,t.getBoundingClientRect().bottom):0)+"px";b.style.bottom=(n?n.offsetHeight:0)+"px";}
+function apriDesideri(){var f=document.querySelector("#emporio-box .emp-in"),w=null;try{w=f&&f.contentWindow;}catch(e){}
+  if(!(w&&w.FMDesideri&&w.document.querySelector("#corpo .testa")))window.fmListaDesideri=true;
+  vai("emporio");if(!window.fmListaDesideri)w.FMCarrello.apri("desideri");}
 function vEmporio(){
   var c=$("#corpo");c.innerHTML="";c.style.display="none";
   var b=$("#emporio-box");
-  if(!b){b=document.createElement("div");b.id="emporio-box";var ex="";try{var pg=new URLSearchParams(location.search).get("pagato");if(pg)ex+="&pagato="+encodeURIComponent(pg);if(/^#[a-z-]+$/.test(location.hash))ex+=location.hash;}catch(e){}
+  if(!b){b=document.createElement("div");b.id="emporio-box";var ex="";try{var pg=new URLSearchParams(location.search).get("pagato");if(pg)ex+="&pagato="+encodeURIComponent(pg);if(new URLSearchParams(location.search).get("lista")==="1")ex+="&lista=1";if(/^#[a-z-]+$/.test(location.hash))ex+=location.hash;}catch(e){}
     /* 12/12 «è già tutto app»: emporio.html aperto da solo porta qui (?v=emporio), col pagamento ricevuto e la famiglia della Stampa */
-    b.innerHTML='<iframe class="emp-in" src="emporio.html?c=12202300'+ex+'" title="Emporio"></iframe>';document.body.appendChild(b);window.addEventListener("resize",empMisura);}
+    b.innerHTML='<iframe class="emp-in" src="emporio.html?c=12271840'+ex+'" title="Emporio"></iframe>';document.body.appendChild(b);window.addEventListener("resize",empMisura);}
   b.style.display="";empMisura();
 }
 /* i link dell'app che portavano alla pagina emporio.html ora aprono l'Emporio dentro l'app */
@@ -300,14 +319,24 @@ function vCoscienza(){
     return ((q&&!q.error&&q.data)||[]).map(function(g){return {id:g.id,titolo:String(g.testo||"").trim().split("\n")[0],scritta_il:g.scritta_il};});});}
   /* 11/12/2026 · Gab: «voglio poter mandare ai ragazzi la voce del pmo» → Condividi su ogni voce; il link apre il libro su quella voce
      e solo a chi può leggerla (l'indice dà a ognuno le sue voci); chi non è entrato passa dall'accesso e torna lì */
-  var voce0=window.fmVoceIniziale||null;window.fmVoceIniziale=null;
+  /* 23/12/2026 · la pagina può disegnarsi due volte all'avvio (prima e dopo aver saputo chi è entrato): la voce chiesta dal link
+     resta valida finché la persona non tocca lo schermo, così il secondo disegno la riapre invece di perderla */
+  var voce0=window.fmVoceIniziale||null;
+  if(voce0&&!window.fmVoceAscolta){window.fmVoceAscolta=1;
+    var viaVoce=function(){window.fmVoceIniziale=null;window.fmVoceAscolta=0;document.removeEventListener("pointerdown",viaVoce,true);document.removeEventListener("keydown",viaVoce,true);};
+    document.addEventListener("pointerdown",viaVoce,true);document.addEventListener("keydown",viaVoce,true);}
+  var voceSu=voce0,voceSali=0;
   window.fmLibro=libroCervello($("#lc-box"),{
     avviso:false,
     forma:"parti",
     voceIniziale:voce0,
     voceMancante:function(){
       if(!io.id){location.href="accesso.html?torna="+encodeURIComponent("strumento.html?voce="+voce0);return;}
-      var b=$("#lc-box");if(b)b.insertAdjacentHTML("afterbegin",'<p class="nota" style="text-align:center;margin:10px 0">Questa voce si apre a chi fa parte del gruppo che la cura.</p>');},
+      function avviso(){var b=$("#lc-box");if(b&&!b.querySelector(".lc-non-apre"))b.insertAdjacentHTML("afterbegin",'<p class="nota lc-non-apre" style="text-align:center;margin:10px 0">Questa voce si apre a chi fa parte del gruppo che la cura.</p>');}
+      /* 23/12/2026 · l'indice del libro arriva a tre livelli: una voce più in basso (la legge chi può) apre la voce sopra che la contiene */
+      if(!voceSu||voceSali>=5){avviso();return;}
+      voceSali++;db.from("cervello_capitoli").select("padre_id").eq("id",voceSu).limit(1).then(function(r){
+        var p=r&&!r.error&&r.data&&r.data[0]&&r.data[0].padre_id;if(!p||!window.fmLibro){avviso();return;}voceSu=p;window.fmLibro.apriVoce(p);},avviso);},
     condividi:function(v){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?voce="+encodeURIComponent(v.id),t=v.titolo||"Cervello";
       if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
       window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");}, /* 25/11: l'avviso dell'autunno è superato (indice e ricerca sono online) */
@@ -331,6 +360,7 @@ function vCoscienza(){
               b.disabled=false;b.insertAdjacentHTML("afterend",'<p class="corr-e">'+esc((r&&!r.error&&r.data)||errore(r&&r.error))+'</p>');},
               function(x){b.disabled=false;alert(errore(x));});};});
         },function(){L.innerHTML='<p class="nota">Le versioni non si leggono adesso.</p>';});};},
+    collegate:function(el,testi,salta){if(typeof cvCollegate!=="function")return;salta.nomeVoce=testi[testi.length-1]||"";cvCollegate(el,testi,salta);},
     pagina:function(id){var ai=false; /* 4/12 SQL 349: etichetta AI */
       var pa=db.rpc("fm_card_ai",{p_righe:[id]}).then(function(r){ai=!!(r&&!r.error&&(r.data||[]).length);},function(){});
       return Promise.all([db.from("cervello_righe").select("testo,file,foto").eq("id",id).maybeSingle().then(function(q){
@@ -351,6 +381,6 @@ function disegna(){
   document.body.classList.add("cosmo-az");
   var eb=$("#emporio-box");if(eb&&vista!=="emporio")eb.style.display="none";if(vista!=="emporio")$("#corpo").style.display="";
   /* 7/12/2026 Gab «ok, togli quella parte»: tolte le pagine vecchie fuori dal menu (Oggi, Compra, vecchio Cervello a gruppi, Logistica); «cervello» porta a Coscienza */
-  ({emporio:vEmporio,coscienza:vCoscienza,azione:vAzione,team:vTeam,cassa:vCassa,assistenza:vAssistenza,giornale:vGiornale,megafono:vMegafono,obiettivi:vObiettivi,cartelle:vCartelle,dati:vDati,cervello:vCoscienza,staff:vStaffPagina,createam:vCreaTeam,plancia:vPlancia,persone:vPersone,strumenti:vStrumenti,scarica:vScarica,integrator:vIntegrator,manuale:vManuale}[vista]||vAzione)();
+  ({emporio:vEmporio,coscienza:vCoscienza,azione:vAzione,team:vTeam,cassa:vCassa,assistenza:vAssistenza,giornale:vGiornale,megafono:vMegafono,obiettivi:vObiettivi,cartelle:vCartelle,dati:vDati,cervello:vCoscienza,staff:vStaffPagina,createam:vCreaTeam,plancia:vPlancia,persone:vPersone,strumenti:vStrumenti,scarica:vScarica,integrator:vIntegrator,manuale:vManuale,bozza:vBozza}[vista]||vAzione)();
 }
 

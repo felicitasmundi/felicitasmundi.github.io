@@ -3153,7 +3153,7 @@ window.FMAppuntamenti = (function () {
         var gia = new Date(d.inizio_il).getTime() <= ora;
         righe.push({ quando: new Date(d.inizio_il).getTime(),
                      testo: (gia ? "in onda \u00b7 " : hhmm(d.inizio_il) + " \u00b7 diretta \u00b7 ") + d.titolo,
-                     link: "diretta-bozza.html?puntata=" + encodeURIComponent(d.id), onda: gia });
+                     link: "diretta.html?puntata=" + encodeURIComponent(d.id), onda: gia });
       });
       righe.sort(function (a, b) { return a.quando - b.quando; });
       dati = righe; letto = Date.now(); inCorso = false;
