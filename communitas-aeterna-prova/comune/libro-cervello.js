@@ -92,10 +92,10 @@ window.libroCervello=function(box,fonte){
   }
   /* 30/12/2026 · l'enciclopedia dall'alto: sotto il Cerca le quattro parti, ognuna con le copertine delle voci che si leggono;
      dentro una parte ci sono tutte le sue voci, anche quelle che non hanno ancora un testo (spente) */
-  function copH(v){return '<button type="button" class="lc-cop" data-cop-voce="'+esc(v.id)+'"><span class="lc-cop-im"><i>'+(ROMANI[v.sezione_ordine]||"")+'</i><b>'+esc(v.titolo)+'</b></span><span class="lc-cop-t">'+esc(v.titolo)+'</span></button>';}
+  function copH(v){return '<button type="button" class="lc-cop" data-cop-voce="'+esc(v.id)+'"><span class="lc-cop-im"><i>'+(ROMANI[v.sezione_ordine]||"")+'</i><b>'+esc(v.titolo)+'</b></span></button>';}
   function legaCop(c){
     var L=window.fmVoceLettura,vedi=L&&L.copertina&&window.IntersectionObserver?new IntersectionObserver(function(l){l.forEach(function(x){if(!x.isIntersecting)return;var b=x.target;vedi.unobserve(b);
-      L.copertina(b.getAttribute("data-cop-voce")).then(function(u){if(!u||!document.body.contains(b))return;var im=new Image();im.alt="";im.onload=function(){var q=b.querySelector(".lc-cop-im");q.innerHTML="";q.appendChild(im);b.classList.add("lc-con");};im.src=u;},function(){});});},{rootMargin:"200px"}):null;
+      L.copertina(b.getAttribute("data-cop-voce")).then(function(u){if(!u||!document.body.contains(b))return;var im=new Image();im.alt="";im.onload=function(){var q=b.querySelector(".lc-cop-im");q.insertBefore(im,q.firstChild);b.classList.add("lc-con");};im.src=u;},function(){});});},{rootMargin:"200px"}):null;
     c.querySelectorAll("[data-cop-voce]").forEach(function(b){b.onclick=function(){apriVoce(b.getAttribute("data-cop-voce"));};if(vedi)vedi.observe(b);});}
   function disegnaParti(sez){
     box.classList.add("lc-enc");sez=sez.filter(function(x){return x.sezione_ordine<9;});
@@ -106,7 +106,7 @@ window.libroCervello=function(box,fonte){
         var con=leg.filter(function(v){return (figli[v.id]||[]).length;});
         return (leg.length?'<div class="lc-scaf">'+leg.map(copH).join("")+'</div>':'')+(no.length?'<p class="lc-spente">'+no.map(function(v){return '<span>'+esc(v.titolo)+'</span>';}).join("")+'</p>':'')+
           gr.concat(con).map(function(v){return '<section class="lc-gr lc-gr'+liv+'"><h3>'+esc(v.titolo)+'</h3>'+ramo(figli[v.id]||[],liv+1)+'</section>';}).join("");};
-      ind.innerHTML='<div class="lc-ptesta"><button type="button" class="lc-ptorna">‹ Coscienza</button></div>'+
+      ind.innerHTML='<div class="lc-ptesta" aria-label="Parte dell\'indice"><button type="button" class="lc-ptorna">‹ Coscienza</button></div>'+
         '<h2 class="lc-ph"><span class="lc-pnum">'+(ROMANI[s.sezione_ordine]||"")+'</span>'+esc(s.sezione_nome)+'</h2>'+
         '<div class="lc-ramo">'+ramo((figli["_"+s.sezione]||[]).filter(function(v){return !v.padre_id;}),1)+(fonte.extra?(fonte.extra(s)||""):"")+'</div>'+
         '<nav class="lc-psf" aria-label="Sfoglia le parti">'+(pr?'<button type="button" data-parte="'+esc(pr.sezione)+'"><small>‹ Parte prima</small><b>'+esc(pr.sezione_nome)+'</b></button>':'<span></span>')+
@@ -316,7 +316,7 @@ window.libroCervello=function(box,fonte){
   function copiaLink(u,b){var ok=function(){var l=b.textContent;b.textContent="Link copiato";setTimeout(function(){b.textContent=l;},2000);};
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(ok,function(){prompt("Link",u);});}else{prompt("Link",u);}}
   function chiudiPagina(){chiudiAnteprima();pag.hidden=true;ind.hidden=false;window.scrollTo(0,sy);sy=0;}
-  return {apriPagina:apriPagina,apriVoce:vaiVoce,
+  return {apriPagina:apriPagina,apriVoce:vaiVoce,chiudiParte:function(){parteAperta=null;disegnaIndice();cima();},
     /* la voce c'è e si può aprire (ha pagine, sue o di una sottovoce) */
     haVoce:function(id){return !!pienoDi[id];},
     /* apre una pagina sapendo la voce e la pagina (lo usa «Fai una domanda»); se la pagina non c'è, apre la voce */

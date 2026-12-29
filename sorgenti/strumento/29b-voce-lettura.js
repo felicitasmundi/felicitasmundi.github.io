@@ -29,7 +29,8 @@ function vlLibera(id){
     return {id:id,nome:c.titolo,apertura:c.descrizione||"",livello:c.livello,libera:true,media:[],testi:l.map(function(r,i){
       var t=String(r.testo||"").trim(),a=t.indexOf("\n"),tit=a<0?t:t.slice(0,a),resto=a<0?"":t.slice(a+1);
       var fo=String(r.foto||"").split(/\s+/).filter(function(u){return /\.(jpe?g|png|webp)$/i.test(u);}).map(function(u){
-        try{return "![]("+new URL(fmMediaUrl(u),location.href).href+")";}catch(e){return "";}}).filter(Boolean);
+        var q=/^https:\/\/([\w-]+\.supabase\.co\/storage\/v1\/object\/public\/|app\.felicitasmundi\.com\/)/.test(u)?u:fmMediaUrl(u);
+        return q?"![]("+new URL(q,location.href).href+")":"";}).filter(Boolean);
       return {posto:i+1,livello:1,titolo:tit.trim(),testo:fo.concat(resto.replace(/\n(?!\s*(-|\d+[.)])\s)/g,"\n\n")).join("\n\n"),aperto:r.visibile_a_tutti,media:[]};})};
   },function(){return undefined;});
 }
@@ -98,7 +99,7 @@ function vlVaiA(el){var p=$("#vl-pag"),c=$("#vl-capo");if(!p||!el)return;var su=
   p.scrollTo({top:y+p.scrollTop-sotto-6,behavior:"smooth"});}
 function vlApri(d,ctx){
   ctx=ctx||{};VL.dati=d;VL.ctx=ctx;VL.foto=[];VL.mk=[];VL.ora=-1;
-  var v=vlGuscio();v.removeAttribute("data-attesa");v.setAttribute("aria-label",d.nome||"Voce");
+  var v=vlGuscio();v.removeAttribute("data-attesa");v.classList.remove("vl-rit");v.setAttribute("aria-label",d.nome||"Voce");
   var sopra=(ctx.via||[]).slice(0,-1),sez=[],h="",aperta=false,linea="";
   function apri(titolo,livello){if(aperta)h+="</div></section>";aperta=true;var i=sez.length;sez.push({t:titolo,l:livello});
     h+='<section data-vl-s="'+i+'">'+(titolo?"<h2>"+esc(titolo)+"</h2>":"")+'<div class="vl-col">';}
@@ -210,6 +211,8 @@ document.addEventListener("keydown",function(e){var v=$("#vl");if(!v||!v.firstCh
   if(luce&&!luce.hidden){var b=luce.querySelector(e.key==="ArrowLeft"?".vl-s":e.key==="ArrowRight"?".vl-d2":"x-x");if(b)b.click();}});
 window.addEventListener("resize",vlMargini);
 /* il tasto indietro del telefono chiude la pagina di lettura e lascia Coscienza dov'era (07a) */
-if(typeof FM_STRATI!=="undefined")FM_STRATI.push([function(){return $("#vl");},function(){vlChiudi();}]);
+if(typeof FM_STRATI!=="undefined"){FM_STRATI.push([function(){return $("#vl");},function(){vlChiudi();}]);
+  /* una parte aperta dall'indice è un passo: indietro riporta alle quattro parti */
+  FM_STRATI.push([function(){return document.querySelector("#lc-box .lc-ptesta");},function(){if(window.fmLibro&&window.fmLibro.chiudiParte)window.fmLibro.chiudiParte();}]);}
 window.fmVoceLettura={leggi:vlLeggi,apri:vlApri,copertina:vlCopertina,attesa:vlAttesa,chiudi:vlChiudi};
 
