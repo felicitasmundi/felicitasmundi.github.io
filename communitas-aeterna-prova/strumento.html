@@ -4138,12 +4138,11 @@ function vEspandiRighe(){
    Gab 20/12 17:55: «il modo in cui io vedo oggi espandi è piu adatto a chi entra come ospite che per me che sono nel nucleo»;
    18:05 «il tuo prossimo passo karma yoga è il cofanetto»; 18:08 «per il resto ok pubblica» (sulla prova a quattro viste).
    Ospite: il prossimo passo è il Praticantato, in fondo «Il passo dopo · Col Karma Yoga». Karma Yoga: il prossimo passo è il cofanetto.
-   Ruolo e nucleo: in cima «Oggi» con ciò che aspetta (gli stessi numeri del Gestionale di Integrator, dove si lavora: 18/12 Gab
-   «sposta richieste da seguire su gesionale»), poi i propri strumenti e sotto la vetrina più piccola. Prima il contenuto: i numeri arrivano dopo. */
+   Ruolo e nucleo: «Pubblica» e la vetrina più piccola. Il riquadro «Oggi» con «Apri il Gestionale» è tolto dal 30/12 (Gab «esatto»):
+   il Gestionale si apre da Integrator, icona in alto. */
 function exrLiv(){if(!io.id)return 0;if(io.nucleo)return 3;if((io.ruoli||[]).length||io.coordina)return 2;return io.grado&&io.grado!=="ospite"?1:0;}
 function exrPasso(lv){
-  if(lv>=2)return '<div class="exr-pa" style="--k:var(--fm-oro)"><small>Oggi</small><div id="exr-og"><p class="exr-og0">Un momento…</p></div>'+
-    '<button type="button" class="exr-pb" id="exr-pa-b">Apri il Gestionale</button></div>';
+  if(lv>=2)return "";
   var k=lv===1?["terra","Il tuo prossimo passo","Cofanetto degli strumenti di coscienza","","Emporio"]:
     ["etere","Il tuo prossimo passo","Una lezione di un'ora","Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20 · Da soli o in gruppo","Prenota una lezione"];
   return '<div class="exr-pa" style="--k:var(--fm-'+k[0]+')"><small>'+k[1]+'</small><b>'+esc(k[2])+'</b>'+(k[3]?'<p>'+esc(k[3])+'</p>':'')+
@@ -4160,16 +4159,6 @@ function exrPassoLega(lv){
   var b=$("#exr-pa-b");if(!b)return;
   if(lv===0){b.onclick=function(){pagApri("praticantato.html?prenota=1");};return;}
   if(lv===1){b.onclick=function(){vai("emporio");};return;}
-  b.onclick=function(){INT.spazio="ge";INT.area=null;try{localStorage.setItem("fm-int-spazio","ge");}catch(e){}vai("integrator");};
-  if(!db)return;
-  var ok=function(r){return (r&&!r.error&&r.data)||[];},no=function(){return [];},righe=[];
-  var p=[Promise.all([db.rpc("fm_prodotti_proposte").then(ok,no),db.rpc("fm_ingressi_da_confermare").then(ok,no)]).then(function(x){var n=x[0].length+x[1].length;if(n)righe.push([n,n===1?"da confermare":"da confermare"]);}),
-    Promise.all([db.rpc("fm_team_mutuo_aiuto"),leggiTeam()]).then(function(v){var tid=v[0]&&!v[0].error&&v[0].data,l=v[1]||[];
-      if(!tid||!(io.nucleo||l.some(function(t){return t.team_id===tid;})))return;
-      return db.rpc("fm_assistenza_coda").then(function(r){var n=ok(r).filter(function(x){return !x.seguita_da&&!x.letta;}).length;if(n)righe.unshift([n,n===1?"richiesta da seguire":"richieste da seguire"]);});}).catch(function(){})];
-  if(lv===3)p.push(db.from("cervello_proposte").select("id",{count:"exact",head:true}).eq("stato","in_attesa").is("squadra_id",null).then(function(r){var n=(r&&!r.error&&r.count)||0;if(n)righe.push([n,n===1?"voce dell'indice da guardare":"voci dell'indice da guardare"]);},function(){}));
-  Promise.all(p).then(function(){var o=$("#exr-og");if(!o||vista!=="azione")return;
-    o.innerHTML=righe.length?righe.map(function(x){return '<p class="exr-og1"><b>'+x[0]+'</b>'+esc(x[1])+'</p>';}).join(""):'<p class="exr-og0">Niente in attesa.</p>';});
 }
 function exrHtml(R){
   return R.map(function(r,ri){return '<section class="exr-rg" style="--k:var(--fm-'+r.el+')"><div class="exr-rt"><small>'+esc(r.su)+'</small><h2>'+esc(r.t)+'</h2><p>'+esc(r.so)+'</p></div>'+
@@ -4245,7 +4234,6 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".exr-pa::before{content:'';position:absolute;width:220px;height:220px;border-radius:50%;right:-70px;top:-90px;background:var(--k);filter:blur(50px);opacity:.45;pointer-events:none}"+
 ".exr-pa small,.exr-do small{position:relative;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--k)}.exr-pa b{position:relative;font:600 32px/1.05 'Cormorant Garamond',serif}"+
 ".exr-pa p{position:relative;margin:0;color:rgba(245,240,230,.72);font-size:17px}.exr .exr-pb{position:relative;align-self:flex-start;min-height:50px;padding:0 22px;border-radius:16px;border:0;background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430;font-weight:600;font-size:17px}"+
-".exr-og1{display:flex;align-items:baseline;gap:10px;font-size:18px;color:#F5F0E6!important}.exr-og1 b{font:600 34px/1 'Cormorant Garamond',serif;color:var(--k)}"+
 ".exr-do{border-style:dashed}.exr-do h2{font:600 28px/1.1 'Cormorant Garamond',serif;margin:0;color:#F5F0E6}.exr-dl{display:flex;gap:10px;align-items:baseline;margin:0;font-size:17px}"+
 ".exr-dl i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--k);box-shadow:0 0 10px var(--k);transform:translateY(-2px)}.exr-dn{margin:4px 0 0;color:rgba(245,240,230,.72);font-size:16px}"+
 ".exr-vt{margin:22px 4px -6px;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#f3dca6}"+
