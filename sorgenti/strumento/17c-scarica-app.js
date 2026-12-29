@@ -5,6 +5,10 @@
    Chi è già dentro l'app (APK o icona sullo schermo) non vede i tasti; la pagina, se la apre, gli dice che l'app c'è già
    e, dentro l'APK, gli lascia scaricare la versione nuova. */
 var SC_APK="felicitas.apk?v=20261229",SC_VER="2026.12.29";
+/* finestrella «Aggiorna l'app» (43c): false la spegne per tutti, per esempio se la versione nuova ha un guasto */
+var SC_AVVISA=true;
+/* da dentro l'app il file si prende da qui, così lo apre il navigatore del telefono (pagina «Scarica l'app» e finestrella 43c) */
+var SC_APP_LINK="https://raw.githubusercontent.com/felicitasmundi/felicitasmundi.github.io/main/communitas-aeterna-prova/"+SC_APK;
 var scInvito=null;
 window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();scInvito=e;});
 window.addEventListener("appinstalled",function(){scInvito=null;if(vista==="scarica")vScarica();});
@@ -24,7 +28,7 @@ function vScarica(){
   if(scApk()){
     corpo='<div class="abx-v sc-bl" style="--k:var(--fm-aria)"><h2>L\'app è sul tuo schermo.</h2>'+
       '<p class="abx-t">Versione nuova: '+SC_VER+'</p>'+
-      '<div class="abx-tasti"><a class="abx-oro sc-a" href="https://raw.githubusercontent.com/felicitasmundi/felicitasmundi.github.io/main/communitas-aeterna-prova/'+SC_APK+'">Scarica</a></div></div>';
+      '<div class="abx-tasti"><a class="abx-oro sc-a" href="'+SC_APP_LINK+'">Scarica</a></div></div>';
   }else if(scSchermo()){
     corpo='<div class="abx-v sc-bl" style="--k:var(--fm-aria)"><h2>L\'app è sul tuo schermo.</h2></div>';
   }else if(d==="android"){
