@@ -5,7 +5,8 @@ Chiede al database solo quello che chiunque puo' gia' leggere senza accesso:
 le voci di livello 'ospiti' (cervello_capitoli) e le pagine «visibili a tutti» (cervello_righe).
 Scrive, dentro <cartella del sito>:
   voci/index.html                       elenco di tutte le voci, con Cerca
-  voci/<voce>.html                      una pagina per voce, con le sue pagine
+  voci/<voce>.html                      il link di ogni voce: titolo e copertina suoi per WhatsApp, e apre subito la voce nell'app
+  voci/<voce>/copertina.jpg             la copertina, quando la foto della voce sta nel deposito «integrator»
   voci/<voce>/<pagina>.html             una pagina per pagina del Cervello
   voci/elenco.json                      impronta + indirizzi (li usa l'app per «Copia il link»)
   sitemap.xml                           l'elenco per i motori di ricerca
@@ -14,13 +15,15 @@ Se il database non risponde, non scrive nulla e non fa fallire.
 Uso: python3 .github/controlli/voci.py <cartella del sito>
 Variabili: FM_SUPABASE_URL, FM_SUPABASE_CHIAVE (la chiave pubblica che usa gia' l'app).
 """
-import hashlib, html, json, os, re, sys, unicodedata, urllib.request
+import hashlib, html, io, json, os, re, sys, unicodedata, urllib.parse, urllib.request
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 SITO = "https://app.felicitasmundi.com"
 ICONA = SITO + "/communitas-aeterna-prova/icona-felicitas-512.png"
-ENTRA = "/communitas-aeterna-prova/accesso.html?torna=strumento.html%3Fv%3Dcoscienza"
+# 11/12 Gab: «mai senza copertina»: senza una foto della voce, la copertina del link e' il Nexus
+NEXUS = SITO + "/communitas-aeterna-prova/anteprima-nexus.jpg"
+APP = "/communitas-aeterna-prova/strumento.html"
 SEZIONI = [("base_filosofica", "Base filosofica"), ("tecnologia", "Tecnologia"),
            ("comunita", "Comunità"), ("logistica", "Logistica"), ("categorie", "Categorie di ricerca")]
 NOME_SEZ = dict(SEZIONI)
@@ -37,6 +40,90 @@ def leggi(percorso):
                                  headers={"apikey": chiave, "Authorization": "Bearer " + chiave})
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
+
+
+def chiama(percorso, corpo):
+    """Funzione del database o firma del deposito, da ospite. None se non risponde."""
+    url = os.environ.get("FM_SUPABASE_URL", "").rstrip("/")
+    chiave = os.environ.get("FM_SUPABASE_CHIAVE", "")
+    req = urllib.request.Request(url + percorso, data=json.dumps(corpo).encode(), method="POST",
+                                 headers={"apikey": chiave, "Authorization": "Bearer " + chiave, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r)
+    except Exception as e:
+        print(f"{percorso}: {e}")
+        return None
+
+
+def lettura(id_voce):
+    """La voce com'e' nella pagina di lettura dell'app (SQL 464): solo i testi aperti a tutti. (dati, pagine che ne fanno parte)"""
+    d = chiama("/rest/v1/rpc/fm_voce_coscienza", {"p_capitolo": id_voce})
+    testi = [t for t in (d or {}).get("testi") or [] if t.get("aperto")]
+    if not testi:
+        return None, set()
+    nodi = chiama("/rest/v1/rpc/fm_voce_coscienza_nodi", {"p_capitolo": id_voce}) or []
+    d["testi"] = sorted(testi, key=lambda t: t.get("posto") or 0)
+    return d, {n.get("riga_id") for n in nodi}
+
+
+def foto_voce(d):
+    """La foto che fa da copertina: quella di testa della voce, altrimenti la prima nei testi. Indirizzo pubblico o percorso nel deposito."""
+    media = {m.get("nome"): m.get("percorso") for m in d.get("media") or []}
+    for t in d["testi"]:
+        media.update({m.get("nome"): m.get("percorso") for m in t.get("media") or []})
+    testa = (d.get("immagine") or "").strip()
+    if testa:
+        return foto_url(testa) or media.get(testa) or testa
+    for t in d["testi"]:
+        for nome in re.findall(r"!\[[^\]]*\]\(([^)]+)\)", t.get("testo") or ""):
+            if foto_url(nome) or media.get(nome):
+                return foto_url(nome) or media[nome]
+    return None
+
+
+def copertina(foto, dove):
+    """Scrive la copertina del link da una foto del deposito: 1200x630, la foto intera al centro sul blu, mai ritagliata."""
+    f = chiama("/storage/v1/object/sign/integrator", {"paths": [foto], "expiresIn": 300}) or [{}]
+    firmato = f[0].get("signedURL") if isinstance(f, list) and f else None
+    if not firmato:
+        return False
+    try:
+        with urllib.request.urlopen(os.environ["FM_SUPABASE_URL"].rstrip("/") + "/storage/v1" + firmato, timeout=30) as r:
+            b = r.read()
+        from PIL import Image, ImageDraw, ImageOps
+        im = ImageOps.exif_transpose(Image.open(io.BytesIO(b))).convert("RGB")
+        k = min(1200 / im.width, 630 / im.height)
+        im = im.resize((round(im.width * k), round(im.height * k)))
+        fondo = Image.new("RGB", (1200, 630), "#122050")
+        angoli = Image.new("L", im.size, 0)  # angoli tondi, come le foto nella pagina di lettura
+        ImageDraw.Draw(angoli).rounded_rectangle((0, 0, im.width - 1, im.height - 1), 24, fill=255)
+        fondo.paste(im, ((1200 - im.width) // 2, (630 - im.height) // 2), angoli)
+        os.makedirs(os.path.dirname(dove), exist_ok=True)
+        fondo.save(dove, quality=88)
+        return True
+    except Exception as e:
+        print(f"Copertina non fatta ({e}): resta il Nexus.")
+        return False
+
+
+def corpo_lettura(testo):
+    """Il testo del formato delle voci (voci-testo/LEGGIMI.md) in HTML semplice, per chi legge la pagina senza l'app (motori di ricerca)."""
+    out = []
+    for b in re.split(r"\n\s*\n", testo or ""):
+        b = b.strip()
+        if not b or b.startswith("!["):
+            continue
+        m = re.match(r'^\[video\]\((\S+)(?:\s+"([^"]*)")?\)$', b)
+        if m:
+            out.append(f'<p><a href="{E(m.group(1))}">{E(m.group(2) or "Video")}</a></p>')
+            continue
+        b = re.sub(r"\*(.+?)\*", r"<i>\1</i>", re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", E(b)))
+        if b.startswith("- "):
+            out.append("<ul>" + "".join(f"<li>{x[2:]}</li>" for x in b.split("\n") if x.startswith("- ")) + "</ul>")
+        else:
+            out.append("<p>" + re.sub(r"^&gt;\s?", "", b, flags=re.M).replace("\n", "<br>") + "</p>")
+    return "\n".join(out)
 
 
 def slug(t, n=70):
@@ -180,18 +267,21 @@ background:transparent;color:var(--oro);border:1px solid var(--oro)}
 .parte{font:600 15px var(--sans);color:var(--oro);letter-spacing:.08em;text-transform:uppercase;margin:26px 0 6px}
 .cerca{width:100%;font:18px var(--sans);padding:13px 16px;border-radius:12px;border:1px solid rgba(212,175,106,.5);background:#0a1430;color:var(--testo);margin:10px 0 4px}
 .nulla{color:var(--tenue);font:17px var(--sans)}
-@media print{body{background:#fff;color:#111;font-size:12pt}.su,.marchio,.via,.tasti,.passi,.avviso,.entra,.cerca,.qui{display:none!important}
+@media print{body{background:#fff;color:#111;font-size:12pt}.su,.marchio,.via,.tasti,.passi,.avviso,.cerca,.qui{display:none!important}
 .carta{border:0;background:none;padding:0;margin:0}h1,h2,h2 a,.indice a{color:#111}h3,.firma,.sotto,.etichetta,.indice .n,a{color:#6b5320}
 .testo > p:first-child::first-letter{color:#6b5320}.cap{page-break-before:always;border:0}
 .foto{display:block}.foto img{max-height:120mm;width:auto;max-width:100%;margin:6mm auto;page-break-inside:avoid;border:0}
 @page{size:A5;margin:16mm}}"""
 
 
-def testa(titolo, descr, indirizzo, immagine, tipo, extra=""):
+def testa(titolo, descr, indirizzo, immagine, tipo, extra="", app="", misura=False):
+    # 12/12 Gab: «deve entrare diretto senza questi giri»: il link di una voce apre subito la voce nell'app, come gli articoli
+    vai = f'<script>location.replace({js(app)});</script>\n' if app else ""
+    lati = '\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">' if misura else ""
     return f"""<!doctype html>
 <html lang="it"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+{vai}<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(titolo)} · FelicitasMundi</title>
 <meta name="description" content="{E(descr)}">
 <link rel="canonical" href="{indirizzo}">
@@ -202,6 +292,7 @@ def testa(titolo, descr, indirizzo, immagine, tipo, extra=""):
 <meta property="og:description" content="{E(descr)}">
 <meta property="og:url" content="{indirizzo}">
 <meta property="og:image" content="{E(immagine)}">
+<meta property="og:image:alt" content="{E(titolo)}">{lati}
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/communitas-aeterna-prova/favicon-felicitas-48.png">
 <link rel="stylesheet" href="/communitas-aeterna-prova/comune/caratteri.css">
@@ -213,8 +304,7 @@ def testa(titolo, descr, indirizzo, immagine, tipo, extra=""):
 
 
 def coda(dati):
-    return f"""<p class="tasti entra"><a class="tasto pieno" href="{ENTRA}">Entra su FelicitasMundi ›</a></p>
-</main>
+    return f"""</main>
 <script type="application/json" id="fm-dati">{js(dati)}</script>
 <script src="/voci/voce.js?v=3" defer></script>
 </body></html>
@@ -246,11 +336,19 @@ def main():
         return
     capitoli = [c for c in capitoli if isinstance(c, dict) and ID_OK.match(str(c.get("id", "")))]
     righe = [r for r in righe if isinstance(r, dict) and ID_OK.match(str(r.get("id", ""))) and r.get("testo")]
-    impronta = hashlib.sha256(json.dumps([capitoli, righe], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     cap = {c["id"]: c for c in capitoli}
-    per_voce = {}
+    # le voci con la pagina di lettura (SQL 464): i loro testi sono una lettura sola, non pagine staccate
+    letture, nella_lettura = {}, set()
+    for k in {r["capitolo_id"] for r in righe if r["capitolo_id"] in cap}:
+        d, nodi = lettura(k)
+        if d:
+            letture[k] = d
+            nella_lettura |= nodi
+    # "2": la forma di queste pagine; si alza quando cambia, cosi' il giro della mezz'ora le ripubblica
+    impronta = hashlib.sha256(json.dumps(["2", capitoli, righe, letture], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    per_voce = {k: [] for k in letture}
     for r in righe:
-        if r["capitolo_id"] in cap:
+        if r["capitolo_id"] in cap and r["id"] not in nella_lettura:
             per_voce.setdefault(r["capitolo_id"], []).append(r)
     ordine_sez = {k: i for i, (k, _) in enumerate(SEZIONI)}
     voci = sorted((cap[k] for k in per_voce), key=lambda c: (ordine_sez.get(c.get("sezione"), 99), c.get("ordine") or 0, c["titolo"] or ""))
@@ -288,7 +386,7 @@ def main():
             titolo, firma, par, foto, file = r["_parti"]
             indirizzo = SITO + r["_url"]
             descr = corto(" ".join(par), 170) or corto(titolo, 170)
-            img = assoluto(foto[0]) if foto else ICONA
+            img = assoluto(foto[0]) if foto else NEXUS
             ld = {"@context": "https://schema.org", "@type": "Article", "headline": titolo[:110], "inLanguage": "it",
                   "datePublished": r.get("scritta_il"), "dateModified": r.get("modificata_il") or r.get("scritta_il"),
                   "image": img, "mainEntityOfPage": indirizzo,
@@ -323,7 +421,17 @@ def main():
         # pagina della voce
         indirizzo = SITO + c["_url"]
         foto0 = next((p["_parti"][3][0] for p in pagine if p["_parti"][3]), None)
-        descr = corto(c.get("descrizione") or " · ".join(p["_parti"][0] for p in pagine), 170)
+        d = letture.get(c["id"])
+        descr = corto(c.get("descrizione") or " · ".join(p["_parti"][0] for p in pagine), 170) or c["titolo"]
+        immagine, misura = (assoluto(foto0), False) if foto0 else (NEXUS, True)
+        if d:
+            f = foto_voce(d)
+            if f and foto_url(f):
+                immagine, misura = assoluto(foto_url(f)), False
+            elif f and copertina(f, os.path.join(cartella, c["_slug"], "copertina.jpg")):
+                v = hashlib.sha256(f.encode()).hexdigest()[:8]  # foto cambiata = indirizzo nuovo, WhatsApp la rilegge
+                immagine, misura = f'{SITO}/voci/{c["_slug"]}/copertina.jpg?v={v}', True
+        app = APP + "?voce=" + c["id"]
         # 29/11 Gab: la voce si legge come un libro, indice e capitoli (come l'anteprima dell'Avvento).
         # Una pagina senza firma scritta lo stesso giorno della precedente ne e' il seguito: sta nello stesso capitolo.
         capitoli = []
@@ -359,33 +467,37 @@ def main():
 {fig}{doc_l}
 <p class="qui"><a href="{p0["_url"]}">Pagina di questo capitolo ›</a></p>
 </section>""")
+        letti = "\n".join((f'<h2>{E(t["titolo"])}</h2>\n' if t.get("titolo") else "") + corpo_lettura(t.get("testo")) for t in d["testi"]) if d else ""
         dati = {"url": indirizzo, "titolo": c["titolo"],
                 "doc": [{"via": percorso, "titolo": p["_parti"][0], "firma": p["_parti"][1], "par": p["_parti"][2], "foto": p["_parti"][3]} for p in pagine]}
-        pagina = testa(c["titolo"], descr, indirizzo, assoluto(foto0) if foto0 else ICONA, "website") + f"""<p class="via">{" › ".join(briciole[:-1] + [E(c["titolo"])])}</p>
+        pagina = testa(c["titolo"], descr, indirizzo, immagine, "article" if d else "website", app=app, misura=misura) + f"""<p class="via">{" › ".join(briciole[:-1] + [E(c["titolo"])])}</p>
 <h1>{E(c["titolo"])}</h1>
 {f'<p class="sotto">{E(sotto)}</p>' if sotto else ''}
-<nav class="carta indice"><p class="etichetta">Indice</p><ol>
-{indice}
-</ol></nav>
+{f'<div class="testo">{letti}</div>' if letti else ''}
+{f'<nav class="carta indice"><p class="etichetta">Indice</p><ol>{chr(10)}{indice}{chr(10)}</ol></nav>' if indice else ''}
 {chr(10).join(blocchi_cap)}
-{tasti_azione("Scarica il PDF della voce")}
+{tasti_azione("Scarica il PDF della voce") if pagine else ''}
 """ + coda(dati)
         with open(os.path.join(sito, c["_url"].lstrip("/")), "w", encoding="utf-8") as f:
             f.write(pagina)
-        sitemap.append((indirizzo, max((p.get("modificata_il") or "")[:10] for p in pagine)))
+        sitemap.append((indirizzo, max([(p.get("modificata_il") or "")[:10] for p in pagine] + [(t.get("cambiato") or "")[:10] for t in (d or {}).get("testi", [])])))
+        if d:
+            cerca.append({"t": c["titolo"], "v": NOME_SEZ.get(c.get("sezione"), ""), "u": c["_url"], "x": re.sub(r"[*>\[\]!]|\(\S+\)", "", " ".join(t.get("testo") or "" for t in d["testi"]))})
 
     # indice di tutte le voci, per parte
+    def conta(n):
+        return f'<small>{n} {"pagina" if n == 1 else "pagine"}</small>' if n else ""
+
     blocchi = []
     for k, nome in SEZIONI:
         vv = [c for c in voci if c.get("sezione") == k]
         if not vv:
             continue
-        righe_html = "\n".join(f'<li><a href="{c["_url"]}">{E(c["titolo"])}</a><small>{len(per_voce[c["id"]])} '
-                               f'{"pagina" if len(per_voce[c["id"]]) == 1 else "pagine"}</small></li>' for c in vv)
+        righe_html = "\n".join(f'<li><a href="{c["_url"]}">{E(c["titolo"])}</a>{conta(len(per_voce[c["id"]]))}</li>' for c in vv)
         blocchi.append(f'<p class="parte" id="{k}">{E(nome)}</p>\n<ul class="elenco">\n{righe_html}\n</ul>')
     indirizzo = SITO + "/voci/"
     indice = testa("Le voci del Cervello", "Le voci del Cervello Digitale Evoluto di FelicitasMundi, pagina per pagina.",
-                   indirizzo, ICONA, "website") + f"""<section class="carta">
+                   indirizzo, NEXUS, "website", misura=True) + f"""<section class="carta">
 <h1>Le voci del Cervello</h1>
 <input class="cerca" id="fm-cerca" type="search" placeholder="Cerca una parola" aria-label="Cerca una parola" autocomplete="off">
 <ul class="elenco" id="fm-trovati" hidden></ul>
@@ -400,7 +512,7 @@ def main():
 
     # raccolta di piu' pagine (dal libro dell'app, anche dall'apk): le pagine le mette insieme voce.js
     indirizzo = SITO + "/voci/raccolta.html"
-    racc = testa("Raccolta", "Pagine scelte dal Cervello di FelicitasMundi.", indirizzo, ICONA, "website",
+    racc = testa("Raccolta", "Pagine scelte dal Cervello di FelicitasMundi.", indirizzo, NEXUS, "website",
                  '\n<meta name="robots" content="noindex">') + f"""<section class="carta">
 <h1>Raccolta</h1>
 <ul class="elenco" id="fm-raccolta"><li class="nulla">Un momento…</li></ul>
