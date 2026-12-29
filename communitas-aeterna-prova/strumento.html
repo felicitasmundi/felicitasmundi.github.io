@@ -4078,8 +4078,8 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
    Gab 18/12: «vorrei che fosse una riga con piu slide per ogni argomento» (Praticantato con animazioni 3D, cofanetto e prodotti extra,
    assistenza spirituale con un corso per slide, Assistenza comunitaria integrata con operatori, servizi e costi; 18/12 23:35 «anche
    mettiti al servizio ha le sue slide»). 19/12 «esatto i costi si vedono»: i costi sono quelli della pagina Piani (piani.html).
-   19/12 «ok sviluppa». 22/12 Gab: «il dispositivo acqua kangen va inserito nei cofanetti (sia emporio che espandi)». Testi: parole di Gab; i corsi USCI e gli operatori si leggono dal Cervello (voci «Testi e centri spirituali di
-   riferimento» e «Operatori»): ciò che Gab aggiunge lì compare da solo. Tasto «Manuale» in fondo per tutti: apre la pagina del manuale (20/12). */
+   19/12 «ok sviluppa». 22/12 Gab: «il dispositivo acqua kangen va inserito nei cofanetti (sia emporio che espandi)». Testi: parole di Gab; gli operatori si leggono dal Cervello (voce
+   «Operatori»): ciò che Gab aggiunge lì compare da solo; l'USCI è scritta in EXR_USCI. Tasto «Manuale» in fondo per tutti: apre la pagina del manuale (20/12). */
 var EXR_IC={
  cal:'<rect x="12" y="16" width="36" height="30" rx="6"/><path d="M12 25h36M21 11v8M39 11v8"/>',
  loto:'<path d="M30 46c-10 0-18-6-20-14 6 0 12 2 16 6-2-8 0-16 4-22 4 6 6 14 4 22 4-4 10-6 16-6-2 8-10 14-20 14z"/>',
@@ -4097,10 +4097,15 @@ var EXR_3D={
  centro:'<div class="exr-gi"><i class="exr-an g1"></i><i class="exr-an g2"></i><i class="exr-an g3"></i><i class="exr-nu"></i></div>',
  testi:'<div class="exr-lb"><i class="exr-cop"></i><i class="exr-pg"></i><i class="exr-pg p2"></i><i class="exr-pg p3"></i><i class="exr-cop dx"></i></div>',
  insieme:'<div class="exr-or"><i class="exr-sch"></i><i class="exr-nu"></i>'+[0,1,2,3,4,5].map(function(i){return '<span class="exr-ox" style="--d:'+(-i*2)+'s"><span class="exr-oy"><i class="exr-pe"></i></span></span>';}).join("")+'</div>'};
-/* 22/12 Gab: la frase dell'USCI è la sua, parola per parola; dei corsi «per adesso lascia solo il corso Power Series»; «da gennaio» */
-/* 23/12 Gab: «Questi sono i nomi da mettere in assistenza spirituale su espandi»: Bhaktya Labhya das, Devaki Rupa DD, Akarsini Radhika DD (nomi spirituali, dell'USCI) */
-var EXR_USCI=[["L'USCI","Comunità Hare Krishna","L’USCI, sostiene la Comunità Hare Krishna in Italia, proponendo percorsi di spiritualità e Bhakti Yoga, online e in presenza",""],
- ["Da gennaio","Power Series","Il punto di partenza ideale. Serie di incontri dedicati ad accrescere la consapevolezza delle forze (power) che ci circondano, con l'obiettivo di imparare ad utilizzarle per favorire la nostra crescita personale.","Gratuito","Argomenti trattati: la natura, le abitudini, l’associazione, la meditazione, la mente, la conoscenza, la fede, la pazienza, la preghiera, il prasada.","usci_power_series"]];
+/* 30/12 Gab: testi nuovi dell'Assistenza spirituale, dalla sua immagine, parola per parola («tenendo i nomi dei 3 devoti»); la data non c'è ancora:
+   resta «Da gennaio». 23/12 i tre nomi spirituali sono suoi. I dieci argomenti stanno dentro «Prenota» (30/12 «lascia pure prenota»).
+   h = testo con grassetti e corsivi, solo scritto qui, mai preso dal database. */
+var EXR_USCI=[
+ {i:"loto",n:"Operatori",h:"Membri dell’<strong>USCI</strong>, Team che sostiene la <strong>Comunità Hare Krishna</strong> in Italia, proponendo percorsi di spiritualità e Bhakti Yoga, online e in presenza.",
+  chi:"Bhaktya\u00a0Labhya\u00a0das · Devaki\u00a0Rupa\u00a0DD · Akarsini\u00a0Radhika\u00a0DD"},
+ {i:"germoglio",n:"Punto di partenza",t:"POWER SERIES",h:"Serie di incontri per accrescere la consapevolezza delle forze (<em>power</em>) che ci circondano, e imparare ad utilizzarle per la personale crescita spirituale."},
+ {i:"cal",n:"Da gennaio",h:"Su zoom<br>13 incontri<br>Dalle 19:00 alle 20:30<br>Una volta a settimana",c:"GRATUITO",b:"Prenota",corso:"usci_power_series",foglio:"Power Series",
+  lungo:"Serie di incontri per accrescere la consapevolezza delle forze (power) che ci circondano, e imparare ad utilizzarle per la personale crescita spirituale.\n\nArgomenti trattati: la natura, le abitudini, l’associazione, la meditazione, la mente, la conoscenza, la fede, la pazienza, la preghiera, il prasada."}];
 /* 21/12 00:10 · Gab: «Togli la visibilità del costo praticantato da espandi / Domani definiamo bene i costi».
    Sospeso solo il costo del Praticantato in ESPANDI: per rimetterlo basta true (Piani e pagina Praticantato non cambiano). */
 var EXR_PRAT_COSTO=false;
@@ -4121,7 +4126,7 @@ function exrRighe(usci,oper){
    {i:"libro",n:"Prodotto extra",t:"Libri evolutivi",b:"Emporio",f:emp},
    {i:"goccia",n:"Prodotto extra",t:"Argento colloidale",b:"Emporio",f:emp},
    {i:"germoglio",n:"Prodotto extra",t:"Kit per iniziare col micro green",x:"Semi e terra",b:"Emporio",f:emp}]},
-  {el:"acqua",su:"Assistenza spirituale",t:"Con l'USCI",so:"Bhaktya Labhya das · Devaki Rupa DD · Akarsini Radhika DD",s:usci},
+  {el:"acqua",su:"Assistenza spirituale",t:"Esplorazione della spiritualità con l’USCI",so:"Incontri interattivi con membri della comunità Hare Krishna",s:usci},
   {el:"fuoco",su:"Assistenza comunitaria integrata",t:"Percorsi e trattamenti",so:"Con gli operatori provenienti dai Vicinati Felicitas",s:[
    {i:"cuore",n:"Per cominciare",t:"Primo ascolto",x:"20-30 minuti, con un Felicitatore",c:"Gratis",b:"Chiedi",f:ass},
    {i:"mani",n:"Seduta",t:"Una seduta di un'ora",x:"Uguale per tutti gli operatori, dal vivo o al telefono · Percorsi a pacchetto dopo la prima seduta",c:"80 €",b:"Chiedi",f:ass},
@@ -4136,7 +4141,7 @@ function exrRighe(usci,oper){
 }
 function exrSlide(s,ri,si){
   var vis=s.d?'<div class="exr-sc">'+EXR_3D[s.d]+'</div>':'<div class="exr-ico"><svg viewBox="0 0 60 60" aria-hidden="true">'+EXR_IC[s.i||"stella"]+'</svg></div>';
-  return '<article class="exr-sl'+(s.d?' tre':'')+(s.lungo?' apre':'')+'" data-r="'+ri+'" data-s="'+si+'">'+vis+'<div class="exr-tx"><small>'+esc(s.n||"")+'</small><b>'+esc(s.t)+'</b>'+
+  return '<article class="exr-sl'+(s.d?' tre':'')+(s.lungo?' apre':'')+'" data-r="'+ri+'" data-s="'+si+'">'+vis+'<div class="exr-tx"><small>'+esc(s.n||"")+'</small>'+(s.t?'<b>'+esc(s.t)+'</b>':'')+(s.h?'<p class="exr-in">'+s.h+'</p>':'')+
     (s.x?'<p>'+esc(s.x)+'</p>':'')+(s.chi?'<span class="exr-chi">'+esc(s.chi)+'</span>':'')+
     ((s.c||s.b||s.lungo)?'<div class="exr-pie">'+(s.c?'<span class="exr-co">'+esc(s.c)+'</span>':'')+
       (s.b?'<button type="button" class="exr-tb">'+esc(s.b)+'</button>':s.lungo?'<button type="button" class="exr-tb">Leggi</button>':'')+'</div>':'')+'</div></article>';
@@ -4153,7 +4158,7 @@ function exrVoce(titolo){
 var exrDati=null;
 function vEspandiRighe(){
   var c=$("#corpo");abxChiudi();
-  var usci=EXR_USCI.map(function(u,i){var o={i:i?"germoglio":"loto",n:u[0],t:u[1],x:u[2],c:u[3]};if(u[4]){o.lungo=u[2]+"\n\n"+u[4];o.b="Argomenti";}if(u[5]){o.corso=u[5];o.b="Prenota";o.f=function(){exrPrenota(o);};}return o;});
+  var usci=EXR_USCI.map(function(u){if(u.corso)u.f=function(){exrPrenota(u);};return u;});
   var oggi=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Rome"}),ciclo=oggi>="2026-12-09"&&oggi<"2027-01-07";
   var R=exrRighe(usci,[]),lv=exrLiv();exrDati=R;
   c.innerHTML='<div class="abx exx exr">'+
@@ -4180,15 +4185,11 @@ function vEspandiRighe(){
   if($("#exx-pub"))$("#exx-pub").onclick=function(){M.tipo="";M.fatto=null;M.msg="";vai("megafono");};
   if(io.id)exxTeam();
   /* prima il contenuto: il Cervello arriva dopo e sostituisce solo le slide che cambiano */
-  if(db)Promise.all([Promise.resolve([]),exrVoce("Operatori")]).then(function(v){
+  if(db)exrVoce("Operatori").then(function(o){
     if(vista!=="azione"||!$("#exr-righe"))return;
-    var u=[],o=v[1];
-    var usci2=u.length?u.map(function(g,i){var pp=g.x.split(/\n\n+/),corpo=(pp[0]&&pp[0].length<40&&pp[1])?pp[1]:pp[0];
-      var nome=g.t.replace(/^.*USCI:\s*/,"").replace(/^Cos'è l'USCI e come sono gli incontri$/,"Come sono gli incontri");
-      return {i:["loto","cal","libro","germoglio","loto","cerchio","stella"][i%7],n:/^Cos/.test(g.t)?"L'USCI":/percorsi dell/i.test(g.t)?"I percorsi":"Corso",t:nome,x:corpo,c:/^Cos|percorsi dell/i.test(g.t)?"Gratuiti":"Gratuito",chi:"USCI · ISKCON Italia",lungo:g.x};}):usci;
     var op=o.map(function(g){var p=g.x.split(/\n+/);return {i:"cuore",n:"Operatore",t:g.t,x:p[0]||"",lungo:g.x.length>(p[0]||"").length?g.x:"",b:"Chiedi",f:function(){vai("assistenza");}};});
-    if(!u.length&&!op.length)return;
-    var R2=exrRighe(usci2,op);exrDati=R2;$("#exr-righe").innerHTML=exrHtml(R2);exrLega();});
+    if(!op.length)return;
+    var R2=exrRighe(usci,op);exrDati=R2;$("#exr-righe").innerHTML=exrHtml(R2);exrLega();});
   /* 20/12: il manuale d'uso è pubblico e ha la sua pagina (38l-manuale.js): il tasto lo vedono tutti */
   if($("#exr-man")){$("#exr-man").hidden=false;$("#exr-man").onclick=function(){vai("manuale");};}
   var q=null;try{q=new URLSearchParams(location.search);}catch(er){}
@@ -4239,7 +4240,7 @@ function exrHtml(R){
 }
 /* 22/12 Gab: «la prenotazione manda una mail alla responsabile che collegherò appena si registra» (SQL 442: fm_prenota_corso; finché non è collegata la mail va a Gab) */
 function exrPrenota(s){
-  abxFoglio(s.t,'<p class="exr-lungo">'+esc(s.lungo||s.x||"").replace(/\n/g,"<br>")+'</p><div class="exr-pre" id="exr-pre">'+
+  abxFoglio(s.foglio||s.t,'<p class="exr-lungo">'+esc(s.lungo||s.x||"").replace(/\n/g,"<br>")+'</p><div class="exr-pre" id="exr-pre">'+
     (io.id?'<button type="button" class="abx-oro" id="exr-pren">Prenota</button><p class="exr-pn">Il tuo nome e i tuoi contatti arrivano alla responsabile del corso.</p>':
       '<a class="abx-oro" href="'+ENTRA+'">Entra per prenotare</a>')+'</div>',"acqua");
   if(!io.id||!db)return;
@@ -4280,6 +4281,7 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".exr-pt button::after{content:'';width:8px;height:8px;border-radius:99px;background:rgba(245,240,230,.3);transition:.3s}.exr-pt button.on{width:30px}.exr-pt button.on::after{width:22px;background:var(--k)}"+
 ".exr-sot{margin-top:18px;border-radius:22px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.055);padding:16px 18px}.exr-sot p{margin:4px 0 0;font-size:17px}"+
 ".exr-fondo{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}.exr-man{min-height:48px;padding:0 22px;border-radius:16px;border:1px solid rgba(212,175,106,.5);background:rgba(255,255,255,.055);color:#f3dca6;font-size:17px}"+
+".exr-tx p.exr-in{display:block;overflow:visible;-webkit-line-clamp:none}"+
 ".exr-lungo{font-size:18px;line-height:1.55}"+
 ".exr-pre{margin-top:22px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}.exr-pre .abx-oro{display:inline-flex;align-items:center;text-decoration:none}.exr-pn{font-size:16px;opacity:.8;margin:0}.exr-ok{font-size:19px;color:#f3dca6;margin:0}"+
 ".exr-sc{height:160px;display:grid;place-items:center;perspective:600px}.exr-sc i{position:absolute;display:block}"+
