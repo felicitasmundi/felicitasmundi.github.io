@@ -49,7 +49,17 @@ window.libroCervello=function(box,fonte){
   var saltaLettura=0;
   function lettura(id){var L=window.fmVoceLettura;if(!L||!id)return Promise.resolve(null);
     try{return L.leggi(id).then(function(d){return d||null;},function(){return null;});}catch(e){return Promise.resolve(null);}}
-  function apreLettura(id,d){window.fmVoceLettura.apri(d,{via:via(id),apriVoce:vaiVoce});}
+  /* 30/12/2026 · Gab: «un enciclopedia poi sfogliabile»: le voci che si possono leggere, in fila nell'ordine dell'indice */
+  function fila(){var out=[],sez=[],vis={};righe.forEach(function(r){if(!vis[r.sezione]&&r.sezione_ordine<9){vis[r.sezione]=1;sez.push(r);}});sez.sort(function(a,b){return a.sezione_ordine-b.sezione_ordine;});
+    function giu(l){(l||[]).forEach(function(v){if(+v.card>0)out.push(v);giu(figli[v.id]);});}
+    sez.forEach(function(s){giu((figli["_"+s.sezione]||[]).filter(function(v){return !v.padre_id;}));});return out;}
+  function apreLettura(id,d,verso){var f=fila(),i=-1,r=righe.filter(function(x){return x.id===id;})[0];f.forEach(function(x,j){if(x.id===id)i=j;});
+    function vic(x){return x?{id:x.id,nome:x.titolo}:null;}
+    var parti=fonte.forma==="parti"&&r;
+    window.fmVoceLettura.apri(d,{via:via(id),apriVoce:function(q,vv){lettura(q).then(function(z){if(z)apreLettura(q,z,vv);else vaiVoce(q);});},
+      prima:i>0?vic(f[i-1]):null,dopo:i>=0?vic(f[i+1]):null,verso:verso||0,
+      indice:parti?function(){parteAperta=null;disegnaIndice();cima();}:null,parte:parti?function(){parteAperta=r.sezione;disegnaIndice();cima();}:null});}
+  function cima(){try{window.scrollTo(0,0);}catch(e){}}
   if(fonte.voceIniziale&&window.fmVoceLettura&&window.fmVoceLettura.attesa){try{window.fmVoceLettura.attesa(fonte.voceIniziale);}catch(e){}}
   fonte.indice().then(function(r){righe=(r||[]).slice().sort(function(a,b){return a.ordine-b.ordine;});
     righe.forEach(function(x){var p=x.padre_id||"_"+x.sezione;(figli[p]=figli[p]||[]).push(x);});pienoDi={};righe.forEach(function(x){if(+x.card>0||coll(x).length){var r=x;while(r){pienoDi[r.id]=1;var pid=r.padre_id;r=pid?righe.filter(function(y){return y.id===pid;})[0]:null;}}});disegnaIndice();if(fonte.voceIniziale)apriVoce(fonte.voceIniziale);},
@@ -80,23 +90,40 @@ window.libroCervello=function(box,fonte){
       }).join("")+'<p class="lc-orn lc-fine">❦</p>';
     legaVoci(ind);
   }
+  /* 30/12/2026 · l'enciclopedia dall'alto: sotto il Cerca le quattro parti, ognuna con le copertine delle voci che si leggono;
+     dentro una parte ci sono tutte le sue voci, anche quelle che non hanno ancora un testo (spente) */
+  function copH(v){return '<button type="button" class="lc-cop" data-cop-voce="'+esc(v.id)+'"><span class="lc-cop-im"><i>'+(ROMANI[v.sezione_ordine]||"")+'</i><b>'+esc(v.titolo)+'</b></span><span class="lc-cop-t">'+esc(v.titolo)+'</span></button>';}
+  function legaCop(c){
+    var L=window.fmVoceLettura,vedi=L&&L.copertina&&window.IntersectionObserver?new IntersectionObserver(function(l){l.forEach(function(x){if(!x.isIntersecting)return;var b=x.target;vedi.unobserve(b);
+      L.copertina(b.getAttribute("data-cop-voce")).then(function(u){if(!u||!document.body.contains(b))return;var im=new Image();im.alt="";im.onload=function(){var q=b.querySelector(".lc-cop-im");q.innerHTML="";q.appendChild(im);b.classList.add("lc-con");};im.src=u;},function(){});});},{rootMargin:"200px"}):null;
+    c.querySelectorAll("[data-cop-voce]").forEach(function(b){b.onclick=function(){apriVoce(b.getAttribute("data-cop-voce"));};if(vedi)vedi.observe(b);});}
   function disegnaParti(sez){
+    box.classList.add("lc-enc");sez=sez.filter(function(x){return x.sezione_ordine<9;});
     var s=parteAperta&&sez.filter(function(x){return x.sezione===parteAperta;})[0];
     if(s){
+      var k=sez.indexOf(s),pr=sez[k-1],dp=sez[k+1];
+      var ramo=function(l,liv){var leg=l.filter(function(v){return +v.card>0;}),no=l.filter(function(v){return !(+v.card>0)&&!(figli[v.id]||[]).length;}),gr=l.filter(function(v){return !(+v.card>0)&&(figli[v.id]||[]).length;});
+        var con=leg.filter(function(v){return (figli[v.id]||[]).length;});
+        return (leg.length?'<div class="lc-scaf">'+leg.map(copH).join("")+'</div>':'')+(no.length?'<p class="lc-spente">'+no.map(function(v){return '<span>'+esc(v.titolo)+'</span>';}).join("")+'</p>':'')+
+          gr.concat(con).map(function(v){return '<section class="lc-gr lc-gr'+liv+'"><h3>'+esc(v.titolo)+'</h3>'+ramo(figli[v.id]||[],liv+1)+'</section>';}).join("");};
       ind.innerHTML='<div class="lc-ptesta"><button type="button" class="lc-ptorna">‹ Coscienza</button></div>'+
-        '<p class="lc-psopra">Indice</p><h2 class="lc-ph"><span class="lc-pnum">'+(ROMANI[s.sezione_ordine]||"")+'</span>'+esc(s.sezione_nome)+'</h2>'+
-        '<div class="lc-pvoci">'+(figli["_"+s.sezione]||[]).filter(function(v){return !v.padre_id;}).map(voceH).join("")+(fonte.extra?(fonte.extra(s)||""):"")+'</div>';
-      ind.querySelector(".lc-ptorna").onclick=function(){parteAperta=null;disegnaIndice();su();};
-      legaVoci(ind);return;
+        '<h2 class="lc-ph"><span class="lc-pnum">'+(ROMANI[s.sezione_ordine]||"")+'</span>'+esc(s.sezione_nome)+'</h2>'+
+        '<div class="lc-ramo">'+ramo((figli["_"+s.sezione]||[]).filter(function(v){return !v.padre_id;}),1)+(fonte.extra?(fonte.extra(s)||""):"")+'</div>'+
+        '<nav class="lc-psf" aria-label="Sfoglia le parti">'+(pr?'<button type="button" data-parte="'+esc(pr.sezione)+'"><small>‹ Parte prima</small><b>'+esc(pr.sezione_nome)+'</b></button>':'<span></span>')+
+          (dp?'<button type="button" class="lc-dp" data-parte="'+esc(dp.sezione)+'"><small>Parte dopo ›</small><b>'+esc(dp.sezione_nome)+'</b></button>':'<span></span>')+'</nav>';
+      ind.querySelector(".lc-ptorna").onclick=function(){parteAperta=null;disegnaIndice();cima();};
+      ind.querySelectorAll("[data-parte]").forEach(function(b){b.onclick=function(){parteAperta=b.getAttribute("data-parte");disegnaIndice();cima();};});
+      parteSu(true);legaCop(ind);return;
     }
-    var recenti=righe.filter(function(r){return r.ultima&&+r.card>0;}).sort(function(a,b){return new Date(b.ultima)-new Date(a.ultima);}).slice(0,3);
-    ind.innerHTML='<p class="lc-et">Indice</p><div class="lc-parti">'+sez.map(function(x){
-        return '<button type="button" class="lc-p" data-parte="'+esc(x.sezione)+'"><em>'+(ROMANI[x.sezione_ordine]||"")+'</em><b>'+esc(x.sezione_nome)+'</b></button>';}).join("")+'</div>'+
-      (recenti.length?'<p class="lc-et">Appena entrati</p>'+recenti.map(function(r){var p=righe.filter(function(y){return y.id===r.padre_id;})[0];
-        return '<button type="button" class="lc-recente" data-recente="'+esc(r.id)+'"><span class="lc-rtipo">Voce</span><b>'+esc(r.titolo)+'</b><small>'+esc((ROMANI[r.sezione_ordine]||"")+" "+(r.sezione_nome||"")+(p?" › "+p.titolo:""))+'</small><span class="lc-freccia">›</span></button>';}).join(""):"");
-    ind.querySelectorAll("[data-parte]").forEach(function(b){b.onclick=function(){parteAperta=b.getAttribute("data-parte");disegnaIndice();su();};});
-    ind.querySelectorAll("[data-recente]").forEach(function(b){b.onclick=function(){apriVoce(b.getAttribute("data-recente"));};});
+    parteSu(false);var f=fila();
+    ind.innerHTML=sez.map(function(x){var v=f.filter(function(y){return y.sezione===x.sezione;});
+        return '<section class="lc-par-b"><button type="button" class="lc-par-t" data-parte="'+esc(x.sezione)+'"><em>'+(ROMANI[x.sezione_ordine]||"")+'</em><b>'+esc(x.sezione_nome)+'</b><span>›</span></button>'+
+          (v.length?'<div class="lc-scaf lc-riga-s">'+v.map(copH).join("")+'</div>':'')+'</section>';}).join("");
+    ind.querySelectorAll("[data-parte]").forEach(function(b){b.onclick=function(){parteAperta=b.getAttribute("data-parte");disegnaIndice();cima();};});
+    legaCop(ind);
   }
+  /* dentro una parte la testata di Coscienza lascia il posto alla parte */
+  function parteSu(si){document.documentElement.classList.toggle("lc-in-parte",!!si);}
   function su(){try{var t=box.getBoundingClientRect().top+window.pageYOffset-70;if(window.pageYOffset>t)window.scrollTo(0,Math.max(0,t));}catch(e){}}
   /* 8/11 Gab: «rendi riconoscibili le pagine con contenuti all interno»: voce piena = ha card (o le ha una sua sottovoce); vuota = sbiadita, senza freccia, non si apre */
   function voceH(v){
