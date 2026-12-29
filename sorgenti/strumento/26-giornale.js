@@ -143,13 +143,18 @@ var GZ_PRENOTA={"66dd4af3-66f5-4f50-8e1c-fc553f16b200":1};
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-gz-pren]");if(!b)return;ev.preventDefault();
   var art=b.closest("article");if(!art)return;if(!art.classList.contains("aperta")){var ap=art.querySelector("[data-gz-apri]");if(ap)ap.click();}
   var n=0,va=function(){var p=art.querySelector("#prenota");if(p){p.scrollIntoView({behavior:"smooth",block:"start"});return;}if(++n<50)setTimeout(va,100);};va();});
+/* il contenuto in più pronto da mettere in pagina: stile chiuso dentro .gz-extra, script che partono quando entra */
+function gzExtraNodo(h){
+  var d=document.createElement("div");d.className="gz-extra";d.innerHTML=h;
+  d.querySelectorAll("style").forEach(function(st){st.textContent=st.textContent.replace(/(^|\})\s*([^{}@]+)\{/g,function(m,a,sel){return a+sel.split(",").map(function(x){return ".gz-extra "+x.trim();}).join(",")+"{";});});
+  d.querySelectorAll("script").forEach(function(sc){var n=document.createElement("script");n.textContent=sc.textContent;sc.parentNode.replaceChild(n,sc);});
+  return d;
+}
 function gzExtra(art,id){
   if(!art||!/^[0-9a-f-]{36}$/i.test(id||"")||art.querySelector(".gz-extra"))return;
   var metti=function(h){
     if(!h||!art.isConnected||art.querySelector(".gz-extra"))return;
-    var d=document.createElement("div");d.className="gz-extra";d.innerHTML=h;
-    d.querySelectorAll("style").forEach(function(st){st.textContent=st.textContent.replace(/(^|\})\s*([^{}@]+)\{/g,function(m,a,sel){return a+sel.split(",").map(function(x){return ".gz-extra "+x.trim();}).join(",")+"{";});});
-    d.querySelectorAll("script").forEach(function(sc){var n=document.createElement("script");n.textContent=sc.textContent;sc.parentNode.replaceChild(n,sc);});
+    var d=gzExtraNodo(h);
     var piu=art.querySelector(".gz-piu");if(!piu)return;piu.insertBefore(d,piu.firstChild);
     if(d.querySelector("#prenota")){var tt=art.querySelector(".gz-su");if(tt&&!tt.querySelector(".gz-pren")){var a=document.createElement("a");a.className="gz-cta gz-cta-su gz-pren";a.href="#prenota";a.setAttribute("data-gz-pren","");a.textContent="Prenotati alle dirette";
       tt.insertBefore(a,tt.firstChild);}}
