@@ -1,60 +1,12 @@
-/* ═══ ESPANDI A CARD · thread «Ridisegnare Abitare a card» · 14/12/2026 ═══
-   Divisione dei cinque tasti decisa da Gab il 14/12: ESPANDI = come posso evolvere. Qui stanno
-   l'Assistenza comunitaria integrata (spirituale e terapeutica), i Ponti per l'autosufficienza e i team; le sei porte restano in una riga
-   piccola sotto il titolo (scelta sulla scheda). Stesso stile di Abitare (38b-abitare-card.js): ogni card apre un foglio. */
-function vEspandiCard(){
-  var c=$("#corpo");abxChiudi();
-  c.innerHTML='<div class="abx exx">'+
-    '<div class="abx-testa"><div><span class="abx-sopra">Espandi il modo in cui vivi</span><h1>ESPANDI</h1></div>'+
-      '<button type="button" class="abx-cond" id="exx-cond">Condividi</button></div>'+
-    '<div class="exx-porte" role="list">'+EP_ORD.map(function(p){
-      return '<button type="button" role="listitem" data-exp="'+p+'"><svg viewBox="0 0 40 40" aria-hidden="true">'+EP_ICO[p]+'</svg><span>'+EP_NOME[p]+'</span></button>';}).join("")+'</div>'+
-    '<div class="abx-v exx-bl" style="--k:var(--fm-fuoco)"><h2>Assistenza comunitaria integrata</h2><p class="exx-tenue">spirituale e terapeutica</p>'+
-      '<div class="exx-righe">'+
-        '<button type="button" class="exx-r" id="exx-prat" style="--k:var(--fm-etere)"><i></i><b>Praticantato Antaḥkaraṇa</b><span aria-hidden="true">›</span></button>'+
-        (io.id?'<button type="button" class="exx-r" id="exx-mie" style="--k:var(--fm-fuoco)"><i></i><b>Le mie richieste</b><span aria-hidden="true">›</span></button>':'')+
-        '<button type="button" class="exx-r" id="exx-perc" style="--k:var(--fm-acqua)"><i></i><b>Percorsi</b><span aria-hidden="true">›</span></button>'+
-      '</div></div>'+
-        (io.id?'<div class="abx-v exx-bl" id="exx-team" style="--k:var(--fm-aria)"><h2>Team</h2><div class="exx-righe" id="exx-tm"><p class="nota">Un momento…</p></div></div>'+
-      '<div class="abx-az"><button type="button" id="exx-pub"><i aria-hidden="true">✎</i>Pubblica</button></div>':'')+
-    scTasto("exx-scarica")+
-    '</div>';
-  $("#exx-cond").onclick=function(){var u="https://app.felicitasmundi.com/pagine/espandi.html";
-    if(navigator.share){navigator.share({title:"ESPANDI · FelicitasMundi",url:u}).catch(function(){});return;}
-    if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){var b=$("#exx-cond");if(b){b.textContent="Copiato";setTimeout(function(){if($("#exx-cond"))$("#exx-cond").textContent="Condividi";},1500);}});};
-  c.querySelectorAll("[data-exp]").forEach(function(b){b.onclick=function(){exxPorta(b.getAttribute("data-exp"));};});
-  $("#exx-prat").onclick=function(){pagApri("praticantato.html");};
-  $("#exx-perc").onclick=function(){vai("assistenza");};
-  if($("#exx-mie"))$("#exx-mie").onclick=function(){abxFoglio("Le mie richieste",'<div id="ass-mie"><p class="nota">Un momento…</p></div>',"fuoco");assMie();};
-  if($("#exx-pub"))$("#exx-pub").onclick=function(){M.tipo="";M.fatto=null;M.msg="";vai("megafono");};
-  epCarica();
-  if(io.id)exxTeam();
-  /* di ritorno dall'accesso: la porta e la riga toccate da ospite si riaprono */
-  var q=null;try{q=new URLSearchParams(location.search);}catch(er){}
-  var qp=q&&q.get("porta"),qr=q&&+q.get("riga");
-  if(qp&&EP_NOME[qp]){exxPorta(qp);if(qr&&io.id)epVai(qp,qr);
-    try{history.replaceState(history.state,"",location.pathname+"?v=azione");}catch(er){}}
-}
+/* ═══ I FOGLI DELLE PORTE E LO STILE DI ESPANDI · dal 14/12/2026 ═══
+   La pagina ESPANDI sta in 17d-espandi-righe.js. Qui restano il foglio di ogni porta e gli stili exx-, usati anche dall'Assistenza.
+   30/12/2026: tolti la pagina a card del 14/12 (non più usata) e il riquadro dei team (Gab: «non è il posto per veedere il gestionale»). */
 /* ogni porta si apre in un foglio, con le righe del suo livello (espandi_righe, SQL 361) */
 function exxPorta(p){
   abxFoglio(EP_NOME[p],'<div id="ep-det" class="exx-det"></div>',"oro");
   ep.porta=null;epPorta(p);
 }
 /* le richieste da seguire: dal 18/12 nel Gestionale di Integrator (38d-integrator.js, Gab: «sposta richieste da seguire su gesionale») */
-/* i team: col Karma Yoga si entra, prima si vede il lucchetto */
-function exxTeam(){
-  var guido=settGuido();
-  Promise.all([leggiTeam().catch(function(){return [];}),
-    guido?Promise.resolve(true):db.rpc("fm_karma_mio").then(function(r){return r&&!r.error&&r.data==="puoi";},function(){return false;})]).then(function(v){
-    var e=$("#exx-tm");if(!e||vista!=="azione")return;var l=v[0]||[],puoi=v[1];
-    if(!puoi){e.innerHTML='<p class="abx-t">Si apre col Karma Yoga.</p><div class="abx-tasti"><button type="button" class="abx-oro" id="exx-karma">Karma Yoga ›</button></div>';
-      $("#exx-karma").onclick=function(){if(typeof comeFunzionaPrat==="function")comeFunzionaPrat();};return;}
-    if(!l.length){e.innerHTML='<p class="abx-t">Nessun team, per ora.</p>';return;}
-    var EL=["fuoco","terra","acqua","etere","aria","oro"];
-    e.innerHTML=l.map(function(t,i){return '<button type="button" class="exx-r" data-team="'+esc(t.team_id)+'" style="--k:var(--fm-'+EL[i%EL.length]+')"><i></i><b>'+esc(t.nome)+'</b>'+
-      (t.non_letti?'<em aria-label="'+t.non_letti+' da leggere">'+t.non_letti+'</em>':'<span aria-hidden="true">›</span>')+'</button>';}).join("");
-    e.querySelectorAll("[data-team]").forEach(function(b){b.onclick=function(){team.id=b.getAttribute("data-team");team.tipo="team";vai("team");};});});
-}
 document.head.insertAdjacentHTML("beforeend","<style>"+
 ".exx-porte{display:flex;flex-wrap:wrap;gap:8px;margin:-2px 0 0}"+
 ".exx-porte button{display:flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px 4px 8px;border-radius:99px;border:1px solid rgba(212,175,106,.35);background:rgba(255,255,255,.05);font-size:15px;white-space:nowrap;color:#F5F0E6}"+
