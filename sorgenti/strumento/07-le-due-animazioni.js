@@ -304,6 +304,8 @@ function vCoscienza(){
     $("#lc-mappa-torna").onclick=vCoscienza;});
   /* chi non è entrato non può usare fm_cervello_indice: l'indice si compone dalle voci «per tutti» (livello ospiti) e dalle card visibili a tutti */
   var PARTI_OSP={base_filosofica:[1,"Base filosofica"],tecnologia:[2,"Tecnologia"],comunita:[3,"Comunità"],logistica:[4,"Logistica"]};
+  /* una voce aperta a tutti che sta fuori dalle quattro parti (le «categorie») si apre comunque a chi ne ha il link */
+  function parteOsp(r){return PARTI_OSP[r.sezione]||(r.id===voce0?[9,"Categorie di ricerca"]:null);}
   function indiceOspite(){
     return Promise.all([db.from("cervello_capitoli").select("id,titolo,sezione,padre_id,ordine,livello,elemento,descrizione").not("livello","is",null).limit(2000),
       db.from("cervello_righe").select("capitolo_id").eq("visibile_a_tutti",true).limit(5000)]).then(function(x){
@@ -311,9 +313,9 @@ function vCoscienza(){
       var per={};v.forEach(function(r){per[r.id]=r;});
       function prof(r){var k=0;while(r&&r.padre_id&&per[r.padre_id]&&k<3){r=per[r.padre_id];k++;}return k;}
       function rad(r){var k=0;while(r&&r.padre_id&&per[r.padre_id]&&k<3){r=per[r.padre_id];k++;}return r;}
-      return v.map(function(r){var s=rad(r).sezione,p=PARTI_OSP[s]||[9,s];
+      return v.map(function(r){var s=rad(r).sezione,p=PARTI_OSP[s]||[9,"Categorie di ricerca"];
         return {id:r.id,titolo:r.titolo,sezione:s,sezione_nome:p[1],sezione_ordine:p[0],padre_id:per[r.padre_id]?r.padre_id:null,profondita:prof(r),ordine:r.ordine,
-          livello:r.livello,elemento:r.elemento,descrizione:r.descrizione,card:n[r.id]||0,ultima:null};}).filter(function(r){return r.profondita<3&&PARTI_OSP[r.sezione];});
+          livello:r.livello,elemento:r.elemento,descrizione:r.descrizione,card:n[r.id]||0,ultima:null};}).filter(function(r){return r.profondita<3&&parteOsp(r);});
     },function(){return [];});}
   function righeCap(id){return db.from("cervello_righe").select("id,testo,scritta_il").eq("capitolo_id",id).order("scritta_il").then(function(q){
     return ((q&&!q.error&&q.data)||[]).map(function(g){return {id:g.id,titolo:String(g.testo||"").trim().split("\n")[0],scritta_il:g.scritta_il};});});}
@@ -337,7 +339,7 @@ function vCoscienza(){
       if(!voceSu||voceSali>=5){avviso();return;}
       voceSali++;db.from("cervello_capitoli").select("padre_id").eq("id",voceSu).limit(1).then(function(r){
         var p=r&&!r.error&&r.data&&r.data[0]&&r.data[0].padre_id;if(!p||!window.fmLibro){avviso();return;}voceSu=p;window.fmLibro.apriVoce(p);},avviso);},
-    condividi:function(v){var u="https://app.felicitasmundi.com/communitas-aeterna-prova/strumento.html?voce="+encodeURIComponent(v.id),t=v.titolo||"Cervello";
+    condividi:function(v){var u=window.fmLinkVoce(v.id),t=v.titolo||"Cervello";
       if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
       window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");}, /* 25/11: l'avviso dell'autunno è superato (indice e ricerca sono online) */
     indice:function(){return db.rpc("fm_cervello_indice").then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return indiceOspite();});},
