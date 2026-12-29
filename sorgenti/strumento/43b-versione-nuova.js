@@ -8,12 +8,14 @@
    Nessuna scritta: la persona vede solo la pagina nuova. In locale e sui rami (segnaposto non sostituito) non fa nulla. */
 (function(){
   var MIA="__FM_VERSIONE_APP__";
-  if(!/^[0-9a-f]{12,64}$/.test(MIA)||!window.fetch)return;
-  var VISTE=/^(obiettivi|giornale|megafono|cartelle|dati|coscienza|azione|compra|assistenza|staff|persone|strumenti|emporio|scarica|integrator)$/;
-  var nuova=null, ultimo=0, nascostaDa=0, flussi=[];
+  var flussi=[];
   /* microfono e fotocamera accesi (sala, megafono, cassa): finché una traccia è viva non si ricarica */
   try{var md=navigator.mediaDevices;if(md&&md.getUserMedia){var gum=md.getUserMedia.bind(md);
     md.getUserMedia=function(c){return gum(c).then(function(s){flussi.push(s);return s;});};}}catch(e){}
+  window.fmTranquillo=function(){return sicuro();}; /* la stessa regola vale per la finestrella dell'app da aggiornare (43c) */
+  if(!/^[0-9a-f]{12,64}$/.test(MIA)||!window.fetch)return;
+  var VISTE=/^(obiettivi|giornale|megafono|cartelle|dati|coscienza|azione|compra|assistenza|staff|persone|strumenti|emporio|scarica|integrator)$/;
+  var nuova=null, ultimo=0, nascostaDa=0;
   function controlla(poi){
     var ora=Date.now();if(!poi&&ora-ultimo<30000)return;ultimo=ora;
     fetch("versione-app.json?t="+ora,{cache:"no-store"}).then(function(r){return r.ok?r.json():null;}).then(function(j){
