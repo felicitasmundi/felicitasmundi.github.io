@@ -158,9 +158,9 @@ function comeFunzionaPrat(){
   foglioTeam(
     '<h2>Praticantato Antaḥkaraṇa</h2>'+
     '<p class="pr-def">Il praticantato FelicitasMundi, definito Antaḥkaraṇa, è un progetto che punta alla valorizzazione del talento intrinseco di ogni individuo in ogni fascia d\'età, in modo che possa valorizzare, riconoscere e portare a terra la propria capacità intrinseca, la propria creatività, riconoscere i propri bisogni per poter poi sviluppare il proprio sogno, il proprio progetto senso. E trovare attraverso la comunità, attraverso gli strumenti di FelicitasMundi, la strada per poter poi rendere distribuibile, vendibile o proponibile alla comunità ciò che porta.</p>'+
-    '<p class="pr-fir">Gabriele Dettori · 27 ottobre</p>'+
-    '<div class="pr-passo"><span class="pr-n">1</span><div><b>La lezione</b><span>Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20. In diretta qui, nella chat del team: quando parte, il tasto «In diretta» in alto si accende.</span></div></div>'+
-    '<div class="pr-passo"><span class="pr-n">2</span><div><b>Karma yoga</b><span>Per chi fa karma yoga la lezione è compresa. «inizia il karma yoga e poi segue lo studentato»</span></div></div>'+
+    '<p class="pr-fir">Gabriele Dettori · fondatore FelicitasMundi</p>'+
+    '<div class="pr-passo"><span class="pr-n">1</span><div><b>La lezione</b><span>Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20.'+($("#tc-live")?' In diretta qui, nella chat del team: quando parte, il tasto «In diretta» in alto si accende.':'')+'</span></div></div>'+
+    '<div class="pr-passo"><span class="pr-n">2</span><div><b>Karma yoga</b><span>Per chi fa karma yoga la lezione è compresa.</span></div></div>'+
     '<div class="pr-passo"><span class="pr-n">3</span><div><b>Praticantato · 20 €</b><span>Una lezione di un\'ora: il percorso tra coscienza e tecnologia.</span></div></div>'+
     (LINK_PRAT?'<a class="pr-paga" href="'+LINK_PRAT+'">Prenota una lezione ›</a>':'')+
     '<div id="pr-karma"></div>'
@@ -297,10 +297,11 @@ function apriObiettivo(o,teamId){
 /* karma yoga in fondo al «Come funziona»: chiedo di entrare · il nucleo accoglie */
 function karmaPrat(){
   var k=$("#pr-karma");if(!k)return;
+  if(!io.id||!db){k.innerHTML='<a class="pr-paga" href="'+ENTRA+'">Entra</a>';return;}
   Promise.all([db.rpc("fm_karma_mio"),db.rpc("fm_karma_richieste")]).then(function(rr){var k=$("#pr-karma");if(!k)return;
     var mio=(rr[0]&&rr[0].data)||"",ri=(rr[1]&&!rr[1].error&&rr[1].data)||[];
     var h=mio==="puoi"?'':mio==="chiesto"?'<p class="tc-nota">Hai chiesto di entrare nel karma yoga: aspetta «Accolto» dal nucleo.</p>':
-      '<button type="button" class="pr-paga" id="pr-chiedo" style="border:0;cursor:pointer">Chiedo di entrare nel karma yoga</button>';
+      '<button type="button" class="pr-paga" id="pr-chiedo" style="border:0;cursor:pointer;width:100%;font-family:inherit">Chiedo di entrare nel karma yoga</button>';
     if(ri.length)h+='<h2 style="margin-top:22px">Chiedono di entrare nel karma yoga</h2>'+ri.map(function(x){
       return '<div class="ob-c"><b>'+esc(x.nome)+'</b><small>'+esc(assQuando(x.chiesto_il))+'</small><div class="fine"><button type="button" data-acc="'+esc(x.persona_id)+'">Accolto</button></div></div>';}).join("");
     k.innerHTML=h;

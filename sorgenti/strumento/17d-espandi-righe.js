@@ -2,14 +2,12 @@
    Gab 18/12: «vorrei che fosse una riga con piu slide per ogni argomento» (Praticantato con animazioni 3D, cofanetto e prodotti extra,
    assistenza spirituale con un corso per slide, Assistenza comunitaria integrata con operatori, servizi e costi; 18/12 23:35 «anche
    mettiti al servizio ha le sue slide»). 19/12 «esatto i costi si vedono»: i costi sono quelli della pagina Piani (piani.html).
-   19/12 «ok sviluppa». 22/12 Gab: «il dispositivo acqua kangen va inserito nei cofanetti (sia emporio che espandi)». Testi: parole di Gab; gli operatori si leggono dal Cervello (voce
+   19/12 «ok sviluppa». 30/12 Gab: «questa parte toglila da espandi ora» (la riga del cofanetto e dei prodotti extra: restano nell'Emporio). Testi: parole di Gab; gli operatori si leggono dal Cervello (voce
    «Operatori»): ciò che Gab aggiunge lì compare da solo; l'USCI è scritta in EXR_USCI. Tasto «Manuale» in fondo per tutti: apre la pagina del manuale (20/12). */
 var EXR_IC={
  cal:'<rect x="12" y="16" width="36" height="30" rx="6"/><path d="M12 25h36M21 11v8M39 11v8"/>',
  loto:'<path d="M30 46c-10 0-18-6-20-14 6 0 12 2 16 6-2-8 0-16 4-22 4 6 6 14 4 22 4-4 10-6 16-6-2 8-10 14-20 14z"/>',
  cuore:'<path d="M30 46c-11-7-17-14-17-21a8.5 8.5 0 0 1 17-3 8.5 8.5 0 0 1 17 3c0 7-6 14-17 21z"/>',
- scatola:'<path d="M12 24l18-9 18 9v18l-18 9-18-9z M12 24l18 9 18-9 M30 33v18"/>',
- goccia:'<path d="M30 12c8 11 13 18 13 25a13 13 0 0 1-26 0c0-7 5-14 13-25z"/>',
  libro:'<path d="M30 18c-5-4-12-5-18-4v28c6-1 13 0 18 4 5-4 12-5 18-4V14c-6-1-13 0-18 4zM30 18v28"/>',
  germoglio:'<path d="M30 48V28 M30 30c-8 0-12-5-12-12 8 0 12 5 12 12z M30 28c6 0 10-4 10-10-6 0-10 4-10 10z"/>',
  stella:'<path d="M30 12l4.5 12.5L48 26l-10.5 8 4 13L30 39.5 18.5 47l4-13L12 26l13.5-1.5z"/>',
@@ -34,7 +32,7 @@ var EXR_USCI=[
    Sospeso solo il costo del Praticantato in ESPANDI: per rimetterlo basta true (Piani e pagina Praticantato non cambiano). */
 var EXR_PRAT_COSTO=false;
 function exrRighe(usci,oper){
-  var pren=function(){pagApri("praticantato.html?prenota=1");},emp=function(){vai("emporio");},ass=function(){vai("assistenza");};
+  var pren=function(){pagApri("praticantato.html?prenota=1");},ass=function(){vai("assistenza");};
   return [
   {el:"etere",su:"Inizia",t:"Praticantato Antaḥkaraṇa",so:"Cosa accade in un'ora",s:[
    {d:"ascolto",n:"1",t:"L'ascolto"},
@@ -42,14 +40,6 @@ function exrRighe(usci,oper){
    {d:"testi",n:"3",t:"La proposta di testi introspettivi e sacri"},
    {d:"insieme",n:"4",t:"La possibilità di fare le pratiche o assieme o online"},
    {i:"cal",n:EXR_PRAT_COSTO?"Costo":"Quando",t:"Una lezione di un'ora",x:"Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20 · Da soli o in gruppo",c:EXR_PRAT_COSTO?"20 €":"",b:"Prenota una lezione",f:pren}]},
-  {el:"terra",su:"Produzioni evolutive",t:"Il cofanetto degli strumenti di coscienza",so:"e i prodotti extra",s:[
-   {i:"scatola",n:"Cofanetto",t:"Cofanetto degli strumenti di coscienza",x:"Con il dispositivo acqua Kangen",b:"Emporio",f:emp},
-   {i:"goccia",n:"Prodotto extra",t:"Miele",b:"Emporio",f:emp},
-   {i:"goccia",n:"Nel cofanetto",t:"Acqua ionizzata Kangen",x:"Il dispositivo acqua Kangen",b:"Emporio",f:emp},
-   {i:"stella",n:"Prodotto extra",t:"Candele e bracciali con cristalli",b:"Emporio",f:emp},
-   {i:"libro",n:"Prodotto extra",t:"Libri evolutivi",b:"Emporio",f:emp},
-   {i:"goccia",n:"Prodotto extra",t:"Argento colloidale",b:"Emporio",f:emp},
-   {i:"germoglio",n:"Prodotto extra",t:"Kit per iniziare col micro green",x:"Semi e terra",b:"Emporio",f:emp}]},
   {el:"acqua",su:"Assistenza spirituale",t:"Esplorazione della spiritualità con l’USCI",so:"Incontri interattivi con membri della comunità Hare Krishna",s:usci},
   {el:"fuoco",su:"Assistenza comunitaria integrata",t:"Percorsi e trattamenti",so:"Con gli operatori provenienti dai Vicinati Felicitas",s:[
    {i:"cuore",n:"Per cominciare",t:"Primo ascolto",x:"20-30 minuti, con un Felicitatore",c:"Gratis",b:"Chiedi",f:ass},
@@ -85,18 +75,17 @@ function vEspandiRighe(){
   var usci=EXR_USCI.map(function(u){if(u.corso)u.f=function(){exrPrenota(u);};return u;});
   var oggi=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Rome"}),ciclo=oggi>="2026-12-09"&&oggi<"2027-01-07";
   var R=exrRighe(usci,[]),lv=exrLiv();exrDati=R;
+  /* 30/12 Gab: «togli anche questo.. non è il posto per veedere il gestionale» («Le mie richieste» e «Team»): le chat dei team si aprono da
+     Integrator › Gestionale e dagli avvisi, le risposte dell'Assistenza dalla sua pagina e dalla mail */
+  var pub=io.id?'<div class="abx-az"><button type="button" id="exx-pub"><i aria-hidden="true">✎</i>Pubblica</button></div>':'';
   c.innerHTML='<div class="abx exx exr">'+
     '<div class="abx-testa"><div><span class="abx-sopra">Espandi il modo in cui vivi</span><h1>KARMA YOGA</h1></div>'+
       '<button type="button" class="abx-cond" id="exx-cond">Condividi</button></div>'+
     (ciclo?'<div class="exr-ci"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="26" fill="#f3dca6" opacity=".18"/><path d="M48 16a26 26 0 1 0 0 48a20 20 0 0 1 0-48z" fill="#f3dca6"/></svg><div><small>Ciclo lunare di adesso</small><h2>Solstizio d\'inverno</h2><p>dal 9 dicembre al 7 gennaio</p></div></div>':'')+
     exrPasso(lv)+
-    (lv>=2?    (io.id?'<div class="abx-v exx-bl" style="--k:var(--fm-fuoco)"><div class="exx-righe"><button type="button" class="exx-r" id="exx-mie" style="--k:var(--fm-fuoco)"><i></i><b>Le mie richieste</b><span aria-hidden="true">›</span></button></div></div>'+
-      '<div class="abx-v exx-bl" id="exx-team" style="--k:var(--fm-aria)"><h2>Team</h2><div class="exx-righe" id="exx-tm"><p class="nota">Un momento…</p></div></div>'+
-      '<div class="abx-az"><button type="button" id="exx-pub"><i aria-hidden="true">✎</i>Pubblica</button></div>':'')+'<p class="exr-vt">La vetrina</p>':'')+
+    (lv>=2?pub+'<p class="exr-vt">La vetrina</p>':'')+
     '<div id="exr-righe" class="'+(lv>=2?'exr-pic':'')+'">'+exrHtml(R)+'</div>'+
-    (lv<2?    (io.id?'<div class="abx-v exx-bl" style="--k:var(--fm-fuoco)"><div class="exx-righe"><button type="button" class="exx-r" id="exx-mie" style="--k:var(--fm-fuoco)"><i></i><b>Le mie richieste</b><span aria-hidden="true">›</span></button></div></div>'+
-      '<div class="abx-v exx-bl" id="exx-team" style="--k:var(--fm-aria)"><h2>Team</h2><div class="exx-righe" id="exx-tm"><p class="nota">Un momento…</p></div></div>'+
-      '<div class="abx-az"><button type="button" id="exx-pub"><i aria-hidden="true">✎</i>Pubblica</button></div>':''):'')+
+    (lv<2?pub:'')+
     exrDopo(lv)+
     '<div class="exr-sot"><small>Come si cammina</small><p>Un ciclo lunare, da una Luna Nuova all\'altra, è un passo. Il ciclo è lo stesso per tutta la comunità: chi arriva entra in quello di adesso.</p></div>'+
     '<div class="exr-fondo"><button type="button" class="exr-man" id="exr-man" hidden>Manuale ›</button>'+scTasto("exx-scarica")+'</div>'+
@@ -105,9 +94,7 @@ function vEspandiRighe(){
   $("#exx-cond").onclick=function(){var u="https://app.felicitasmundi.com/pagine/espandi.html";
     if(navigator.share){navigator.share({title:"ESPANDI · FelicitasMundi",url:u}).catch(function(){});return;}
     if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){var b=$("#exx-cond");if(b){b.textContent="Copiato";setTimeout(function(){if($("#exx-cond"))$("#exx-cond").textContent="Condividi";},1500);}});};
-  if($("#exx-mie"))$("#exx-mie").onclick=function(){abxFoglio("Le mie richieste",'<div id="ass-mie"><p class="nota">Un momento…</p></div>',"fuoco");assMie();};
   if($("#exx-pub"))$("#exx-pub").onclick=function(){M.tipo="";M.fatto=null;M.msg="";vai("megafono");};
-  if(io.id)exxTeam();
   /* prima il contenuto: il Cervello arriva dopo e sostituisce solo le slide che cambiano */
   if(db)exrVoce("Operatori").then(function(o){
     if(vista!=="azione"||!$("#exr-righe"))return;
@@ -124,12 +111,11 @@ function vEspandiRighe(){
    Gab 20/12 17:55: «il modo in cui io vedo oggi espandi è piu adatto a chi entra come ospite che per me che sono nel nucleo»;
    18:05 «il tuo prossimo passo karma yoga è il cofanetto»; 18:08 «per il resto ok pubblica» (sulla prova a quattro viste).
    Ospite: il prossimo passo è il Praticantato, in fondo «Il passo dopo · Col Karma Yoga». Karma Yoga: il prossimo passo è il cofanetto.
-   Ruolo e nucleo: in cima «Oggi» con ciò che aspetta (gli stessi numeri del Gestionale di Integrator, dove si lavora: 18/12 Gab
-   «sposta richieste da seguire su gesionale»), poi i propri strumenti e sotto la vetrina più piccola. Prima il contenuto: i numeri arrivano dopo. */
+   Ruolo e nucleo: «Pubblica» e la vetrina più piccola. Il riquadro «Oggi» con «Apri il Gestionale» è tolto dal 30/12 (Gab «esatto»):
+   il Gestionale si apre da Integrator, icona in alto. */
 function exrLiv(){if(!io.id)return 0;if(io.nucleo)return 3;if((io.ruoli||[]).length||io.coordina)return 2;return io.grado&&io.grado!=="ospite"?1:0;}
 function exrPasso(lv){
-  if(lv>=2)return '<div class="exr-pa" style="--k:var(--fm-oro)"><small>Oggi</small><div id="exr-og"><p class="exr-og0">Un momento…</p></div>'+
-    '<button type="button" class="exr-pb" id="exr-pa-b">Apri il Gestionale</button></div>';
+  if(lv>=2)return "";
   var k=lv===1?["terra","Il tuo prossimo passo","Cofanetto degli strumenti di coscienza","","Emporio"]:
     ["etere","Il tuo prossimo passo","Una lezione di un'ora","Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20 · Da soli o in gruppo","Prenota una lezione"];
   return '<div class="exr-pa" style="--k:var(--fm-'+k[0]+')"><small>'+k[1]+'</small><b>'+esc(k[2])+'</b>'+(k[3]?'<p>'+esc(k[3])+'</p>':'')+
@@ -146,16 +132,6 @@ function exrPassoLega(lv){
   var b=$("#exr-pa-b");if(!b)return;
   if(lv===0){b.onclick=function(){pagApri("praticantato.html?prenota=1");};return;}
   if(lv===1){b.onclick=function(){vai("emporio");};return;}
-  b.onclick=function(){INT.spazio="ge";INT.area=null;try{localStorage.setItem("fm-int-spazio","ge");}catch(e){}vai("integrator");};
-  if(!db)return;
-  var ok=function(r){return (r&&!r.error&&r.data)||[];},no=function(){return [];},righe=[];
-  var p=[Promise.all([db.rpc("fm_prodotti_proposte").then(ok,no),db.rpc("fm_ingressi_da_confermare").then(ok,no)]).then(function(x){var n=x[0].length+x[1].length;if(n)righe.push([n,n===1?"da confermare":"da confermare"]);}),
-    Promise.all([db.rpc("fm_team_mutuo_aiuto"),leggiTeam()]).then(function(v){var tid=v[0]&&!v[0].error&&v[0].data,l=v[1]||[];
-      if(!tid||!(io.nucleo||l.some(function(t){return t.team_id===tid;})))return;
-      return db.rpc("fm_assistenza_coda").then(function(r){var n=ok(r).filter(function(x){return !x.seguita_da&&!x.letta;}).length;if(n)righe.unshift([n,n===1?"richiesta da seguire":"richieste da seguire"]);});}).catch(function(){})];
-  if(lv===3)p.push(db.from("cervello_proposte").select("id",{count:"exact",head:true}).eq("stato","in_attesa").is("squadra_id",null).then(function(r){var n=(r&&!r.error&&r.count)||0;if(n)righe.push([n,n===1?"voce dell'indice da guardare":"voci dell'indice da guardare"]);},function(){}));
-  Promise.all(p).then(function(){var o=$("#exr-og");if(!o||vista!=="azione")return;
-    o.innerHTML=righe.length?righe.map(function(x){return '<p class="exr-og1"><b>'+x[0]+'</b>'+esc(x[1])+'</p>';}).join(""):'<p class="exr-og0">Niente in attesa.</p>';});
 }
 function exrHtml(R){
   return R.map(function(r,ri){return '<section class="exr-rg" style="--k:var(--fm-'+r.el+')"><div class="exr-rt"><small>'+esc(r.su)+'</small><h2>'+esc(r.t)+'</h2><p>'+esc(r.so)+'</p></div>'+
@@ -232,7 +208,6 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
 ".exr-pa::before{content:'';position:absolute;width:220px;height:220px;border-radius:50%;right:-70px;top:-90px;background:var(--k);filter:blur(50px);opacity:.45;pointer-events:none}"+
 ".exr-pa small,.exr-do small{position:relative;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--k)}.exr-pa b{position:relative;font:600 32px/1.05 'Cormorant Garamond',serif}"+
 ".exr-pa p{position:relative;margin:0;color:rgba(245,240,230,.72);font-size:17px}.exr .exr-pb{position:relative;align-self:flex-start;min-height:50px;padding:0 22px;border-radius:16px;border:0;background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430;font-weight:600;font-size:17px}"+
-".exr-og1{display:flex;align-items:baseline;gap:10px;font-size:18px;color:#F5F0E6!important}.exr-og1 b{font:600 34px/1 'Cormorant Garamond',serif;color:var(--k)}"+
 ".exr-do{border-style:dashed}.exr-do h2{font:600 28px/1.1 'Cormorant Garamond',serif;margin:0;color:#F5F0E6}.exr-dl{display:flex;gap:10px;align-items:baseline;margin:0;font-size:17px}"+
 ".exr-dl i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--k);box-shadow:0 0 10px var(--k);transform:translateY(-2px)}.exr-dn{margin:4px 0 0;color:rgba(245,240,230,.72);font-size:16px}"+
 ".exr-vt{margin:22px 4px -6px;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#f3dca6}"+
