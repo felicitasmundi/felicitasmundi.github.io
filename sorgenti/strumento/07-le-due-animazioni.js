@@ -298,10 +298,7 @@ function vCoscienza(){
   $("#cv-cond").onclick=function(){var u="https://app.felicitasmundi.com/pagine/coscienza.html",t="Coscienza · FelicitasMundi";
     if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
     window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");};
-  /* la mappa della Coscienza dentro Base filosofica: si apre dentro l'app, con «‹ Indice» per tornare */
-  $("#lc-box").addEventListener("click",function(ev){var m=ev.target.closest("[data-mappa]");if(!m)return;ev.preventDefault();
-    c.innerHTML='<div style="max-width:680px;margin:0 auto;padding:10px 16px 0"><button class="btn" id="lc-mappa-torna">‹ Indice</button></div><iframe class="cos-in" src="coscienza.html?in=app" title="La mappa della Coscienza"></iframe>';
-    $("#lc-mappa-torna").onclick=vCoscienza;});
+  /* la mappa della Coscienza dentro Base filosofica: è un link come gli altri, si apre nel foglio delle pagine (pezzo 17a) con «‹ Torna» che riporta dove si era */
   /* chi non è entrato non può usare fm_cervello_indice: l'indice si compone dalle voci «per tutti» (livello ospiti) e dalle card visibili a tutti */
   var PARTI_OSP={base_filosofica:[1,"Base filosofica"],tecnologia:[2,"Tecnologia"],comunita:[3,"Comunità"],logistica:[4,"Logistica"]};
   /* una voce aperta a tutti che sta fuori dalle quattro parti (le «categorie») si apre comunque a chi ne ha il link */
