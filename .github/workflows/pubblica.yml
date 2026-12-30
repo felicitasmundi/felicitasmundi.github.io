@@ -89,6 +89,8 @@ jobs:
           # 24/12: una pagina per ogni puntata di «Radio Felicitas» (/radio/<id>.html), col suo link e la sua copertina
           python3 .github/controlli/radio.py _sito
           # 28/11: una pagina fissa per ogni pagina del Cervello visibile a tutti (/voci/), con sitemap
+          # 28/12: ogni voce ha la sua copertina (la foto intera su 1200x630): serve Pillow; senza, la copertina è il Nexus
+          python3 -m pip install --quiet --break-system-packages pillow || echo "Pillow non installato: copertine col Nexus"
           python3 .github/controlli/voci.py _sito
 
       - name: Sito prova (ramo sito-prova, nascosto in /sito-prova/)

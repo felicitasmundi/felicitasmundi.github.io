@@ -114,7 +114,7 @@ function assMie(){
   var box=$("#ass-mie");if(!box)return;
   db.rpc("fm_mie_richieste_stato").then(function(r){if(r&&!r.error)return r;
     return db.rpc("fm_mie_richieste").then(function(q){if(q&&!q.error&&q.data)q.data=q.data.map(function(x){x.stato=x.stato==="aperta"?"ricevuta":"risolta";return x;});return q;});
-  }).then(function(r){if((vista!=="assistenza"&&vista!=="azione")||!$("#ass-mie"))return;
+  }).then(function(r){if(vista!=="assistenza"||!$("#ass-mie"))return;
     if(!r||r.error){box.innerHTML='<p class="nota">Le richieste non si aprono adesso. Si può riprovare.</p>';return;}
     var l=r.data||[];
     if(!l.length){box.innerHTML='<p class="nota">Ancora nessuna richiesta.</p>';return;}
