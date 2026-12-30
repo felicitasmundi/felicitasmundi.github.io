@@ -5,14 +5,23 @@
    24/12 · in cima il nome della serie, in grande, che apre il suo articolo; la diretta di oggi ha il tasto per entrare anche prima dell'orario;
    all'ora d'inizio il riquadro si ridisegna da solo. */
 var G4_SERIE=[{titolo:/^13 notti sante/i,
-  articolo:"strumento.html?v=giornale&articolo=66dd4af3-66f5-4f50-8e1c-fc553f16b200",
-  prenota:"strumento.html?v=giornale&articolo=66dd4af3-66f5-4f50-8e1c-fc553f16b200#prenota",
+  nome:"Le 13 notti sante",scritto:"66dd4af3-66f5-4f50-8e1c-fc553f16b200",parole:"Che cosa sono le 13 notti sante?",prenota:true,
   dona:"https://buy.stripe.com/aFadRa6IQ58ugF80EF5EY0A",
   elenco:"fm_dirette_13_notti",
   chiave:"13-notti-sante",link:"https://app.felicitasmundi.com/notti-sante/"}];
-/* Il link unico di una serie (…/notti-sante/, il QR della locandina) apre il solo riquadro della serie:
-   la prossima diretta, le puntate da riascoltare, Prenota e Donazione; il nome della serie porta al suo articolo. */
+/* Un programma ha una pagina sola (pezzo 28h): ci portano il titolo nel Lunario, le puntate, il link unico (…/notti-sante/, il QR della locandina)
+   e il link dell'articolo che lo presenta. Per un programma nuovo basta una voce qui sopra:
+   titolo (come iniziano le sue dirette), nome, chiave, link; facoltativi scritto (l'articolo coi testi e le foto), parole (il titolo dei testi),
+   prenota (il modulo #prenota sta nel contenuto in più dell'articolo), dona, elenco (la funzione che dà tutte le puntate). */
+function g4Pag(s,h){return "strumento.html?v=giornale&serie="+encodeURIComponent(s.chiave)+(h||"");}
 var G4_SOLA=null;try{G4_SOLA=(function(k){return G4_SERIE.filter(function(x){return x.chiave&&x.chiave===k;})[0]||null;})(new URLSearchParams(location.search).get("serie"));}catch(e){G4_SOLA=null;}
+/* il link già condiviso dell'articolo di presentazione apre la pagina del programma, diretto */
+if(!G4_SOLA&&GZ_DEEP)G4_SERIE.forEach(function(x){if(x.scritto!==GZ_DEEP)return;apriA["gz"+GZ_DEEP]=false;GZ_DEEP=null;gzPronto();G4_SOLA=x;
+  try{history.replaceState(history.state,"",g4Pag(x,location.hash));}catch(e){}});
+/* nel Lunario l'articolo di presentazione non si apre a parte: «Approfondisci» e «Prenotati» portano alla pagina del programma */
+document.addEventListener("click",function(ev){var t=ev.target.closest&&ev.target.closest("[data-gz-apri],[data-gz-pren]");if(!t)return;
+  var art=t.closest("article"),b=art&&art.querySelector("[data-gz-apri]"),id=b&&b.getAttribute("data-gz-apri"),s=G4_SERIE.filter(function(x){return x.scritto&&x.scritto===id;})[0];
+  if(!s)return;ev.preventDefault();ev.stopPropagation();location.href=g4Pag(s,t.hasAttribute("data-gz-pren")?"#prenota":"");},true);
 function g4Pronto(){document.documentElement.classList.remove("g4-attesa");}
 function g4Esci(){
   if(!G4_SOLA)return;G4_SOLA=null;var c=document.getElementById("corpo");if(c)c.classList.remove("g4-sola");g4Pronto();
@@ -63,8 +72,10 @@ function g4Dirette(questo){
     var ora=Date.now(),oggi=new Date();oggi.setHours(0,0,0,0);
     var inL={};l.forEach(function(d){inL[d.id]=1;});
     var pas=g4Passate(questo).filter(function(d){return !inL[d.id]&&new Date(d.inizio_il).getTime()<=ora;}).sort(function(a,b){return new Date(a.inizio_il)-new Date(b.inizio_il);});
-    /* link unico: se le dirette non si leggono, o non c'è niente da mostrare, si apre l'articolo della serie */
-    if(G4_SOLA&&(diretteProgramma.err||(!l.length&&!pas.length))){location.replace(G4_SOLA.articolo);return;}
+    if(G4_SOLA){
+      clearTimeout(g4Dirette.t);var pv=l.map(function(d){return new Date(d.inizio_il).getTime();}).filter(function(t){return t>ora&&t-ora<864e5;}).sort(function(a,b){return a-b;})[0];
+      if(pv)g4Dirette.t=setTimeout(function(){diretteProgramma.p=null;g4Dirette(questo);},pv-ora+1500);
+      pgPagina(B,l,pas,G4_SOLA);g4Pronto();return;}
     if(!l.length&&!pas.length){B.innerHTML="";B.hidden=true;return;}
     var giornoSl=function(t){var d=new Date(t),g=new Date(d);g.setHours(0,0,0,0);var n=Math.round((g-oggi)/864e5);
       var x=n===0?"Oggi":n===1?"Domani":d.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Rome"});return x.charAt(0).toUpperCase()+x.slice(1);};
@@ -78,8 +89,6 @@ function g4Dirette(questo){
     var pross=l.map(function(d){return new Date(d.inizio_il).getTime();}).filter(function(t){return t>ora&&t-ora<864e5;}).sort(function(a,b){return a-b;})[0];
     if(pross)g4Dirette.t=setTimeout(function(){diretteProgramma.p=null;g4Dirette(questo);},pross-ora+1500);
     B.innerHTML='<section class="gz-lastra g4-dir" style="--el:'+GZ_EL.fuoco+'" aria-label="Dirette in programma"><p class="gz-occ"><i></i>Dirette in programma</p>'+
-      (G4_SOLA?'<div class="g4-dir-su"><button type="button" class="abx-cond" id="g4-dir-cs">Condividi</button></div>'+
-        (typeof rfCopertina==="function"?'<img class="g4-dir-cop" src="'+esc(rfCopertina(nomeSe))+'" alt="'+esc(nomeSe)+'">':''):'')+
       (function(){var sl=function(d){var su=new Date(d.inizio_il).getTime()<=ora,sot=String(d.sottotitolo||"").trim();
         var pz=sot.split(" · "),nome=pz[0]||d.titolo||"Diretta",segno=pz.slice(1).join(" · "),sopra=sot?(d.titolo||""):"",og=su||eOggi(d.inizio_il);
         if(se0&&nomeSe&&sopra.indexOf(nomeSe+" · ")===0){sopra=sopra.slice(nomeSe.length+3);sopra=sopra.charAt(0).toUpperCase()+sopra.slice(1);}
@@ -99,15 +108,10 @@ function g4Dirette(questo){
           (n>1?'<div class="g4-dir-punti" aria-hidden="true">'+prima.concat(x).map(function(_,i){return '<i'+(i?'':' class="su"')+'></i>';}).join("")+'</div>':''):'';};
         var ser=l.filter(function(d){return g4Serie(d.titolo);}),alt=l.filter(function(d){return !g4Serie(d.titolo);});
         return giro(alt)+
-          (se0?'<a class="g4-dir-serie'+(alt.length?' g4-dir-dopo':'')+'" href="'+esc(se0.articolo)+'"><span>'+esc(nomeSe)+'</span><b aria-hidden="true">›</b></a>'+
-            (G4_SOLA&&typeof rfConduce==="function"&&rfConduce(nomeSe)?'<p class="g4-dir-da">Condotta da '+esc(rfConduce(nomeSe))+'</p>':''):'')+giro(ser,pas)+
-          (se0?'<div class="g4-dir-tasti"><a class="g4-dir-pr" href="'+esc(se0.prenota)+'">Prenota</a>'+
-            '<a class="g4-dir-do" href="'+esc(se0.dona)+'" target="_blank" rel="noopener noreferrer">Donazione</a></div>':'');})()+'</section>';
+          (se0?'<a class="g4-dir-serie'+(alt.length?' g4-dir-dopo':'')+'" href="'+esc(g4Pag(se0))+'"><span>'+esc(nomeSe)+'</span><b aria-hidden="true">›</b></a>':'')+giro(ser,pas)+
+          (se0&&(se0.prenota||se0.dona)?'<div class="g4-dir-tasti">'+(se0.prenota?'<a class="g4-dir-pr" href="'+esc(g4Pag(se0,"#prenota"))+'">Prenota</a>':'')+
+            (se0.dona?'<a class="g4-dir-do" href="'+esc(se0.dona)+'" target="_blank" rel="noopener noreferrer">Donazione</a>':'')+'</div>':'');})()+'</section>';
     B.hidden=false;
-    if(G4_SOLA){var cs=B.querySelector("#g4-dir-cs"),sola=G4_SOLA;
-      if(cs)cs.addEventListener("click",function(){if(navigator.share){navigator.share({title:nomeSe+(typeof RF_ACCESA!=="undefined"&&RF_ACCESA?" · Radio Felicitas":""),url:sola.link}).catch(function(){});return;}
-        if(navigator.clipboard)navigator.clipboard.writeText(sola.link).then(function(){cs.textContent="Copiato";setTimeout(function(){cs.textContent="Condividi";},1500);},function(){});});
-      g4Pronto();}
     legare.forEach(function(x){var c=B.querySelector('.rf-sl[data-rf="'+x.p.id+'"]'),cd=B.querySelector('[data-rf-cond="'+x.p.id+'"]');
       if(c)rfLega(c,x.p,x.s.nome);if(cd)cd.addEventListener("click",function(){rfCondividi(x.p,x.s.nome,cd);});});
     if(legare.length){rfFirma(legare.map(function(x){return x.p;}));rfDisegna();}
@@ -145,10 +149,8 @@ document.head.insertAdjacentHTML("beforeend","<style>"+
   ".g4-dir .g4-dir-tasti a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 10px;border-radius:14px;font:600 16px var(--sans);text-decoration:none;text-align:center;white-space:nowrap}"+
   ".g4-dir .g4-dir-pr{background:linear-gradient(135deg,#f3dca6,#D4AF6A);color:#0a1430}"+
   ".g4-dir .g4-dir-do{border:1px solid rgba(212,175,106,.6);color:#f3dca6;background:rgba(255,255,255,.04)}"+
-  "@media (min-width:700px){.g4-dir .g4-dir-sl{flex-basis:300px}.g4-dir .g4-dir-cop{max-width:440px}}"+
+  "@media (min-width:700px){.g4-dir .g4-dir-sl{flex-basis:300px}}"+
   "html.g4-attesa #corpo{visibility:hidden}#corpo.g4-sola>:not(.gz){display:none!important}#corpo.g4-sola>.gz>:not(#g4-dir){display:none!important}"+
-  ".g4-dir .g4-dir-su{display:flex;justify-content:flex-end;margin:-6px 0 10px}.g4-dir .g4-dir-cop{display:block;width:100%;height:auto;border-radius:14px;margin:0 0 14px}"+
-  ".g4-dir .g4-dir-da{margin:-6px 0 12px;font:400 18px/1.35 var(--sans);color:var(--inchiostro)}"+
   "</style>");
 /* 19/12 · il Giornale e la striscia di oggi chiedevano le dirette in programma nello stesso istante: una lettura sola, valida 2 s */
 function diretteProgramma(){
