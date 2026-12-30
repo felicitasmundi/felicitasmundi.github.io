@@ -992,6 +992,9 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   function regDaSola(){ if(!stanza||registro()) return; if(regAltro()){ dice('Registra già '+regAltri[regAltro()]+'.'); return; } if(regFerma()){ dice(REG_FERMA); return; }
     registra(); chat_sys('● registrazione partita da sola: la fermi col tasto «Registra»'); }
   $('b-rec').onclick=function(){ if($('b-rec').disabled) return;
+    /* 30/12 (notte 7): due registrazioni sono durate 0,1 e 0,4 secondi, e dopo la seconda 12 minuti non sono stati registrati → un tocco entro 2 secondi dalla partenza
+       (doppio tocco, o tocco mentre parte da sola) voleva farla partire: non la ferma */
+    if(registro()&&Date.now()-t0<2000) return;
     if(registro()){ regFermaSegna(true); ferma(); regDice('ferma'); return; }
     if(regAltro()){ regDice('stop'); return; }
     regFermaSegna(false); registra(); };
