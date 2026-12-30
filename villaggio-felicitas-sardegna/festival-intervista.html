@@ -24,6 +24,16 @@
 <script src="comune/matrice.js?v=11112000"></script>
 <title>Felicitas Festival Intervista</title>
 <meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FelicitasMundi">
+<meta property="og:locale" content="it_IT">
+<meta property="og:title" content="Diretta · FelicitasMundi">
+<meta property="og:image" content="https://app.felicitasmundi.com/communitas-aeterna-prova/anteprima-nexus.jpg"><!-- regola copertina 11/12: di default il Nexus -->
+<meta property="og:image:secure_url" content="https://app.felicitasmundi.com/communitas-aeterna-prova/anteprima-nexus.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="comune/caratteri.css">
 <link rel="stylesheet" href="comune/fm-comune.css?v=10131608">
 <style>
@@ -695,7 +705,10 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   function finita(){ if(document.body.classList.contains('finita')) return; cancellaSegno(); var t=document.querySelector('.ft-torna'), a=$('finita').querySelector('a'); if(t){ a.href=t.href; a.textContent=t.textContent.replace('‹','').trim(); } document.body.classList.add('finita'); fuori(''); $('imp').hidden=true; $('lascia-f').hidden=true; }
   var guardo=false;
   function guardaFinita(){ if(guardo||document.body.classList.contains('finita')||!/^[0-9a-f-]{36}$/i.test(CHIAVE_PUNTATA)) return; guardo=true;
-    Promise.resolve(db.from('orme').select('finita_il').eq('id',CHIAVE_PUNTATA).maybeSingle()).then(function(r){ guardo=false; if(r&&r.data&&r.data.finita_il&&!$('chiudi').disabled) finita(); },function(){ guardo=false; }); }
+    /* 30/12: chi non è entrato non può leggere «orme» (401): lo dice fm_diretta_chiusa (SQL 480), che risponde solo sì o no; se non c'è, chi è entrato legge la diretta come prima */
+    Promise.resolve(db.rpc('fm_diretta_chiusa',{p_id:CHIAVE_PUNTATA})).then(function(r){ if(r&&!r.error&&typeof r.data==='boolean') return r.data;
+      return Promise.resolve(db.from('orme').select('finita_il').eq('id',CHIAVE_PUNTATA).maybeSingle()).then(function(o){ return !!(o&&o.data&&o.data.finita_il); }); })
+      .then(function(si){ guardo=false; if(si&&!$('chiudi').disabled) finita(); },function(){ guardo=false; }); }
   guardaFinita(); setInterval(function(){ if(stanza) guardaFinita(); },60000);
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') guardaFinita(); });
   /* 30/12, Gab in onda (notte 7): «se lascio il telefono e quello va in standbye, poi blocca la registrazione / non devo succedere questo» → se il collegamento
@@ -751,7 +764,8 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     $('chiudi').disabled=true; dice('Chiudo la diretta…');
     db.functions.invoke('sala-regia',{body:dirCorpo({azione:'chiudi_diretta'})}).then(function(r){ if(r.error) throw r.error; var d=r.data||{}; if(d.errore) throw new Error(d.errore);
         /* 30/11 19:41, Gab: «ho messo chiudi, ma in giornale si vede ancora» → la diretta si segna finita (SQL 338): sparisce da Giornale e prima schermata */
-        return db.rpc('fm_chiudi_diretta', /^[0-9a-f-]{36}$/i.test(CHIAVE_PUNTATA)?{p_id:CHIAVE_PUNTATA}:{}).then(function(){},function(){}); })
+        /* 30/12: solo la diretta di questa sala. Senza puntata la funzione chiudeva ogni diretta aperta dalla stessa persona nelle ultime 3 ore */
+        return /^[0-9a-f-]{36}$/i.test(CHIAVE_PUNTATA)?db.rpc('fm_chiudi_diretta',{p_id:CHIAVE_PUNTATA}).then(function(){},function(){}):null; })
       .then(function(){ autoP.chiusa=true; regFermaSegna(false); if(CHIAVE_PUNTATA) setTimeout(finita,3000);   /* 29/12: anche se il collegamento era già caduto e l'avviso di sala chiusa non arriva */ var VA='Pubblico la puntata: tieni aperta la pagina finché leggi «Pubblicata nel Lunario.»';
         if(!autoP.letta||(autoP.ok&&(parteInChiusura()||autoDaPubblicare().length||partiPerse().length))) avviso(VA,'va');
         return fineParte.then(function(){ if(autoP.letta) return; avviso(VA,'va'); return autoLeggi(); }).then(function(){
