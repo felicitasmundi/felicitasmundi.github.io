@@ -67,7 +67,7 @@ function vMegafono(){
 function pbPorte(c){
   var puo=pbPuo();
   c.innerHTML='<div class="abx pb">'+pbTesta("Abitare","Pubblica",'<button type="button" class="abx-cond" id="pb-cond">Condividi</button>')+
-    '<p class="pb-frase">In questo spazio il nostro dare diventa un\'offerta all\'esistenza.</p>'+
+    '<p class="pb-frase">In questo spazio il nostro dare diventa un\'offerta all\'Esistenza.</p>'+
     '<div id="pb-prop"></div><div id="pb-bz"></div>'+
     '<div class="pb-porte">'+
       '<button type="button" class="pb-porta abx-v'+(puo?'':' chiusa')+'" data-pb="articolo" style="--k:var(--fm-aria)">'+pbIc("art")+'<b>Articolo</b>'+(puo?'':'<small>Si apre col Karma Yoga.</small>')+'</button>'+
