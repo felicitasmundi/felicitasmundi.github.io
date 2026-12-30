@@ -209,7 +209,8 @@ const statoPagina = page => page.evaluate(() => {
     testo: corpo ? corpo.innerText.trim().length : document.body.innerText.trim().length,
     gzSolo: !!(corpo && corpo.classList.contains('gz-solo')),
     aperti: [...document.querySelectorAll('#corpo article.aperta')].map(a => (a.querySelector('[data-gz-apri]') || {}).getAttribute?.('data-gz-apri') || '?'),
-    primoArticolo: (document.querySelector('#corpo [data-gz-apri]') || { getAttribute: () => null }).getAttribute('data-gz-apri'),
+    // l'articolo che presenta un programma non si apre da solo: porta alla pagina del programma (giroProgramma)
+    articoliQui: [...document.querySelectorAll('#corpo [data-gz-apri]')].map(b => b.getAttribute('data-gz-apri')),
     ritagli, coperto, condividi: cond.length,
     condividiAlto: cond.some(b => b.getBoundingClientRect().top + scrollY < 320),
     largo: document.documentElement.scrollWidth > innerWidth + 2,
@@ -261,7 +262,7 @@ async function giroApp(browser, larg) {
       if (v === 'giornale') {
         if (s.aperti.length) rotto(dove, 'dal tasto Giornale un articolo e\' gia\' aperto a tutta pagina');
         if (s.ritagli.length) rotto(dove, `immagini ritagliate nel Giornale: ${s.ritagli.slice(0, 3).join(', ')}`);
-        articolo = s.primoArticolo;
+        articolo = s.articoliQui.find(id => id !== PROGRAMMA) || null;
       } else if (s.ritagli.length) avviso(dove, `immagini ritagliate: ${s.ritagli.slice(0, 3).join(', ')}`);
       // 19/12 (Gab: «in alto nella home nn c è un tasto per far partire la condivisione»): i 5 tasti sono tutti nella veste nuova,
       // quindi Condividi in alto ferma l'uscita in ogni pagina del menu, Giornale compreso (prima era solo un avviso e il Giornale non si guardava)
@@ -403,8 +404,16 @@ async function articoloPassato() {
     const r = await fetch(url + '/rest/v1/rpc/fm_giornale_articoli_pubblici', { method: 'POST', headers: { apikey: chiave, Authorization: 'Bearer ' + chiave, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_limite: 50 }), signal: AbortSignal.timeout(20000) });
     const l = await r.json();
     const giorno = t => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }), oggi = giorno(Date.now());
-    const x = (Array.isArray(l) ? l : []).filter(a => a && a.id && a.momento && giorno(a.momento) < oggi).sort((p, q) => String(q.momento).localeCompare(String(p.momento)))[0];
+    const x = (Array.isArray(l) ? l : []).filter(a => a && a.id && a.momento && giorno(a.momento) < oggi && !app.includes('scritto:"' + a.id + '"')).sort((p, q) => String(q.momento).localeCompare(String(p.momento)))[0];
     return x ? x.id : null;
+  } catch (e) { return null; }
+}
+
+let PROGRAMMA = null;
+async function programmaDaProvare() {
+  try {
+    const app = SITO ? fs.readFileSync(path.join(SITO, 'communitas-aeterna-prova/strumento.html'), 'utf8') : await (await fetch(BASE + '/communitas-aeterna-prova/strumento.html', { signal: AbortSignal.timeout(20000) })).text();
+    return (app.match(/scritto:"([0-9a-f-]{36})"/) || [])[1] || null;
   } catch (e) { return null; }
 }
 
@@ -448,6 +457,39 @@ async function giroArticolo(browser, larg, id, cosa = 'articolo da link') {
     await foto(page, `${VISTA}-${larg}-articolo-poi-giornale`);
     fatti.push(dove);
   } catch (e) { rotto(dove, 'percorso interrotto: ' + String(e.message).split('\n')[0].slice(0, 160)); await foto(page, `${VISTA}-${larg}-articolo-errore`); }
+  await ctx.close();
+}
+
+// 29/12: un programma con le dirette ha una pagina sola (28h): il link già condiviso del suo articolo la apre diretta,
+// con chi conduce, le puntate o le prossime dirette, Condividi e i 5 tasti; il modulo Prenota si apre e il tasto Lunario ne esce.
+async function giroProgramma(browser, larg, id) {
+  const dove = `${VISTA}/${larg} · pagina del programma`;
+  if (!id) { avviso(dove, 'nessun programma da provare'); return; }
+  const { ctx, page } = await apri(browser, larg, dove);
+  try {
+    await page.goto(`${BASE}/giornale/${id}.html`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await page.waitForURL(/strumento\.html/, { timeout: 20000 });
+    const t0 = Date.now();
+    await page.waitForFunction(() => document.querySelector('.pg-pross > *') && !/(^| )(gz|g4)-attesa( |$)/.test(document.documentElement.className), null, { timeout: 20000 }).catch(() => rotto(dove, 'la pagina del programma non arriva in 20 s'));
+    const ms = Math.max(0, Date.now() - t0 - 1500);
+    if (ms > 5000) rotto(dove, `la pagina arriva in ${(ms / 1000).toFixed(1)} s (oltre 5 s)`); else if (ms > 2000) avviso(dove, `la pagina arriva in ${(ms / 1000).toFixed(1)} s (oltre 2 s)`);
+    await sleep(1500); await chiudiFinestre(page); await scorri(page);
+    let s = await statoPagina(page);
+    if (!s.url.includes('serie=')) rotto(dove, `il link non apre la pagina del programma (va su ${s.url})`);
+    if (s.tasti !== 5) rotto(dove, `il menu ha ${s.tasti} tasti invece di 5`);
+    if (!s.condividiAlto) rotto(dove, 'manca «Condividi» in alto');
+    if (s.largo) rotto(dove, 'la pagina esce di lato');
+    if (s.ritagli.length) rotto(dove, `immagini ritagliate: ${s.ritagli.slice(0, 3).join(', ')}`);
+    const n = await page.evaluate(() => ({ p: document.querySelectorAll('.pg-no,.pg-riga').length, senza: [...document.querySelectorAll('.pg-no')].filter(e => !e.querySelector('.rf-b')).length }));
+    if (!n.p) rotto(dove, 'nessuna puntata nella pagina del programma');
+    if (n.senza) avviso(dove, `${n.senza} puntate uscite senza «Ascolta»`);
+    await foto(page, `${VISTA}-${larg}-programma`);
+    if (await page.locator('.pg-pr').count()) { await page.click('.pg-pr', { timeout: 8000 });
+      await page.waitForSelector('.pg-pren form', { state: 'visible', timeout: 10000 }).catch(() => rotto(dove, '«Prenota» non apre il modulo')); }
+    await page.click('#nav button[data-v="giornale"]', { timeout: 8000 }); await sleep(3000);
+    if (await page.locator('.pg').count()) rotto(dove, 'il tasto Lunario resta sulla pagina del programma');
+    fatti.push(dove);
+  } catch (e) { rotto(dove, 'percorso interrotto: ' + String(e.message).split('\n')[0].slice(0, 160)); await foto(page, `${VISTA}-${larg}-programma-errore`); }
   await ctx.close();
 }
 
@@ -544,8 +586,10 @@ async function giro(nome, minuti, fn) {
   // arrivano in 8-19 s (13 salti su 200 controlli); uno alla volta 0 su 180. Un telefono vero apre una pagina sola.
   const articoli = [];
   try {
+    PROGRAMMA = await giro('cerca un programma con le dirette', 1, () => programmaDaProvare());
     for (const l of lar) articoli.push(await giro(`i 5 tasti · ${l}`, 3, () => giroApp(browser, l)));
     for (const [i, l] of lar.entries()) await giro(`articolo da link · ${l}`, 2, () => giroArticolo(browser, l, articoli[i] || articoli.find(Boolean)));
+    for (const l of lar) await giro(`pagina del programma · ${l}`, 2, () => giroProgramma(browser, l, PROGRAMMA));
     { const passato = await giro('cerca un articolo di un giorno passato', 1, () => articoloPassato());
       if (passato) await giro('articolo di un giorno passato da link', 2, () => giroArticolo(browser, 'telefono', passato, 'articolo di un giorno passato da link')); else avviso(VISTA, 'nessun articolo di un giorno passato da provare'); }
     await giro('Condividi nell\'app Android', 4, () => giroCondividiApp(browser));
