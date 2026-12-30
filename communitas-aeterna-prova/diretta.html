@@ -776,7 +776,9 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   function altoScrivi(via){ var b=$('b-alto'); b.classList.toggle('on',via==='altoparlante'); b.setAttribute('aria-pressed',String(via==='altoparlante')); $('alto-t').textContent=via==='cuffie'?'Cuffie':'Altoparlante'; }
   function altoMetti(){ if(!altoApp()||!stanza) return; try{ altoScrivi(String(window.FelicitasApp.altoparlante(alto)||'')); }catch(e){} }
   /* il navigatore dentro l'app rimette la sua uscita quando apre il microfono: si ripete dopo l'apertura */
-  function altoDopo(){ if(!altoApp()) return; [300,1500,4000].forEach(function(t){ setTimeout(altoMetti,t); }); }
+  /* 30/12, Gab in onda (notte 7): «ho acceso il mic ed è saltato», «si è bloccato per un po» → la sala lo chiedeva all'app tre volte di fila, e ogni volta la pagina
+     aspetta la risposta: ora una volta sola, quando il microfono è già partito. */
+  var altoT=null; function altoDopo(){ if(!altoApp()) return; clearTimeout(altoT); altoT=setTimeout(altoMetti,1500); }
   function altoMicrofoni(){ if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices) return Promise.resolve({}); return navigator.mediaDevices.enumerateDevices().then(function(l){ l=l.filter(function(d){ return d.kind==='audioinput'; });
       return {alto:l.filter(function(d){ return /speaker|vivavoce|altoparlante/i.test(d.label); })[0], capsula:l.filter(function(d){ return /earpiece|capsula|auricolare/i.test(d.label); })[0]}; }).catch(function(){ return {}; }); }
   function altoMostra(){ if(!window.FelicitasApp) return; if(altoApp()){ $('b-alto').hidden=false; altoScrivi(alto?'altoparlante':'telefono'); altoDopo(); return; }
