@@ -37,7 +37,7 @@ function cardInvitoPrat(){
     (invitoPrat?'<span class="t">Preso. Il karma yoga è aperto a tutti, e tutti sono invitati al praticantato.</span>':'')+
     '<span class="t">Dal progetto sogno alla cooperazione per una civiltà evoluta.</span>'+
     '<span class="m">L\'accompagnamento segue il ritmo dei cicli lunari (luna nuova — luna piena). Gli incontri di gruppo avvengono in diretta con Gabriele.</span>'+
-    '<div class="fine"><a class="mini oro" href="cervello.html#praticantato">Che cos\'è il praticantato</a></div></div>';
+    '<div class="fine"><a class="mini oro" href="praticantato.html">Che cos\'è il praticantato</a></div></div>';
 }
 function primaVolta(){var k="fm_invito_prat",v=null;try{v=localStorage.getItem(k);localStorage.setItem(k,"1");}catch(e){}return !v;}
 function legaObiettivi(c){
