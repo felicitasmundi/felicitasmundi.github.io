@@ -245,9 +245,10 @@ function nomiCerchio(id){
   },function(){});
 }
 function foglioTeam(h){
-  var f=$("#tc-foglio");if(!f)return null;
+  /* 30/12: fuori dalla chat del team il posto del foglio non c'è (da ESPANDI, Abitare e Contatti il tasto del Karma Yoga non apriva nulla): si crea, e si toglie quando si chiude */
+  var f=$("#tc-foglio"),mio=!f;if(mio){f=document.createElement("div");f.id="tc-foglio";document.body.appendChild(f);}
   f.innerHTML='<div class="tc-velo" data-chiudi-f></div><div class="tc-foglio" role="dialog" aria-modal="true"><div class="tc-presa"></div>'+h+'</div>';
-  f.querySelector("[data-chiudi-f]").onclick=function(){f.innerHTML="";};
+  f.querySelector("[data-chiudi-f]").onclick=function(){if(mio)f.remove();else f.innerHTML="";};
   return f.querySelector(".tc-foglio");
 }
 /* 1/11 22:39, Gab: «voglio trovarmi nel team e avere gia un tasto da qualche parte, anche nel menu a destra» → nel foglio ⋯ del team: Aggiungi una persona, col team già scelto */
