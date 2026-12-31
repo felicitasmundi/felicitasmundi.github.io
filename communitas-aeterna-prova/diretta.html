@@ -501,8 +501,17 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     try{ if(navigator.mediaSession) navigator.mediaSession.playbackState=si?'paused':'playing'; }catch(e){} }
   function lettore(){ try{ if(!navigator.mediaSession) return;
       navigator.mediaSession.metadata=new MediaMetadata({title:PUNTATA.titolo, artist:FM_MATRICE.marchio, album:FM_MATRICE.marchio});
-      navigator.mediaSession.setActionHandler('play',function(){ pausaSala(false); }); navigator.mediaSession.setActionHandler('pause',function(){ pausaSala(true); });
-      navigator.mediaSession.setActionHandler('stop',function(){ cancellaSegno(); fuori(''); }); navigator.mediaSession.playbackState='playing'; }catch(e){} }
+      /* 31/12, Andrea (riferito da Gab): «ogni volta che ascolto con le cuffie… salta la diretta e mi devo riconnettere con il microfono»
+         → togliendo un auricolare, o staccandole, le cuffie mandano da sole «pausa» o «stop», e la sala toglieva il suono di tutti e chiudeva il microfono, o usciva.
+         Una diretta è come una telefonata: quei comandi non la fermano. Per la pausa resta il tasto ❚❚ della pagina. */
+      navigator.mediaSession.setActionHandler('play',function(){ if(inPausa) pausaSala(false); cuffie(); });
+      ['pause','stop'].forEach(function(q){ try{ navigator.mediaSession.setActionHandler(q,cuffie); }catch(e){} }); navigator.mediaSession.playbackState='playing'; }catch(e){} }
+
+  /* cuffie messe, tolte o cambiate: il navigatore può fermare i suoni e spegnere il microfono; li si rimette subito, senza aspettare il giro dei 5 secondi */
+  var cuffieT=[];
+  function cuffie(){ if(!stanza||lasciando) return; try{ navigator.mediaSession.playbackState=inPausa?'paused':'playing'; }catch(e){}
+    cuffieT.forEach(clearTimeout); cuffieT=[200,1200,3000].map(function(ms){ return setTimeout(function(){ guardaSuono(true); micCura(); },ms); }); }
+  try{ navigator.mediaDevices.addEventListener('devicechange',cuffie); }catch(e){}
 
   /* l'ospite (senza account) dice come si chiama e da dove parla: resta solo nel gettone della sala e, per comodità, in questo apparecchio */
   var OSP='fm_ospite', entrato=null;
@@ -958,12 +967,13 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
      Gli altri: se un suono è in pausa lo fa ripartire; se qualcuno parla e il suo suono è fermo da 5 secondi lo riaggancia.
      La registrazione: se il motore dorme lo sveglia; se non gira da 10 secondi chiude la parte e ne apre una nuova, invece di registrare niente. */
   var guardia={ctx:null,t:-1,ferma:0,volte:0,su:0};
-  function guardaSuono(){ if(!stanza||lasciando) return;
+  function guardaSuono(breve){ if(!stanza||lasciando) return; breve=breve===true;
     if(!inPausa) stanza.remoteParticipants.forEach(function(p){ p.audioTrackPublications.forEach(function(pub){ var tr=pub.track; if(!tr||!tr.attachedElements) return;
       tr.attachedElements.forEach(function(el){ if(el.muted) return; if(el.paused){ var g=el.play(); if(g&&g.catch) g.catch(function(){ dice('Tocca lo schermo per sentire la diretta.'); }); el.fmT=-1; return; }
-        if(p.isSpeaking&&!pub.isMuted&&el.fmParla&&el.currentTime===el.fmT){ var s=el.srcObject; el.srcObject=null; el.srcObject=s; var h=el.play(); if(h&&h.catch) h.catch(function(){}); el.fmT=-1; } else el.fmT=el.currentTime; el.fmParla=!!p.isSpeaking; }); }); });
+        if(breve) return; if(p.isSpeaking&&!pub.isMuted&&el.fmParla&&el.currentTime===el.fmT){ var s=el.srcObject; el.srcObject=null; el.srcObject=s; var h=el.play(); if(h&&h.catch) h.catch(function(){}); el.fmT=-1; } else el.fmT=el.currentTime; el.fmParla=!!p.isSpeaking; }); }); });
     if(!registro()||!ctx){ guardia.ctx=null; return; }
     if(ctx.state!=='running'&&ctx.state!=='closed') ctx.resume().catch(function(){});
+    if(breve) return;
     if(guardia.ctx!==ctx||ctx.currentTime!==guardia.t){ guardia.su=guardia.ctx===ctx?guardia.su+1:0; if(guardia.su>=6) guardia.volte=0; guardia.ctx=ctx; guardia.t=ctx.currentTime; guardia.ferma=0; return; }
     if(++guardia.ferma<2) return; guardia.ctx=null; guardia.ferma=0; ferma(); if(++guardia.volte>3){ guardia.volte=0; regDice('ferma'); dice(REG_FERMA,true); return; } chat_sys('■ il motore del suono si era fermato: la registrazione continua in una parte nuova'); setTimeout(function(){ if(stanza&&!regFerma()) registra(); },800); }
   setInterval(guardaSuono,5000);
