@@ -94,6 +94,8 @@ a{color:inherit;text-decoration:none}
 .pt .volp{display:block;font-size:10px;color:var(--oro);margin-top:4px}
 .rapidi{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .coordina .rapidi{display:grid}
+.silenzia-t{display:none;width:100%;min-height:50px;margin-top:10px;border-radius:14px;border:1px solid rgba(212,175,106,.35);background:var(--carta);color:var(--avorio);font:600 16px 'DM Sans',system-ui,sans-serif}
+.coordina .silenzia-t{display:block} body.soglia .silenzia-t{display:none} .silenzia-t:disabled{opacity:.55}
 body.soglia .rapidi,body.soglia .dona-sala{display:none!important}
 .rapidi button{min-height:58px;border-radius:14px;border:1px solid rgba(212,175,106,.35);background:var(--carta);color:var(--avorio);font:600 14px 'DM Sans',system-ui,sans-serif;padding:6px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0}
 .rapidi button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -308,6 +310,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     <div class="sot" id="giorno-sala" style="margin-top:4px"></div>
     <a class="dona-sala" id="dona-sala" href="https://buy.stripe.com/aFadRa6IQ58ugF80EF5EY0A" target="_blank" rel="noopener noreferrer" data-conta="tasto:Donazione sala">Donazione consapevole</a>
     <div class="griglia" style="margin-top:12px"></div>
+    <!-- 31/12, Gab: «poi se voglio spegnerli tocco il tasto per tutti» → in vista sotto i nomi, solo per chi coordina --><button type="button" class="silenzia-t" id="silenzia" data-s="silenzia tutti">Silenzia tutti</button>
     <div class="rapidi" id="cs-rapidi" aria-label="Suoni"></div>
     <div class="rapidi-vol"><label for="cs-vol2">Volume</label><input type="range" id="cs-vol2" min="0" max="100" value="70"></div>
     <div class="suoni-ora" id="cs-ora" aria-live="off"></div>
@@ -328,7 +331,6 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   <!-- ═══ la regia (solo chi coordina) ═══ -->
   <div class="regia-box">
     <div class="fm-occ">LA REGIA · SEI TU CHE COORDINI</div>
-    <div class="fila"><button class="fm-tasto piccolo" id="silenzia" data-s="silenzia tutti">Silenzia tutti</button></div>
     <p>Su ogni persona: «chiudi il microfono» (compare solo se sta parlando) · «dai la parola» / «togli la parola» · «fuori» la manda fuori dalla sala. Il microfono lo apre solo chi parla. La mano alzata è un segno, non un tasto. La registrazione la fa chi ha aperto la diretta o chi coordina.</p>
   </div>
 
@@ -448,7 +450,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   var db=supabase.createClient(FM_URL,FM_CHIAVE,{auth:{flowType:"implicit"}});
   var VILLAGGIO='5839d11d-9901-49bb-9b2f-f94236bbe2a1';
   /* le puntate: ?puntata=… sceglie titolo e sottotitolo (13 ott 20:23, Gab: «aggiungi puntata, oggi alle 21 - titolo Felicitas Festival - incontro con Surra, con Marco e Gabriele»).
-     Gli ospiti col link entrano senza account: sentono; chi coordina dà loro la parola dalla regia. */
+     Gli ospiti col link entrano senza account: entrano muti e aprono da soli il microfono (Gab, 31/12). */
   /* 11 nov: l'elenco delle puntate sta nella matrice (comune/matrice.js), non più scritto qui */
   var PUNTATE=FM_MATRICE.puntate;
   var CH='fm_diretta', CHIAVE_PUNTATA='', lasciando=false, actx=null, analizza=null, spettroVivo=false;
@@ -508,7 +510,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   /* regola fissa 1 (3/11): si entra solo con l'accesso */
   function vaiAccesso(){ location.href='/communitas-aeterna-prova/accesso.html?torna='+encodeURIComponent(location.pathname+location.search); }
   /* 11/12/2026 17:17, Gab (13 notti sante): chi arriva dalla locandina entra senza accesso · «si entra muto».
-     Solo col segno «ascolto» nel link (&ascolto=1): nome e luogo, entra muto, parla quando chi conduce gli dà la parola. Senza il segno vale la regola fissa 1. */
+     Solo col segno «ascolto» nel link (&ascolto=1): nome e luogo, entra muto, apre lui il microfono (31/12). Senza il segno vale la regola fissa 1. */
   var ASCOLTO=/[?&]ascolto=1(&|$)/.test(location.search);
   /* 12/12/2026 · ogni «Entra» di una diretta (con il suo id) fa entrare l'ospite senza accesso, come il link della mail;
      se la diretta è del team o non è pubblica, sala-gettone chiede l'accesso e si va ad «Accedi» */
@@ -593,7 +595,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
       setTimeout(tessere,600);
     }).catch(function(e){ dice('Regia: '+(e&&e.message?e.message:'—'),true); }).finally(function(){ if(b) b.disabled=false; });
   }
-  $('silenzia').onclick=function(){ regia('silenzia_tutti','',null); };
+  $('silenzia').onclick=function(){ regia('silenzia_tutti','',$('silenzia')); };
 
   /* la chat scritta: messaggi dati nella sala */
   function chat_riga(nome, testo, io_){ var box=document.querySelector('.chat'); var d=document.createElement('div'); d.className='m'+(io_?' io':''); d.innerHTML='<b></b>'; d.querySelector('b').textContent=nome; d.appendChild(document.createTextNode(testo)); box.appendChild(d); box.scrollTop=box.scrollHeight; }
@@ -642,6 +644,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
       var E=LivekitClient.RoomEvent;
       stanza.on(E.TrackSubscribed,function(track,pub,chi){ if(track.kind!=='audio') return; var el=track.attach(); el.autoplay=true; el.muted=inPausa; $('suoni').appendChild(el); mescola(track,chi&&chi.identity); ascolta(track); if(chi) volApplica(chi.identity); tessere(); });
       if(E.ParticipantConnected) stanza.on(E.ParticipantConnected,function(){ if(io.coordina){ setTimeout(volTutti,1500); setTimeout(function(){ if(registro()) regDice('on'); else if(regFerma()&&!regAltro()) regDice('ferma'); },500); } }); if(E.ParticipantDisconnected) stanza.on(E.ParticipantDisconnected,regEsce);
+      if(E.TrackMuted) stanza.on(E.TrackMuted,micSpento);
       stanza.on(E.TrackUnsubscribed,function(track){ track.detach().forEach(function(el){el.remove();}); tessere(); });
       ['ParticipantConnected','ParticipantDisconnected','TrackPublished','TrackUnpublished','TrackMuted','TrackUnmuted','ActiveSpeakersChanged','ParticipantMetadataChanged','ParticipantPermissionsChanged'].forEach(function(q){ if(E[q]) stanza.on(E[q],tessere); });
       stanza.on(E.ParticipantPermissionsChanged,function(){ var ok=!!(stanza.localParticipant.permissions&&stanza.localParticipant.permissions.canPublish); $('b-mic').disabled=!ok; if(ok!==parlaPrima){ var primaNo=parlaPrima===false; parlaPrima=ok; if(ok) chat_sys('✋ hai la parola');
@@ -656,7 +659,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
         if(stanza===salaNuova&&dentro===salaNuova&&[R.ROOM_DELETED,R.DUPLICATE_IDENTITY,R.PARTICIPANT_REMOVED].indexOf(perche)<0){ caduta(); return; } if(!(perche===R.DUPLICATE_IDENTITY&&schedaPersa)) cancellaSegno(); if(perche===R.ROOM_DELETED&&CHIAVE_PUNTATA){ finita(); return; } fuori(perche===R.ROOM_DELETED?'La diretta è chiusa.':(perche===R.DUPLICATE_IDENTITY?'Sei entrato da un\'altra pagina o da un altro telefono: qui sei uscito.':'Sei fuori dalla sala.')); });
       return stanza.connect(d.dove,d.gettone).then(function(){ if(lasciato()){ salaNuova.disconnect(); return new Promise(function(){}); } tieniAcceso(); return stanza.startAudio().catch(function(){}); }).then(function(){ segna(); appDiretta(true); /* 30/12: anche rientrando senza tocco l'app deve sapere che si è in diretta */ dentro=salaNuova; var ripresa=rientroFine();
         $('onda').classList.remove('fuori'); $('pausa').hidden=false; pausaSala(false); lettore(); $('live-t').textContent='IN ONDA'; document.body.classList.remove('soglia'); $('live').style.color='#ff6b6b'; var i=$('live').querySelector('i'); i.style.background='#ff4d4d'; i.style.animation='';
-        $('entra').hidden=true; $('esci').hidden=false; $('ospite-dati').hidden=true; var puo=d.entrato===false?false:(!!d.parla||!!(stanza.localParticipant.permissions&&stanza.localParticipant.permissions.canPublish)); /* 11/12: l'ospite entra muto, parla quando gli danno la parola */ parlaPrima=puo; $('b-mic').disabled=!puo; $('b-mano').disabled=!d.entrato; $('b-rec').disabled=!d.coordina; $('b-file').disabled=!d.entrato;
+        $('entra').hidden=true; $('esci').hidden=false; $('ospite-dati').hidden=true; var puo=(!!d.parla||!!(stanza.localParticipant.permissions&&stanza.localParticipant.permissions.canPublish)); /* 31/12, Gab in onda (notte 8): «tutti entrano comunque muti, ma non devo essere io a dire "dai la parola" .basta che toccano il microono» → vale il permesso scritto nel gettone (sala-gettone), anche per l'ospite */ parlaPrima=puo; $('b-mic').disabled=!puo; $('b-mano').disabled=!d.entrato; $('b-rec').disabled=!d.coordina; $('b-file').disabled=!d.entrato;
         if(d.coordina){ document.getElementById('app').classList.add('coordina'); document.body.classList.add('coordina'); $('chiudi').hidden=false; autoP.chiusa=false; autoP.ancora=false; if(!autoP.va) avviso(''); autoLeggi();
           /* 17/12 21:24, Gab: «per registrare preferisco avere il tasto, ma voglio che se poi mi dimentico di bloccare e registrare, ci sia un automatismo
              per cui la puntata viene registrata in automatico e mandata nel database» → chi coordina, entrando, registra da solo; il tasto resta per fermare
@@ -725,6 +728,8 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   $('lf-tutti').onclick=function(){ $('lascia-f').hidden=true; chiudiSicuro=true; $('chiudi').onclick(); };
   /* Muto / Parli / In ascolto: il tasto dice sempre com'è il tuo microfono (regola fissa 3) */
   var MIC_SI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>', MIC_NO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9v2a3 3 0 0 0 5.1 2.1"/><path d="M15 9.3V5a3 3 0 0 0-5.9-.7"/><path d="M19 10v1a7 7 0 0 1-1.1 3.7"/><path d="M5 10v1a7 7 0 0 0 11.9 5"/><path d="M12 18v4"/><path d="M3 3l18 18"/></svg>';
+  /* 31/12: spento da chi coordina, il tasto restava su «Parli» e il tocco dopo riapriva il microfono credendo di chiuderlo → il tasto segue sempre il microfono vero */
+  function micSpento(pub,p){ if(!stanza||p!==stanza.localParticipant||p.isMicrophoneEnabled||!$('b-mic').classList.contains('on')||/^Chiudo/.test($('esito').textContent)) return; $('b-mic').classList.remove('on'); micUltimo=null; segna(false); chat_sys('microfono chiuso'); tessere(); }
   function micUI(){ var b=$('b-mic'), on=b.classList.contains('on'); $('mic-ic').innerHTML=on?MIC_SI:MIC_NO; $('mic-t').textContent=b.disabled?(stanza?'In ascolto':'Muto'):(on?'Parli':'Muto'); }
   try{ new MutationObserver(micUI).observe($('b-mic'),{attributes:true,attributeFilter:['class','disabled']}); }catch(e){} micUI();
   /* Chat: apre la chat sotto, col numerino dei messaggi nuovi */
