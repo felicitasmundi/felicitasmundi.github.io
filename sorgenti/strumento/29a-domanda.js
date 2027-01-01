@@ -79,16 +79,16 @@ function domandaVai(e,t){
   dmCarica().then(function(){
     if(!document.body.contains(e)||t!==cercaStato.testo)return;
     var r=dmCerca(t),h="";
-    if(r.brani.length){h+='<h2 class="cv-coll-t">Nel Cervello</h2>';
+    if(r.brani.length){h+='<h2 class="cv-coll-t">In Coscienza</h2>';
       r.brani.forEach(function(b,i){var via=dmVia(b.cap);
         h+='<button type="button" class="cv-sc dm-b" data-dm="'+i+'"><span class="cv-vt"><b>'+esc((b.riga||b.nodo)&&b.titolo?b.titolo:b.voce)+'</b><span>Apri ›</span></span>'+
           '<small class="dm-via">'+esc(b.nodo?"Integrator":b.riga?(via?via+" › ":"")+b.voce:(via||"Voce dell'indice"))+'</small>'+(b.nudo?'':'<q>'+dmSegna(b.testo,r.gruppi)+'</q>')+'</button><div class="dm-no-r"><button type="button" class="dm-no" data-no="'+i+'">Non c\'entra</button></div>';});}
-    else h+='<p class="nota">Nel Cervello non c\'è ancora un testo che risponde a questa domanda.</p>';
+    else h+='<p class="nota">In Coscienza non c\'è ancora un testo che risponde a questa domanda.</p>';
     h+='<div class="lc-coll dm-coll" hidden></div>';
     e.innerHTML=h;
     e.querySelectorAll("[data-no]").forEach(function(x){x.onclick=function(){var b=r.brani[+x.getAttribute("data-no")];if(!b)return;dmImpara(r.gruppi,b,-3);
       var c=e.querySelector('[data-dm="'+x.getAttribute("data-no")+'"]');if(c)c.remove();x.parentNode.remove();
-      if(!e.querySelector("[data-dm]")){var h2=e.querySelector(".cv-coll-t");if(h2)h2.outerHTML='<p class="nota">Nel Cervello non c\'è ancora un testo che risponde a questa domanda.</p>';}};});
+      if(!e.querySelector("[data-dm]")){var h2=e.querySelector(".cv-coll-t");if(h2)h2.outerHTML='<p class="nota">In Coscienza non c\'è ancora un testo che risponde a questa domanda.</p>';}};});
     e.querySelectorAll("[data-dm]").forEach(function(x){x.onclick=function(){var b=r.brani[+x.getAttribute("data-dm")];if(!b||!window.fmLibro)return;dmImpara(r.gruppi,b,1);
       if(b.nodo){window.fmIntegratorRiga=b.nodo;vai("integrator");return;}  /* Integrator si apre su quella riga */
       if(b.riga&&window.fmLibro.apriCarta)window.fmLibro.apriCarta(b.cap,b.riga);else window.fmLibro.apriVoce(b.cap);};});

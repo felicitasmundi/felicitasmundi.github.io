@@ -173,8 +173,8 @@ var PL_CSS='.pl-sez{margin-top:16px}.pl-cap{display:flex;flex-direction:column;g
 '.pl-riga{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:15px;padding:8px 0;border-bottom:1px solid var(--linea)}.pl-riga:last-child{border-bottom:0}.pl-riga small{display:block;font-size:13px;color:var(--tenue)}'+
 '.pl-tot{font-size:17px;font-weight:600;margin:8px 0 0;text-align:right}.pl-err{font-size:14px;color:#E07A5F;margin:4px 0 0}.pl-err:empty{display:none}';
 var PL_LIVELLI={non_ospiti:"Tutti tranne gli ospiti",ruolo:"Chi ha un ruolo",nucleo:"Solo il nucleo"};
-var PL_SEZ={tecnico:"Cervello tecnico",creativo:"Cervello creativo"};
-var PL_TIPI={cervello:"Metti nel Cervello",ruolo:"Ruolo proposto",karma:"Karma yoga",passo:"Passo di un obiettivo"};
+var PL_SEZ={tecnico:"Integrator tecnico",creativo:"Integrator creativo"};
+var PL_TIPI={cervello:"Metti in Integrator",ruolo:"Ruolo proposto",karma:"Karma yoga",passo:"Passo di un obiettivo"};
 var PL_DOVE={team:"nel team",persone:"in Aggiungi una persona",praticantato:"nel Praticantato",obiettivo:"nell'obiettivo"};
 var plancia={cap:[],team:[],aperto:null};
 function plChi(k){

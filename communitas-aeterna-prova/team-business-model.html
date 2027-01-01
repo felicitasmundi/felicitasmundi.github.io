@@ -98,10 +98,10 @@ db.auth.getSession().then(function(r){
       if(l.length)document.getElementById("chi").textContent=l.map(function(x){return x.nome;}).filter(Boolean).join(" · ");
     },function(){});
     return db.from("cervello_capitoli").select("id,titolo,ordine,aperto_il").eq("squadra_id",sid).order("ordine").order("aperto_il").then(function(c){
-      if(c.error){fuori("Non riesco a leggere il cervello del team.");return;}
+      if(c.error){fuori("Non riesco a leggere Integrator.");return;}
       CAP=c.data||[];
       var ids=CAP.map(function(x){return x.id;});
-      if(!ids.length){fuori("Il business model non è ancora nel cervello del team.");return;}
+      if(!ids.length){fuori("Il business model non è ancora in Integrator.");return;}
       return db.from("cervello_righe").select("id,capitolo_id,testo,scritta_il").in("capitolo_id",ids).order("scritta_il").then(function(rr){
         (rr.data||[]).forEach(function(x){(RIGHE[x.capitolo_id]=RIGHE[x.capitolo_id]||[]).push(x);});
         var rid=(rr.data||[]).map(function(x){return x.id;});
@@ -141,7 +141,7 @@ function disegna(){
   corpo.innerHTML=G.g.map(function(x,i){return carta(x,i);}).join('<div style="height:14px"></div>')+
     (G.arch.length?'<details class="archivio"><summary>La versione del 19 ottobre · '+G.arch.length+' capitoli, con i loro commenti</summary>'+
       G.arch.map(function(x,i){return carta(x,G.g.length+i);}).join("")+'</details>':'')+
-    '<p class="nota" style="margin-top:22px">Gli audio si lasciano dal <a href="strumento.html">Cervello del team</a>.</p>';
+    '<p class="nota" style="margin-top:22px">Gli audio si lasciano dal <a href="strumento.html">Integrator</a>.</p>';
   corpo.querySelectorAll("[data-n]").forEach(function(b){b.onclick=function(){apri(tutti[+b.getAttribute("data-n")]);};});
   if(aperto){var k=tutti.filter(function(x){return x.c.id===aperto;})[0];if(k)apri(k);}
 }

@@ -145,14 +145,14 @@ function prodottiDaConfermare(){
           '<p>'+esc(p.descrizione||"")+'</p><p class="m">'+esc(pdNomeCat(p.categoria))+' · margine a Felicitas '+esc(String(p.margine))+'%</p>'+
           '<p>'+esc(p.processo||"")+'</p>'+(p.nota?'<p class="pd-nota">'+esc(p.nota)+'</p>':'')+
           (p.conferma?'<label class="pd-sw">Nell\'Emporio<input type="checkbox" data-pd-e="'+i+'" checked></label>'+
-            '<label class="pd-sw">Nel Cervello, visibile a tutti<input type="checkbox" data-pd-c="'+i+'" checked></label>':'')+
+            '<label class="pd-sw">In Coscienza, visibile a tutti<input type="checkbox" data-pd-c="'+i+'" checked></label>':'')+
           '<div class="pd-due">'+(p.conferma?'<button type="button" class="tc-btn" data-pd-ok="'+i+'">Conferma</button>':'')+
           (p.risponde?'<button type="button" class="tc-btn sec" data-pd-no="'+i+'">Da correggere</button>':'')+
           (p.mio&&p.nota?'<button type="button" class="tc-btn sec" data-pd-mio="'+i+'">Correggi</button>':'')+'</div>'+
           '<div data-pd-box="'+i+'"></div><p class="tc-nota" data-pd-es="'+i+'" aria-live="polite"></p></div>';}).join("");
       box.querySelectorAll("[data-pd-ok]").forEach(function(b){b.onclick=function(){var i=b.getAttribute("data-pd-ok"),p=l[i],es=box.querySelector('[data-pd-es="'+i+'"]');
         var em=box.querySelector('[data-pd-e="'+i+'"]').checked,ce=box.querySelector('[data-pd-c="'+i+'"]').checked;
-        if(!em&&!ce){es.textContent="Scegli Emporio, Cervello o tutti e due.";return;}
+        if(!em&&!ce){es.textContent="Scegli Emporio, Coscienza o tutti e due.";return;}
         b.disabled=true;es.textContent=em?"Creo il pagamento su Stripe…":"Un momento…";
         var fine=function(t){b.disabled=false;if(t)es.textContent=t;else disegna();};
         var cerv=function(){return ce?db.rpc("fm_prodotto_conferma",{p_id:p.id,p_emporio:false,p_cervello:true}).then(function(x){if(x&&x.error)return errore(x.error);return x.data==="ok"?"":x.data;}):Promise.resolve("");};
@@ -315,7 +315,7 @@ function daApprovare(){
     ]).then(function(v){
       var tit={};v[0].forEach(function(x){tit[x.id]=x.titolo;});
       var nt={};(team.lista||[]).forEach(function(t){nt[t.team_id]=t.nome;});
-      box.innerHTML='<p class="tm-et">Da mettere nel Cervello</p><div class="tm-giro">'+l.map(function(p){
+      box.innerHTML='<p class="tm-et">Da mettere in Integrator</p><div class="tm-giro">'+l.map(function(p){
         var pronta=p.agente_stato==="pronta"&&Array.isArray(p.agente_card)&&p.agente_card.length,lavora=p.agente_stato==="da_fare"||p.agente_stato==="in_corso";
         var cap=pronta&&(p.agente_capitolo_id||p.agente_capitolo_nuovo)?(p.agente_capitolo_id?tit[p.agente_capitolo_id]:p.agente_capitolo_nuovo+" · capitolo nuovo"):(p.capitolo_id?tit[p.capitolo_id]:(p.capitolo_nuovo?p.capitolo_nuovo+" · capitolo nuovo":""));
         return '<div class="tm-prop"><span class="m">'+esc([nt[p.squadra_id],cap,nomi[p.autore_id]].filter(Boolean).join(" · "))+'</span>'+

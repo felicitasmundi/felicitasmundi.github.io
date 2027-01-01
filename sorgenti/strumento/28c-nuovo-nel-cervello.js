@@ -21,7 +21,7 @@ function g4Cervello(da,a,questo){
       var t=String(r.testo||"").trim(),tit=t.split("\n")[0].trim(),yt=(t.match(/https:\/\/\S+/g)||[]).filter(function(u){return ytId(u);})[0]||"";
       gr[c.id].card.push({tit:tit,yt:yt});});
     if(!ord.length){B.innerHTML="";B.hidden=true;return;}
-    B.innerHTML='<section class="gz-lastra g4-cerv" style="--el:'+GZ_EL.etere+'" aria-label="Nuovo nel Cervello"><p class="gz-occ"><i></i>Nuovo nel Cervello</p>'+
+    B.innerHTML='<section class="gz-lastra g4-cerv" style="--el:'+GZ_EL.etere+'" aria-label="Nuovo in Coscienza"><p class="gz-occ"><i></i>Nuovo in Coscienza</p>'+
       ord.map(function(k){var g=gr[k];
         return '<div class="g4-cerv-v"><button type="button" class="g4-cerv-t" data-cerv-voce="'+esc(g.id)+'">'+esc(g.titolo)+(g.nuova?' <span class="gz-tg">voce nuova</span>':'')+'</button>'+
           g.card.map(function(c){return '<p class="g4-cerv-c">'+esc(c.tit)+'</p>'+(c.yt?linkHTML(c.yt):'');}).join("")+'</div>';}).join("")+

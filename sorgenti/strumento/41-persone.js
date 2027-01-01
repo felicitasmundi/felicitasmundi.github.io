@@ -59,7 +59,7 @@ function peScheda(p){
     '<p class="et" style="margin-top:12px">Team</p>'+((p.team||[]).length?(p.team||[]).map(function(t){return '<div class="persona"><div><b>'+esc(t.nome)+'</b>'+(t.responsabile?'<small>responsabile</small>':'')+'</div><button class="mini" data-pe-tt="'+esc(t.squadra_id)+'">Togli</button></div>';}).join(""):'<p class="nota">In nessun team.</p>')+
     (fuori.length?'<label>Metti nel team<select id="pe-t">'+fuori.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.nome)+'</option>';}).join("")+'</select></label><div class="azioni"><button class="btn pieno" id="pe-metti">Metti nel team</button></div>':'')+
     (p.persona_id!==io.id?'<p class="et" style="margin-top:12px">Diretta</p><div class="persona" id="pe-dir"><div><b>Vai in diretta</b><small>Un momento…</small></div></div>':'')+
-    '<p class="et" style="margin-top:12px">Cosa vede</p><p class="nota">Chi ha un ruolo legge i capitoli del Cervello per chi ha un ruolo. I capitoli si scelgono in <button class="mini" data-vai="plancia">Chi vede cosa</button>.</p>'+
+    '<p class="et" style="margin-top:12px">Cosa vede</p><p class="nota">Chi ha un ruolo legge i capitoli di Integrator per chi ha un ruolo. I capitoli si scelgono in <button class="mini" data-vai="plancia">Chi vede cosa</button>.</p>'+
     '<div class="toast" id="pe-ok" hidden></div></div>';
 }
 function peLega(box,p){
@@ -87,7 +87,7 @@ function vPlancia(){
   if(!io.nucleo){vista="azione";vAzione();return;}
   c.innerHTML='<div class="abx ge-pag">'+geTesta("Chi vede cosa")+'</div><p class="nota">Chi vede cosa, cosa aspetta un sì, cosa costa. Solo per il nucleo.</p>'+
     '<div class="pl-sez"><p class="et">Persone</p><p><button class="btn pieno" data-vai="persone">Chi ha un ruolo o è in un team</button></p></div>'+
-    '<div class="pl-sez"><p class="et">Chi vede cosa · i capitoli del Cervello</p><div id="pl-cap" class="pl-cap"><p class="nota">Un momento…</p></div><div id="pl-nuovo"></div></div>'+
+    '<div class="pl-sez"><p class="et">Chi vede cosa · i capitoli di Integrator</p><div id="pl-cap" class="pl-cap"><p class="nota">Un momento…</p></div><div id="pl-nuovo"></div></div>'+
     '<div class="pl-sez"><p class="et">Approvazioni in attesa</p><div id="pl-app" class="card modulo"><p class="nota">Un momento…</p></div></div>'+
     '<div class="pl-sez"><p class="et">Costi</p><div id="pl-costi" class="card modulo"><p class="nota">Un momento…</p></div></div>';
   legaVai(c);geLega(c);
@@ -100,7 +100,7 @@ function vPlancia(){
 }
 function plCapitoli(){
   var box=$("#pl-cap");if(!box)return;
-  var l=plancia.cap,gr=[["tecnico","Cervello tecnico"],["creativo","Cervello creativo"],[null,"Senza sezione"]];
+  var l=plancia.cap,gr=[["tecnico","Integrator tecnico"],["creativo","Integrator creativo"],[null,"Senza sezione"]];
   if(!l.length){box.innerHTML='<p class="nota">Nessun capitolo, a parte quelli personali.</p>';return;}
   box.innerHTML=gr.map(function(g){var k=l.filter(function(x){return (x.sezione||null)===g[0];});if(!k.length)return "";
     return '<p class="et" style="margin-top:8px">'+g[1]+'</p>'+k.map(function(x){
