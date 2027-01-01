@@ -287,15 +287,15 @@ function vEmporio(){
 document.addEventListener("click",function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="emporio.html"]');if(!a||a.target==="_blank")return;ev.preventDefault();vai("emporio");});
 function vCoscienza(){
   var c=$("#corpo");
-  if(typeof libroCervello!=="function"||!db){c.innerHTML='<iframe class="cos-in" src="coscienza.html?in=app" title="Coscienza"></iframe>';return;}
-  /* 25/11 23:28, Gab: «dove è l motore di ricerca» → la casella Cerca in cima alla pagina che apre il tasto «Coscienza» */
+  if(typeof libroCervello!=="function"||!db){c.innerHTML='<iframe class="cos-in" src="coscienza.html?in=app" title="Akasha"></iframe>';return;}
+  /* 25/11 23:28, Gab: «dove è l motore di ricerca» → la casella Cerca in cima alla pagina che apre il tasto «Akasha» */
   /* 16/12/2026 · veste nuova del Cervello (anteprima approvata da Gab il 18/12): testa con Condividi, Cerca, indice sulle quattro parti */
   var CONDIVIDI_IC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>';
   c.innerHTML='<div class="cv-testa"><span class="cv-sopra"></span><button type="button" class="cv-cond" id="cv-cond">'+CONDIVIDI_IC+'Condividi</button></div>'+
-    '<h1 class="cv-h1">Coscienza</h1><div class="cv-cerca" style="max-width:680px;margin:0 auto;padding:0 16px">'+(typeof cercaHTML==="function"?cercaHTML():'')+'</div><div id="lc-box"></div>'+
+    akaTitolo()+'<div class="cv-cerca aka-cerca">'+(typeof cercaHTML==="function"?cercaHTML():'')+'</div><div id="lc-box" class="aka-box"></div><div class="aka-riga">'+akaTasto("")+'</div>'+
     (typeof cpCard==="function"?'<div style="width:100%;max-width:680px;box-sizing:border-box;margin:0 auto 24px;padding:0 16px;text-align:left">'+cpCard("cervello")+'</div>':'');
   if(typeof cpLega==="function")cpLega(c);
-  $("#cv-cond").onclick=function(){var u="https://app.felicitasmundi.com/pagine/coscienza.html",t="Coscienza · FelicitasMundi";
+  $("#cv-cond").onclick=function(){var u="https://app.felicitasmundi.com/pagine/coscienza.html",t="Akasha · FelicitasMundi";
     if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
     window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");};
   /* la mappa della Coscienza dentro Base filosofica: si apre dentro l'app, con «‹ Indice» per tornare */
@@ -318,7 +318,8 @@ function vCoscienza(){
           livello:r.livello,elemento:r.elemento,descrizione:r.descrizione,card:n[r.id]||0,ultima:null};}).filter(function(r){return r.profondita<3&&parteOsp(r);});
     },function(){return [];});}
   function righeCap(id){return db.from("cervello_righe").select("id,testo,scritta_il").eq("capitolo_id",id).order("scritta_il").then(function(q){
-    return ((q&&!q.error&&q.data)||[]).map(function(g){return {id:g.id,titolo:String(g.testo||"").trim().split("\n")[0],scritta_il:g.scritta_il};});});}
+    if(!q||q.error)throw q&&q.error||new Error("rete"); /* senza rete si dice che non si legge, non che la voce è vuota */
+    return (q.data||[]).map(function(g){return {id:g.id,titolo:String(g.testo||"").trim().split("\n")[0],scritta_il:g.scritta_il};});});}
   /* 11/12/2026 · Gab: «voglio poter mandare ai ragazzi la voce del pmo» → Condividi su ogni voce; il link apre il libro su quella voce
      e solo a chi può leggerla (l'indice dà a ognuno le sue voci); chi non è entrato passa dall'accesso e torna lì */
   /* 23/12/2026 · la pagina può disegnarsi due volte all'avvio (prima e dopo aver saputo chi è entrato): la voce chiesta dal link
@@ -330,7 +331,7 @@ function vCoscienza(){
   var voceSu=voce0,voceSali=0;
   window.fmLibro=libroCervello($("#lc-box"),{
     avviso:false,
-    forma:"parti",
+    forma:"tabella",fuori:function(v){return /^Manuale\b/.test(v.titolo||"");},
     voceIniziale:voce0,
     voceMancante:function(){
       if(!io.id){location.href="accesso.html?torna="+encodeURIComponent("strumento.html?voce="+voce0);return;}
@@ -339,10 +340,11 @@ function vCoscienza(){
       if(!voceSu||voceSali>=5){avviso();return;}
       voceSali++;db.from("cervello_capitoli").select("padre_id").eq("id",voceSu).limit(1).then(function(r){
         var p=r&&!r.error&&r.data&&r.data[0]&&r.data[0].padre_id;if(!p||!window.fmLibro){avviso();return;}voceSu=p;window.fmLibro.apriVoce(p);},avviso);},
-    condividi:function(v){var u=window.fmLinkVoce(v.id),t=v.titolo||"Coscienza";
+    condividi:function(v){var u=window.fmLinkVoce(v.id),t=v.titolo||"Akasha";
       if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
       window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");}, /* 25/11: l'avviso dell'autunno è superato (indice e ricerca sono online) */
-    indice:function(){return db.rpc("fm_cervello_indice").then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return indiceOspite();});},
+    indice:function(){return db.rpc("fm_cervello_indice").then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return indiceOspite();}).then(function(l){AKA.voci=l||[];setTimeout(akaRitorno,0);return l;});},
+    proponi:function(v){return akaTasto(v.id);},
     carte:function(id){return db.rpc("fm_capitolo_indice",{p_capitolo:id}).then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return righeCap(id);},function(){return righeCap(id);});},
     extra:function(sz){return /base filosofica/i.test(sz.sezione_nome||"")?'<div class="lc-mappa"><a class="lc-riga" data-mappa="1" href="coscienza.html?in=app" style="color:inherit;text-decoration:none"><span class="lc-tit">La mappa della Coscienza</span><span class="lc-punti"></span><span class="lc-freccia">›</span></a></div>':"";},
     collegamenti:function(v){var t=String(v.titolo||"").toLowerCase();return (window.FM_INDICE_LINK||[]).filter(function(k){return k.voce&&t.indexOf(k.voce)>=0&&(!k.guida||io.nucleo||(io.ruoli||[]).length);});},
