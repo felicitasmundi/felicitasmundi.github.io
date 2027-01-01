@@ -395,7 +395,7 @@ var GRUPPI = `<style>
           individualizzata di un&rsquo;anima suprema.</span>
         <span class="nota">L&rsquo;educazione è culturale, un approccio in grado di
           accompagnare verso la comprensione dell&rsquo;ordine universale, nel proposito
-          di partecipare al Piano, cioè nutrire l&rsquo;esistenza da cui
+          di partecipare al Piano, cioè nutrire l&rsquo;Esistenza da cui
           emaniamo.</span>
         <span class="fa">In questo spazio si conosceranno le lezioni a cui si può
           partecipare anche in maniera itinerante, trasformando le proprie attitudini in
