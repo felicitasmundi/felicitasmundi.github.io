@@ -128,7 +128,7 @@ function argLegato(n){var L=ARG.leg[n.capitolo_id]||{},su=n.padre_id&&INT.nodi[n
     gr("Prodotti",(L.pro||[]).map(function(o){return '<span class="ar-ll"><span class="ar-lk ar-f">'+esc(o.nome)+'</span>'+togli("prodotto",o)+'</span>';}).join(""))+
     gr("Puntate",(L.pun||[]).map(function(o){return '<span class="ar-ll"><span class="ar-lk ar-f">'+esc(o.link_titolo||"Puntata")+'</span>'+togli("diretta",o)+'</span>';}).join(""));
   return '<div class="ar-leg" id="arg-leg"><p class="ar-et">Legato a</p>'+h+(L.ok?'':'<p class="nota">Un momento…</p>')+
-    '<div class="tp-az"><a class="ar-lk" href="strumento.html?voce='+encodeURIComponent(n.capitolo_id)+'">Come si legge in Coscienza ›</a>'+
+    '<div class="tp-az"><a class="ar-lk" href="strumento.html?voce='+encodeURIComponent(n.capitolo_id)+'">Come si legge in Akasha ›</a>'+
     (puo&&L.ok?'<button type="button" class="tp-b sec" id="arg-lega" aria-expanded="'+(ARG.lega===n.id)+'">+ Lega</button>':'')+'</div>'+
     (puo&&ARG.lega===n.id?'<div class="ar-mod" id="arg-lega-qui"><div class="tp-chips">'+[["articolo","Articolo"],["prodotto","Prodotto"],["diretta","Puntata"]].map(function(k){
         return '<button type="button" class="tp-chip'+(ARG.legaTipo===k[0]?' on':'')+'" data-arg-lt="'+k[0]+'" aria-pressed="'+(ARG.legaTipo===k[0])+'">'+k[1]+'</button>';}).join("")+'</div>'+

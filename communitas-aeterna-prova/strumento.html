@@ -1974,14 +1974,14 @@ function prodottiDaConfermare(){
           '<p>'+esc(p.descrizione||"")+'</p><p class="m">'+esc(pdNomeCat(p.categoria))+' · margine a Felicitas '+esc(String(p.margine))+'%</p>'+
           '<p>'+esc(p.processo||"")+'</p>'+(p.nota?'<p class="pd-nota">'+esc(p.nota)+'</p>':'')+
           (p.conferma?'<label class="pd-sw">Nell\'Emporio<input type="checkbox" data-pd-e="'+i+'" checked></label>'+
-            '<label class="pd-sw">In Coscienza, visibile a tutti<input type="checkbox" data-pd-c="'+i+'" checked></label>':'')+
+            '<label class="pd-sw">In Akasha, visibile a tutti<input type="checkbox" data-pd-c="'+i+'" checked></label>':'')+
           '<div class="pd-due">'+(p.conferma?'<button type="button" class="tc-btn" data-pd-ok="'+i+'">Conferma</button>':'')+
           (p.risponde?'<button type="button" class="tc-btn sec" data-pd-no="'+i+'">Da correggere</button>':'')+
           (p.mio&&p.nota?'<button type="button" class="tc-btn sec" data-pd-mio="'+i+'">Correggi</button>':'')+'</div>'+
           '<div data-pd-box="'+i+'"></div><p class="tc-nota" data-pd-es="'+i+'" aria-live="polite"></p></div>';}).join("");
       box.querySelectorAll("[data-pd-ok]").forEach(function(b){b.onclick=function(){var i=b.getAttribute("data-pd-ok"),p=l[i],es=box.querySelector('[data-pd-es="'+i+'"]');
         var em=box.querySelector('[data-pd-e="'+i+'"]').checked,ce=box.querySelector('[data-pd-c="'+i+'"]').checked;
-        if(!em&&!ce){es.textContent="Scegli Emporio, Coscienza o tutti e due.";return;}
+        if(!em&&!ce){es.textContent="Scegli Emporio, Akasha o tutti e due.";return;}
         b.disabled=true;es.textContent=em?"Creo il pagamento su Stripe…":"Un momento…";
         var fine=function(t){b.disabled=false;if(t)es.textContent=t;else disegna();};
         var cerv=function(){return ce?db.rpc("fm_prodotto_conferma",{p_id:p.id,p_emporio:false,p_cervello:true}).then(function(x){if(x&&x.error)return errore(x.error);return x.data==="ok"?"":x.data;}):Promise.resolve("");};
@@ -2374,7 +2374,7 @@ function tpDentro(p){
     '<label>Spedizione €<input type="text" id="tp-sped" inputmode="decimal" placeholder="0,00" value="'+(p.spedizione==null?"":esc(String(p.spedizione).replace(".",",")))+'"></label>'+
     '<label>Costo €<input type="text" id="tp-costo" inputmode="decimal" placeholder="0,00" value="'+(p.costo==null?"":esc(String(p.costo).replace(".",",")))+'"></label>'+
     '<button type="button" class="tp-b" id="tp-salva">Salva</button></div>';
-  if(TP.cosa==="ok")h+='<div class="tp-conf"><label class="tp-sw">Nell\'Emporio<input type="checkbox" id="tp-em" checked></label><label class="tp-sw">In Coscienza, visibile a tutti<input type="checkbox" id="tp-ce" checked></label>'+
+  if(TP.cosa==="ok")h+='<div class="tp-conf"><label class="tp-sw">Nell\'Emporio<input type="checkbox" id="tp-em" checked></label><label class="tp-sw">In Akasha, visibile a tutti<input type="checkbox" id="tp-ce" checked></label>'+
     '<button type="button" class="tp-b" id="tp-ok">Conferma</button></div>';
   if(TP.cosa==="no")h+='<div class="tp-conf"><textarea id="tp-nota" maxlength="1000" aria-label="Cosa va corretto"></textarea><button type="button" class="tp-b" id="tp-invia">Invia</button></div>';
   return h+'<p class="tp-es" id="tp-es" aria-live="polite"></p>';
@@ -2393,7 +2393,7 @@ function tpLega(b,p){
       TP.cosa=null;tpCarica();},function(){s.disabled=false;es("Riprova tra poco.");});};
   var o=$("#tp-ok");if(o)o.onclick=function(){
     var em=$("#tp-em").checked,ce=$("#tp-ce").checked;
-    if(!em&&!ce){es("Scegli Emporio, Coscienza o tutti e due.");return;}
+    if(!em&&!ce){es("Scegli Emporio, Akasha o tutti e due.");return;}
     o.disabled=true;es(em?"Creo il pagamento su Stripe…":"Un momento…");
     var fine=function(t){o.disabled=false;if(t)es(t);else{TP.cosa=null;tpCarica();contaProposte();}};
     var cerv=function(){return ce?db.rpc("fm_prodotto_conferma",{p_id:p.id,p_emporio:false,p_cervello:true}).then(function(x){if(x&&x.error)return errore(x.error);return x.data==="ok"?"":x.data;}):Promise.resolve("");};
@@ -3877,7 +3877,7 @@ var EP_RISERVA={
  educazione:[[1,"Leggi","I 15 Ponti per l'autosufficienza e le loro nozioni","ospite"],[2,"Partecipa","Workshop di coscienza e tecnologia e formazioni","ospite"],[3,"Chiedi","Aiuto sui Ponti del tuo vicinato","ospite"],[4,"Offri","Proponi una formazione","ospite"],[5,"Opera","Lo specchio dei Ponti del vicinato · le richieste, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","I Ponti di tutti i vicinati, in numeri","nucleo","solo nucleo"]],
  alimentazione:[[1,"Leggi","I Vicinati del Cibo e i prodotti dell'Emporio","ospite"],[2,"Partecipa","Ordina e componi il paniere","ospite"],[3,"Attiva","Un punto di ritiro o un vicinato","ospite"],[4,"Offri","Proponi un prodotto","karma_yoga","serve il Karma Yoga"],[5,"Opera","I prodotti del team dei vicinati, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Da confermare: prodotti nuovi, in Abitare","nucleo","solo nucleo"]],
  salute:[[1,"Leggi","Cos'è l'Assistenza comunitaria integrata","ospite"],[2,"Chiedi","Ascolto e assistenza terapeutica","ospite"],[3,"Partecipa","Trattamenti e rimedi naturali","ospite"],[4,"Offri","Proponi trattamenti o rimedi","ospite"],[5,"Opera","Le richieste del tuo vicinato, primo e secondo livello, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Esiti in numeri, mai nomi","nucleo","solo nucleo"]],
- conoscenza:[[1,"Leggi","Coscienza, versione «per tutti», e il Lunario","ospite"],[2,"Cerca","La ricerca per parole in Coscienza","ospite"],[3,"Salva","Il tuo spazio privato in Coscienza","ospite"],[4,"Offri","Proponi una ricerca","ospite"],[5,"Opera","La versione «per chi opera» e le voci del tuo team da modificare, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Voci da confermare, in Abitare","nucleo","solo nucleo"]],
+ conoscenza:[[1,"Leggi","Akasha, versione «per tutti», e il Lunario","ospite"],[2,"Cerca","La ricerca per parole in Akasha","ospite"],[3,"Salva","Il tuo spazio privato in Akasha","ospite"],[4,"Offri","Proponi una ricerca","ospite"],[5,"Opera","La versione «per chi opera» e le voci del tuo team da modificare, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Voci da confermare, in Abitare","nucleo","solo nucleo"]],
  edizione:[[1,"Leggi","Stampa e libri · le puntate radio registrate","ospite"],[2,"Partecipa","Ordina una stampa col kit","ospite"],[3,"Ascolta","Le dirette in onda","ospite"],[4,"Offri","Proponi puntate radio","ospite"],[5,"Opera","Vai in diretta dal tuo team, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Edizione e programmazione","nucleo","solo nucleo"]]};
 /* dove porta ogni riga: v = vista dell'app · h = pagina · m = richiesta d'assistenza con la voce · niente = richiesta d'assistenza col tema scritto */
 var EP_VA={
@@ -5204,7 +5204,7 @@ function visGio(o){return o.tipo==="articolo"||o.tipo==="diretta";}
 function visTeam(o){return !!o.squadra_id&&visGio(o)&&(team.lista||[]).some(function(t){return t.team_id===o.squadra_id;});}
 function visPuo(o){return !!io.id&&(o.persona_id===io.id||(io.nucleo&&visGio(o))||visTeam(o));}
 function visCanc(o){return visPuo(o)&&visGio(o)?'<button type="button" class="mini" data-canc="'+esc(o.id)+'" style="margin-top:8px">Cancella</button>':'';}
-function apriCerv(o){return io.id&&o.da_riga&&o.capitolo_id&&o.tipo==="articolo"?'<a class="g4-cerv" href="strumento.html?v=cervello&cap='+encodeURIComponent(o.capitolo_id)+'">Apri in Coscienza ›</a>':'';}
+function apriCerv(o){return io.id&&o.da_riga&&o.capitolo_id&&o.tipo==="articolo"?'<a class="g4-cerv" href="strumento.html?v=cervello&cap='+encodeURIComponent(o.capitolo_id)+'">Apri in Akasha ›</a>':'';}
 function visHTML(o){
   if(!visPuo(o))return o.visibilita&&o.visibilita!=="pubblico"?'<span class="etv">'+esc(VIS[o.visibilita]||o.visibilita)+'</span>':"";
   return '<span class="vis" style="margin-top:4px">'+["solo_me","vicinato","pubblico"].map(function(v){return '<button data-vis="'+esc(o.id)+'|'+v+'|'+esc(o.tipo||"")+'" aria-pressed="'+(o.visibilita===v)+'">'+VIS[v]+'</button>';}).join("")+'</span>'+visCanc(o);
@@ -5276,7 +5276,7 @@ function g4Cervello(da,a,questo){
       var t=String(r.testo||"").trim(),tit=t.split("\n")[0].trim(),yt=(t.match(/https:\/\/\S+/g)||[]).filter(function(u){return ytId(u);})[0]||"";
       gr[c.id].card.push({tit:tit,yt:yt});});
     if(!ord.length){B.innerHTML="";B.hidden=true;return;}
-    B.innerHTML='<section class="gz-lastra g4-cerv" style="--el:'+GZ_EL.etere+'" aria-label="Nuovo in Coscienza"><p class="gz-occ"><i></i>Nuovo in Coscienza</p>'+
+    B.innerHTML='<section class="gz-lastra g4-cerv" style="--el:'+GZ_EL.etere+'" aria-label="Nuovo in Akasha"><p class="gz-occ"><i></i>Nuovo in Akasha</p>'+
       ord.map(function(k){var g=gr[k];
         return '<div class="g4-cerv-v"><button type="button" class="g4-cerv-t" data-cerv-voce="'+esc(g.id)+'">'+esc(g.titolo)+(g.nuova?' <span class="gz-tg">voce nuova</span>':'')+'</button>'+
           g.card.map(function(c){return '<p class="g4-cerv-c">'+esc(c.tit)+'</p>'+(c.yt?linkHTML(c.yt):'');}).join("")+'</div>';}).join("")+
@@ -6211,8 +6211,8 @@ function verLega(box,k,daTeam){
 function leggiCapLivello(k,daTeam){
   var c=$("#corpo");window.scrollTo(0,0);
   var lk=new URL("strumento.html?v=cervello&cap="+encodeURIComponent(k.id),location.href).href;
-  c.innerHTML='<div style="margin-bottom:4px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="ce-indietro">'+(daTeam?'← Torna al team':'← Torna a Coscienza')+'</button><button class="btn pieno" id="cl-invia">Invia</button></div><p class="nota" id="cl-fatto" hidden>Link copiato.</p>'+
-    '<p class="et">Coscienza</p><h1 style="font-family:var(--display);font-weight:400;font-size:28px;letter-spacing:.05em;margin:4px 2px 12px">'+esc(k.titolo)+'</h1>'+
+  c.innerHTML='<div style="margin-bottom:4px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="ce-indietro">'+(daTeam?'← Torna al team':'← Torna ad Akasha')+'</button><button class="btn pieno" id="cl-invia">Invia</button></div><p class="nota" id="cl-fatto" hidden>Link copiato.</p>'+
+    '<p class="et">Akasha</p><h1 style="font-family:var(--display);font-weight:400;font-size:28px;letter-spacing:.05em;margin:4px 2px 12px">'+esc(k.titolo)+'</h1>'+
     '<div id="cl-righe" style="display:flex;flex-direction:column;gap:12px"><p class="nota">Un momento…</p></div>';
   $("#ce-indietro").onclick=function(){vai(daTeam?"team":(window.fmCapDa||"cervello"));};
   /* 1 nov, Gab: il link da mandare a chi è nel team; lo apre solo chi può leggere il capitolo */
@@ -6257,7 +6257,7 @@ function cercaCategorie(){if(cercaCat)return Promise.resolve(cercaCat);if(!db)re
     return cercaCat;});}
 function cercaHTML(){
   function ico(v){var b=document.querySelector('nav [data-v="'+v+'"] .ic');return b?b.innerHTML:"";}
-  return '<div class="ce-cerca"><form id="cc-f" role="search"><label for="cc-q" class="cc-lab">Cerca in Coscienza</label>'+
+  return '<div class="ce-cerca"><form id="cc-f" role="search"><label for="cc-q" class="cc-lab">Cerca in Akasha</label>'+
     '<div class="cc-riga"><input type="search" id="cc-q" placeholder="Una parola o una domanda" autocomplete="off" value="'+esc(cercaStato.testo)+'"><button class="btn pieno" type="submit">Cerca</button></div></form>'+
     /* 28/11 12:19, Gab: «non so se ha senso mettere sia i 5 elementi e le categorie di ricerca / mi crea confusione» → restano solo le categorie */
     '<div class="cc-filtri" id="cc-el" hidden>'+CERCA_EL.map(function(e){var n=(ELEMENTI.filter(function(x){return x[0]===e[0];})[0]||[e[0],e[0]])[1];
@@ -6456,16 +6456,16 @@ function domandaVai(e,t){
   dmCarica().then(function(){
     if(!document.body.contains(e)||t!==cercaStato.testo)return;
     var r=dmCerca(t),h="";
-    if(r.brani.length){h+='<h2 class="cv-coll-t">In Coscienza</h2>';
+    if(r.brani.length){h+='<h2 class="cv-coll-t">In Akasha</h2>';
       r.brani.forEach(function(b,i){var via=dmVia(b.cap);
         h+='<button type="button" class="cv-sc dm-b" data-dm="'+i+'"><span class="cv-vt"><b>'+esc((b.riga||b.nodo)&&b.titolo?b.titolo:b.voce)+'</b><span>Apri ›</span></span>'+
           '<small class="dm-via">'+esc(b.nodo?"Integrator":b.riga?(via?via+" › ":"")+b.voce:(via||"Voce dell'indice"))+'</small>'+(b.nudo?'':'<q>'+dmSegna(b.testo,r.gruppi)+'</q>')+'</button><div class="dm-no-r"><button type="button" class="dm-no" data-no="'+i+'">Non c\'entra</button></div>';});}
-    else h+='<p class="nota">In Coscienza non c\'è ancora un testo che risponde a questa domanda.</p>';
+    else h+='<p class="nota">In Akasha non c\'è ancora un testo che risponde a questa domanda.</p>';
     h+='<div class="lc-coll dm-coll" hidden></div>';
     e.innerHTML=h;
     e.querySelectorAll("[data-no]").forEach(function(x){x.onclick=function(){var b=r.brani[+x.getAttribute("data-no")];if(!b)return;dmImpara(r.gruppi,b,-3);
       var c=e.querySelector('[data-dm="'+x.getAttribute("data-no")+'"]');if(c)c.remove();x.parentNode.remove();
-      if(!e.querySelector("[data-dm]")){var h2=e.querySelector(".cv-coll-t");if(h2)h2.outerHTML='<p class="nota">In Coscienza non c\'è ancora un testo che risponde a questa domanda.</p>';}};});
+      if(!e.querySelector("[data-dm]")){var h2=e.querySelector(".cv-coll-t");if(h2)h2.outerHTML='<p class="nota">In Akasha non c\'è ancora un testo che risponde a questa domanda.</p>';}};});
     e.querySelectorAll("[data-dm]").forEach(function(x){x.onclick=function(){var b=r.brani[+x.getAttribute("data-dm")];if(!b||!window.fmLibro)return;dmImpara(r.gruppi,b,1);
       if(b.nodo){window.fmIntegratorRiga=b.nodo;vai("integrator");return;}  /* Integrator si apre su quella riga */
       if(b.riga&&window.fmLibro.apriCarta)window.fmLibro.apriCarta(b.cap,b.riga);else window.fmLibro.apriVoce(b.cap);};});
@@ -6953,7 +6953,7 @@ function vMegafono(){
   var passi=pbPassi();if(M.passo>passi.length)M.passo=passi.length;if(M.passo<1)M.passo=1;
   var qui=passi[M.passo-1],tot=passi.length;
   var tit=M.tipo==="karma_yoga"?"Dono · scambio":"Nuovo articolo";
-  var nomi={foto:["Copertina","La foto"],parole:["Parole","Titolo e testo"],cervello:["Coscienza","Dove si ritrova"],chi:["Chi lo legge","Per chi è"],anteprima:["Anteprima","Così esce"],dono:["Cosa offri","Foto e descrizione"]};
+  var nomi={foto:["Copertina","La foto"],parole:["Parole","Titolo e testo"],cervello:["Akasha","Dove si ritrova"],chi:["Chi lo legge","Per chi è"],anteprima:["Anteprima","Così esce"],dono:["Cosa offri","Foto e descrizione"]};
   var h='<div class="abx pb">'+pbTesta("Lunario",tit,'<button type="button" class="pb-chiudi" id="pb-chiudi">Chiudi</button>')+
     '<div class="pb-passi" aria-hidden="true">'+passi.map(function(x,i){return '<i'+(i<M.passo?' class="f"':'')+'></i>';}).join("")+'</div>'+
     '<p class="pb-quale">'+M.passo+' di '+tot+' · '+esc(nomi[qui][0])+'</p><h2 class="pb-dom">'+esc(nomi[qui][1])+'</h2>'+
@@ -8247,7 +8247,7 @@ function intDove(n){var cid=n.capitolo_id;INT.dove=INT.dove||{};
   var art=INT.dove[cid]||[],pag=intDovePag(n);
   var liv=intVisLiv(n),priv=liv==="ruolo"||liv==="nucleo";
   return (priv?'<span class="io-dove-t io-dove-p">'+intIc("lucchetto")+'Privata</span>':'')+'<span class="io-dove-t">Si legge in</span>'+
-    '<a class="io-dove-b" href="strumento.html?voce='+encodeURIComponent(cid)+'">Coscienza ›</a>'+
+    '<a class="io-dove-b" href="strumento.html?voce='+encodeURIComponent(cid)+'">Akasha ›</a>'+
     pag.map(function(k){return '<button type="button" class="io-dove-b" data-dove-pag="'+esc(k.url)+'" data-dove-tit="'+esc(k.titolo)+'">'+esc(k.titolo)+' ›</button>';}).join("")+
     art.map(function(o){return '<a class="io-dove-b io-dove-g" href="strumento.html?v=giornale&amp;articolo='+encodeURIComponent(o.id)+'">Lunario · '+esc(o.titolo||"articolo")+' ›</a>';}).join("");}
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-dove-pag]");if(!b)return;
@@ -9645,7 +9645,7 @@ function argLegato(n){var L=ARG.leg[n.capitolo_id]||{},su=n.padre_id&&INT.nodi[n
     gr("Prodotti",(L.pro||[]).map(function(o){return '<span class="ar-ll"><span class="ar-lk ar-f">'+esc(o.nome)+'</span>'+togli("prodotto",o)+'</span>';}).join(""))+
     gr("Puntate",(L.pun||[]).map(function(o){return '<span class="ar-ll"><span class="ar-lk ar-f">'+esc(o.link_titolo||"Puntata")+'</span>'+togli("diretta",o)+'</span>';}).join(""));
   return '<div class="ar-leg" id="arg-leg"><p class="ar-et">Legato a</p>'+h+(L.ok?'':'<p class="nota">Un momento…</p>')+
-    '<div class="tp-az"><a class="ar-lk" href="strumento.html?voce='+encodeURIComponent(n.capitolo_id)+'">Come si legge in Coscienza ›</a>'+
+    '<div class="tp-az"><a class="ar-lk" href="strumento.html?voce='+encodeURIComponent(n.capitolo_id)+'">Come si legge in Akasha ›</a>'+
     (puo&&L.ok?'<button type="button" class="tp-b sec" id="arg-lega" aria-expanded="'+(ARG.lega===n.id)+'">+ Lega</button>':'')+'</div>'+
     (puo&&ARG.lega===n.id?'<div class="ar-mod" id="arg-lega-qui"><div class="tp-chips">'+[["articolo","Articolo"],["prodotto","Prodotto"],["diretta","Puntata"]].map(function(k){
         return '<button type="button" class="tp-chip'+(ARG.legaTipo===k[0]?' on':'')+'" data-arg-lt="'+k[0]+'" aria-pressed="'+(ARG.legaTipo===k[0])+'">'+k[1]+'</button>';}).join("")+'</div>'+

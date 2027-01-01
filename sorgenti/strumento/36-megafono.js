@@ -46,7 +46,7 @@ function vMegafono(){
   var passi=pbPassi();if(M.passo>passi.length)M.passo=passi.length;if(M.passo<1)M.passo=1;
   var qui=passi[M.passo-1],tot=passi.length;
   var tit=M.tipo==="karma_yoga"?"Dono · scambio":"Nuovo articolo";
-  var nomi={foto:["Copertina","La foto"],parole:["Parole","Titolo e testo"],cervello:["Coscienza","Dove si ritrova"],chi:["Chi lo legge","Per chi è"],anteprima:["Anteprima","Così esce"],dono:["Cosa offri","Foto e descrizione"]};
+  var nomi={foto:["Copertina","La foto"],parole:["Parole","Titolo e testo"],cervello:["Akasha","Dove si ritrova"],chi:["Chi lo legge","Per chi è"],anteprima:["Anteprima","Così esce"],dono:["Cosa offri","Foto e descrizione"]};
   var h='<div class="abx pb">'+pbTesta("Lunario",tit,'<button type="button" class="pb-chiudi" id="pb-chiudi">Chiudi</button>')+
     '<div class="pb-passi" aria-hidden="true">'+passi.map(function(x,i){return '<i'+(i<M.passo?' class="f"':'')+'></i>';}).join("")+'</div>'+
     '<p class="pb-quale">'+M.passo+' di '+tot+' · '+esc(nomi[qui][0])+'</p><h2 class="pb-dom">'+esc(nomi[qui][1])+'</h2>'+

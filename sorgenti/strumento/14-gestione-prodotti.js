@@ -145,14 +145,14 @@ function prodottiDaConfermare(){
           '<p>'+esc(p.descrizione||"")+'</p><p class="m">'+esc(pdNomeCat(p.categoria))+' · margine a Felicitas '+esc(String(p.margine))+'%</p>'+
           '<p>'+esc(p.processo||"")+'</p>'+(p.nota?'<p class="pd-nota">'+esc(p.nota)+'</p>':'')+
           (p.conferma?'<label class="pd-sw">Nell\'Emporio<input type="checkbox" data-pd-e="'+i+'" checked></label>'+
-            '<label class="pd-sw">In Coscienza, visibile a tutti<input type="checkbox" data-pd-c="'+i+'" checked></label>':'')+
+            '<label class="pd-sw">In Akasha, visibile a tutti<input type="checkbox" data-pd-c="'+i+'" checked></label>':'')+
           '<div class="pd-due">'+(p.conferma?'<button type="button" class="tc-btn" data-pd-ok="'+i+'">Conferma</button>':'')+
           (p.risponde?'<button type="button" class="tc-btn sec" data-pd-no="'+i+'">Da correggere</button>':'')+
           (p.mio&&p.nota?'<button type="button" class="tc-btn sec" data-pd-mio="'+i+'">Correggi</button>':'')+'</div>'+
           '<div data-pd-box="'+i+'"></div><p class="tc-nota" data-pd-es="'+i+'" aria-live="polite"></p></div>';}).join("");
       box.querySelectorAll("[data-pd-ok]").forEach(function(b){b.onclick=function(){var i=b.getAttribute("data-pd-ok"),p=l[i],es=box.querySelector('[data-pd-es="'+i+'"]');
         var em=box.querySelector('[data-pd-e="'+i+'"]').checked,ce=box.querySelector('[data-pd-c="'+i+'"]').checked;
-        if(!em&&!ce){es.textContent="Scegli Emporio, Coscienza o tutti e due.";return;}
+        if(!em&&!ce){es.textContent="Scegli Emporio, Akasha o tutti e due.";return;}
         b.disabled=true;es.textContent=em?"Creo il pagamento su Stripe…":"Un momento…";
         var fine=function(t){b.disabled=false;if(t)es.textContent=t;else disegna();};
         var cerv=function(){return ce?db.rpc("fm_prodotto_conferma",{p_id:p.id,p_emporio:false,p_cervello:true}).then(function(x){if(x&&x.error)return errore(x.error);return x.data==="ok"?"":x.data;}):Promise.resolve("");};
