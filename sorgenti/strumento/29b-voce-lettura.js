@@ -98,7 +98,7 @@ function vlApri(d,ctx){
       (chiusa?'<p class="vl-chiusa">Non ancora aperta a tutti</p>':"")+
       (d.apertura?'<p class="vl-lead">'+vlRiga(d.apertura)+"</p>":"")+
       (d.citazione?'<blockquote class="vl-cit"><p>'+vlRiga(d.citazione)+"</p>"+(d.citazione_da?"<cite>"+vlRiga(d.citazione_da)+"</cite>":"")+"</blockquote>":"")+
-      h+'<div id="vl-coll" hidden></div></article></div>'+
+      h+(typeof akaTasto==="function"?'<div class="aka-riga">'+akaTasto(d.id)+'</div>':"")+'<div id="vl-coll" hidden></div></article></div>'+
     '<div id="vl-luce" hidden><span class="vl-n"></span><button type="button" class="vl-tb vl-x" aria-label="Chiudi">×</button><button type="button" class="vl-fr vl-s" aria-label="Foto prima">‹</button><img alt=""><div class="vl-d"></div><button type="button" class="vl-fr vl-d2" aria-label="Foto dopo">›</button></div>';
   v.style.setProperty("--vl-fs",VL_FS[VL.fi]+"px");
   var pag=$("#vl-pag"),T=$("#vl-testo");

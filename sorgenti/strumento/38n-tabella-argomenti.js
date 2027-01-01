@@ -183,6 +183,7 @@ function argDentro(n){
     if(ARG.cosa==="card-"+x.id)return '<article class="qui">'+t+argModulo("card-"+x.id,"Il testo: la prima riga è il titolo",r?r.testo:"","Salva")+'</article>';
     return '<article class="qui">'+t+pr.map(function(p){return '<p>'+intTestoP(p)+'</p>';}).join("")+intMediaHTML(ml)+
       (r?'<p class="ar-q">cambiato il '+esc(new Date(r.modificata_il).toLocaleDateString("it-IT"))+'</p>':'')+
+      (scrive&&x.stato==="proposta"?'<p class="ar-desc">'+(v.livello==="ospiti"?"Confermando, il testo si legge anche da ospite.":"Confermando, il testo entra nella voce.")+'</p><div class="tp-az"><button type="button" class="tp-b" data-arg-conf="'+x.id+'">Conferma</button><button type="button" class="tp-b sec" data-arg-nonora="'+x.id+'">Non ora</button></div>':'')+
       (scrive?'<div class="tp-az">'+(x.riga_id?'<button type="button" class="tp-b sec" data-arg-mod="'+x.id+'">Modifica il testo</button>':'')+
         '<button type="button" class="tp-b sec" data-arg-scatta="'+x.id+'">Scatta una foto</button><button type="button" class="tp-b sec" data-arg-file="'+x.id+'">Foto e file</button>'+
         (x.riga_id?'<button type="button" class="tp-b sec" data-arg-ver="'+x.id+'">Versioni</button>':'')+'</div>'+
@@ -206,6 +207,11 @@ function argLega(n){
   ["scatta","file"].forEach(function(q){b.querySelectorAll("[data-arg-"+q+"]").forEach(function(x){x.onclick=function(){var id=x.getAttribute("data-arg-"+q);intMetti(INT.nodi[id],x,q==="scatta",function(){argDopo(n.id,id);});};});});
   b.querySelectorAll("[data-arg-togli]").forEach(function(x){x.onclick=function(){var k=x.getAttribute("data-arg-togli").split("|");intTogliUno(k[0],x,function(){argDopo(n.id,k[1]);});};});
   b.querySelectorAll("[data-arg-ver]").forEach(function(x){x.onclick=function(){intVersioni(INT.nodi[x.getAttribute("data-arg-ver")]);};});
+  /* 1/1/2027 · la proposta si conferma anche dalla tabella: prima il tasto c'era solo in «Indice a righe» (SQL 495) */
+  [["conf","fm_integrator_conferma"],["nonora","fm_integrator_cestino"]].forEach(function(q){b.querySelectorAll("[data-arg-"+q[0]+"]").forEach(function(x){x.onclick=function(){
+    if(q[0]==="nonora"&&!confirm("Il testo va nel cestino di Integrator, da dove si rimette. Chi l'ha scritto riceve l'avviso."))return;
+    x.disabled=true;argEs("Un momento…");db.rpc(q[1],{p_nodo:x.getAttribute("data-arg-"+q[0])}).then(function(r){if(r&&r.error)throw r.error;if(r.data!=="ok")throw {message:r.data};argDopo(n.id,"ultimo");}).then(null,
+      function(e){x.disabled=false;argEs(errore(e));});};});});
   var ta=$("#arg-ta"),mo=b.querySelector("[data-arg-modulo]"),k=mo&&mo.getAttribute("data-arg-modulo");
   if(ta&&k){ta.oninput=function(){tbBozza(k,ta.value);};
     $("#arg-annulla").onclick=function(){if(tbBozza(k)&&!confirm("La bozza si cancella."))return;tbBozza(k,null);ARG.cosa=null;argTab();};

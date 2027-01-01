@@ -121,7 +121,7 @@ window.libroCervello=function(box,fonte){
   function riempi(id,dentro){
     var v=righe.filter(function(r){return r.id===id;})[0]||{},sub=figli[id]||[];
     /* 11/12/2026 · Gab: «è obbligatorio il tasto condividi in alto, in ogni pagina e articolo» → Condividi in cima a ogni voce aperta */
-    dentro.innerHTML='<div class="lc-cond-r">'+(fonte.condividi?'<button type="button" class="lc-cond"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>Condividi</button>':'')+'</div>'+(v.descrizione?'<p class="lc-desc">'+esc(v.descrizione)+'</p>':'')+collH(v)+sub.map(voceH).join("")+'<div class="lc-carte"><p class="lc-vuoto">Un momento…</p></div>'+(fonte.collegate?'<div class="lc-coll" hidden></div>':'');
+    dentro.innerHTML='<div class="lc-cond-r">'+(fonte.condividi?'<button type="button" class="lc-cond"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>Condividi</button>':'')+(fonte.proponi?fonte.proponi(v):'')+'</div>'+(v.descrizione?'<p class="lc-desc">'+esc(v.descrizione)+'</p>':'')+collH(v)+sub.map(voceH).join("")+'<div class="lc-carte"><p class="lc-vuoto">Un momento…</p></div>'+(fonte.collegate?'<div class="lc-coll" hidden></div>':'');
     legaVoci(dentro);
     var cl=dentro.querySelector(".lc-coll");if(cl&&cl.parentNode===dentro&&v.titolo)collegate(cl,[v.titolo],{voce:id});
     var cb=dentro.querySelector(".lc-cond");if(cb&&cb.parentNode.parentNode===dentro)cb.onclick=function(){fonte.condividi(v,cb);};

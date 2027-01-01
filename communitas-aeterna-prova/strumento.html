@@ -33,7 +33,7 @@ Promise.all(['500 1em "Cormorant Garamond"','italic 500 1em "Cormorant Garamond"
 <script src="comune/fm-installa.js?v=11020740"></script>
 <script src="comune/fm-notifiche.js?v=12121700"></script>
 <link rel="stylesheet" href="comune/libro-cervello.css?v=12241100">
-<script src="comune/libro-cervello.js?v=12282000"></script>
+<script src="comune/libro-cervello.js?v=01012030"></script>
 <script src="comune/indice-link.js?v=12061500"></script>
 <script src="comune/fm-proposte-vicinato.js?v=11161200"></script>
 <script src="comune/fm-vicinati-espandi.js?v=11171000"></script>
@@ -766,6 +766,7 @@ html.fm-scala .gz-occ0{zoom:calc(1/var(--fm-scala))}
 .lunT{margin:14px auto 0;padding:0;line-height:0;text-align:center}
 .lunT-svg{display:inline-block;width:min(420px,82%);height:auto;overflow:visible;filter:drop-shadow(0 2px 14px rgba(243,220,166,.22))}
 .akaT{margin-top:6px}
+.aka-riga{display:flex;justify-content:center;margin:14px 0 4px}#vl .aka-riga{margin:28px 0}.aka-prop{font-size:18px;min-height:48px}.aka-mod{margin:0}.aka-chi{margin:0;font-size:18px;line-height:1.45;color:#F5F0E6}.aka-chi:empty{display:none}
 @media (max-width:560px){.aka-sotto span{display:block}.aka-sotto i{display:none}}
 .aka-sotto{max-width:680px;margin:10px auto 18px;padding:0 16px;text-align:center;font:italic 500 23px/1.25 "Cormorant Garamond",Georgia,serif;color:#F5F0E6}
 .gzB-cielo::after{content:"";position:absolute;width:260px;height:260px;right:-90px;top:-110px;border-radius:50%;background:radial-gradient(circle,rgba(243,220,166,.20),rgba(243,220,166,0) 65%);pointer-events:none}
@@ -1478,7 +1479,7 @@ function vCoscienza(){
   /* 16/12/2026 · veste nuova del Cervello (anteprima approvata da Gab il 18/12): testa con Condividi, Cerca, indice sulle quattro parti */
   var CONDIVIDI_IC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>';
   c.innerHTML='<div class="cv-testa"><span class="cv-sopra">Coscienza</span><button type="button" class="cv-cond" id="cv-cond">'+CONDIVIDI_IC+'Condividi</button></div>'+
-    akaTitolo()+'<div class="cv-cerca" style="max-width:680px;margin:0 auto;padding:0 16px">'+(typeof cercaHTML==="function"?cercaHTML():'')+'</div><div id="lc-box"></div>'+
+    akaTitolo()+'<div class="cv-cerca" style="max-width:680px;margin:0 auto;padding:0 16px">'+(typeof cercaHTML==="function"?cercaHTML():'')+'<div class="aka-riga">'+akaTasto("")+'</div></div><div id="lc-box"></div>'+
     (typeof cpCard==="function"?'<div style="width:100%;max-width:680px;box-sizing:border-box;margin:0 auto 24px;padding:0 16px;text-align:left">'+cpCard("cervello")+'</div>':'');
   if(typeof cpLega==="function")cpLega(c);
   $("#cv-cond").onclick=function(){var u="https://app.felicitasmundi.com/pagine/coscienza.html",t="Akasha · FelicitasMundi";
@@ -1528,7 +1529,8 @@ function vCoscienza(){
     condividi:function(v){var u=window.fmLinkVoce(v.id),t=v.titolo||"Coscienza";
       if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
       window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");}, /* 25/11: l'avviso dell'autunno è superato (indice e ricerca sono online) */
-    indice:function(){return db.rpc("fm_cervello_indice").then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return indiceOspite();});},
+    indice:function(){return db.rpc("fm_cervello_indice").then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return indiceOspite();}).then(function(l){AKA.voci=l||[];setTimeout(akaRitorno,0);return l;});},
+    proponi:function(v){return akaTasto(v.id);},
     carte:function(id){return db.rpc("fm_capitolo_indice",{p_capitolo:id}).then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return righeCap(id);},function(){return righeCap(id);});},
     extra:function(sz){return /base filosofica/i.test(sz.sezione_nome||"")?'<div class="lc-mappa"><a class="lc-riga" data-mappa="1" href="coscienza.html?in=app" style="color:inherit;text-decoration:none"><span class="lc-tit">La mappa della Coscienza</span><span class="lc-punti"></span><span class="lc-freccia">›</span></a></div>':"";},
     collegamenti:function(v){var t=String(v.titolo||"").toLowerCase();return (window.FM_INDICE_LINK||[]).filter(function(k){return k.voce&&t.indexOf(k.voce)>=0&&(!k.guida||io.nucleo||(io.ruoli||[]).length);});},
@@ -6578,7 +6580,7 @@ function vlApri(d,ctx){
       (chiusa?'<p class="vl-chiusa">Non ancora aperta a tutti</p>':"")+
       (d.apertura?'<p class="vl-lead">'+vlRiga(d.apertura)+"</p>":"")+
       (d.citazione?'<blockquote class="vl-cit"><p>'+vlRiga(d.citazione)+"</p>"+(d.citazione_da?"<cite>"+vlRiga(d.citazione_da)+"</cite>":"")+"</blockquote>":"")+
-      h+'<div id="vl-coll" hidden></div></article></div>'+
+      h+(typeof akaTasto==="function"?'<div class="aka-riga">'+akaTasto(d.id)+'</div>':"")+'<div id="vl-coll" hidden></div></article></div>'+
     '<div id="vl-luce" hidden><span class="vl-n"></span><button type="button" class="vl-tb vl-x" aria-label="Chiudi">×</button><button type="button" class="vl-fr vl-s" aria-label="Foto prima">‹</button><img alt=""><div class="vl-d"></div><button type="button" class="vl-fr vl-d2" aria-label="Foto dopo">›</button></div>';
   v.style.setProperty("--vl-fs",VL_FS[VL.fi]+"px");
   var pag=$("#vl-pag"),T=$("#vl-testo");
@@ -6664,6 +6666,68 @@ window.fmVoceLettura={leggi:vlLeggi,apri:vlApri,attesa:vlAttesa,chiudi:vlChiudi}
    stessa riga e stessi ori del Lunario; al posto della luna una luce viola, il colore dell'etere. Si rifà con /mnt/project-files/akasha/logo/fai.py */
 var AKA_TITOLO='<svg class="lunT-svg" xmlns="http://www.w3.org/2000/svg" viewBox="-14 -956 4253 996" role="img" aria-label="Akasha"><defs><linearGradient id="akT-o" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff8e6"/><stop offset=".6" stop-color="#f3dca6"/><stop offset="1" stop-color="#D4AF6A"/></linearGradient><linearGradient id="akT-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e6"/><stop offset="1" stop-color="#e8cd8f"/></linearGradient><radialGradient id="akT-m" cx=".4" cy=".38" r=".7"><stop offset="0" stop-color="#fffdff"/><stop offset=".5" stop-color="#d9c2f7"/><stop offset="1" stop-color="#B08AE0"/></radialGradient><filter id="akT-a" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="70"/></filter></defs><g fill="url(#akT-r)"><rect x="1116" y="-748" width="916" height="80" rx="12"/><rect x="2272" y="-748" width="638" height="80" rx="12"/><rect x="3190" y="-748" width="1021" height="80" rx="12"/></g><g fill="url(#akT-o)"><path transform="translate(0 0) scale(1 -1)" d="M604 367 716 387Q751 357 711 293L611 286L636 20Q603 -6 529 0.5Q455 7 410 39L441 275L297 265L206 20Q159 -5 92 3.5Q25 12 7 43L113 248L46 241Q7 281 50 336L159 337L238 489L305 708Q362 733 426 741Q546 756 608 725L586 558ZM426 616 324 339 449 340 440 619Z"/><path transform="translate(741 0) scale(1 -1)" d="M247 354 256 340Q326 416 387.5 467Q449 518 530 563Q581 557 602.5 508Q624 459 586 399Q422 367 303 298Q343 244 402.5 211Q462 178 564 164Q596 130 570.5 78Q545 26 482 0Q328 75 260 224Q247 74 241 24Q195 -6 122 3.5Q49 13 30 51Q106 238 165 551L123 779Q206 859 309 828Q320 758 314 673.5Q308 589 282 403Z"/><path transform="translate(1359 0) scale(1 -1)" d="M695 504 603 338Q596 201 605 22Q574 -6 504.5 2Q435 10 391 49L434 146L419 161Q299 43 270 14Q151 19 93 74.5Q35 130 34 217Q33 338 136 444.5Q239 551 393 555Q441 522 488 440Q485 513 506 550Q590 564 634.5 554Q679 544 695 504ZM271 132Q357 199 449 274L464 357Q433 421 382 453Q311 419 270 355Q229 291 229 225Q229 159 271 132Z"/><path transform="translate(2247 0) scale(1 -1)" d="M343 159Q343 183 217 244Q169 268 122.5 307Q76 346 62 388Q97 472 171.5 522Q246 572 342 577Q409 565 449.5 536Q490 507 515 457Q512 417 475.5 399Q439 381 371 391Q357 463 318 502Q280 490 249 465.5Q218 441 218 423.5Q218 406 259 381Q300 356 351 332.5Q402 309 450.5 270Q499 231 511 190Q488 104 411 54Q334 4 225 0Q153 10 99 42Q45 74 20 121Q69 237 169 204Q176 158 189 130.5Q202 103 231 69Q278 80 310.5 106.5Q343 133 343 159Z"/><path transform="translate(2825 0) scale(1 -1)" d="M642 415 596 295Q586 172 604 22Q571 -6 504 1.5Q437 9 392 48Q403 156 460 375Q453 412 422 428Q356 396 265 307Q258 190 234 22Q187 -6 114.5 3.5Q42 13 23 47Q110 271 149 539L145 795Q271 864 354 827L289 587L288 460L248 412L257 398Q354 497 449 555Q531 550 578 509Q625 468 642 415Z"/><path transform="translate(3511 0) scale(1 -1)" d="M695 504 603 338Q596 201 605 22Q574 -6 504.5 2Q435 10 391 49L434 146L419 161Q299 43 270 14Q151 19 93 74.5Q35 130 34 217Q33 338 136 444.5Q239 551 393 555Q441 522 488 440Q485 513 506 550Q590 564 634.5 554Q679 544 695 504ZM271 132Q357 199 449 274L464 357Q433 421 382 453Q311 419 270 355Q229 291 229 225Q229 159 271 132Z"/></g><circle cx="2152" cy="-708" r="208" fill="#B08AE0" opacity=".55" filter="url(#akT-a)"/><circle cx="2152" cy="-708" r="130" fill="url(#akT-m)"/></svg>';
 function akaTitolo(){return '<h1 class="lunT akaT">'+AKA_TITOLO+'</h1><p class="aka-sotto"><span>Educazione circolare</span><i> · </i><span>memoria universale</span></p>';}
+/* AKASHA · «Proponi un testo» · 1/1/2027
+   Gab: invitare «operatori, centri di ricerca, praticanti, a poter inserire in maniera circolare, in maniera aperta, informazioni
+   di conoscenza» · «vai con tutti e tre» (il tasto dentro Akasha: chi è col Karma Yoga propone, un ruolo conferma).
+   La strada è quella di Integrator (38n): una riga «proposta» in integrator_nodi sotto la voce, confermata con fm_integrator_conferma
+   dal team della voce (SQL 495, che manda anche gli avvisi). Qui c'è solo il modulo; niente seconda coda. */
+var AKA={voci:[]};
+function akaTasto(id){return '<button type="button" class="cv-cond aka-prop" data-aka-proponi="'+esc(id||"")+'">Proponi un testo</button>';}
+function akaPuo(){return !!io.id&&(io.nucleo||(io.ruoli||[]).length>0||(io.grado||"ospite")!=="ospite");}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-aka-proponi]");if(b){ev.preventDefault();akaProponi(b.getAttribute("data-aka-proponi"));}});
+function akaBozza(v){if(v===undefined){try{return JSON.parse(tbBozza("akasha")||"{}")||{};}catch(e){return {};}}
+  tbBozza("akasha",v&&(v.t||v.x)?JSON.stringify(v):null);}
+/* le voci che chi guarda può leggere, nelle loro parti; quella da cui si parte è già scelta, anche quando sta più in basso dell'indice */
+function akaScelte(qui){
+  var per={},h="",c=false;AKA.voci.forEach(function(v){(per[v.padre_id||"_"+v.sezione]=per[v.padre_id||"_"+v.sezione]||[]).push(v);});
+  function giu(k,n){return (per[k]||[]).map(function(v){if(v.id===qui)c=true;
+    return '<option value="'+esc(v.id)+'"'+(v.id===qui?' selected':'')+'>'+Array(n+1).join("\u2003")+esc(v.titolo)+'</option>'+giu(v.id,n+1);}).join("");}
+  var vis={};AKA.voci.slice().sort(function(a,b){return a.sezione_ordine-b.sezione_ordine;}).forEach(function(v){if(vis[v.sezione])return;vis[v.sezione]=1;
+    var d=giu("_"+v.sezione,0);if(d)h+='<optgroup label="'+esc(v.sezione_nome||"")+'">'+d+'</optgroup>';});
+  var vl=VL.dati;if(qui&&!c&&vl&&vl.id===qui)h='<option value="'+esc(qui)+'" selected>'+esc(vl.nome||"")+'</option>'+h;
+  return '<option value="">Scegli la voce</option>'+h;}
+function akaProponi(qui){
+  if(!akaPuo()){
+    var w=abxFoglio("Proponi un testo",'<p class="abx-t">Per proporre un testo si entra col Karma Yoga.</p><div class="tp-az">'+
+      (io.id?'':'<button type="button" class="tp-b" id="aka-entra">Ho già l\u2019accesso</button>')+
+      '<button type="button" class="tp-b'+(io.id?'':' sec')+'" id="aka-ky">Entra nel Karma Yoga</button></div>',"etere");
+    var e=w.querySelector("#aka-entra");if(e)e.onclick=function(){location.href="accesso.html?torna="+encodeURIComponent("strumento.html?v=coscienza&proponi="+(qui||"si"));};
+    w.querySelector("#aka-ky").onclick=function(){location.href="strumento.html?v=assistenza&motivo=karma_yoga";};
+    return;}
+  var bz=akaBozza(),c=abxFoglio("Proponi un testo",'<div class="ar-mod aka-mod"><label>Voce<select id="aka-v">'+akaScelte(qui||bz.v)+'</select></label>'+
+    '<label>Titolo<input type="text" id="aka-t" maxlength="200" autocomplete="off" value="'+esc(bz.t||"")+'"></label>'+
+    '<label>Testo<textarea id="aka-x" rows="9" maxlength="3700">'+esc(bz.x||"")+'</textarea></label>'+
+    '<p class="aka-chi" id="aka-chi"></p><div class="tp-az"><button type="button" class="tp-b" id="aka-manda">Manda il testo</button></div>'+
+    '<p class="tp-es" id="aka-es" aria-live="polite"></p></div>',"etere"),q=function(s){return c.querySelector(s);},nodo=null,posso=false,giro=0,mio=null;
+  try{mio=crypto.randomUUID();}catch(e){}  /* lo stesso testo mandato due volte (rete che cade dopo l'invio) resta uno solo */
+  function salva(){akaBozza({v:q("#aka-v").value,t:q("#aka-t").value,x:q("#aka-x").value});}
+  /* la voce scelta: la sua riga in Integrator e chi la conferma, detto prima di mandare */
+  function voce(){var id=q("#aka-v").value,g=++giro;nodo=null;posso=false;q("#aka-chi").textContent="";if(!id)return Promise.resolve();
+    return intEntro(db.from("integrator_nodi").select("id").eq("capitolo_id",id).maybeSingle()).then(function(r){if(r&&r.error)throw r.error;var n=r&&r.data&&r.data.id;if(!n)throw {message:"Questa voce non riceve testi."};
+      return intEntro(db.rpc("fm_argomento_posso",{p_nodo:n})).then(function(p){if(g!==giro)return;nodo=n;posso=!!(p&&!p.error&&p.data===true);
+        var v=AKA.voci.filter(function(x){return x.id===id;})[0]||VL.dati||{};
+        q("#aka-chi").textContent=!posso?"Lo legge e lo conferma chi segue la voce.":v.livello==="ospiti"?"Segui tu questa voce: il testo si legge subito, anche da ospite.":"Segui tu questa voce: il testo entra subito.";});});}
+  var carico=voce().then(null,function(){});
+  q("#aka-v").onchange=function(){salva();carico=voce().then(null,function(){});};
+  q("#aka-t").oninput=q("#aka-x").oninput=salva;
+  q("#aka-manda").onclick=function(){var b=this,es=q("#aka-es"),t=q("#aka-t").value.trim(),x=q("#aka-x").value.trim(),s=q("#aka-v"),nome=(s.options[s.selectedIndex]||{}).text||"";
+    if(!s.value){es.textContent="Scegli la voce.";s.focus();return;}
+    if(!t){es.textContent="Scrivi il titolo.";q("#aka-t").focus();return;}
+    if(!x){es.textContent="Scrivi il testo.";q("#aka-x").focus();return;}
+    b.disabled=true;es.textContent="Un momento…";
+    carico.then(function(){return nodo?null:voce();}).then(function(){
+      var riga={padre_id:nodo,tipo:"card",titolo:t,testo:x,creato_da:io.id,stato:"proposta",livello:"ruolo",ordine:9999};if(mio)riga.id=mio;
+      return intEntro(db.from("integrator_nodi").insert(riga).select("id").single());}).then(function(r){
+      if(!r||(r.error&&!(mio&&r.error.code==="23505")))throw (r&&r.error)||{};akaBozza(null);
+      return posso?intEntro(db.rpc("fm_integrator_conferma",{p_nodo:mio||r.data.id})).then(function(k){return !!(k&&!k.error&&k.data==="ok");},function(){return false;}):false;}).then(function(dentro){
+      INT.nodi=null;VL.cache={};
+      c.innerHTML='<p class="abx-t">'+(dentro?'Il testo è nella voce «'+esc(nome.trim())+'».':'Il testo è arrivato a chi segue la voce «'+esc(nome.trim())+'». La risposta arriva nella campanella.')+'</p><div class="tp-az"><button type="button" class="tp-b" id="aka-fine">Chiudi</button></div>';
+      q("#aka-fine").onclick=function(){abxChiudi();if(dentro&&vista==="coscienza"&&!$("#vl"))vCoscienza();};
+    }).then(null,function(e){b.disabled=false;es.textContent=(navigator.onLine===false||/fetch|network|risponde/i.test((e&&e.message)||"")?"Non è partito, la rete non risponde. ":"Non è partito. "+errore(e)+" ")+"Il testo resta qui.";});};
+}
+/* chi torna dall'accesso ritrova il modulo aperto (?v=coscienza&proponi=<voce>), una volta sola */
+function akaRitorno(){if(AKA.tornato)return;var p=null;try{p=new URLSearchParams(location.search).get("proponi");}catch(e){}
+  if(!p||!/^(si|[0-9a-f-]{36})$/.test(p))return;AKA.tornato=1;akaProponi(p==="si"?"":p);}
 /* ═══ LA LOGISTICA DEL VILLAGGIO ═══
    20 ott 12:16, Gab: «io non posso vendere fuori qualcosa che non faccio dentro […] cosa stiamo proponendo fuori lo dobbiamo avere dentro, al massimo del livello» · 12:21 «Ok».
    20 ott 07:11, Gab: il Cervello è il gestionale: «chi c'è, chi sta facendo cosa, quanti sono i prodotti in uscita, quanti sono i prodotti in entrata, chi è stato pagato».
@@ -7546,7 +7610,7 @@ function abxCard(id,el,ic,tit,chiusa,larga){
 function abxFoglio(tit,dentro,el){
   var f=$("#abx-foglio");if(f)f.remove();
   f=document.createElement("div");f.id="abx-foglio";f.setAttribute("role","dialog");f.setAttribute("aria-label",tit);
-  f.innerHTML='<div class="abx-fo-in" style="--k:var(--fm-'+(el||"oro")+')"><div class="abx-fo-su"><button type="button" class="abx-torna" id="abx-torna">‹ '+(vista==="azione"?"ESPANDI":vista==="integrator"?"Integrator":"Abitare")+'</button></div><h2>'+esc(tit)+'</h2><div class="abx-fo-c">'+dentro+'</div></div>';
+  f.innerHTML='<div class="abx-fo-in" style="--k:var(--fm-'+(el||"oro")+')"><div class="abx-fo-su"><button type="button" class="abx-torna" id="abx-torna">‹ '+(vista==="azione"?"ESPANDI":vista==="integrator"?"Integrator":vista==="coscienza"?"Coscienza":"Abitare")+'</button></div><h2>'+esc(tit)+'</h2><div class="abx-fo-c">'+dentro+'</div></div>';
   document.body.appendChild(f);document.body.classList.add("abx-aperto");
   $("#abx-torna").onclick=abxChiudi;
   f.addEventListener("click",function(ev){if(ev.target===f)abxChiudi();});
@@ -9711,6 +9775,7 @@ function argDentro(n){
     if(ARG.cosa==="card-"+x.id)return '<article class="qui">'+t+argModulo("card-"+x.id,"Il testo: la prima riga è il titolo",r?r.testo:"","Salva")+'</article>';
     return '<article class="qui">'+t+pr.map(function(p){return '<p>'+intTestoP(p)+'</p>';}).join("")+intMediaHTML(ml)+
       (r?'<p class="ar-q">cambiato il '+esc(new Date(r.modificata_il).toLocaleDateString("it-IT"))+'</p>':'')+
+      (scrive&&x.stato==="proposta"?'<p class="ar-desc">'+(v.livello==="ospiti"?"Confermando, il testo si legge anche da ospite.":"Confermando, il testo entra nella voce.")+'</p><div class="tp-az"><button type="button" class="tp-b" data-arg-conf="'+x.id+'">Conferma</button><button type="button" class="tp-b sec" data-arg-nonora="'+x.id+'">Non ora</button></div>':'')+
       (scrive?'<div class="tp-az">'+(x.riga_id?'<button type="button" class="tp-b sec" data-arg-mod="'+x.id+'">Modifica il testo</button>':'')+
         '<button type="button" class="tp-b sec" data-arg-scatta="'+x.id+'">Scatta una foto</button><button type="button" class="tp-b sec" data-arg-file="'+x.id+'">Foto e file</button>'+
         (x.riga_id?'<button type="button" class="tp-b sec" data-arg-ver="'+x.id+'">Versioni</button>':'')+'</div>'+
@@ -9734,6 +9799,11 @@ function argLega(n){
   ["scatta","file"].forEach(function(q){b.querySelectorAll("[data-arg-"+q+"]").forEach(function(x){x.onclick=function(){var id=x.getAttribute("data-arg-"+q);intMetti(INT.nodi[id],x,q==="scatta",function(){argDopo(n.id,id);});};});});
   b.querySelectorAll("[data-arg-togli]").forEach(function(x){x.onclick=function(){var k=x.getAttribute("data-arg-togli").split("|");intTogliUno(k[0],x,function(){argDopo(n.id,k[1]);});};});
   b.querySelectorAll("[data-arg-ver]").forEach(function(x){x.onclick=function(){intVersioni(INT.nodi[x.getAttribute("data-arg-ver")]);};});
+  /* 1/1/2027 · la proposta si conferma anche dalla tabella: prima il tasto c'era solo in «Indice a righe» (SQL 495) */
+  [["conf","fm_integrator_conferma"],["nonora","fm_integrator_cestino"]].forEach(function(q){b.querySelectorAll("[data-arg-"+q[0]+"]").forEach(function(x){x.onclick=function(){
+    if(q[0]==="nonora"&&!confirm("Il testo va nel cestino di Integrator, da dove si rimette. Chi l'ha scritto riceve l'avviso."))return;
+    x.disabled=true;argEs("Un momento…");db.rpc(q[1],{p_nodo:x.getAttribute("data-arg-"+q[0])}).then(function(r){if(r&&r.error)throw r.error;if(r.data!=="ok")throw {message:r.data};argDopo(n.id,"ultimo");}).then(null,
+      function(e){x.disabled=false;argEs(errore(e));});};});});
   var ta=$("#arg-ta"),mo=b.querySelector("[data-arg-modulo]"),k=mo&&mo.getAttribute("data-arg-modulo");
   if(ta&&k){ta.oninput=function(){tbBozza(k,ta.value);};
     $("#arg-annulla").onclick=function(){if(tbBozza(k)&&!confirm("La bozza si cancella."))return;tbBozza(k,null);ARG.cosa=null;argTab();};
@@ -10953,7 +11023,7 @@ function benvenutoKarma(){
   if(!io.id||io.nucleo||(io.ruoli||[]).length)return;
   /* 3/12: chi arriva dal link del modulo (?prodotto=1) vede prima il modulo; il benvenuto esce alla prossima apertura */
   try{if(new URLSearchParams(location.search).get("prodotto")==="1")return;}catch(e){}
-  if(window.fmVoceIniziale||(typeof GZ_DEEP!=="undefined"&&GZ_DEEP)||(typeof RF_DEEP!=="undefined"&&RF_DEEP)||(typeof G4_SOLA!=="undefined"&&G4_SOLA)||(typeof BZ!=="undefined"&&BZ.codice))return;/* chi arriva dal link di un articolo (o di una bozza, SQL 438) vede prima l'articolo */
+  if(window.fmVoceIniziale||/[?&]proponi=/.test(location.search)||(typeof GZ_DEEP!=="undefined"&&GZ_DEEP)||(typeof RF_DEEP!=="undefined"&&RF_DEEP)||(typeof G4_SOLA!=="undefined"&&G4_SOLA)||(typeof BZ!=="undefined"&&BZ.codice))return;/* chi arriva dal link di un articolo (o di una bozza, SQL 438) vede prima l'articolo */
   var k="fm_benvenuto_karma_"+io.id;try{if(localStorage.getItem(k))return;}catch(e){return;}
   try{localStorage.setItem(k,"1");}catch(e){}
   var f0=document.createElement("div");f0.id="tc-foglio";document.body.appendChild(f0);
@@ -10970,7 +11040,7 @@ function benvenutoKarma(){
 function finestraPraticantato(){
   if(!io.id||document.getElementById("fp-velo"))return;
   /* chi arriva da un link a un articolo vede prima l'articolo: la finestra aspetta la prossima apertura */
-  if(window.fmVoceIniziale||(typeof GZ_DEEP!=="undefined"&&GZ_DEEP)||(typeof RF_DEEP!=="undefined"&&RF_DEEP)||(typeof G4_SOLA!=="undefined"&&G4_SOLA)||(typeof BZ!=="undefined"&&BZ.codice))return;
+  if(window.fmVoceIniziale||/[?&]proponi=/.test(location.search)||(typeof GZ_DEEP!=="undefined"&&GZ_DEEP)||(typeof RF_DEEP!=="undefined"&&RF_DEEP)||(typeof G4_SOLA!=="undefined"&&G4_SOLA)||(typeof BZ!=="undefined"&&BZ.codice))return;
   var k="fm-praticantato-finestra-1";try{if(localStorage.getItem(k))return;}catch(e){return;}
   if(document.getElementById("tc-foglio")){setTimeout(finestraPraticantato,1500);return;}
   var oggi="";try{oggi=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}catch(e){}
