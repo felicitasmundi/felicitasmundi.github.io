@@ -510,8 +510,21 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   /* cuffie messe, tolte o cambiate: il navigatore può fermare i suoni e spegnere il microfono; li si rimette subito, senza aspettare il giro dei 5 secondi */
   var cuffieT=[];
   function cuffie(){ if(!stanza||lasciando) return; try{ navigator.mediaSession.playbackState=inPausa?'paused':'playing'; }catch(e){}
-    cuffieT.forEach(clearTimeout); cuffieT=[200,1200,3000].map(function(ms){ return setTimeout(function(){ guardaSuono(true); micCura(); },ms); }); }
-  try{ navigator.mediaDevices.addEventListener('devicechange',cuffie); }catch(e){}
+    cuffieT.forEach(clearTimeout); cuffieT=[200,1200,3000].map(function(ms){ return setTimeout(function(){ guardaSuono(true); },ms); }); }
+  /* 1/1/2027, Gab (notte 9): Alessandra «ha attivato il Bluetooth e una volta che l'ha disattivato ha iniziato a fischiare tutto quanto, ha dovuto spegnere e riaccendere»
+     → quando a microfono aperto si mettono o si tolgono le cuffie, la sala fa da sola quello che ha fatto lei: chiude il microfono e lo riapre da capo
+     sul dispositivo nuovo, col filtro dell'eco che riparte. Solo se l'elenco dei microfoni o delle uscite è cambiato davvero. */
+  var dispPrima=null, dispT=null, micGiro=false;
+  function dispElenco(){ return navigator.mediaDevices.enumerateDevices().then(function(l){ l=l.filter(function(d){ return /^audio/.test(d.kind)&&d.label&&d.deviceId!=='default'&&d.deviceId!=='communications'; }); return l.length?l.map(function(d){ return d.kind+':'+d.label; }).sort().join('|'):null; }).catch(function(){ return null; }); }
+  function dispSegna(){ dispElenco().then(function(x){ if(x) dispPrima=x; }); }
+  function dispCambiati(){ cuffie(); if(!stanza||lasciando) return; clearTimeout(dispT); dispT=setTimeout(function(){ dispElenco().then(function(x){ if(!x) return; var c=dispPrima!==null&&x!==dispPrima; dispPrima=x; if(c&&micVivo()) micDaCapo(); }); },700); }
+  function micDaCapo(){ if(micGiro) return; var s0=stanza, lp=s0.localParticipant; micGiro=true; dice('Cuffie cambiate: riapro il microfono…');
+    var fine=function(){ micGiro=false; };
+    lp.setMicrophoneEnabled(false).then(function(){ return new Promise(function(v){ setTimeout(v,600); }); }).then(function(){ if(stanza!==s0||!$('b-mic').classList.contains('on')) return fine(); return lp.setMicrophoneEnabled(true).then(function(){ fine(); var t=micDiOra(); if(t){ mescola(t); ascolta(t); micUltimo=t.mediaStreamTrack; } dice(''); altoDopo(); tessere(); }); })
+      .catch(function(){ fine(); if(stanza!==s0) return; $('b-mic').classList.remove('on'); micUltimo=null; segna(false); dice('Il microfono non si riapre: tocca «Muto» per riprovare.',true); tessere(); }); }
+  try{ navigator.mediaDevices.addEventListener('devicechange',dispCambiati); }catch(e){}
+  /* non tutti i telefoni avvisano: a microfono aperto l'elenco si guarda anche da soli */
+  setInterval(function(){ if(!micVivo()||micGiro||dispPrima===null||document.visibilityState!=='visible') return; dispElenco().then(function(x){ if(x&&dispPrima!==null&&x!==dispPrima) dispCambiati(); }); },3000);
 
   /* l'ospite (senza account) dice come si chiama e da dove parla: resta solo nel gettone della sala e, per comodità, in questo apparecchio */
   var OSP='fm_ospite', entrato=null;
@@ -663,13 +676,14 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
         invito(ok&&primaNo&&!stanza.localParticipant.isMicrophoneEnabled); if(!ok){ invito(false); chat_sys('✋ la parola è tolta'); } } });
       stanza.on(E.DataReceived,function(payload,p){ try{ var m=JSON.parse(dec.decode(payload)); if(m.t==='chat') chat_riga(m.n||(p&&p.name)||'?',m.m,false); if(m.t==='file') file_riga(m.nome,m.via,m.n||(p&&p.name)||'?'); if(m.t==='mano'&&p){ mani[p.identity]=Date.now(); tessere(); } if(m.t==='reg'&&p&&io.coordina&&meta(p).coordina) regArriva(m.s,p); if(m.t==='vol'&&p&&meta(p).coordina&&typeof m.id==='string'&&typeof m.v==='number'){ vols[m.id]=Math.max(0,Math.min(200,m.v)); volApplica(m.id); tessere(); } }catch(e){} });
       stanza.on(E.AudioPlaybackStatusChanged,function(){ if(!stanza.canPlaybackAudio) dice('Tocca lo schermo per sentire la diretta.'); else if(/Tocca lo schermo/.test($('esito').textContent)) dice(''); });
-      if(E.Reconnected) stanza.on(E.Reconnected,guardaFinita);
+      ['Reconnecting','SignalReconnecting'].forEach(function(q){ if(E[q]) stanza.on(E[q],function(){ linea.giu=true; lineaGuarda(); }); });
+      if(E.Reconnected) stanza.on(E.Reconnected,function(){ linea.giu=false; linea.male=0; lineaDi(''); guardaFinita(); });
       stanza.on(E.Disconnected,function(perche){ if(lasciando||(stanza&&stanza!==salaNuova)) return; var R=LivekitClient.DisconnectReason||{};
         if(stanza===salaNuova&&dentro===salaNuova&&[R.ROOM_DELETED,R.DUPLICATE_IDENTITY,R.PARTICIPANT_REMOVED].indexOf(perche)<0){ caduta(); return; } if(!(perche===R.DUPLICATE_IDENTITY&&schedaPersa)) cancellaSegno(); if(perche===R.ROOM_DELETED&&CHIAVE_PUNTATA){ finita(); return; } fuori(perche===R.ROOM_DELETED?'La diretta è chiusa.':(perche===R.DUPLICATE_IDENTITY?'Sei entrato da un\'altra pagina o da un altro telefono: qui sei uscito.':'Sei fuori dalla sala.')); });
-      return stanza.connect(d.dove,d.gettone).then(function(){ if(lasciato()){ salaNuova.disconnect(); return new Promise(function(){}); } tieniAcceso(); return stanza.startAudio().catch(function(){}); }).then(function(){ segna(); appDiretta(true); /* 30/12: anche rientrando senza tocco l'app deve sapere che si è in diretta */ dentro=salaNuova; var ripresa=rientroFine();
+      return stanza.connect(d.dove,d.gettone).then(function(){ if(lasciato()){ salaNuova.disconnect(); return new Promise(function(){}); } tieniAcceso(); return stanza.startAudio().catch(function(){}); }).then(function(){ lineaVia(); segna(); appDiretta(true); /* 30/12: anche rientrando senza tocco l'app deve sapere che si è in diretta */ dentro=salaNuova; var ripresa=rientroFine();
         $('onda').classList.remove('fuori'); $('pausa').hidden=false; pausaSala(false); lettore(); $('live-t').textContent='IN ONDA'; document.body.classList.remove('soglia'); $('live').style.color='#ff6b6b'; var i=$('live').querySelector('i'); i.style.background='#ff4d4d'; i.style.animation='';
         $('entra').hidden=true; $('esci').hidden=false; $('ospite-dati').hidden=true; var puo=(!!d.parla||!!(stanza.localParticipant.permissions&&stanza.localParticipant.permissions.canPublish)); /* 31/12, Gab in onda (notte 8): «tutti entrano comunque muti, ma non devo essere io a dire "dai la parola" .basta che toccano il microono» → vale il permesso scritto nel gettone (sala-gettone), anche per l'ospite */ parlaPrima=puo; $('b-mic').disabled=!puo; $('b-mano').disabled=!d.entrato; $('b-rec').disabled=!d.coordina; $('b-file').disabled=!d.entrato;
-        if(d.coordina){ document.getElementById('app').classList.add('coordina'); document.body.classList.add('coordina'); $('chiudi').hidden=false; autoP.chiusa=false; autoP.ancora=false; if(!autoP.va) avviso(''); autoLeggi();
+        if(d.coordina){ document.getElementById('app').classList.add('coordina'); document.body.classList.add('coordina'); $('chiudi').hidden=false; autoP.chiusa=false; autoP.ancora=false; if(!autoP.va) avviso(''); cassaRiprendi().then(autoLeggi);
           /* 17/12 21:24, Gab: «per registrare preferisco avere il tasto, ma voglio che se poi mi dimentico di bloccare e registrare, ci sia un automatismo
              per cui la puntata viene registrata in automatico e mandata nel database» → chi coordina, entrando, registra da solo; il tasto resta per fermare
              e ripartire. I pezzi salgono nel deposito ogni 30 secondi; uscendo, il file intero sale da solo. */
@@ -696,7 +710,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   var micUltimo=null, micProva=0, micVa=false;
   function micDiOra(){ var p=null; try{ stanza.localParticipant.audioTrackPublications.forEach(function(x){ if(x.source==='microphone'||(x.track&&x.track.source==='microphone')) p=x; }); }catch(e){} return p&&p.track?p.track:null; }
   function micRimetti(t){ var m=t&&t.mediaStreamTrack; if(!m||m===micUltimo) return; var primo=!micUltimo; micUltimo=m; if(primo) return; mescola(t); ascolta(t); }
-  function micCura(){ if(!stanza||micVa||document.visibilityState!=='visible') return; var lp=stanza.localParticipant; if(!lp||!lp.isMicrophoneEnabled){ micUltimo=null; return; }
+  function micCura(){ if(!stanza||micVa||micGiro||document.visibilityState!=='visible') return; var lp=stanza.localParticipant; if(!lp||!lp.isMicrophoneEnabled){ micUltimo=null; return; }
     var t=micDiOra(), m=t&&t.mediaStreamTrack; if(!t||!m) return;
     if(m.readyState!=='ended'&&!m.muted){ micRimetti(t); if(/^Il microfono si è fermato/.test($('esito').textContent)) dice(''); return; }
     if(!t.restartTrack||Date.now()-micProva<12000) return; micProva=Date.now(); micVa=true; if(!micUltimo) micUltimo=m;
@@ -717,6 +731,18 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
       .then(function(si){ guardo=false; if(si&&!$('chiudi').disabled) finita(); },function(){ guardo=false; }); }
   guardaFinita(); setInterval(function(){ if(stanza) guardaFinita(); },60000);
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') guardaFinita(); });
+  /* 1/1/2027 (notte 9): con la rete debole o caduta la sala continuava a dire «IN ONDA» e «Parli», e chi parlava non sapeva di non arrivare → la sala lo dice.
+     Caduta: lo dice la libreria, o il telefono, o nessuna conferma dalla sala da 6 secondi mentre si parla. Debole: pacchetti persi o ritardo alto per due letture di fila. */
+  var linea={st:'',giu:false,male:0,bene:0}, LINEA_D='La tua linea è debole: gli altri possono sentirti a scatti.', LINEA_G='La rete è caduta: gli altri non ti sentono. Riprovo da sola.';
+  function lineaDi(st){ if(linea.st===st) return; linea.st=st; if(!stanza||document.body.classList.contains('soglia')) return; $('live-t').textContent=st==='giu'?'RETE CADUTA':(st==='debole'?'LINEA DEBOLE':'IN ONDA'); $('live').style.color=st==='debole'?'#ffc46b':'#ff6b6b'; var e=$('esito').textContent; if(st) dice(st==='giu'?LINEA_G:LINEA_D,true); else if(e===LINEA_D||e===LINEA_G) dice(''); }
+  function lineaVia(){ linea={st:'',giu:false,male:0,bene:0}; }
+  function lineaGuarda(){ if(!stanza||lasciando||document.body.classList.contains('soglia')) return; if(linea.giu||navigator.onLine===false){ lineaDi('giu'); return; }
+    var s0=stanza, t=micVivo()?micDiOra():null, sn=t&&t.sender; if(!sn||!sn.getStats){ linea.male=0; lineaDi(''); return; }
+    sn.getStats().then(function(r){ if(stanza!==s0||linea.giu) return; var x=null; r.forEach(function(y){ if(y.type==='remote-inbound-rtp') x=y; }); if(!x) return; var eta=Date.now()-x.timestamp;
+      if(eta>6000&&eta<600000&&linea.visto===x.timestamp){ lineaDi('giu'); return; } if(linea.visto===x.timestamp) return; linea.visto=x.timestamp;
+      if((x.fractionLost||0)>.08||(x.roundTripTime||0)>.8){ linea.male++; linea.bene=0; } else { linea.bene++; linea.male=0; }
+      if(linea.male>=2) lineaDi('debole'); else if(linea.bene>=3||linea.st==='giu') lineaDi(''); }).catch(function(){}); }
+  setInterval(lineaGuarda,1000);
   /* 30/12, Gab in onda (notte 7): «se lascio il telefono e quello va in standbye, poi blocca la registrazione / non devo succedere questo» → se il collegamento
      cade (rete, telefono) la sala non si chiude più: rientra da sola, e intanto la registrazione va avanti nella stessa parte. Prova per 10 minuti, poi esce come prima.
      Il microfono torna com'era se il rientro arriva entro un minuto; dopo, si rientra muti (regola fissa 3). Chi viene tolto, chi entra altrove e la sala chiusa
@@ -729,7 +755,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   function rientroProva(){ if(!rientro) return; if(Date.now()-rientro.da>600000){ cancellaSegno(); fuori('Sei fuori dalla sala.'); return; } dice('Rientro…'); rientro.n++; clearTimeout(rientro.t); rientro.t=setTimeout(rientroVai,Math.min(15000,2000*rientro.n)); }
   function rientroFine(){ var x=rientro; rientro=null; if(x) clearTimeout(x.t); return x; }
   window.addEventListener('online',function(){ if(rientro&&rientro.t){ clearTimeout(rientro.t); rientro.t=setTimeout(rientroVai,300); } });
-  function fuori(t){ rientroFine(); dentro=null; appDiretta(false); lasciaScheda(); regAltri={}; $('pt-foglio').hidden=true; ptAperto=''; Object.keys(spinte).forEach(spintaVia); vols={}; lasciaSpegnere(); giorno.inizio=''; scriviGiorno(); if(rec&&rec.state==='recording') ferma(); lasciando=true; if(stanza){ try{ stanza.disconnect(); }catch(e){} } stanza=null; lasciando=false; $('suono').hidden=true; $('pausa').hidden=true; try{ if(navigator.mediaSession) navigator.mediaSession.playbackState='none'; }catch(e){} if(actx){ try{ actx.close(); }catch(e){} actx=null; analizza=null; } clearInterval(orologio2); $('suoni').innerHTML=''; $('onda').classList.add('fuori'); $('live-t').textContent=FM_MATRICE.marchio.toUpperCase(); document.body.classList.add('soglia'); document.body.classList.remove('coordina'); $('live').style.color='var(--grigio)'; var i=$('live').querySelector('i'); i.style.background='var(--grigio)'; i.style.animation='none'; $('entra').hidden=false; $('entra').disabled=false; $('esci').hidden=true; $('chiudi').hidden=true; if(entrato===false) $('ospite-dati').hidden=false; ['b-mic','b-mano','b-rec','b-file'].forEach(function(k){ $(k).disabled=true; $(k).classList.remove('on'); }); document.querySelector('.griglia').innerHTML=''; document.getElementById('app').classList.remove('coordina'); dice(t||''); }
+  function fuori(t){ rientroFine(); dentro=null; setTimeout(copieRimaste,0); lineaVia(); appDiretta(false); lasciaScheda(); regAltri={}; $('pt-foglio').hidden=true; ptAperto=''; Object.keys(spinte).forEach(spintaVia); vols={}; lasciaSpegnere(); giorno.inizio=''; scriviGiorno(); if(rec&&rec.state==='recording') ferma(); lasciando=true; if(stanza){ try{ stanza.disconnect(); }catch(e){} } stanza=null; lasciando=false; $('suono').hidden=true; $('pausa').hidden=true; try{ if(navigator.mediaSession) navigator.mediaSession.playbackState='none'; }catch(e){} if(actx){ try{ actx.close(); }catch(e){} actx=null; analizza=null; } clearInterval(orologio2); $('suoni').innerHTML=''; $('onda').classList.add('fuori'); $('live-t').textContent=FM_MATRICE.marchio.toUpperCase(); document.body.classList.add('soglia'); document.body.classList.remove('coordina'); $('live').style.color='var(--grigio)'; var i=$('live').querySelector('i'); i.style.background='var(--grigio)'; i.style.animation='none'; $('entra').hidden=false; $('entra').disabled=false; $('esci').hidden=true; $('chiudi').hidden=true; if(entrato===false) $('ospite-dati').hidden=false; ['b-mic','b-mano','b-rec','b-file'].forEach(function(k){ $(k).disabled=true; $(k).classList.remove('on'); }); document.querySelector('.griglia').innerHTML=''; document.getElementById('app').classList.remove('coordina'); dice(t||''); }
   $('esci').onclick=function(){ cancellaSegno(); fuori(''); };
   $('b-esci').onclick=function(){ if(stanza&&io.coordina){ $('lascia-f').hidden=false; return; } $('esci').onclick(); };
   $('lf-no').onclick=function(){ $('lascia-f').hidden=true; };
@@ -738,7 +764,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   /* Muto / Parli / In ascolto: il tasto dice sempre com'è il tuo microfono (regola fissa 3) */
   var MIC_SI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>', MIC_NO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9v2a3 3 0 0 0 5.1 2.1"/><path d="M15 9.3V5a3 3 0 0 0-5.9-.7"/><path d="M19 10v1a7 7 0 0 1-1.1 3.7"/><path d="M5 10v1a7 7 0 0 0 11.9 5"/><path d="M12 18v4"/><path d="M3 3l18 18"/></svg>';
   /* 31/12: spento da chi coordina, il tasto restava su «Parli» e il tocco dopo riapriva il microfono credendo di chiuderlo → il tasto segue sempre il microfono vero */
-  function micSpento(pub,p){ if(!stanza||p!==stanza.localParticipant||p.isMicrophoneEnabled||!$('b-mic').classList.contains('on')||/^Chiudo/.test($('esito').textContent)) return; $('b-mic').classList.remove('on'); micUltimo=null; segna(false); chat_sys('microfono chiuso'); tessere(); }
+  function micSpento(pub,p){ if(micGiro||!stanza||p!==stanza.localParticipant||p.isMicrophoneEnabled||!$('b-mic').classList.contains('on')||/^Chiudo/.test($('esito').textContent)) return; $('b-mic').classList.remove('on'); micUltimo=null; segna(false); chat_sys('microfono chiuso'); tessere(); }
   function micUI(){ var b=$('b-mic'), on=b.classList.contains('on'); $('mic-ic').innerHTML=on?MIC_SI:MIC_NO; $('mic-t').textContent=b.disabled?(stanza?'In ascolto':'Muto'):(on?'Parli':'Muto'); }
   try{ new MutationObserver(micUI).observe($('b-mic'),{attributes:true,attributeFilter:['class','disabled']}); }catch(e){} micUI();
   /* Chat: apre la chat sotto, col numerino dei messaggi nuovi */
@@ -793,30 +819,35 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   /* 17/12, Gab: «quando esco dalla schermata, mentre parlo in diretta, va via la mia voce… non deve succedere».
      Nell'app Android la pagina avvisa l'app che la diretta è accesa: l'app tiene vivo il microfono a schermo spento
      o in un'altra app (servizio «In diretta», thread Collaudo). Nel navigatore il metodo non c'è e non succede niente. */
-  function appDiretta(v){ try{ if(window.FelicitasApp&&typeof window.FelicitasApp.direttaAccesa==='function') window.FelicitasApp.direttaAccesa(!!v); }catch(e){} if(!v) $('b-alto').hidden=true; else altoMostra(); }
+  function appDiretta(v){ try{ if(window.FelicitasApp&&typeof window.FelicitasApp.direttaAccesa==='function') window.FelicitasApp.direttaAccesa(!!v); }catch(e){} if(!v){ $('b-alto').hidden=true; alto=true; } else altoMostra(); }
   /* 28/12, Gab in onda dall'app Android: «è come se la diretta dal telefono stesse senza vivavoce, ma telefono normale» · 29/12 «altoparlante nn funziona».
      A microfono aperto Android passa in modo telefonata e manda il suono nella capsula. L'app offre FelicitasApp.altoparlante(sì/no), che risponde
      dove esce il suono davvero: 'altoparlante', 'telefono' o 'cuffie' (con le cuffie attaccate vincono le cuffie). Di partenza: altoparlante.
      Nelle app installate prima, senza quel comando, si prova la strada del navigatore: scegliere il microfono «Speakerphone» sposta anche il suono.
      Il tasto c'è solo dentro l'app. */
-  var alto=true; try{ alto=localStorage.getItem('fm-sala-alto')!=='0'; }catch(e){}
+  /* 1/1/2027, Gab (notte 9): «Quando toccavo l'altoparlante non si sentiva nulla» · «si sentiva più l'audio quando non c'era il viva voce»
+     → il tasto era già acceso e si chiamava «Altoparlante» anche da spento: il primo tocco mandava il suono nella capsula, e la scelta restava per le volte dopo.
+     Ora: il tasto c'è solo a microfono aperto (a «Muto» il suono esce già dall'altoparlante o dalle cuffie, e chiederlo all'app con le cuffie Bluetooth
+     lo faceva sparire); dice da dove esce il suono adesso; ogni volta che si entra si riparte dall'altoparlante. */
+  var alto=true; try{ localStorage.removeItem('fm-sala-alto'); }catch(e){}
   function altoApp(){ return !!(window.FelicitasApp&&typeof window.FelicitasApp.altoparlante==='function'); }
-  function altoScrivi(via){ var b=$('b-alto'); b.classList.toggle('on',via==='altoparlante'); b.setAttribute('aria-pressed',String(via==='altoparlante')); $('alto-t').textContent=via==='cuffie'?'Cuffie':'Altoparlante'; }
-  function altoMetti(){ if(!altoApp()||!stanza) return; try{ altoScrivi(String(window.FelicitasApp.altoparlante(alto)||'')); }catch(e){} }
+  function altoMic(){ return !!(stanza&&$('b-mic').classList.contains('on')); }
+  function altoScrivi(via){ var b=$('b-alto'); b.classList.toggle('on',via==='altoparlante'); b.setAttribute('aria-pressed',String(via==='altoparlante')); $('alto-t').textContent=via==='cuffie'?'Cuffie':(via==='telefono'?'Telefono':'Altoparlante'); }
+  function altoMetti(){ if(!altoApp()||!altoMic()) return ''; try{ var v=String(window.FelicitasApp.altoparlante(alto)||''); if(v) altoScrivi(v); return v; }catch(e){ return ''; } }
   /* il navigatore dentro l'app rimette la sua uscita quando apre il microfono: si ripete dopo l'apertura */
   /* 30/12, Gab in onda (notte 7): «ho acceso il mic ed è saltato», «si è bloccato per un po» → la sala lo chiedeva all'app tre volte di fila, e ogni volta la pagina
      aspetta la risposta: ora una volta sola, quando il microfono è già partito. */
   var altoT=null; function altoDopo(){ if(!altoApp()) return; clearTimeout(altoT); altoT=setTimeout(altoMetti,1500); }
   function altoMicrofoni(){ if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices) return Promise.resolve({}); return navigator.mediaDevices.enumerateDevices().then(function(l){ l=l.filter(function(d){ return d.kind==='audioinput'; });
       return {alto:l.filter(function(d){ return /speaker|vivavoce|altoparlante/i.test(d.label); })[0], capsula:l.filter(function(d){ return /earpiece|capsula|auricolare/i.test(d.label); })[0]}; }).catch(function(){ return {}; }); }
-  function altoMostra(){ if(!window.FelicitasApp) return; if(altoApp()){ $('b-alto').hidden=false; altoScrivi(alto?'altoparlante':'telefono'); altoDopo(); return; }
+  function altoMostra(){ if(!window.FelicitasApp) return; if(altoApp()){ $('b-alto').hidden=!altoMic(); if(altoMic()){ altoScrivi(alto?'altoparlante':'telefono'); altoDopo(); } return; }
     altoMicrofoni().then(function(m){ if(stanza&&m.alto&&m.capsula){ $('b-alto').hidden=false; altoScrivi(''); } }); }
   $('b-alto').onclick=function(){ if(!stanza) return;
-    if(altoApp()){ if($('alto-t').textContent==='Cuffie'){ altoMetti(); return; }   /* con le cuffie attaccate vincono le cuffie: la scelta resta com'era */ alto=!alto; try{ localStorage.setItem('fm-sala-alto',alto?'1':'0'); }catch(e){} altoMetti(); return; }
+    if(altoApp()){ if($('alto-t').textContent==='Cuffie'){ altoMetti(); return; }   /* con le cuffie attaccate vincono le cuffie: la scelta resta com'era */ alto=!alto; var v=altoMetti(); if(v==='telefono') dice('Il suono esce dal telefono: avvicinalo all\'orecchio.'); else if(v==='altoparlante') dice('Il suono esce dall\'altoparlante.'); return; }
     var vai=!$('b-alto').classList.contains('on'); altoMicrofoni().then(function(m){ var d=vai?m.alto:m.capsula; if(!d||!stanza) return; return stanza.switchActiveDevice('audioinput',d.deviceId).then(function(){ altoScrivi(vai?'altoparlante':'telefono');
         /* cambiando microfono la traccia è nuova: la si rimette nella registrazione */
         stanza.localParticipant.audioTrackPublications.forEach(function(p){ if(p.track&&(p.source==='microphone'||p.track.source==='microphone')){ if(registro()) mescola(p.track); ascolta(p.track); } }); }); }).catch(function(){ dice('L\'altoparlante non si accende da questa app.',true); }); };
-  try{ new MutationObserver(function(){ if($('b-mic').classList.contains('on')){ altoDopo(); if(!altoApp()&&$('b-alto').hidden) altoMostra(); } }).observe($('b-mic'),{attributes:true,attributeFilter:['class']}); }catch(e){}
+  try{ new MutationObserver(function(){ if(altoApp()) altoMostra(); else if($('b-mic').classList.contains('on')&&$('b-alto').hidden) altoMostra(); }).observe($('b-mic'),{attributes:true,attributeFilter:['class']}); }catch(e){}
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'&&stanza) altoDopo(); });
   $('entra').onclick=function(){ sblocca(); appDiretta(true); entra(); };
 
@@ -836,14 +867,14 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   $('velo').onclick=function(){ $('velo').classList.remove('vivo'); };
 
   /* microfono · mano */
-  $('b-mic').onclick=function(){ if(!stanza) return; var acceso=stanza.localParticipant.isMicrophoneEnabled; dice(acceso?'Chiudo…':'Apro…');
-    stanza.localParticipant.setMicrophoneEnabled(!acceso).then(function(){ $('b-mic').classList.toggle('on',!acceso); dice(''); segna(!acceso); if(!acceso){ /* a ogni riapertura la traccia è nuova: si rimette nella registrazione quella del microfono, non quella dei suoni */ var tm=micDiOra(); if(tm){ mescola(tm); ascolta(tm); micUltimo=tm.mediaStreamTrack; } } tessere(); })
+  $('b-mic').onclick=function(){ if(!stanza||micGiro) return; var acceso=stanza.localParticipant.isMicrophoneEnabled; dice(acceso?'Chiudo…':'Apro…');
+    stanza.localParticipant.setMicrophoneEnabled(!acceso).then(function(){ $('b-mic').classList.toggle('on',!acceso); dice(''); segna(!acceso); if(!acceso){ /* a ogni riapertura la traccia è nuova: si rimette nella registrazione quella del microfono, non quella dei suoni */ var tm=micDiOra(); if(tm){ mescola(tm); ascolta(tm); micUltimo=tm.mediaStreamTrack; } dispSegna(); } tessere(); })
     .catch(function(e){ if(e&&/NotAllowed|Permission|denied/i.test((e.name||'')+' '+(e.message||''))){ dice('Il telefono non ci dà il microfono: tocca qui per sapere come darlo.',true); $('esito').onclick=function(){ apriImp(); }; } else dice('Il microfono non si apre: '+(e&&e.message?e.message:'—'),true); }); };
   $('b-mano').onclick=function(){ if(!stanza||!io.entrato) return; $('imp').hidden=true; $('b-mano').classList.add('on'); stanza.localParticipant.publishData(enc.encode(JSON.stringify({t:'mano',n:io.nome||''})),{reliable:true}).then(function(){ mani[stanza.localParticipant.identity]=Date.now(); tessere(); setTimeout(function(){ $('b-mano').classList.remove('on'); },60000); }).catch(function(){}); };
 
   /* la registrazione (il computer di chi coordina) */
   function mescola(track,id){ if(!ctx||!track||!track.mediaStreamTrack) return; if(sorgenti.some(function(s){ return s.fmVoce===track.mediaStreamTrack; })) return; /* 30/12: a ogni «Muto»/«Parli» la stessa voce entrava una volta in più, e saliva di volume */ try{ var n=ctx.createMediaStreamSource(new MediaStream([track.mediaStreamTrack]));
-      if(id){ var g=ctx.createGain(), lm=limita(ctx), v=volDi(id)/100; g.gain.value=v; n.connect(g); lm.connect(dest); if(v>1) g.connect(lm); else g.connect(dest); (guadagni[id]=guadagni[id]||[]).push({g:g,k:lm,su:v>1}); } else n.connect(dest); n.fmVoce=track.mediaStreamTrack; sorgenti.push(n); }catch(e){} }
+      if(id){ var g=ctx.createGain(), lm=limita(ctx), v=volDi(id)/100; g.gain.value=v; n.connect(g); lm.connect(dest); if(v>1) g.connect(lm); else g.connect(dest); (guadagni[id]=guadagni[id]||[]).push({g:g,k:lm,su:v>1}); } else { n.connect(dest); if(track.source==='microphone'||track===micDiOra()) voceAscolta(n); } n.fmVoce=track.mediaStreamTrack; sorgenti.push(n); }catch(e){} }
   /* 13 ott 23:07, Gab: «la diretta registrata deve essere in mp3, è in webm» → si registra direttamente in MP3 (lamejs, 128 kbps mono,
      codifica mentre si registra: poca memoria anche per un'ora). Se lamejs non si carica, resta il registratore del navigatore (webm/m4a). */
   function finito(blob, tipo, est){ ultimo={blob:blob,tipo:tipo,secondi:Math.round((Date.now()-t0)/1000),reg:reg,nata:t0}; parti.push(ultimo); var url=URL.createObjectURL(blob);
@@ -856,15 +887,18 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
      (2) «Scarica il file» sul telefono apre la condivisione (iPhone: «Salva in File»), dove il download diretto non parte */
   /* 24/12: ogni parte tiene la SUA registrazione (u.reg). Prima si leggeva «reg» a invio finito: se intanto era partita la parte nuova,
      venivano tolti i pezzi da 30 secondi della parte nuova e restavano quelli della vecchia. */
-  function salvaCopia(){ var u=ultimo; if(!u||u.salvato) return; var e=$('pub-esito'); e.textContent='Salvo una copia nel deposito…';
+  function salvaCopia(u,adesso){ u=u||ultimo; if(!u||u.salvato||(u.copia&&!u.copiaFallita)) return; var e=$('pub-esito');
+    if(inOnda()&&!adesso){ if(ultimo===u) e.textContent='La copia intera sale a diretta finita.'; return; }   /* 1/1/2027: in onda la linea è della voce */
+    u.copiaFallita=false; if(ultimo===u) e.textContent='Salvo una copia nel deposito…';
     /* 25/12 · Gab, notte 2: «La copia nel deposito non è salita (nessuna risposta)» con 7 MB sulla rete del telefono → la copia sale a blocchi
        e riprende da dove era arrivata (comune/fm-sali.js), senza limite di tempo */
     var MB=function(n){ return (n/1048576).toFixed(1).replace('.',','); };
-    u.copia=(window.fmSali?fmSali({db:db,url:FM_URL,chiave:FM_CHIAVE,deposito:'dirette',via:VILLAGGIO+'/'+u.nome,blob:u.blob,tipo:u.tipo,
+    var batte=function(){}; u.copia=regBattito(u.reg).then(function(f){ batte=f; return (window.fmSali?fmSali({db:db,url:FM_URL,chiave:FM_CHIAVE,deposito:'dirette',via:VILLAGGIO+'/'+u.nome,blob:u.blob,tipo:u.tipo,
         avanza:function(f,t){ var x='Salvo una copia nel deposito: '+MB(f)+' di '+MB(t)+' MB'; if(ultimo===u) e.textContent=x; if(paCome==='va') avvisoSotto(x); }, dice:function(t){ if(t&&ultimo===u) e.textContent=t; if(t&&paCome==='va') avvisoSotto(t); }}).then(function(){ return {}; })
-      :db.storage.from('dirette').upload(VILLAGGIO+'/'+u.nome, u.blob,{contentType:u.tipo,upsert:false})).then(function(r){
-      if(r.error&&!/already exists|duplicate/i.test(r.error.message||'')) throw r.error; u.salvato=true; u.copiaIntera=true; e.textContent='Salvata nel deposito della diretta ('+u.nome+').'; var r0=u.reg; if(r0){ var togli=function(){ if(r0.nomi.length) db.storage.from('dirette').remove(r0.nomi).then(function(){},function(){}); }; if(r0.coda.length) r0.dopo=togli; else togli(); } })
-    .catch(function(err){ u.copiaFallita=true; e.textContent='La copia nel deposito non è salita ('+(err&&err.message?err.message:'—')+'). I pezzi da 30 secondi sono nel deposito; per sicurezza scarica anche il file.'; u.salvato=!!(u.reg&&!u.reg.coda.length&&u.reg.nomi.length); }); }
+      :db.storage.from('dirette').upload(VILLAGGIO+'/'+u.nome, u.blob,{contentType:u.tipo,upsert:false})); }).then(function(r){
+      if(r.error&&!/already exists|duplicate/i.test(r.error.message||'')) throw r.error; u.salvato=true; u.copiaIntera=true; e.textContent='Salvata nel deposito della diretta ('+u.nome+').'; batte(); var r0=u.reg; if(r0){ var inVolo=regVolo&&r0.coda[0]===regVolo?1:0; r0.coda.splice(inVolo).forEach(function(p){ p.scritto.then(function(){ cassaTogli(p.via); }); }); var togli=function(){ if(r0.nomi.length) db.storage.from('dirette').remove(r0.nomi).then(function(){},function(){}); }; if(r0.coda.length) r0.dopo=togli; else togli(); } })
+    .catch(function(err){ batte(); if(u.reg){ u.reg.tieni=false; regSali(); } u.copiaFallita=true; e.textContent='La copia nel deposito non è salita ('+(err&&err.message?err.message:'—')+'). I pezzi sono nel deposito; per sicurezza scarica anche il file.'; u.salvato=!!(u.reg&&!u.reg.coda.length&&u.reg.nomi.length); }); }
+  function copieRimaste(){ if(inOnda()) return; parti.forEach(function(u){ salvaCopia(u); }); }
   /* 25/12 · Gab: «Dal telefono non mi fa scaricare» → dentro l'app Android un file tenuto in memoria non si scarica (l'app passa lo
      scaricamento al browser, che quel file non lo vede) e la condivisione dei file lì non c'è: nell'app si scarica dal deposito */
   function scaricaDalDeposito(u){ var e=$('pub-esito');
@@ -872,7 +906,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
       .catch(function(err){ e.textContent='Non si scarica ('+(err&&err.message?err.message:'—')+').'; }); }
   $('file-scarica').addEventListener('click',function(ev){ if(!ultimo) return;
     if(window.FelicitasApp){ ev.preventDefault(); var u=ultimo; if(u.copiaIntera) return scaricaDalDeposito(u);
-      $('pub-esito').textContent='Nell\'app il file si scarica dal deposito: prima lo faccio salire…'; if(!u.copia||u.copiaFallita){ u.salvato=false; u.copiaFallita=false; salvaCopia(); }
+      $('pub-esito').textContent='Nell\'app il file si scarica dal deposito: prima lo faccio salire…'; if(!u.copia||u.copiaFallita){ u.salvato=false; salvaCopia(u,true); }
       Promise.resolve(u.copia).then(function(){ if(u.copiaIntera) scaricaDalDeposito(u); }); return; }
     try{ var f=new File([ultimo.blob],ultimo.nome,{type:ultimo.tipo});
       if(navigator.canShare&&navigator.canShare({files:[f]})&&/iPhone|iPad|Android/i.test(navigator.userAgent)){ ev.preventDefault(); (SALVA_VERO||navigator.share.bind(navigator))({files:[f],title:ultimo.nome}).then(function(){ if(window.fmConta) window.fmConta('tasto','Salva registrazione'); },function(){}); } }catch(e){} });
@@ -882,14 +916,49 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   /* 24/12 08:25 (notte 1 in onda), Gab: «25 mb è troppo poco, siamo a metà e tra poco finisce lo spazio della puntata» → supera il tetto del 20/10.
      Una parte arriva a 48 MB (circa 1 ora e 40 a 64 kbps): una puntata sta in un file solo, sotto il limite di 50 MB per file del deposito.
      Oltre, continua da sola in una parte nuova; «Pubblica nel Giornale» mette sulla diretta TUTTE le parti, in ordine. */
-  var CORTA_S=10, TETTO=48*1024*1024, PEZZO_MS=30000, reg=null, pezziT=null, parti=[];
+  var CORTA_S=10, TETTO=48*1024*1024, PEZZO_MS=15000 /* 1/1/2027: pezzi più piccoli, stanno in una pausa della voce */, reg=null, pezziT=null, parti=[];
   function mmss(ms){ var s=Math.max(0,Math.floor(ms/1000)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
-  function regNuova(est,tipo){ var st=new Date().toISOString().slice(0,19).replace(/[T:]/g,'-');   /* 24/12: coi secondi, così due parti nate nello stesso minuto (rientro in sala) non prendono lo stesso nome */ reg={cartella:VILLAGGIO+'/registrazioni/diretta-'+st, nome:'diretta-'+st+est, est:est, tipo:tipo, n:0, coda:[], nomi:[], byte:0, fino:0, sale:false, errore:'', nata:Date.now()}; segnoParte(reg.nome, reg.cartella); regStato(); }
-  function regPezzo(blob, finoA){ if(!reg||!blob||!blob.size) return; reg.n++; reg.byte+=blob.size; reg.coda.push({via:reg.cartella+'/pezzo-'+String(reg.n).padStart(3,'0')+reg.est, blob:blob, fino:finoA}); regStato(); regSali(); }
-  function regSali(){ var r0=reg; if(!r0||r0.sale||!r0.coda.length) return; var p=r0.coda[0]; r0.sale=true;
-    db.storage.from('dirette').upload(p.via,p.blob,{contentType:r0.tipo,upsert:false}).then(function(r){ if(r.error&&!/already exists|duplicate/i.test(r.error.message||'')) throw r.error;
-      r0.sale=false; r0.errore=''; r0.coda.shift(); r0.nomi.push(p.via); r0.fino=p.fino; regStato(); regSali(); if(!r0.coda.length&&r0.dopo){ var f=r0.dopo; r0.dopo=null; f(); } })
-    .catch(function(e){ r0.sale=false; r0.errore=(e&&e.message)||'—'; regStato(); setTimeout(regSali,5000); }); }
+  function regNuova(est,tipo){ var st=new Date().toISOString().slice(0,19).replace(/[T:]/g,'-');   /* 24/12: coi secondi, così due parti nate nello stesso minuto (rientro in sala) non prendono lo stesso nome */ reg={cartella:VILLAGGIO+'/registrazioni/diretta-'+st, nome:'diretta-'+st+est, est:est, tipo:tipo, n:0, coda:[], nomi:[], byte:0, fino:0, sale:false, errore:'', nata:Date.now()}; regs.push(reg); segnoParte(reg.nome, reg.cartella); regStato(); }
+  /* 1/1/2027, Gab (notte 9, dall'app, all'aperto): «Quando attivavo il mio microfono… molto male e gracchiante… e spesso non arrivava il suono».
+     La registrazione saliva ogni 30 secondi dallo stesso telefono mentre lui parlava, e prendeva la linea alla voce (misurato: con 300 kbps, in quei secondi
+     il 44% della voce arrivava ricostruito; senza salita 0%). → PRIMA LA VOCE:
+     - ogni pezzo si scrive subito sul dispositivo (cassa), poi sale quando chi registra non sta parlando: microfono chiuso, o una pausa nella voce;
+     - se la linea è stretta (un pezzo ci mette più di 0,8 secondi) a microfono aperto non sale più niente: si aspetta il microfono chiuso o la fine;
+       se è larga e non c'è una pausa per 2 minuti, sale lo stesso;
+     - il file intero sale solo fuori dalla diretta (o se lo si chiede col tasto), mai mentre si è in onda;
+     - se la pagina si chiude prima, i pezzi rimasti sul dispositivo salgono al rientro. */
+  var regs=[], regVolo=null, regT=null, voceMia={an:null,buf:null,ultima:0}, stretta=false;
+  function voceGuarda(){ var a=voceMia.an; if(!a) return; try{ a.getFloatTimeDomainData(voceMia.buf); }catch(e){ return; } var m=0; for(var i=0;i<voceMia.buf.length;i++) m+=voceMia.buf[i]*voceMia.buf[i]; if(Math.sqrt(m/voceMia.buf.length)>.006) voceMia.ultima=Date.now(); }
+  setInterval(voceGuarda,40);
+  function voceAscolta(n){ try{ voceMia.an=ctx.createAnalyser(); voceMia.an.fftSize=2048; voceMia.buf=new Float32Array(2048); n.connect(voceMia.an); voceMia.ultima=Date.now(); }catch(e){ voceMia.an=null; } }
+  function inOnda(){ return !!(stanza||rientro); }
+  function micVivo(){ return !!(stanza&&stanza.localParticipant&&stanza.localParticipant.isMicrophoneEnabled); }
+  function puoSalire(p){ if(!inOnda()||autoP.va||!micVivo()) return true; if(stretta) return false; return !!(voceMia.an&&Date.now()-voceMia.ultima>800)||Date.now()-p.nato>120000; }
+  /* la cassa: i pezzi non ancora saliti, scritti sul dispositivo (IndexedDB). Se non si può scrivere si va avanti come prima, in memoria */
+  var cassaP=null; function cassa(){ if(!cassaP) cassaP=new Promise(function(ok,no){ var q=indexedDB.open('fm-registrazioni',1); q.onupgradeneeded=function(){ q.result.createObjectStore('pezzi',{keyPath:'via'}); }; q.onsuccess=function(){ ok(q.result); }; q.onerror=function(){ no(q.error); }; }); return cassaP; }
+  function cassaFai(modo,f){ return cassa().then(function(d){ return new Promise(function(ok,no){ var t=d.transaction('pezzi',modo), r=f(t.objectStore('pezzi')); t.oncomplete=function(){ ok(r&&r.result); }; t.onerror=t.onabort=function(){ no(t.error); }; }); }); }
+  function cassaMetti(r0,p){ return p.blob.arrayBuffer().then(function(b){ return cassaFai('readwrite',function(o){ return o.put({via:p.via,cartella:r0.cartella,tipo:r0.tipo,dati:b,fino:p.fino,quando:Date.now(),chi:VILLAGGIO+'/'+CHIAVE_PUNTATA}); }); }).catch(function(){}); }
+  function cassaTogli(via){ return cassaFai('readwrite',function(o){ return o.delete(via); }).catch(function(){}); }
+  /* i pezzi rimasti da una volta prima: salgono con la stessa regola; prima di riprendere una parte dal deposito si aspetta che siano saliti */
+  function cassaRiprendi(){ return cassaFai('readonly',function(o){ return o.getAll(); }).then(function(l){ var per={}; (l||[]).forEach(function(x){ if(x.chi!==VILLAGGIO+'/'+CHIAVE_PUNTATA||regs.some(function(r){ return r.cartella===x.cartella; })) return; (per[x.cartella]=per[x.cartella]||[]).push(x); });
+      Object.keys(per).forEach(function(c){ var x=per[c].sort(function(a,b){ return a.via<b.via?-1:1; }); regs.push({cartella:c,nome:'',tipo:x[0].tipo,n:0,nomi:[],byte:0,fino:0,sale:false,errore:'',vecchia:true,coda:x.map(function(y){ return {via:y.via,blob:new Blob([y.dati],{type:y.tipo}),fino:y.fino,nato:Date.now(),scritto:Promise.resolve()}; })}); }); regSali(); }).catch(function(){}); }
+  function regPezzo(blob, finoA){ if(!reg||!blob||!blob.size) return; reg.n++; reg.byte+=blob.size; var p={via:reg.cartella+'/pezzo-'+String(reg.n).padStart(3,'0')+reg.est, blob:blob, fino:finoA, nato:Date.now()}; p.scritto=cassaMetti(reg,p); reg.coda.push(p); regStato(); regSali(); }
+  function regInvia(p,tipo,stop){ return db.auth.getSession().then(function(r){ var x=r&&r.data&&r.data.session; if(!x) throw new Error('Serve entrare.');
+      return fetch(FM_URL.replace(/\/$/,'')+'/storage/v1/object/dirette/'+p.via,{method:'POST',headers:{Authorization:'Bearer '+x.access_token,apikey:FM_CHIAVE,'Content-Type':tipo,'x-upsert':'false','cache-control':'max-age=3600'},body:p.blob,signal:stop}); })
+    .then(function(r){ if(r.ok) return; return r.text().then(function(t){ if(/already exists|duplicate/i.test(t)) return; var m=''; try{ m=JSON.parse(t).message; }catch(e){} throw new Error(m||('deposito '+r.status)); }); }); }
+  function regSali(){ if(regVolo) return; var r0=regs.filter(function(r){ return r.coda.length&&(!r.tieni||r.una); })[0]; if(!r0) return; var p=r0.coda[0]; clearTimeout(regT);
+    if(!puoSalire(p)){ regT=setTimeout(regSali,200); return; }
+    var da=Date.now(), stop=new AbortController(), cedo=false, g=setInterval(function(){ var ms=Date.now()-da; if(ms>800) stretta=true; if(ms>800&&!puoSalire(p)){ cedo=true; stop.abort(); } else if(ms>120000) stop.abort(); },100);
+    regVolo=p; r0.sale=true;
+    regInvia(p,r0.tipo,stop.signal).then(function(){ clearInterval(g); regVolo=null; r0.sale=false; r0.una=0; r0.errore=''; if(Date.now()-da<500) stretta=false;
+      r0.coda.shift(); r0.nomi.push(p.via); r0.fino=p.fino; p.scritto.then(function(){ cassaTogli(p.via); }); regStato(); if(!r0.coda.length){ if(r0.dopo){ var f=r0.dopo; r0.dopo=null; f(); } if(r0!==reg) regs=regs.filter(function(x){ return x!==r0; }); } regT=setTimeout(regSali,300); })
+    .catch(function(e){ clearInterval(g); regVolo=null; r0.sale=false; if(!cedo) r0.errore=(e&&e.message)||'—'; regStato(); clearTimeout(regT); regT=setTimeout(regSali,cedo?300:5000); }); }
+  /* aspetta che i pezzi di una cartella siano saliti; se per un minuto non ne sale nessuno si va avanti */
+  /* la copia intera contiene già tutti i pezzi: se ne mancano tanti non si caricano due volte. Se ne manda uno subito e uno ogni 4 minuti, così il server
+     (che mette la puntata da solo quando una parte non riceve pezzi da 10 minuti) sa che questa sta ancora salendo e non ne pubblica una a metà */
+  function regBattito(r0){ if(!r0) return Promise.resolve(function(){}); if(r0.coda.length<=4) return regVuota(r0.cartella).then(function(){ return function(){}; });
+    r0.tieni=true; r0.una=1; regSali(); var t=setInterval(function(){ r0.una=1; regSali(); },240000); return Promise.resolve(function(){ clearInterval(t); }); }
+  function regVuota(cartella){ var visti=-1, da=Date.now(); return new Promise(function(ok){ (function giro(){ var r=regs.filter(function(x){ return x.cartella===cartella&&x.coda.length; })[0]; if(!r) return ok(); if(r.coda.length!==visti){ visti=r.coda.length; da=Date.now(); } if(Date.now()-da>60000) return ok(); setTimeout(giro,300); })(); }); }
   function regStato(){ var el=$('reg-stato'); if(!el||!reg) return; el.style.display=''; el.style.color=reg.errore?'#ff8a8a':'';
     el.textContent='salvato fino a '+mmss(reg.fino)+' · '+(reg.byte/1048576).toFixed(1).replace('.',',')+' MB su '+Math.round(TETTO/1048576)+(reg.coda.length?' · '+reg.coda.length+(reg.coda.length===1?' pezzo aspetta':' pezzi aspettano')+' la rete':'')+(reg.errore?' ('+reg.errore+')':''); }
   function avviaOrologio(){ clearInterval(orologio); orologio=setInterval(function(){ var t=mmss(Date.now()-t0); $('reg-segno').innerHTML='<i></i>REC '+t; $('b-rec').innerHTML='<i>■</i>ferma '+t; },1000); }
@@ -931,7 +1000,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   /* una parte che non è più in memoria: se è intera nel deposito va sulla puntata; se è rimasta a pezzi, prima si unisce e sale intera */
   function recuperaParte(x, per){ var e=$('pub-esito'), MB=function(n){ return (n/1048576).toFixed(1).replace('.',','); };
     e.textContent='Riprendo dal deposito la parte delle '+new Date(x.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+'…';
-    return elencoDeposito(VILLAGGIO, x.n).then(function(l){ var f=l.filter(function(o){ return o.name===x.n; })[0];
+    return regVuota(x.c).then(function(){ return elencoDeposito(VILLAGGIO, x.n); }).then(function(l){ var f=l.filter(function(o){ return o.name===x.n; })[0];
       if(f){ var b=(f.metadata&&f.metadata.size)||0; if(b&&/\.mp3$/i.test(x.n)&&b/8000<CORTA_S){ segnoFatta(x.n,3); partiScrivi(); return; } return mettiSullaPuntata(x.n, b, /\.mp3$/i.test(x.n)&&b?Math.round(b/8000):null, per); }
       return elencoDeposito(x.c).then(function(pz){ pz=pz.filter(function(o){ return /^pezzo-\d+/.test(o.name); }); if(!pz.length){ segnoFatta(x.n,2); partiScrivi(); return; }   /* nessun pezzo salito: parte vuota */
         var pezziPresi=[], i=0, tipo=/\.mp3$/i.test(x.n)?'audio/mpeg':(/\.webm$/i.test(x.n)?'audio/webm':'audio/mp4');
@@ -940,7 +1009,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
         return prossimo(0).then(function(){ var blob=new Blob(pezziPresi,{type:tipo});
           var sale=window.fmSali?fmSali({db:db,url:FM_URL,chiave:FM_CHIAVE,deposito:'dirette',via:VILLAGGIO+'/'+x.n,blob:blob,tipo:tipo,avanza:function(f,t){ e.textContent='La parte sale nel deposito: '+MB(f)+' di '+MB(t)+' MB'; },dice:function(t){ if(t) e.textContent=t; }})
             :db.storage.from('dirette').upload(VILLAGGIO+'/'+x.n, blob,{contentType:tipo,upsert:false}).then(function(r){ if(r.error&&!/already exists|duplicate/i.test(r.error.message||'')) throw r.error; });
-          return sale.then(function(){ return mettiSullaPuntata(x.n, blob.size, pz.length*30, per); }); }); }); }); }
+          return sale.then(function(){ return mettiSullaPuntata(x.n, blob.size, tipo==='audio/mpeg'?Math.round(blob.size/8000):pz.length*Math.round(PEZZO_MS/1000), per); }); }); }); }); }
   function recuperaPerse(per){ return partiPerse().reduce(function(p,x){ return p.then(function(){ return recuperaParte(x, per); }); },Promise.resolve()); }
   function autoLeggi(giro){ giro=giro||0; if(!giro){ autoP.ok=false; autoP.letta=false; } if(!io.coordina||!/^[0-9a-f-]{36}$/i.test(CHIAVE_PUNTATA)){ autoP.letta=true; return Promise.resolve(); }
     var k=CHIAVE_PUNTATA, ancora=function(){ if(giro>=5){ if(stanza) dice('Non riesco a leggere la diretta: la puntata non uscirà da sola. Alla fine premi «Pubblica nel Lunario».',true); return; }
@@ -978,7 +1047,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     if(++guardia.ferma<2) return; guardia.ctx=null; guardia.ferma=0; ferma(); if(++guardia.volte>3){ guardia.volte=0; regDice('ferma'); dice(REG_FERMA,true); return; } chat_sys('■ il motore del suono si era fermato: la registrazione continua in una parte nuova'); setTimeout(function(){ if(stanza&&!regFerma()) registra(); },800); }
   setInterval(guardaSuono,5000);
   /* 30/12, Gab in onda (notte 7, quarta parte): «ora dal nulla si è fermato l audio / e la schermata» → ogni parte apriva un motore audio e quello di prima restava acceso, con le voci di tutti */
-  function motoreVia(c){ if(ctx===c){ ctx=null; dest=null; sorgenti=[]; guadagni={}; } try{ c.close().catch(function(){}); }catch(e){} }
+  function motoreVia(c){ if(ctx===c){ voceMia.an=null; ctx=null; dest=null; sorgenti=[]; guadagni={}; } try{ c.close().catch(function(){}); }catch(e){} }
   function registra(){ if(!stanza||registro()) return;
     if(typeof lamejs==='undefined'&&!window.__lameNo){ dice('Un momento…'); var lj=document.createElement('script'); lj.src='/communitas-aeterna-prova/comune/lib/lamejs-1.2.0.js'; lj.onload=function(){ dice(''); registra(); }; lj.onerror=function(){ window.__lameNo=true; registra(); }; document.head.appendChild(lj); return; }
     ctx=new (window.AudioContext||window.webkitAudioContext)(); dest=ctx.createMediaStreamDestination(); sorgenti=[]; guadagni={}; var mio=ctx;
@@ -991,7 +1060,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
       tap.connect(proc); proc.connect(muto); muto.connect(ctx.destination);
       clearInterval(pezziT); pezziT=setInterval(function(){ if(!ora.length) return; var b=new Blob(ora,{type:'audio/mpeg'}); ora=[]; regPezzo(b, Date.now()-t0); },PEZZO_MS);
       rec={state:'recording', stop:function(){ rec.state='inactive'; clearInterval(pezziT); try{ tap.disconnect(); proc.disconnect(); muto.disconnect(); }catch(e){} var out=enc.flush(); if(out&&out.length){ var b=new Int8Array(out); mp3.push(b); ora.push(b); } if(ora.length){ regPezzo(new Blob(ora,{type:'audio/mpeg'}), Date.now()-t0); ora=[]; } finito(new Blob(mp3,{type:'audio/mpeg'}),'audio/mpeg','.mp3'); mp3=[]; motoreVia(mio); }};
-      t0=Date.now(); $('reg-segno').style.display=''; $('b-rec').classList.add('on'); $('b-rec').innerHTML='<i class="ic">■</i><span id="rec-t">In registrazione 00:00</span>'; chat_sys('● la registrazione è partita: si salva da sola ogni 30 secondi'); regDice('on');
+      t0=Date.now(); $('reg-segno').style.display=''; $('b-rec').classList.add('on'); $('b-rec').innerHTML='<i class="ic">■</i><span id="rec-t">In registrazione 00:00</span>'; chat_sys('● la registrazione è partita: si salva da sola'); regDice('on');
       avviaOrologio(); return;
     }
     var tipo=['audio/webm;codecs=opus','audio/mp4','audio/webm'].filter(function(t){ return window.MediaRecorder&&MediaRecorder.isTypeSupported(t); })[0];
@@ -1000,7 +1069,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     pezzi=[]; rec=new MediaRecorder(dest.stream,{mimeType:tipo,audioBitsPerSecond:64000}); regNuova(est,tipo.split(';')[0]);
     rec.ondataavailable=function(e){ if(e.data&&e.data.size){ pezzi.push(e.data); regPezzo(e.data, Date.now()-t0); if(reg&&reg.byte>=TETTO-64*1024&&rec.state==='recording'){ ferma(); chat_sys('■ arrivata a '+Math.round(TETTO/1048576)+' MB: continua in una parte nuova'); setTimeout(function(){ if(stanza&&!regFerma()) registra(); },800); } } };
     rec.onstop=function(){ finito(new Blob(pezzi,{type:tipo}), tipo, est); motoreVia(mio); };
-    rec.start(PEZZO_MS); t0=Date.now(); $('reg-segno').style.display=''; $('b-rec').classList.add('on'); $('b-rec').innerHTML='<i class="ic">■</i><span id="rec-t">In registrazione 00:00</span>'; chat_sys('● la registrazione è partita: si salva da sola ogni 30 secondi'); regDice('on');
+    rec.start(PEZZO_MS); t0=Date.now(); $('reg-segno').style.display=''; $('b-rec').classList.add('on'); $('b-rec').innerHTML='<i class="ic">■</i><span id="rec-t">In registrazione 00:00</span>'; chat_sys('● la registrazione è partita: si salva da sola'); regDice('on');
     avviaOrologio(); }
   function ferma(){ if(rec&&rec.state!=='inactive') rec.stop(); clearInterval(orologio); clearInterval(pezziT); $('reg-segno').style.display='none'; $('reg-segno').innerHTML='<i></i>REC'; $('b-rec').classList.remove('on'); $('b-rec').innerHTML='<i class="ic">●</i><span id="rec-t">Registra</span>'; chat_sys('■ la registrazione è ferma: il file è qui sotto'); }
   /* 29/12, Gab in onda: «voglio poter stoppare e decidere io quando registrare» → il tasto ferma e fa ripartire, senza domande.
@@ -1040,7 +1109,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
   /* 24/12: la puntata può essere in più parti (rientro in sala, parte oltre il tetto): si pubblicano tutte, in ordine, sulla stessa diretta */
   function pubblicaParte(u, per){ var via='dirette/'+VILLAGGIO+'/'+u.nome;
     /* 24/12 sera: se la copia sta già salendo (parte appena chiusa) la si aspetta, invece di caricare lo stesso file due volte */
-    return Promise.resolve(u.copia).then(function(){ if(u.salvato&&u.copiaIntera) return {}; var e2=$('pub-esito'), MB=function(n){ return (n/1048576).toFixed(1).replace('.',','); };
+    salvaCopia(u,true); return Promise.resolve(u.copia).then(function(){ if(u.salvato&&u.copiaIntera) return {}; var e2=$('pub-esito'), MB=function(n){ return (n/1048576).toFixed(1).replace('.',','); };
       /* 27/12: se la copia non era salita, il file sale adesso a blocchi e riprende da dove era arrivato, come la copia */
       return window.fmSali?fmSali({db:db,url:FM_URL,chiave:FM_CHIAVE,deposito:'dirette',via:VILLAGGIO+'/'+u.nome,blob:u.blob,tipo:u.tipo,avanza:function(f,t){ var x='Carico il file: '+MB(f)+' di '+MB(t)+' MB'; e2.textContent=x; avvisoSotto(x); },dice:function(t){ if(t){ e2.textContent=t; avvisoSotto(t); } }}).then(function(){ u.copiaIntera=true; return {}; })
         :db.storage.from('dirette').upload(VILLAGGIO+'/'+u.nome, u.blob,{contentType:u.tipo,upsert:false}); }).then(function(r){ if(r.error&&!/already exists|duplicate/i.test(r.error.message||'')) throw r.error; $('pub-esito').textContent='La metto nel Lunario…';   /* 23:14: se il file era già salito al primo tentativo, si va avanti */
@@ -1058,7 +1127,7 @@ body.ascolto #ospite-dati:not([hidden]){display:flex!important}
     .catch(function(err){ autoP.va=false; $('pubblica').disabled=false; e.textContent='Non pubblicata: '+(err&&err.message?err.message:'—'); avviso('Non pubblicata: premi «Pubblica nel Lunario».','manca'); avvisoSotto(err&&err.message?err.message:''); }); };
 
   document.querySelectorAll('.lingue button').forEach(function(b){ b.onclick=function(){ document.querySelectorAll('.lingue button').forEach(function(x){x.classList.remove('on')}); b.classList.add('on'); document.querySelectorAll('.pannello').forEach(function(p){ p.classList.toggle('vivo', p.id==='p-'+b.getAttribute('data-p')); }); }; });
-  window.addEventListener('beforeunload',function(e){ if(rec&&rec.state==='recording'){ e.preventDefault(); e.returnValue='La registrazione è in corso: se esci la perdi. Prima premi ferma.'; return e.returnValue; } if(autoP.va){ e.preventDefault(); e.returnValue='La puntata sta salendo nel Lunario: se esci non viene pubblicata.'; return e.returnValue; } if(ultimo&&!ultimo.salvato){ e.preventDefault(); e.returnValue='La registrazione non è ancora salva: se esci la perdi. Prima scaricala.'; return e.returnValue; } });
+  window.addEventListener('beforeunload',function(e){ if(rec&&rec.state==='recording'){ e.preventDefault(); e.returnValue='La registrazione è in corso: se esci la perdi. Prima premi ferma.'; return e.returnValue; } if(autoP.va){ e.preventDefault(); e.returnValue='La puntata sta salendo nel Lunario: se esci non viene pubblicata.'; return e.returnValue; } if(parti.some(function(u){ return !u.salvato; })){ e.preventDefault(); e.returnValue='La registrazione non è ancora salva: se esci la perdi. Prima scaricala.'; return e.returnValue; } });
   window.addEventListener('pagehide',function(){ lasciando=true; if(stanza) stanza.disconnect(); lasciaScheda(); });
   /* tornando dalle altre pagine col segno acceso: rientro da solo — anche quando il navigatore ridà la pagina dalla sua cache (pageshow) */
   window.addEventListener('pageshow',function(e){ if(!e.persisted) return; stanza=null; fuori(''); if(segnoVivo()) entraSeLibera(); });

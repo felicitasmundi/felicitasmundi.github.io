@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="comune/fm-comune.css?v=10131608">
 <style>
 /* 25/12 · Gab, notte 2: «ho solo la seconda registrazione che si è riattivata da 12 min · come troviamo la precedente?»
-   Mentre si registra, la sala manda nel deposito un pezzo ogni 30 secondi (dirette/<villaggio>/registrazioni/diretta-<ora>/pezzo-NNN).
+   Mentre si registra, la sala manda nel deposito un pezzo ogni 15 secondi (ogni 30 fino al 1/1/2027) (dirette/<villaggio>/registrazioni/diretta-<ora>/pezzo-NNN).
    Questa pagina li ritrova, controlla che non manchino numeri, li unisce, li fa ascoltare e scaricare e, solo dopo un tocco,
    mette la registrazione sulla puntata. NON cancella e NON sovrascrive niente. File a parte: la sala non viene toccata. */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -104,9 +104,9 @@ h3{font-size:18px;letter-spacing:.14em;text-transform:uppercase;color:var(--oro)
   function carta(v){ var p=scelta(), ini=p&&p.inizio_il?new Date(p.inizio_il):null;
     var stessoGiorno=ini&&Math.abs(v.d.getTime()-ini.getTime())<8*3600000, prova=stessoGiorno&&v.d.getTime()<ini.getTime()-2000, sua=stessoGiorno&&!prova;
     var c=el('div','carta'+(prova?' prova':''));
-    var durata=v.pez?v.pez.length*30:Math.round(v.byte/8000), fine=new Date(v.d.getTime()+durata*1000);
+    var durata=Math.round(v.byte/8000), fine=new Date(v.d.getTime()+durata*1000);
     c.appendChild(el('h2','','dalle '+ora(v.d)+' alle '+ora(fine)+' circa'));
-    c.appendChild(el('div','dati',(v.file?'intera nel deposito':v.pez.length+' pezzi da 30 secondi')+' · circa '+tempo(durata)+(v.byte?' · '+mb(v.byte):'')));
+    c.appendChild(el('div','dati',(v.file?'intera nel deposito':v.pez.length+' pezzi')+' · circa '+tempo(durata)+(v.byte?' · '+mb(v.byte):'')));
     if(v.pez&&!v.file) c.appendChild(el('div',v.manca.length?'avviso':'bene',v.manca.length?'Mancano i pezzi '+v.manca.join(', ')+': in quei punti c\'è un salto.':'Nessun pezzo mancante.'));
     if(prova) c.appendChild(el('div','avviso','Prova: nata prima dell\'inizio della puntata (ore '+ora(ini)+'). Non va sulla puntata.'));
     else if(p&&!sua) c.appendChild(el('div','dati','Di un altro momento rispetto alla puntata scelta in alto.'));
