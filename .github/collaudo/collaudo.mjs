@@ -38,6 +38,8 @@ const VISTE = {
   nucleo: { id: '00000000-0000-4000-8000-000000000003', grado: 'karma_yoga', nucleo: true, ruoli: [{ funzione: 'logistica', ruolo: 'emporio' }] },
 };
 const TASTI = [['giornale', 'Lunario'], ['obiettivi', 'Abitare'], ['azione', 'Espandi'], ['emporio', 'Emporio'], ['cervello', 'Coscienza']];
+// 1/1/2027 · Gab: il tasto resta «Coscienza», la pagina che apre (e quindi il suo link condiviso) si intitola «Akasha»
+const TITOLO_LINK = { cervello: 'Akasha' };
 
 // letture del database permesse; tutto il resto (scritture, contatori, «segna letto») viene bloccato
 const RPC_LETTURA = /\/rpc\/fm_[a-z_]*(da_leggere|miei|mio|mia|indice|elenco|lista|leggi|vedi|posso|coordina|salute|cerca|giornale|emporio|prodott|voce|capitol|prossim|in_onda|mosse)/;
@@ -320,7 +322,8 @@ async function giroCondividiApp(browser) {
         const ogT = (testa.match(/property="og:title" content="([^"]*)"/) || [])[1] || '';
         const ogI = (testa.match(/property="og:image" content="([^"]*)"/) || [])[1] || '';
         if (!ogI) rotto(dove, `il link condiviso (${link}) non ha la copertina`);
-        if (!ogT.toLowerCase().includes(nome.toLowerCase())) rotto(dove, `l'anteprima del link condiviso dice «${ogT || 'niente'}» invece di «${nome}»`);
+        const atteso = TITOLO_LINK[v] || nome;
+        if (!ogT.toLowerCase().includes(atteso.toLowerCase())) rotto(dove, `l'anteprima del link condiviso dice «${ogT || 'niente'}» invece di «${atteso}»`);
         await p2.waitForURL(/strumento\.html/, { timeout: 15000 }).catch(() => {});
         await p2.locator('#nav button').first().waitFor({ timeout: 20000 }).catch(() => {});
         await sleep(2500);
