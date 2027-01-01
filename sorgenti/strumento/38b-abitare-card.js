@@ -21,7 +21,7 @@ function abxCard(id,el,ic,tit,chiusa,larga){
 function abxFoglio(tit,dentro,el){
   var f=$("#abx-foglio");if(f)f.remove();
   f=document.createElement("div");f.id="abx-foglio";f.setAttribute("role","dialog");f.setAttribute("aria-label",tit);
-  f.innerHTML='<div class="abx-fo-in" style="--k:var(--fm-'+(el||"oro")+')"><div class="abx-fo-su"><button type="button" class="abx-torna" id="abx-torna">‹ '+(vista==="azione"?"ESPANDI":vista==="integrator"?"Integrator":vista==="coscienza"?"Coscienza":"Abitare")+'</button></div><h2>'+esc(tit)+'</h2><div class="abx-fo-c">'+dentro+'</div></div>';
+  f.innerHTML='<div class="abx-fo-in" style="--k:var(--fm-'+(el||"oro")+')"><div class="abx-fo-su"><button type="button" class="abx-torna" id="abx-torna">‹ '+(vista==="azione"?"ESPANDI":vista==="integrator"?"Integrator":vista==="coscienza"?"Akasha":"Abitare")+'</button></div><h2>'+esc(tit)+'</h2><div class="abx-fo-c">'+dentro+'</div></div>';
   document.body.appendChild(f);document.body.classList.add("abx-aperto");
   $("#abx-torna").onclick=abxChiudi;
   f.addEventListener("click",function(ev){if(ev.target===f)abxChiudi();});

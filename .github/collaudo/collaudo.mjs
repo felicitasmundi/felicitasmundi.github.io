@@ -37,9 +37,9 @@ const VISTE = {
   ruolo: { id: '00000000-0000-4000-8000-000000000002', grado: 'karma_yoga', nucleo: false, ruoli: [{ funzione: 'giornale', ruolo: 'responsabile' }] },
   nucleo: { id: '00000000-0000-4000-8000-000000000003', grado: 'karma_yoga', nucleo: true, ruoli: [{ funzione: 'logistica', ruolo: 'emporio' }] },
 };
-const TASTI = [['giornale', 'Lunario'], ['obiettivi', 'Abitare'], ['azione', 'Espandi'], ['emporio', 'Emporio'], ['cervello', 'Coscienza']];
-// 1/1/2027 · Gab: il tasto resta «Coscienza», la pagina che apre (e quindi il suo link condiviso) si intitola «Akasha»
-const TITOLO_LINK = { cervello: 'Akasha' };
+const TASTI = [['giornale', 'Lunario'], ['obiettivi', 'Abitare'], ['azione', 'Espandi'], ['emporio', 'Emporio'], ['cervello', 'Akasha']];
+// 1/1/2027 · Gab: «voglio il nome akasha al posto di coscienza nel bottone»: tasto e pagina hanno lo stesso nome
+const TITOLO_LINK = {};
 
 // letture del database permesse; tutto il resto (scritture, contatori, «segna letto») viene bloccato
 const RPC_LETTURA = /\/rpc\/fm_[a-z_]*(da_leggere|miei|mio|mia|indice|elenco|lista|leggi|vedi|posso|coordina|salute|cerca|giornale|emporio|prodott|voce|capitol|prossim|in_onda|mosse)/;
