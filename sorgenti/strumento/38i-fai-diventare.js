@@ -38,7 +38,7 @@ function geDiventa(metti){
 }
 function divProposte(){
   var c=abxFoglio("Fai diventare",'<div id="div-l"><p class="nota">Un momento…</p></div>',"oro");
-  var pronti=INT.nodi&&!INT.errore?Promise.resolve():intCarica();
+  var pronti=intPieno();
   Promise.all([pronti,leggiNomi(DIV.prop.map(function(p){return p.creato_da;}))]).then(function(){
     var nodiCard=DIV.prop.map(function(p){return INT.nodi&&INT.nodi[p.nodo_id];}).filter(function(n){return n&&n.riga_id&&!INT.card[n.riga_id];});
     var padri={};nodiCard.forEach(function(n){var v=INT.nodi[n.padre_id];if(v)padri[v.id]=v;});
