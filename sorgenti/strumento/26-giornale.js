@@ -52,6 +52,8 @@ function g4Sale(){
 }
 /* un articolo = una lastra di vetro del colore del suo elemento (SQL 163, orme.elemento; vuoto o prima del 163 = oro), come la mail delle 9 */
 var GZ_EL={terra:"201,161,90",acqua:"111,168,214",fuoco:"224,122,85",aria:"141,191,94",etere:"176,138,224"};
+/* 1/1/2027 · il link ad Akasha resta dentro l'app, nella stessa finestra, e il tasto dice dove porta */
+var GZ_AKA=/^https:\/\/app\.felicitasmundi\.com\/pagine\/coscienza\.html/;
 function gzArticolo(x,firme,apre){
   var o=x.o,link=o.link||primoLink(o.contenuto),testo=String(o.contenuto||"");if(!o.link&&link)testo=testo.replace(link,"").trim();
   /* 11/12 · link Stripe dal vivo = tasto «Donazione consapevole» accanto a Condividi (13 notti sante) */
@@ -72,7 +74,7 @@ function gzArticolo(x,firme,apre){
   return '<article class="gz-lastra gz-card gz-nuovo'+(x.ev?' gz-ev':'')+(aperto?' aperta':'')+'"'+(el?' style="--el:'+GZ_EL[el]+'"':'')+'>'+'<div class="gz-su">'+(dono?'<a class="gz-cta gz-cta-su vuoto" href="'+esc(dono)+'" target="_blank" rel="noopener">Donazione consapevole</a>':'')+(GZ_PRENOTA[o.id]?'<a class="gz-cta gz-cta-su gz-pren" href="#prenota" data-gz-pren>Prenotati alle dirette</a>':'')+gzCondividiB(o)+'</div>'+imm+'<p class="gz-tags">'+occ+'</p>'+(o.titolo?(apre?'<h2>':'<h3>')+esc(o.titolo)+(apre?'</h2>':'</h3>'):'')+(o.autore?'<p class="gz-aut"><i></i>'+esc(o.autore)+'</p>':'')+
     '<div class="gz-corpo">'+t+'</div><div class="gz-piu">'+linkHTML(link)+mediaHTML(o,firme)+apriCerv(o)+(o.autore?'<div class="gz-altri" data-gz-altri="'+esc(o.id)+'" data-gz-aut="'+esc(o.autore)+'"></div>':'')+'</div>'+
     /* 11/12 · Condividi solo in alto (gz-su) */
-    '<div class="gz-tasti">'+(tLink?'<a class="gz-cta vuoto" href="'+esc(tLink)+'" target="_blank" rel="noopener">'+(/fliphtml5\.com\/gqdh\//.test(tLink)?"Leggi su prospettive ›":"Apri il link ›")+'</a>':'')+'<button type="button" class="gz-cta vuoto gz-apri" data-gz-apri="'+esc(o.id)+'">'+(aperto?'Chiudi':'Approfondisci')+'</button></div> '+visHTML(o)+'</article>';
+    '<div class="gz-tasti">'+(tLink?'<a class="gz-cta vuoto" href="'+esc(tLink)+'"'+(GZ_AKA.test(tLink)?'':' target="_blank" rel="noopener"')+'>'+(GZ_AKA.test(tLink)?"Apri Akasha ›":/fliphtml5\.com\/gqdh\//.test(tLink)?"Leggi su prospettive ›":"Apri il link ›")+'</a>':'')+'<button type="button" class="gz-cta vuoto gz-apri" data-gz-apri="'+esc(o.id)+'">'+(aperto?'Chiudi':'Approfondisci')+'</button></div> '+visHTML(o)+'</article>';
 }
 /* 14/11 · «Condividi» solo sugli articoli per tutti: la pagina giornale/<id>.html (SQL 260, si rigenera ogni mezz'ora) */
 /* 11/12 · Gab: «è obbligatorio il tasto condividi in alto, in ogni pagina e articolo di tutta la piattaforma / a seconda poi del grado di visibilità»:

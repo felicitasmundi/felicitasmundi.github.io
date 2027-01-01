@@ -145,6 +145,8 @@ def etichetta_link(link):
     """Testo del tasto del link: «Leggi su prospettive» per la rivista, altrimenti «Apri il link»."""
     if "fliphtml5.com/gqdh/" in link:
         return "Leggi su prospettive ›"
+    if link.startswith("https://app.felicitasmundi.com/pagine/coscienza.html"):
+        return "Apri Akasha ›"
     return "Apri il link ›"
 
 

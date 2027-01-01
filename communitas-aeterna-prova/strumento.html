@@ -765,6 +765,9 @@ html.fm-scala .gz-occ0{zoom:calc(1/var(--fm-scala))}
 .gzB-su.lunB-su{justify-content:flex-end}
 .lunT{margin:14px auto 0;padding:0;line-height:0;text-align:center}
 .lunT-svg{display:inline-block;width:min(420px,82%);height:auto;overflow:visible;filter:drop-shadow(0 2px 14px rgba(243,220,166,.22))}
+.akaT{margin-top:6px}
+@media (max-width:560px){.aka-sotto span{display:block}.aka-sotto i{display:none}}
+.aka-sotto{max-width:680px;margin:10px auto 18px;padding:0 16px;text-align:center;font:italic 500 23px/1.25 "Cormorant Garamond",Georgia,serif;color:#F5F0E6}
 .gzB-cielo::after{content:"";position:absolute;width:260px;height:260px;right:-90px;top:-110px;border-radius:50%;background:radial-gradient(circle,rgba(243,220,166,.20),rgba(243,220,166,0) 65%);pointer-events:none}
 .lunB-fasi{display:flex;justify-content:space-between;align-items:center;gap:4px;margin:22px 0 0;padding:12px 14px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
 .lunB-f{display:grid;place-items:center;width:30px;height:30px;color:rgba(243,220,166,.55)}
@@ -1474,11 +1477,11 @@ function vCoscienza(){
   /* 25/11 23:28, Gab: «dove è l motore di ricerca» → la casella Cerca in cima alla pagina che apre il tasto «Coscienza» */
   /* 16/12/2026 · veste nuova del Cervello (anteprima approvata da Gab il 18/12): testa con Condividi, Cerca, indice sulle quattro parti */
   var CONDIVIDI_IC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>';
-  c.innerHTML='<div class="cv-testa"><span class="cv-sopra"></span><button type="button" class="cv-cond" id="cv-cond">'+CONDIVIDI_IC+'Condividi</button></div>'+
-    '<h1 class="cv-h1">Coscienza</h1><div class="cv-cerca" style="max-width:680px;margin:0 auto;padding:0 16px">'+(typeof cercaHTML==="function"?cercaHTML():'')+'</div><div id="lc-box"></div>'+
+  c.innerHTML='<div class="cv-testa"><span class="cv-sopra">Coscienza</span><button type="button" class="cv-cond" id="cv-cond">'+CONDIVIDI_IC+'Condividi</button></div>'+
+    akaTitolo()+'<div class="cv-cerca" style="max-width:680px;margin:0 auto;padding:0 16px">'+(typeof cercaHTML==="function"?cercaHTML():'')+'</div><div id="lc-box"></div>'+
     (typeof cpCard==="function"?'<div style="width:100%;max-width:680px;box-sizing:border-box;margin:0 auto 24px;padding:0 16px;text-align:left">'+cpCard("cervello")+'</div>':'');
   if(typeof cpLega==="function")cpLega(c);
-  $("#cv-cond").onclick=function(){var u="https://app.felicitasmundi.com/pagine/coscienza.html",t="Coscienza · FelicitasMundi";
+  $("#cv-cond").onclick=function(){var u="https://app.felicitasmundi.com/pagine/coscienza.html",t="Akasha · FelicitasMundi";
     if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
     window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");};
   /* la mappa della Coscienza dentro Base filosofica: si apre dentro l'app, con «‹ Indice» per tornare */
@@ -4636,6 +4639,8 @@ function g4Sale(){
 }
 /* un articolo = una lastra di vetro del colore del suo elemento (SQL 163, orme.elemento; vuoto o prima del 163 = oro), come la mail delle 9 */
 var GZ_EL={terra:"201,161,90",acqua:"111,168,214",fuoco:"224,122,85",aria:"141,191,94",etere:"176,138,224"};
+/* 1/1/2027 · il link ad Akasha resta dentro l'app, nella stessa finestra, e il tasto dice dove porta */
+var GZ_AKA=/^https:\/\/app\.felicitasmundi\.com\/pagine\/coscienza\.html/;
 function gzArticolo(x,firme,apre){
   var o=x.o,link=o.link||primoLink(o.contenuto),testo=String(o.contenuto||"");if(!o.link&&link)testo=testo.replace(link,"").trim();
   /* 11/12 · link Stripe dal vivo = tasto «Donazione consapevole» accanto a Condividi (13 notti sante) */
@@ -4656,7 +4661,7 @@ function gzArticolo(x,firme,apre){
   return '<article class="gz-lastra gz-card gz-nuovo'+(x.ev?' gz-ev':'')+(aperto?' aperta':'')+'"'+(el?' style="--el:'+GZ_EL[el]+'"':'')+'>'+'<div class="gz-su">'+(dono?'<a class="gz-cta gz-cta-su vuoto" href="'+esc(dono)+'" target="_blank" rel="noopener">Donazione consapevole</a>':'')+(GZ_PRENOTA[o.id]?'<a class="gz-cta gz-cta-su gz-pren" href="#prenota" data-gz-pren>Prenotati alle dirette</a>':'')+gzCondividiB(o)+'</div>'+imm+'<p class="gz-tags">'+occ+'</p>'+(o.titolo?(apre?'<h2>':'<h3>')+esc(o.titolo)+(apre?'</h2>':'</h3>'):'')+(o.autore?'<p class="gz-aut"><i></i>'+esc(o.autore)+'</p>':'')+
     '<div class="gz-corpo">'+t+'</div><div class="gz-piu">'+linkHTML(link)+mediaHTML(o,firme)+apriCerv(o)+(o.autore?'<div class="gz-altri" data-gz-altri="'+esc(o.id)+'" data-gz-aut="'+esc(o.autore)+'"></div>':'')+'</div>'+
     /* 11/12 · Condividi solo in alto (gz-su) */
-    '<div class="gz-tasti">'+(tLink?'<a class="gz-cta vuoto" href="'+esc(tLink)+'" target="_blank" rel="noopener">'+(/fliphtml5\.com\/gqdh\//.test(tLink)?"Leggi su prospettive ›":"Apri il link ›")+'</a>':'')+'<button type="button" class="gz-cta vuoto gz-apri" data-gz-apri="'+esc(o.id)+'">'+(aperto?'Chiudi':'Approfondisci')+'</button></div> '+visHTML(o)+'</article>';
+    '<div class="gz-tasti">'+(tLink?'<a class="gz-cta vuoto" href="'+esc(tLink)+'"'+(GZ_AKA.test(tLink)?'':' target="_blank" rel="noopener"')+'>'+(GZ_AKA.test(tLink)?"Apri Akasha ›":/fliphtml5\.com\/gqdh\//.test(tLink)?"Leggi su prospettive ›":"Apri il link ›")+'</a>':'')+'<button type="button" class="gz-cta vuoto gz-apri" data-gz-apri="'+esc(o.id)+'">'+(aperto?'Chiudi':'Approfondisci')+'</button></div> '+visHTML(o)+'</article>';
 }
 /* 14/11 · «Condividi» solo sugli articoli per tutti: la pagina giornale/<id>.html (SQL 260, si rigenera ogni mezz'ora) */
 /* 11/12 · Gab: «è obbligatorio il tasto condividi in alto, in ogni pagina e articolo di tutta la piattaforma / a seconda poi del grado di visibilità»:
@@ -6653,6 +6658,12 @@ window.addEventListener("resize",vlMargini);
 if(typeof FM_STRATI!=="undefined")FM_STRATI.push([function(){return $("#vl");},function(){vlChiudi();}]);
 window.fmVoceLettura={leggi:vlLeggi,apri:vlApri,attesa:vlAttesa,chiudi:vlChiudi};
 
+/* 1/1/2027 · Gab: «il tasto coscienza porta all'educazione circolare, uno spazio enciclopedico, che ha come titolo Akasha …
+   da scrivere proprio nello stesso stile con cui abbiamo scritto il lunario».
+   Il tasto del menu resta «Coscienza»; «Akasha» è il titolo della pagina che apre. Stesso carattere (Tillana Bold, in tracciati),
+   stessa riga e stessi ori del Lunario; al posto della luna una luce viola, il colore dell'etere. Si rifà con /mnt/project-files/akasha/logo/fai.py */
+var AKA_TITOLO='<svg class="lunT-svg" xmlns="http://www.w3.org/2000/svg" viewBox="-14 -956 4253 996" role="img" aria-label="Akasha"><defs><linearGradient id="akT-o" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff8e6"/><stop offset=".6" stop-color="#f3dca6"/><stop offset="1" stop-color="#D4AF6A"/></linearGradient><linearGradient id="akT-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e6"/><stop offset="1" stop-color="#e8cd8f"/></linearGradient><radialGradient id="akT-m" cx=".4" cy=".38" r=".7"><stop offset="0" stop-color="#fffdff"/><stop offset=".5" stop-color="#d9c2f7"/><stop offset="1" stop-color="#B08AE0"/></radialGradient><filter id="akT-a" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="70"/></filter></defs><g fill="url(#akT-r)"><rect x="1116" y="-748" width="916" height="80" rx="12"/><rect x="2272" y="-748" width="638" height="80" rx="12"/><rect x="3190" y="-748" width="1021" height="80" rx="12"/></g><g fill="url(#akT-o)"><path transform="translate(0 0) scale(1 -1)" d="M604 367 716 387Q751 357 711 293L611 286L636 20Q603 -6 529 0.5Q455 7 410 39L441 275L297 265L206 20Q159 -5 92 3.5Q25 12 7 43L113 248L46 241Q7 281 50 336L159 337L238 489L305 708Q362 733 426 741Q546 756 608 725L586 558ZM426 616 324 339 449 340 440 619Z"/><path transform="translate(741 0) scale(1 -1)" d="M247 354 256 340Q326 416 387.5 467Q449 518 530 563Q581 557 602.5 508Q624 459 586 399Q422 367 303 298Q343 244 402.5 211Q462 178 564 164Q596 130 570.5 78Q545 26 482 0Q328 75 260 224Q247 74 241 24Q195 -6 122 3.5Q49 13 30 51Q106 238 165 551L123 779Q206 859 309 828Q320 758 314 673.5Q308 589 282 403Z"/><path transform="translate(1359 0) scale(1 -1)" d="M695 504 603 338Q596 201 605 22Q574 -6 504.5 2Q435 10 391 49L434 146L419 161Q299 43 270 14Q151 19 93 74.5Q35 130 34 217Q33 338 136 444.5Q239 551 393 555Q441 522 488 440Q485 513 506 550Q590 564 634.5 554Q679 544 695 504ZM271 132Q357 199 449 274L464 357Q433 421 382 453Q311 419 270 355Q229 291 229 225Q229 159 271 132Z"/><path transform="translate(2247 0) scale(1 -1)" d="M343 159Q343 183 217 244Q169 268 122.5 307Q76 346 62 388Q97 472 171.5 522Q246 572 342 577Q409 565 449.5 536Q490 507 515 457Q512 417 475.5 399Q439 381 371 391Q357 463 318 502Q280 490 249 465.5Q218 441 218 423.5Q218 406 259 381Q300 356 351 332.5Q402 309 450.5 270Q499 231 511 190Q488 104 411 54Q334 4 225 0Q153 10 99 42Q45 74 20 121Q69 237 169 204Q176 158 189 130.5Q202 103 231 69Q278 80 310.5 106.5Q343 133 343 159Z"/><path transform="translate(2825 0) scale(1 -1)" d="M642 415 596 295Q586 172 604 22Q571 -6 504 1.5Q437 9 392 48Q403 156 460 375Q453 412 422 428Q356 396 265 307Q258 190 234 22Q187 -6 114.5 3.5Q42 13 23 47Q110 271 149 539L145 795Q271 864 354 827L289 587L288 460L248 412L257 398Q354 497 449 555Q531 550 578 509Q625 468 642 415Z"/><path transform="translate(3511 0) scale(1 -1)" d="M695 504 603 338Q596 201 605 22Q574 -6 504.5 2Q435 10 391 49L434 146L419 161Q299 43 270 14Q151 19 93 74.5Q35 130 34 217Q33 338 136 444.5Q239 551 393 555Q441 522 488 440Q485 513 506 550Q590 564 634.5 554Q679 544 695 504ZM271 132Q357 199 449 274L464 357Q433 421 382 453Q311 419 270 355Q229 291 229 225Q229 159 271 132Z"/></g><circle cx="2152" cy="-708" r="208" fill="#B08AE0" opacity=".55" filter="url(#akT-a)"/><circle cx="2152" cy="-708" r="130" fill="url(#akT-m)"/></svg>';
+function akaTitolo(){return '<h1 class="lunT akaT">'+AKA_TITOLO+'</h1><p class="aka-sotto"><span>Educazione circolare</span><i> · </i><span>memoria universale</span></p>';}
 /* ═══ LA LOGISTICA DEL VILLAGGIO ═══
    20 ott 12:16, Gab: «io non posso vendere fuori qualcosa che non faccio dentro […] cosa stiamo proponendo fuori lo dobbiamo avere dentro, al massimo del livello» · 12:21 «Ok».
    20 ott 07:11, Gab: il Cervello è il gestionale: «chi c'è, chi sta facendo cosa, quanti sono i prodotti in uscita, quanti sono i prodotti in entrata, chi è stato pagato».
