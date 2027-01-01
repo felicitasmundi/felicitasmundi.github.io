@@ -175,36 +175,91 @@ function intAgenda(conFissa){
    I media nuovi vanno nello spazio file privato «integrator» (SQL 416): li vede chi vede la riga. */
 function intSistema(){
   var d=$("#int-dentro");if(!d)return;
-  function poi(){var k=window.fmIntegratorRiga;window.fmIntegratorRiga=null;intDisegna();if(k&&INT.nodi&&INT.nodi[k])intMostra(k);}
+  function poi(){var k=window.fmIntegratorRiga;window.fmIntegratorRiga=null;intDisegna();if(!k||!INT.nodi)return;
+    if(INT.nodi[k])intMostra(k);else intTrova(k).then(function(ok){if(ok&&vista==="integrator"&&INT.spazio==="si")intMostra(k);});}
   if(INT.nodi&&!INT.errore){poi();return;}
   d.innerHTML='<p class="nota">Un momento…</p>';
-  intCarica().then(poi);
+  intElenco().then(poi);
 }
-function intCarica(){
-  INT.errore="";
+/* ── LETTURE · 1/1/2027 · Gab: «è gia la terza volta che quando entro su integrator (informativo) mi dice un momento e ci vogliono minuti»
+   Prima la pagina leggeva in fila tutto l'albero, i nomi, i media e la tabella intera, e disegnava solo alla fine. Ora, «prima il contenuto»:
+   intElenco() legge solo parti e voci coi nomi e basta per disegnare; intVoce(v) legge i testi e i file della voce che si apre;
+   intCarica() legge anche tutto il resto e serve solo a «Indice a righe» e «Fai diventare». Ogni lettura ha un tempo massimo. */
+var INT_COL="id,padre_id,ordine,tipo,sezione,capitolo_id,riga_id,titolo,testo,nota,link,allegato,chi_id,livello,stato,creato_da";
+function intEntro(q,ms){var t,c=typeof AbortController==="function"&&q&&q.abortSignal?new AbortController():null;if(c)q=q.abortSignal(c.signal);
+  var fine=new Promise(function(_,no){t=setTimeout(function(){no({code:"TEMPO",message:"Non risponde, riprova tra poco."});if(c)c.abort();},ms||15000);});
+  return Promise.race([Promise.resolve(q),fine]).then(function(r){clearTimeout(t);return r;},function(e){clearTimeout(t);throw e;});}
+/* la banca dati dà al massimo 1000 righe per volta: si legge a pagine finché finisce (23/12/2026) */
+function intPagine(tab,col,ord,filtro){var tutte=[];
+  function pagina(da){var q=db.from(tab).select(col);if(filtro)q=filtro(q);ord.forEach(function(o){q=q.order(o);});
+    return intEntro(q.range(da,da+999)).then(function(r){if(!r||r.error)throw (r&&r.error)||{};tutte=tutte.concat(r.data||[]);
+      return (r.data||[]).length===1000&&da<60000?pagina(da+1000):tutte;});}
+  return pagina(0);}
+function intOrdina(l){return l.sort(function(a,b){return a.ordine-b.ordine;});}
+function intRamo(n){return n.tipo==="parte"||n.tipo==="voce";}
+function intCapi(ids){var p=[];for(var i=0;i<ids.length;i+=150)p.push(ids.slice(i,i+150));
+  return Promise.all(p.map(function(x){return intEntro(db.from("cervello_capitoli").select("id,titolo,descrizione,livello,gruppo_id").in("id",x)).then(function(r){
+    if(!r||r.error)throw (r&&r.error)||{};(r.data||[]).forEach(function(v){INT.capi[v.id]=v;});});}));}
+function intElenco(){
+  INT.errore="";var giro=INT.giro=(INT.giro||0)+1;
   if(!INT.aperti){INT.aperti={};INT.letti={};try{(JSON.parse(sessionStorage.getItem("fm-int-aperti")||"[]")).forEach(function(k){INT.aperti[k]=1;});}catch(e){}}
-  var media=tutteLeRighe("integrator_media","id,nodo_id,percorso,nome,tipo,creato_il",["creato_il","id"]).then(function(r){
-    INT.media={};((r&&!r.error&&r.data)||[]).forEach(function(m){(INT.media[m.nodo_id]=INT.media[m.nodo_id]||[]).push(m);});},function(){INT.media={};});
-  var gruppi=db.rpc("fm_integrator_gruppi").then(function(r){var g=(r&&!r.error&&r.data)||{};INT.gruppi={};
-    (g.gruppi||[]).forEach(function(x){INT.gruppi[x.id]=x;});INT.sezG=g.sezioni||{};},function(){INT.gruppi={};INT.sezG={};});
-  /* 23/12/2026 · la banca dati dà al massimo 1000 righe per volta: l'albero ne ha di più, quindi si legge a pagine finché finisce
-     (prima le voci delle ultime parti restavano fuori e Logistica sembrava vuota) */
-  function tutteLeRighe(tab,col,ord){var tutte=[];
-    function pagina(da){var q=db.from(tab).select(col);ord.forEach(function(o){q=q.order(o);});
-      return q.range(da,da+999).then(function(r){if(!r||r.error)return r;tutte=tutte.concat(r.data||[]);
-        if((r.data||[]).length===1000&&da<60000)return pagina(da+1000);return {data:tutte,error:null};});}
-    return pagina(0);}
-  return tutteLeRighe("integrator_nodi","id,padre_id,ordine,tipo,sezione,capitolo_id,riga_id,titolo,testo,nota,link,allegato,chi_id,livello,stato,creato_da",["ordine","id"]).then(function(r){
-    if(!r||r.error){INT.errore=(r&&r.error&&(r.error.code==="42P01"||r.error.code==="PGRST205"))?"pronto":"rete";INT.nodi=null;return;}
-    INT.nodi={};INT.figli={};
-    r.data.forEach(function(n){INT.nodi[n.id]=n;(INT.figli[n.padre_id||""]=INT.figli[n.padre_id||""]||[]).push(n);});
-    Object.keys(INT.figli).forEach(function(k){INT.figli[k].sort(function(a,b){return a.ordine-b.ordine;});});
-    var ids=r.data.filter(function(n){return n.capitolo_id;}).map(function(n){return n.capitolo_id;});
-    var pezzi=[];for(var i=0;i<ids.length;i+=150)pezzi.push(ids.slice(i,i+150));
-    return Promise.all(pezzi.map(function(p){return db.from("cervello_capitoli").select("id,titolo,descrizione,livello,gruppo_id").in("id",p).then(function(x){
-      ((x&&x.data)||[]).forEach(function(v){INT.capi[v.id]=v;});});}).concat([media,gruppi]));
-  },function(){INT.errore="rete";});
+  /* i team non fanno aspettare l'elenco: quando arrivano la pagina si aggiorna */
+  intEntro(db.rpc("fm_integrator_gruppi")).then(function(r){if(!r||r.error)throw (r&&r.error)||{};var g=r.data||{},m={};
+    (g.gruppi||[]).forEach(function(x){m[x.id]=x;});INT.gruppi=m;INT.sezG=g.sezioni||{};intArrivato();}).then(null,function(){});
+  var p=INT.elenco=Promise.all([intPagine("integrator_nodi",INT_COL,["ordine","id"],function(q){return q.in("tipo",["parte","voce"]);}),
+    intPagine("cervello_capitoli","id,titolo,descrizione,livello,gruppo_id",["id"],function(q){return q.not("livello","is",null);})]).then(function(x){
+      x[1].forEach(function(v){INT.capi[v.id]=v;});
+      /* le parti ci sono sempre: un elenco vuoto vuol dire che la lettura è arrivata senza l'accesso */
+      if(!x[0].length)throw {code:"VUOTO"};
+      var ids=x[0].filter(function(n){return n.capitolo_id&&!INT.capi[n.capitolo_id];}).map(function(n){return n.capitolo_id;});
+      return intCapi(ids).then(function(){return x[0];});
+    }).then(function(l){if(giro!==INT.giro)return INT.elenco;
+      var nodi={},figli={};l.forEach(function(n){nodi[n.id]=n;(figli[n.padre_id||""]=figli[n.padre_id||""]||[]).push(n);});
+      Object.keys(figli).forEach(function(k){intOrdina(figli[k]);});
+      INT.nodi=nodi;INT.figli=figli;INT.media={};INT.pieno=false;INT.medTutti=false;
+    },function(e){if(giro!==INT.giro)return INT.elenco;INT.errore=e&&(e.code==="42P01"||e.code==="PGRST205")?"pronto":"rete";INT.nodi=null;});
+  return p;
 }
+/* un pezzo arrivato dopo: si aggiorna la vista aperta, senza togliere da sotto le mani ciò che si sta scrivendo */
+function intArrivato(){if(vista!=="integrator"||!INT.nodi)return;
+  if(INT.spazio==="si"){if(argVista()==="tab")argAggiorna();else if($("#int-ol")&&!INT.modifica)intDisegna();}
+  else if(INT.spazio==="fi"&&$("#fil"))filTab();}
+/* tutto l'albero, anche le card e i media di ogni voce */
+function intCarica(){return intElenco().then(intResto);}
+function intResto(){if(INT.errore||!INT.nodi||INT.pieno)return Promise.resolve();var mio=INT.nodi;INT.restoNo=false;
+  return Promise.all([intPagine("integrator_nodi",INT_COL,["ordine","id"],function(q){return q.not("tipo","in","(parte,voce)");}),intMediaTutti()]).then(function(x){
+    if(INT.nodi!==mio)return intResto();
+    Object.keys(INT.figli).forEach(function(k){INT.figli[k]=INT.figli[k].filter(intRamo);});
+    x[0].forEach(function(n){if(intRamo(n))return;INT.nodi[n.id]=n;(INT.figli[n.padre_id||""]=INT.figli[n.padre_id||""]||[]).push(n);});
+    Object.keys(INT.figli).forEach(function(k){intOrdina(INT.figli[k]);});INT.pieno=true;
+  },function(){if(INT.nodi!==mio)return intResto();INT.restoNo=true;});}
+function intPieno(){if(INT.corso)return INT.corso;
+  var p=INT.corso=(INT.nodi&&!INT.errore?intResto():intCarica()).then(function(){if(INT.corso===p)INT.corso=null;});return p;}
+/* tutti i file caricati nelle righe, con le sole righe che li tengono */
+function intMediaTutti(){if(INT.medTutti)return Promise.resolve();var mio=INT.nodi;
+  return intPagine("integrator_media","id,nodo_id,percorso,nome,tipo,creato_il",["creato_il","id"]).then(function(l){if(INT.nodi!==mio)return;
+    var m={};l.forEach(function(x){(m[x.nodo_id]=m[x.nodo_id]||[]).push(x);});
+    return intNodi(Object.keys(m)).then(function(){if(INT.nodi===mio){INT.media=m;INT.medTutti=true;}});});}
+/* righe per id, con quelle di sopra fino alla voce */
+function intNodi(ids){ids=ids.filter(function(k,i){return k&&!INT.nodi[k]&&ids.indexOf(k)===i;});if(!ids.length)return Promise.resolve();var mio=INT.nodi,p=[],su=[];
+  for(var i=0;i<ids.length;i+=150)p.push(ids.slice(i,i+150));
+  return Promise.all(p.map(function(x){return intEntro(db.from("integrator_nodi").select(INT_COL).in("id",x)).then(function(r){if(!r||r.error)throw (r&&r.error)||{};
+    (r.data||[]).forEach(function(n){mio[n.id]=n;su.push(n.padre_id);});});})).then(function(){return INT.nodi===mio&&su.length?intNodi(su):null;});}
+function intTrova(id){return intNodi([id]).then(function(){return !!INT.nodi[id];},function(){return false;});}
+/* la voce che si apre: le sue righe, i testi e i file. v._giu: 1 letta, -1 non ha risposto */
+function intVoce(v){if(!v)return Promise.resolve();
+  return intEntro(db.from("integrator_nodi").select(INT_COL).eq("padre_id",v.id).order("ordine").order("id").limit(1000)).then(function(r){if(!r||r.error)throw (r&&r.error)||{};
+    if(INT.nodi[v.id]!==v)return;var giu=(r.data||[]).filter(function(n){return !intRamo(n);});
+    giu.forEach(function(n){INT.nodi[n.id]=n;});INT.figli[v.id]=intOrdina((INT.figli[v.id]||[]).filter(intRamo).concat(giu));
+    var ids=[v.id].concat(giu.map(function(n){return n.id;})),p=[intCaricaCard(v)];
+    if(!INT.medTutti)for(var i=0;i<ids.length;i+=150)(function(x){p.push(intEntro(db.from("integrator_media").select("id,nodo_id,percorso,nome,tipo,creato_il").in("nodo_id",x).order("creato_il")).then(function(q){
+      if(!q||q.error)throw (q&&q.error)||{};x.forEach(function(k){INT.media[k]=[];});(q.data||[]).forEach(function(m){INT.media[m.nodo_id].push(m);});}));})(ids.slice(i,i+150));
+    return Promise.all(p).then(function(){v._giu=giu.some(function(n){return n.riga_id&&n.stato!=="cestino"&&!INT.card[n.riga_id];})?-1:1;});
+  }).then(null,function(){v._giu=-1;});}
+/* «Riprova» dentro una voce, nelle due viste */
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-int-rileggi]"),n=b&&INT.nodi&&INT.nodi[b.getAttribute("data-int-rileggi")];if(!n)return;
+  n._giu=0;INT.restoNo=false;if(argVista()==="tab")argApri(n.id,ARG.testo);else intDisegna();});
+function intNonRisponde(n){return '<p class="nota">Non risponde, riprova tra poco.</p><button type="button" class="abx-vuoto" data-int-rileggi="'+n.id+'">Riprova</button>';}
 function intTitolo(n){
   if(n.tipo==="voce")return (INT.capi[n.capitolo_id]||{}).titolo||"Voce";
   if(n.tipo==="card"&&n.riga_id){var r=INT.card[n.riga_id];if(r)return String(r.testo).split("\n")[0];return n.titolo||"Card";}
@@ -271,6 +326,7 @@ function intDisegna(){
   if(INT.errore){d.innerHTML='<p class="abx-t">'+(INT.errore==="pronto"?'Il sistema informativo è in preparazione.':'Non risponde, riprova tra poco.')+'</p>'+
     (INT.errore==="rete"?'<button type="button" class="abx-vuoto" id="int-riprova">Riprova</button>':'');var b=$("#int-riprova");if(b)b.onclick=function(){INT.nodi=null;intSistema();};return;}
   var su=window.scrollY;
+  if(!INT.pieno&&!INT.restoNo)intPieno().then(function(){if(vista==="integrator"&&INT.spazio==="si"&&argVista()!=="tab"&&!INT.modifica)intDisegna();});
   if(!$("#int-ol")){
     /* 19/12 veste nuova: Cerca e un solo «···»; «Apri tutto», «Chiudi tutto», le voci vuote e l'indice analitico stanno lì dentro */
     d.innerHTML='<div class="io-cerca"><input type="search" class="int-cerca" id="int-cerca" placeholder="Cerca nell\'indice" value="'+esc(INT.cerca)+'">'+
@@ -292,19 +348,19 @@ function intDisegna(){
   $("#int-ol").innerHTML=h;intLegaOl($("#int-ol"));intFirma($("#int-ol"));
   intRisultati();
   window.scrollTo(0,su);
-  var manca=Object.keys(INT.aperti).filter(function(k){var n=INT.nodi[k];return n&&n.tipo==="voce"&&intFigli(k).some(function(x){return x.riga_id&&!INT.card[x.riga_id];});});
+  var manca=Object.keys(INT.aperti).filter(function(k){var n=INT.nodi[k];return n&&n.tipo==="voce"&&n._giu!==-1&&intFigli(k).some(function(x){return x.riga_id&&!INT.card[x.riga_id];});});
   if(manca.length&&!INT.carico){INT.carico=1;Promise.all(manca.map(function(k){return intCaricaCard(INT.nodi[k]);})).then(function(){INT.carico=0;if(vista==="integrator"&&INT.spazio==="si")intDisegna();});}
 }
 function intRiga(n,lv){
   if(INT.mio&&!intMio(n))return "";
   var fig=intFigli(n.id),aperta=!!INT.aperti[n.id],card=n.tipo!=="parte"&&n.tipo!=="voce",letta=card&&!!INT.letti[n.id];
   var mk={parte:"",voce:"",card:"❖",nota:"✎"}[n.tipo]||"❖",ml=card?intMedia(n):(INT.media[n.id]||[]).map(function(m){return {tipo:m.tipo,nome:m.nome,priv:m.percorso,id:m.id};});
-  var apribile=!card&&(fig.length||n.tipo==="voce"),k=n.tipo==="voce"?intConta(n.id):0,nv=n.tipo==="parte"?fig.filter(function(x){return x.tipo==="voce";}).length:0;
+  var apribile=!card&&(fig.length||n.tipo==="voce"),k=n.tipo==="voce"&&INT.pieno?intConta(n.id):0,nv=n.tipo==="parte"?fig.filter(function(x){return x.tipo==="voce";}).length:0;
   var h='<div class="io-r io-'+n.tipo+(aperta||letta?' io-aperta':'')+'"'+(intScrive()&&n.tipo!=="parte"?' draggable="true"':'')+' role="treeitem" aria-level="'+(lv+1)+'"'+(apribile||card?' aria-expanded="'+(aperta||letta)+'"':'')+' data-r="'+n.id+'" style="--d:'+lv+';--k:var(--fm-'+intEl(n)+')">'+
     '<button type="button" class="io-tri" data-tri="'+n.id+'" aria-label="'+(aperta||letta?'Chiudi':'Apri')+'"'+(apribile||card?'':' disabled')+'>'+(apribile||card?intIc("chev"):'')+'</button>'+
     '<span class="io-sg int-pc">'+esc(intSigla(n))+'</span>'+(n.tipo==="parte"?'<span class="io-bar" aria-hidden="true"></span>':mk?'<span class="io-mk" aria-hidden="true">'+mk+'</span>':'')+
     '<button type="button" class="io-t" data-tri="'+n.id+'">'+esc(intTitolo(n))+(n.stato==="proposta"?' <em>Proposta</em>':'')+'</button>'+
-    '<span class="io-m">'+intChip(n)+intSegni(ml)+(nv?'<span class="io-n">'+nv+(nv===1?' voce':' voci')+'</span>':k?'<span class="io-n">'+k+'</span>':(n.tipo==="voce"?'<span class="io-vuota">vuota</span>':''))+'</span>'+intColonne(n)+'</div>';
+    '<span class="io-m">'+intChip(n)+intSegni(ml)+(nv?'<span class="io-n">'+nv+(nv===1?' voce':' voci')+'</span>':k?'<span class="io-n">'+k+'</span>':(n.tipo==="voce"&&INT.pieno?'<span class="io-vuota">vuota</span>':''))+'</span>'+intColonne(n)+'</div>';
   if(card&&letta)h+=intCorpo(n,lv+1,ml);
   if(!card&&aperta){
     var v=n.tipo==="voce"?(INT.capi[n.capitolo_id]||{}):{};
@@ -313,7 +369,8 @@ function intRiga(n,lv){
     if(n.tipo==="voce"&&n.capitolo_id)h+='<div class="io-dove" data-dove="'+esc(n.capitolo_id)+'" style="--d:'+(lv+1)+'">'+intDove(n)+'</div>';
     if(ml.length)h+='<div class="io-corpo" style="--d:'+(lv+1)+'">'+intMediaHTML(ml)+intTogliMedia(ml)+'</div>';
     var mancano=fig.some(function(x){return x.riga_id&&!INT.card[x.riga_id];});
-    if(mancano)h+='<p class="io-nota" style="--d:'+(lv+1)+'">Un momento…</p>';
+    if(n._giu===-1||(n.tipo==="voce"&&INT.restoNo))h+='<div class="io-corpo" style="--d:'+(lv+1)+'">'+intNonRisponde(n)+'</div>';
+    else if(mancano||(n.tipo==="voce"&&!INT.pieno))h+='<p class="io-nota" style="--d:'+(lv+1)+'">Un momento…</p>';
     else h+=fig.map(function(x){return intRiga(x,lv+1);}).join("");
     /* 19/12 veste nuova: un tasto principale, il resto nel «···» con una riga che dice a cosa serve */
     if(INT.qui===n.id){var pri=n.tipo==="voce"?'<button type="button" class="io-oro" data-nuova="'+n.id+'">'+(intScrive()?'+ Card':'+ Proponi una card')+'</button>':
@@ -557,7 +614,7 @@ function intVersioni(n){if(!n)return;
 /* porta a una riga: apre i rami sopra, la apre e ci scende */
 function intMostra(id){var n=INT.nodi[id];if(!n)return;
   if(typeof argDisegna==="function"&&argVista()==="tab"&&INT.spazio==="si"&&n.tipo!=="parte"){var av=n;while(av&&av.tipo!=="voce")av=av.padre_id?INT.nodi[av.padre_id]:null;
-    if(av){argDisegna();if(ARG.dati)argApri(av.id,av===n?null:n.id);else ARG.vai=[av.id,av===n?null:n.id];return;}}
+    if(av){argDisegna();argApri(av.id,av===n?null:n.id);return;}}
   var x=INT.nodi[n.padre_id];while(x){INT.aperti[x.id]=1;x=x.padre_id?INT.nodi[x.padre_id]:null;}
   if(n.tipo==="parte"||n.tipo==="voce"){INT.aperti[n.id]=1;INT.qui=n.id;}else INT.letti[n.id]=1;intSalvaAperti();INT.cerca="";var q=$("#int-cerca");if(q)q.value="";
   var p=n.tipo==="voce"?n:INT.nodi[n.padre_id];
@@ -566,7 +623,7 @@ function intMostra(id){var n=INT.nodi[id];if(!n)return;
 function intRisultati(){
   var e=$("#int-risu"),ol=$("#int-ol");if(!e)return;var q=INT.cerca.trim().toLowerCase();
   var hh=$("#int-h");if(hh)hh.textContent=INT.vuote&&q.length<2?"Voci vuote":q.length>=2?"Risultati":"Indice";
-  if(INT.vuote&&q.length<2){if(ol)ol.hidden=true;
+  if(INT.vuote&&q.length<2){if(ol)ol.hidden=true;if(!INT.pieno){e.innerHTML='<p class="nota">'+(INT.restoNo?'Non risponde, riprova tra poco.':'Un momento…')+'</p>';return;}
     var vv=Object.keys(INT.nodi).map(function(k){return INT.nodi[k];}).filter(function(n){return n.tipo==="voce"&&!intNelCestino(n)&&!intConta(n.id);})
       .sort(function(a,b){return intSigla(a).localeCompare(intSigla(b),"it",{numeric:true});});
     e.innerHTML='<p class="int-quando">'+vv.length+(vv.length===1?' voce vuota':' voci vuote')+'</p>'+(vv.length?'<div class="io">'+vv.map(function(n){return '<div class="io-r io-voce" style="--d:0;--k:var(--fm-'+intEl(n)+')"><span class="io-tri"></span><span class="io-sg int-pc">'+esc(intSigla(n))+'</span><span class="io-mk" aria-hidden="true">●</span>'+
@@ -583,9 +640,11 @@ function intRisultati(){
 /* le card di una voce si leggono quando la voce si apre (prima il contenuto, poi il resto) */
 function intCaricaCard(v){
   if(!v)return Promise.resolve();
-  var ids=(INT.figli[v.id]||[]).filter(function(n){return n.riga_id&&!INT.card[n.riga_id];}).map(function(n){return n.riga_id;});
+  var ids=intFigli(v.id).filter(function(n){return n.riga_id&&!INT.card[n.riga_id];}).map(function(n){return n.riga_id;});
   if(!ids.length)return Promise.resolve();
-  return db.from("cervello_righe").select("id,capitolo_id,testo,foto,file,file_nome,modificata_il").in("id",ids).then(function(r){((r&&r.data)||[]).forEach(function(x){INT.card[x.id]=x;});},function(){});
+  var pz=[];for(var i=0;i<ids.length;i+=150)pz.push(ids.slice(i,i+150));
+  return Promise.all(pz.map(function(x){return intEntro(db.from("cervello_righe").select("id,capitolo_id,testo,foto,file,file_nome,modificata_il").in("id",x)).then(function(r){((r&&r.data)||[]).forEach(function(c){INT.card[c.id]=c;});},function(){});}))
+    .then(function(){if(ids.some(function(k){return !INT.card[k];}))v._giu=-1;});
 }
 /* i link dentro un tasto, mai nudi (regola 11/12) */
 function intTestoP(x){return esc(x).replace(/https?:\/\/[^\s<]+/g,function(u){var v=u.replace(/[.,;:)»]+$/,""),resto=u.slice(v.length);

@@ -15,7 +15,7 @@ function coLuce(s){return '<span class="co-luce co-'+s+'" aria-hidden="true"></s
 /* GitHub senza chiave risponde a 60 richieste l'ora: le risposte restano 3 minuti nella sessione, «Aggiorna» le rilegge */
 function coGh(p,nuovo){var k="fm-co-gh"+p;
   if(!nuovo){try{var c=JSON.parse(sessionStorage.getItem(k)||"null");if(c&&Date.now()-c.il<18e4)return Promise.resolve(c.v);}catch(e){}}
-  return fetch(CO.gh+p,{headers:{accept:"application/vnd.github+json"}}).then(function(r){if(!r.ok)throw new Error("GitHub "+r.status);return r.json();})
+  return intEntro(fetch(CO.gh+p,{headers:{accept:"application/vnd.github+json"}}),12000).then(function(r){if(!r.ok)throw new Error("GitHub "+r.status);return r.json();})
     .then(function(v){try{sessionStorage.setItem(k,JSON.stringify({il:Date.now(),v:v}));}catch(e){}return v;});}
 function coTitolo(m){return String(m||"").split("\n")[0].replace(/\s*\(#\d+\)\s*$/,"");}
 var CO_IC={app:'<path d="M6 3.5h12v17H6z"/><path d="M10 17.5h4"/>',db:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
@@ -27,19 +27,23 @@ function intControllo(nuovo){nuovo=nuovo===true;
   if(!io.nucleo){d.innerHTML='<p class="abx-t">Il controllo si apre al nucleo.</p>';return;}
   d.innerHTML='<div id="co"><p class="nota">Un momento…</p></div>';
   var ok=function(r){return (r&&!r.error&&r.data)||[];},no=function(){return null;};
-  Promise.all([
+  /* 1/1/2027 · la banca dati e GitHub sono due letture separate: la pagina si disegna con la prima che arriva, GitHub non fa aspettare */
+  var giro=CO.giro=(CO.giro||0)+1,mio=function(){return giro===CO.giro&&vista==="integrator"&&INT.spazio==="co";};
+  var gh=Promise.all([
     coGh("/commits?sha=main&per_page=6",nuovo).catch(no),
     coGh("/pulls?state=open&per_page=40",nuovo).catch(no),
     coGh("/commits/main/check-runs?per_page=50",nuovo).catch(no),
-    coGh("/actions/runs?branch=main&per_page=6",nuovo).catch(no),
-    db.from("fm_lavori").select("*").order("aggiornato_il",{ascending:false}).then(ok,function(){return [];}),
-    db.from("fm_sql_registro").select("*").order("numero",{ascending:false}).limit(40).then(ok,function(){return [];}),
-    db.from("fm_stato").select("*").then(ok,function(){return [];}),
-    coSviluppo(),
+    coGh("/actions/runs?branch=main&per_page=6",nuovo).catch(no)]);
+  Promise.all([
+    intEntro(db.from("fm_lavori").select("*").order("aggiornato_il",{ascending:false})).then(ok,function(){return [];}),
+    intEntro(db.from("fm_sql_registro").select("*").order("numero",{ascending:false}).limit(40)).then(ok,function(){return [];}),
+    intEntro(db.from("fm_stato").select("*")).then(ok,function(){return [];}),
+    intEntro(coSviluppo()).catch(no),
     /* SQL 427: i guasti che le funzioni hanno segnalato e il nucleo non ha ancora visto */
-    db.from("fm_guasti").select("id,dove,testo,volte,primo_il,ultimo_il").is("visto_il",null).order("ultimo_il",{ascending:false}).limit(30).then(ok,function(){return [];})
-  ]).then(function(x){if(vista!=="integrator"||INT.spazio!=="co")return;
-    CO.dati={commit:x[0],pr:x[1],check:x[2],run:x[3],lavori:x[4],sql:x[5],stato:x[6],svil:x[7],segnalati:x[8]||[],il:new Date()};coDisegna();});
+    intEntro(db.from("fm_guasti").select("id,dove,testo,volte,primo_il,ultimo_il").is("visto_il",null).order("ultimo_il",{ascending:false}).limit(30)).then(ok,function(){return [];})
+  ]).then(function(x){if(!mio())return;
+    CO.dati={commit:null,pr:null,check:null,run:null,attende:true,lavori:x[0],sql:x[1],stato:x[2],svil:x[3],segnalati:x[4]||[],il:new Date()};coDisegna();
+    return gh.then(function(g){if(!mio())return;CO.dati.commit=g[0];CO.dati.pr=g[1];CO.dati.check=g[2];CO.dati.run=g[3];CO.dati.attende=false;coDisegna();});});
 }
 
 /* SVILUPPO: le card della voce «Sviluppo» del Cervello (analisi e aggiornamenti), le più nuove in cima.
@@ -64,7 +68,7 @@ function coParti(){var D=CO.dati,p={};
   // APP: ultime uscite, pubblicazione, collaudo dell'ultima uscita
   var app=[],sApp="ok";
   if(D.commit){D.commit.slice(0,3).forEach(function(c,i){app.push({t:i?"Uscita prima":"Ultima uscita",d:coTitolo(c.commit.message)+" · "+coQuando(c.commit.committer.date),s:"ok",u:c.html_url});});}
-  else{app.push({t:"GitHub",d:"Non risponde adesso: riprova tra poco",s:"attenzione"});sApp="attenzione";}
+  else{app.push({t:"GitHub",d:D.attende?"Un momento…":"Non risponde adesso: riprova tra poco",s:"attenzione"});sApp="attenzione";}
   var pub=(D.run&&D.run.workflow_runs||[]).filter(function(r){return r.name==="Pubblica il sito";})[0];
   if(pub){var sp=pub.status!=="completed"?"attenzione":pub.conclusion==="success"?"ok":"guasto";
     app.push({t:"Pubblicazione",d:(pub.status!=="completed"?"In corso":pub.conclusion==="success"?"Riuscita":"Non riuscita")+" · "+coQuando(pub.created_at),s:sp,u:pub.html_url});
@@ -74,7 +78,7 @@ function coParti(){var D=CO.dati,p={};
     var s=c.status!=="completed"?"attenzione":c.conclusion==="success"?"ok":"guasto";
     app.push({t:"Collaudo · "+liv,d:s==="ok"?"Verde":s==="guasto"?"Rosso: apri per il dettaglio":"In corso",s:s,u:c.html_url});
     if(s==="guasto")sApp="guasto";});
-  p.app={t:"App",k:"oro",s:sApp,ri:sApp==="guasto"?"C'è un guasto":D.commit?"Uscita "+coQuando(D.commit[0].commit.committer.date):"GitHub non risponde",righe:app,fuori:["GitHub",CO.gh.replace("api.github.com/repos","github.com")+"/actions"]};
+  p.app={t:"App",k:"oro",s:sApp,ri:sApp==="guasto"?"C'è un guasto":D.commit?"Uscita "+coQuando(D.commit[0].commit.committer.date):(D.attende?"Un momento…":"GitHub non risponde"),righe:app,fuori:["GitHub",CO.gh.replace("api.github.com/repos","github.com")+"/actions"]};
   // BANCA DATI: SQL e backup
   var db_=[],sDb="ok",bk=D.stato.filter(function(s){return s.chiave==="backup";})[0];
   if(bk){db_.push({t:"Ultimo backup",d:bk.valore+" · scritto "+coQuando(bk.il),s:bk.esito});if(bk.esito!=="ok")sDb=bk.esito;}
@@ -89,7 +93,7 @@ function coParti(){var D=CO.dati,p={};
   var cod=vive.map(function(r){return {t:"PR "+r.number,d:r.title,s:"attenzione",u:r.html_url};});
   if(ferme.length)cod.push({t:"Ferme da giorni",d:ferme.map(function(r){return r.number;}).join(" · "),s:"spento"});
   if(D.commit)cod.unshift({t:"Ramo principale",d:"main · "+D.commit[0].sha.slice(0,7),s:"ok"});
-  p.codice={t:"Codice",k:"etere",s:vive.length?"attenzione":"ok",ri:D.pr?vive.length+" in attesa":"GitHub non risponde",righe:cod,fuori:["GitHub",CO.gh.replace("api.github.com/repos","github.com")+"/pulls"]};
+  p.codice={t:"Codice",k:"etere",s:vive.length?"attenzione":"ok",ri:D.pr?vive.length+" in attesa":(D.attende?"Un momento…":"GitHub non risponde"),righe:cod,fuori:["GitHub",CO.gh.replace("api.github.com/repos","github.com")+"/pulls"]};
   // SICUREZZA: gli 8 punti scritti in fm_stato (sic1…sic8)
   var sic=D.stato.filter(function(s){return /^sic\d$/.test(s.chiave);}).sort(function(a,b){return a.chiave<b.chiave?-1:1;});
   var aPosto=sic.filter(function(s){return s.esito==="ok";}).length;
