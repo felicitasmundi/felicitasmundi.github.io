@@ -1015,6 +1015,9 @@ function errore(e){
 function mostra(sel,t,err){var el=$(sel);if(!el)return;el.textContent=t;el.hidden=!t;el.classList.toggle("err",!!err);}
 
 /* nomi delle persone, dalla vista aperta */
+/* 1/1/2027: gli elenchi lunghi si leggono per intero, mille righe alla volta (il database ne dà al massimo mille per richiesta) */
+function leggiTutti(chiedi){var l=[];return (function passo(da){return chiedi().range(da,da+999).then(function(r){
+  if(!r||r.error)return da?{data:l}:r;l=l.concat(r.data||[]);return (r.data||[]).length===1000?passo(da+1000):{data:l};});})(0);}
 function leggiNomi(ids){
   ids=ids.filter(function(x,i,a){return x&&a.indexOf(x)===i&&!(x in nomi);});
   if(!ids.length||!db)return Promise.resolve();
@@ -2817,7 +2820,7 @@ function ricaricaTeam(giu){
       if(vista!=="team"||team.id!==id)return;
       team.prop={};v[0].forEach(function(p){team.prop[p.messaggio_id]=p.stato;});
       var basso=window.innerHeight+window.scrollY>=document.body.scrollHeight-120;
-      team.msg=l;if(!document.getElementById("md-t")&&!document.getElementById("tc-arg-t"))disegnaTeam();
+      team.msg=l;if(!document.getElementById("md-t")&&!document.getElementById("tc-arg-t")&&(giu||firmaTeam()!==team.firma||!document.querySelector("#tc-msg").children.length))disegnaTeam();
       if(((giu&&!team.inAlto)||(nuovi&&basso))&&!team.stanzeSu&&id!==ass.team){window.scrollTo(0,document.body.scrollHeight);
         /* le foto arrivano dopo: quando si caricano, si torna in fondo */
         [].forEach.call(document.querySelectorAll("#tc-msg img"),function(im){if(!im.complete)im.addEventListener("load",function(){if(!team.scelto&&!team.stanzeSu&&!team.inAlto)window.scrollTo(0,document.body.scrollHeight);},{once:true});});}
@@ -2829,8 +2832,12 @@ function segnaLetto(id){
   if(Date.now()-team.letto<30000)return;team.letto=Date.now();
   db.rpc("fm_team_letto",{p_team:id}).then(function(){(team.lista||[]).forEach(function(t){if(t.team_id===id)t.non_letti=0;});(team.chat||[]).forEach(function(t){if(t.chat_id===id)t.non_letti=0;});numerini();},function(){});
 }
+/* 1/1/2027: il giro dei 20 secondi ridisegna la chat solo se qualcosa è cambiato, e un vocale in ascolto continua */
+function firmaTeam(){return JSON.stringify([team.id,team.scelto,team.guido,team.msg,team.prop,team.msg.map(function(m){return [nomi[m.scritto_da],team.url[m.foto],team.url[m.audio],team.url[m.file]];})]);}
 function disegnaTeam(){
   var e=$("#tc-msg");if(!e)return;
+  var suona=[].filter.call(e.querySelectorAll("audio"),function(a){return !a.paused&&!a.ended;})[0],suonaDi=suona&&suona.closest("[data-m]");
+  suonaDi=suonaDi&&suonaDi.getAttribute("data-m");team.firma=firmaTeam();
   disegnaFissati();
   var giorno="",h=[];
   team.msg.forEach(function(m){
@@ -2850,6 +2857,7 @@ function disegnaTeam(){
     if(team.scelto===m.id)h.push(azioniMsg(m));
   });
   e.innerHTML=h.length?h.join(""):'<p class="nota" style="text-align:center;padding:20px 0">Ancora nessun messaggio. Scrivi il primo.</p>';
+  if(suonaDi){var nuovo=e.querySelector('[data-m="'+suonaDi+'"] audio');if(nuovo)nuovo.replaceWith(suona);}
   e.querySelectorAll("[data-m]").forEach(function(d){
     function tocca(){var i=d.getAttribute("data-m");team.scelto=team.scelto===i?null:i;disegnaTeam();}
     d.onclick=function(ev){if(ev.target.closest("a,audio,iframe"))return;tocca();};
@@ -8731,7 +8739,7 @@ function rdPermessi(){
   var box=$("#rd-perm");if(!box)return;
   Promise.all([
     db.rpc("fm_diretta_permessi").then(function(r){return r&&!r.error?(r.data||[]).map(function(x){return (x&&x.fm_diretta_permessi)||x;}):null;},function(){return null;}),
-    tutteLePersone?Promise.resolve(tutteLePersone):db.from("persone_pubbliche").select("id,nome").order("nome").limit(1000).then(function(r){tutteLePersone=(r&&!r.error&&r.data)||[];tutteLePersone.forEach(function(p){nomi[p.id]=p.nome||"";});return tutteLePersone;},function(){return [];})
+    tutteLePersone?Promise.resolve(tutteLePersone):leggiTutti(function(){return db.from("persone_pubbliche").select("id,nome").order("nome").order("id");}).then(function(r){tutteLePersone=(r&&!r.error&&r.data)||[];tutteLePersone.forEach(function(p){nomi[p.id]=p.nome||"";});return tutteLePersone;},function(){return [];})
   ]).then(function(v){var box=$("#rd-perm");if(!box)return;
     if(v[0]===null){box.innerHTML='<p class="nota">Non risponde, riprova tra poco.</p>';return;}
     var ha={};v[0].forEach(function(id){ha[id]=1;});
@@ -10509,7 +10517,7 @@ function peCarica(){
   Promise.all([
     db.rpc("fm_persone_lavoro").then(function(r){return r&&!r.error?(r.data||[]):null;},function(){return null;}),
     db.from("squadre").select("id,nome").order("nome").then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];}),
-    tutteLePersone?Promise.resolve(tutteLePersone):db.from("persone_pubbliche").select("id,nome").order("nome").limit(1000).then(function(r){tutteLePersone=(r&&!r.error&&r.data)||[];tutteLePersone.forEach(function(p){nomi[p.id]=p.nome||"";});return tutteLePersone;},function(){return [];})
+    tutteLePersone?Promise.resolve(tutteLePersone):leggiTutti(function(){return db.from("persone_pubbliche").select("id,nome").order("nome").order("id");}).then(function(r){tutteLePersone=(r&&!r.error&&r.data)||[];tutteLePersone.forEach(function(p){nomi[p.id]=p.nome||"";});return tutteLePersone;},function(){return [];})
   ]).then(function(v){
     if(vista!=="persone")return;
     if(v[0]===null){$("#pe-lista").innerHTML='<p class="nota">L\'elenco si apre con l\'SQL 182.</p>';return;}
@@ -10588,7 +10596,7 @@ function vPlancia(){
   Promise.all([
     db.rpc("fm_capitoli_plancia").then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];}),
     db.from("squadre").select("id,nome").order("nome").then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];}),
-    tutteLePersone?Promise.resolve(tutteLePersone):db.from("persone_pubbliche").select("id,nome").order("nome").limit(1000).then(function(r){tutteLePersone=(r&&!r.error&&r.data)||[];tutteLePersone.forEach(function(p){nomi[p.id]=p.nome||"";});return tutteLePersone;},function(){return [];})
+    tutteLePersone?Promise.resolve(tutteLePersone):leggiTutti(function(){return db.from("persone_pubbliche").select("id,nome").order("nome").order("id");}).then(function(r){tutteLePersone=(r&&!r.error&&r.data)||[];tutteLePersone.forEach(function(p){nomi[p.id]=p.nome||"";});return tutteLePersone;},function(){return [];})
   ]).then(function(v){if(vista!=="plancia")return;plancia.cap=v[0];plancia.team=v[1];plCapitoli();plNuovo();});
   plApprovazioni();plCosti();
 }
@@ -10781,8 +10789,8 @@ var tutteLePersone=null;
 function vRuoli(){
   var box=$("#o-ruoli");if(!box)return;
   Promise.all([
-    db.from("ruoli").select("id,persona_id,funzione,ruolo,dal").is("fino_al",null).order("dal",{ascending:false}).limit(300).then(function(r){return r&&!r.error?(r.data||[]):null;},function(){return null;}),
-    tutteLePersone?Promise.resolve(tutteLePersone):db.from("persone_pubbliche").select("id,nome").order("nome").limit(1000).then(function(r){tutteLePersone=(r&&!r.error&&r.data)||[];tutteLePersone.forEach(function(p){nomi[p.id]=p.nome||"";});return tutteLePersone;},function(){return [];})
+    leggiTutti(function(){return db.from("ruoli").select("id,persona_id,funzione,ruolo,dal").is("fino_al",null).order("dal",{ascending:false}).order("id");}).then(function(r){return r&&!r.error?(r.data||[]):null;},function(){return null;}),
+    tutteLePersone?Promise.resolve(tutteLePersone):leggiTutti(function(){return db.from("persone_pubbliche").select("id,nome").order("nome").order("id");}).then(function(r){tutteLePersone=(r&&!r.error&&r.data)||[];tutteLePersone.forEach(function(p){nomi[p.id]=p.nome||"";});return tutteLePersone;},function(){return [];})
   ]).then(function(v){
     var rr=v[0];if(rr===null){box.innerHTML="";return;}
     return leggiNomi(rr.map(function(x){return x.persona_id;})).then(function(){

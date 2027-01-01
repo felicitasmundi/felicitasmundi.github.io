@@ -10,7 +10,7 @@ Scrive, dentro <cartella del sito>:
   voci/<voce>/<pagina>.html             una pagina per pagina del Cervello
   voci/elenco.json                      impronta + indirizzi (li usa l'app per «Copia il link»)
   sitemap.xml                           l'elenco per i motori di ricerca
-Se il database non risponde, non scrive nulla e non fa fallire.
+Se il database non risponde si ferma con errore (banca_dati.py): il sito online resta quello di prima.
 
 Uso: python3 .github/controlli/voci.py <cartella del sito>
 Variabili: FM_SUPABASE_URL, FM_SUPABASE_CHIAVE (la chiave pubblica che usa gia' l'app).
@@ -18,6 +18,9 @@ Variabili: FM_SUPABASE_URL, FM_SUPABASE_CHIAVE (la chiave pubblica che usa gia' 
 import hashlib, html, io, json, os, re, sys, unicodedata, urllib.parse, urllib.request
 from datetime import datetime
 from zoneinfo import ZoneInfo
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import banca_dati
 
 SITO = "https://app.felicitasmundi.com"
 ICONA = SITO + "/communitas-aeterna-prova/icona-felicitas-512.png"
@@ -34,26 +37,12 @@ E = html.escape
 
 
 def leggi(percorso):
-    url = os.environ.get("FM_SUPABASE_URL", "").rstrip("/")
-    chiave = os.environ.get("FM_SUPABASE_CHIAVE", "")
-    req = urllib.request.Request(url + "/rest/v1/" + percorso,
-                                 headers={"apikey": chiave, "Authorization": "Bearer " + chiave})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    return banca_dati.chiedi("/rest/v1/" + percorso)
 
 
 def chiama(percorso, corpo):
-    """Funzione del database o firma del deposito, da ospite. None se non risponde."""
-    url = os.environ.get("FM_SUPABASE_URL", "").rstrip("/")
-    chiave = os.environ.get("FM_SUPABASE_CHIAVE", "")
-    req = urllib.request.Request(url + percorso, data=json.dumps(corpo).encode(), method="POST",
-                                 headers={"apikey": chiave, "Authorization": "Bearer " + chiave, "Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return json.load(r)
-    except Exception as e:
-        print(f"{percorso}: {e}")
-        return None
+    """Funzione del database o firma del deposito, da ospite. None se la rifiuta."""
+    return banca_dati.chiedi(percorso, corpo, serve=False)
 
 
 def lettura(id_voce):
@@ -325,17 +314,12 @@ def main():
     if len(sys.argv) != 2:
         sys.exit("Uso: voci.py <cartella del sito>")
     sito = sys.argv[1]
-    if not os.environ.get("FM_SUPABASE_URL") or not os.environ.get("FM_SUPABASE_CHIAVE"):
-        print("Manca l'indirizzo del database: nessuna pagina delle voci.")
-        return
-    try:
-        capitoli = leggi("cervello_capitoli?select=id,titolo,sezione,padre_id,ordine,descrizione,parole_chiave&livello=eq.ospiti&order=ordine")
-        righe = leggi("cervello_righe?select=id,capitolo_id,testo,foto,file,scritta_il,modificata_il&visibile_a_tutti=eq.true&order=scritta_il,id")
-    except Exception as e:
-        print(f"Il database non ha dato le voci ({e}): nessuna pagina delle voci.")
-        return
+    capitoli = leggi("cervello_capitoli?select=id,titolo,sezione,padre_id,ordine,descrizione,parole_chiave&livello=eq.ospiti&order=ordine")
+    righe = leggi("cervello_righe?select=id,capitolo_id,testo,foto,file,scritta_il,modificata_il&visibile_a_tutti=eq.true&order=scritta_il,id")
     capitoli = [c for c in capitoli if isinstance(c, dict) and ID_OK.match(str(c.get("id", "")))]
     righe = [r for r in righe if isinstance(r, dict) and ID_OK.match(str(r.get("id", ""))) and r.get("testo")]
+    if not capitoli or not righe:
+        banca_dati.fermati("Il database non ha dato nessuna voce.")
     cap = {c["id"]: c for c in capitoli}
     # le voci con la pagina di lettura (SQL 464): i loro testi sono una lettura sola, non pagine staccate
     letture, nella_lettura = {}, set()

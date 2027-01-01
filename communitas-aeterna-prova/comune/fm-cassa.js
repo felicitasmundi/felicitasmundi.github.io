@@ -121,7 +121,9 @@
             var a = { nome: inp[0].value.trim(), via: inp[1].value.trim(), cap: inp[2].value.trim(), citta: inp[3].value.trim(), prov: inp[4].value.trim(), tel: inp[5].value.trim() };
             if (!a.nome || !a.via || !a.cap || !a.citta) { alert("servono nome, via, CAP e città"); return; }
             salvati.push(a); scelto = salvati.length - 1; disegna(); cb(testo(a));
-            if (uid) client().from("persone").update({ indirizzi: salvati }).eq("id", uid).then(function (r) { if (r.error) console.log("indirizzi", r.error.message); });
+            if (!uid) return;
+            function avviso() { sotto.appendChild(Object.assign(document.createElement("div"), { className: "nota", textContent: "L'indirizzo vale per questo ordine, ma non è stato salvato." })).setAttribute("role", "alert"); }
+            client().rpc("fm_indirizzi_salva", { p_indirizzi: salvati }).then(function (r) { if (!r || r.error || r.data !== "ok") avviso(); }, avviso);
           };
         };
       } else sotto.appendChild(Object.assign(document.createElement("div"), { className: "nota", textContent: "Al massimo tre indirizzi: per cambiarne uno, scrivi a chi coordina." }));

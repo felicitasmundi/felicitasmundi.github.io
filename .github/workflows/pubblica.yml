@@ -108,6 +108,10 @@ jobs:
       - name: Serve pubblicare?
         id: serve
         run: |
+          # senza le pagine degli articoli o delle voci il sito non esce: online resta quello di prima
+          for p in giornale voci; do
+            [ -s "_sito/$p/elenco.json" ] || { echo "::error::Mancano le pagine in /$p/: non pubblico."; exit 1; }
+          done
           if [ "${{ github.event_name }}" != "schedule" ]; then echo "si=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           nuova=$(python3 -c "import json;print(json.load(open('_sito/giornale/elenco.json'))['impronta'])" 2>/dev/null || echo nessuna)
           online=$(curl -fsS https://app.felicitasmundi.com/giornale/elenco.json 2>/dev/null | python3 -c "import json,sys;print(json.load(sys.stdin)['impronta'])" 2>/dev/null || echo nessuna)

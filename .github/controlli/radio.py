@@ -11,13 +11,14 @@ della serie, altrimenti il Nexus.
 
 Uso: python3 .github/controlli/radio.py <cartella del sito da pubblicare>
 Variabili: FM_SUPABASE_URL, FM_SUPABASE_CHIAVE (la chiave pubblica che usa gia' l'app).
-Se il database non risponde, escono le pagine delle puntate del sito e non fa fallire.
+Se il database non risponde si ferma con errore (banca_dati.py): il sito online resta quello di prima.
 """
-import html, json, os, re, sys, urllib.request
+import html, json, os, re, sys
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import banca_dati
 from giornale import SITO, IMMAGINE_BASE, RADICE, MESI, misura
 
 PEZZO = os.path.join(RADICE, "sorgenti", "strumento", "28g-radio-felicitas.js")
@@ -35,18 +36,8 @@ ELENCHI = ["fm_dirette_13_notti"]
 
 
 def dal_database(funzione="fm_radio_elenco", corpo=None):
-    url = os.environ.get("FM_SUPABASE_URL", "").rstrip("/")
-    chiave = os.environ.get("FM_SUPABASE_CHIAVE", "")
-    if not url or not chiave:
-        return []
-    try:
-        req = urllib.request.Request(url + "/rest/v1/rpc/" + funzione, data=json.dumps(corpo or {}).encode(), method="POST",
-            headers={"apikey": chiave, "Authorization": "Bearer " + chiave, "Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            d = json.load(r)
-        return d if isinstance(d, list) else []
-    except Exception:
-        return []
+    d = banca_dati.chiedi("/rest/v1/rpc/" + funzione, corpo or {}, serve=False)
+    return d if isinstance(d, list) else []
 
 
 def maiuscola(t):
