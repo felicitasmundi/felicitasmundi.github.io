@@ -146,7 +146,7 @@ function rdPermessi(){
   var box=$("#rd-perm");if(!box)return;
   Promise.all([
     db.rpc("fm_diretta_permessi").then(function(r){return r&&!r.error?(r.data||[]).map(function(x){return (x&&x.fm_diretta_permessi)||x;}):null;},function(){return null;}),
-    tutteLePersone?Promise.resolve(tutteLePersone):db.from("persone_pubbliche").select("id,nome").order("nome").limit(1000).then(function(r){tutteLePersone=(r&&!r.error&&r.data)||[];tutteLePersone.forEach(function(p){nomi[p.id]=p.nome||"";});return tutteLePersone;},function(){return [];})
+    tutteLePersone?Promise.resolve(tutteLePersone):leggiTutti(function(){return db.from("persone_pubbliche").select("id,nome").order("nome").order("id");}).then(function(r){tutteLePersone=(r&&!r.error&&r.data)||[];tutteLePersone.forEach(function(p){nomi[p.id]=p.nome||"";});return tutteLePersone;},function(){return [];})
   ]).then(function(v){var box=$("#rd-perm");if(!box)return;
     if(v[0]===null){box.innerHTML='<p class="nota">Non risponde, riprova tra poco.</p>';return;}
     var ha={};v[0].forEach(function(id){ha[id]=1;});

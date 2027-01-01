@@ -15,7 +15,7 @@ function peCarica(){
   Promise.all([
     db.rpc("fm_persone_lavoro").then(function(r){return r&&!r.error?(r.data||[]):null;},function(){return null;}),
     db.from("squadre").select("id,nome").order("nome").then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];}),
-    tutteLePersone?Promise.resolve(tutteLePersone):db.from("persone_pubbliche").select("id,nome").order("nome").limit(1000).then(function(r){tutteLePersone=(r&&!r.error&&r.data)||[];tutteLePersone.forEach(function(p){nomi[p.id]=p.nome||"";});return tutteLePersone;},function(){return [];})
+    tutteLePersone?Promise.resolve(tutteLePersone):leggiTutti(function(){return db.from("persone_pubbliche").select("id,nome").order("nome").order("id");}).then(function(r){tutteLePersone=(r&&!r.error&&r.data)||[];tutteLePersone.forEach(function(p){nomi[p.id]=p.nome||"";});return tutteLePersone;},function(){return [];})
   ]).then(function(v){
     if(vista!=="persone")return;
     if(v[0]===null){$("#pe-lista").innerHTML='<p class="nota">L\'elenco si apre con l\'SQL 182.</p>';return;}
@@ -94,7 +94,7 @@ function vPlancia(){
   Promise.all([
     db.rpc("fm_capitoli_plancia").then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];}),
     db.from("squadre").select("id,nome").order("nome").then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];}),
-    tutteLePersone?Promise.resolve(tutteLePersone):db.from("persone_pubbliche").select("id,nome").order("nome").limit(1000).then(function(r){tutteLePersone=(r&&!r.error&&r.data)||[];tutteLePersone.forEach(function(p){nomi[p.id]=p.nome||"";});return tutteLePersone;},function(){return [];})
+    tutteLePersone?Promise.resolve(tutteLePersone):leggiTutti(function(){return db.from("persone_pubbliche").select("id,nome").order("nome").order("id");}).then(function(r){tutteLePersone=(r&&!r.error&&r.data)||[];tutteLePersone.forEach(function(p){nomi[p.id]=p.nome||"";});return tutteLePersone;},function(){return [];})
   ]).then(function(v){if(vista!=="plancia")return;plancia.cap=v[0];plancia.team=v[1];plCapitoli();plNuovo();});
   plApprovazioni();plCosti();
 }

@@ -63,6 +63,9 @@ function errore(e){
 function mostra(sel,t,err){var el=$(sel);if(!el)return;el.textContent=t;el.hidden=!t;el.classList.toggle("err",!!err);}
 
 /* nomi delle persone, dalla vista aperta */
+/* 1/1/2027: gli elenchi lunghi si leggono per intero, mille righe alla volta (il database ne dà al massimo mille per richiesta) */
+function leggiTutti(chiedi){var l=[];return (function passo(da){return chiedi().range(da,da+999).then(function(r){
+  if(!r||r.error)return da?{data:l}:r;l=l.concat(r.data||[]);return (r.data||[]).length===1000?passo(da+1000):{data:l};});})(0);}
 function leggiNomi(ids){
   ids=ids.filter(function(x,i,a){return x&&a.indexOf(x)===i&&!(x in nomi);});
   if(!ids.length||!db)return Promise.resolve();

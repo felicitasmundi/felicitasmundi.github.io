@@ -390,7 +390,7 @@ function ricaricaTeam(giu){
       if(vista!=="team"||team.id!==id)return;
       team.prop={};v[0].forEach(function(p){team.prop[p.messaggio_id]=p.stato;});
       var basso=window.innerHeight+window.scrollY>=document.body.scrollHeight-120;
-      team.msg=l;if(!document.getElementById("md-t")&&!document.getElementById("tc-arg-t"))disegnaTeam();
+      team.msg=l;if(!document.getElementById("md-t")&&!document.getElementById("tc-arg-t")&&(giu||firmaTeam()!==team.firma||!document.querySelector("#tc-msg").children.length))disegnaTeam();
       if(((giu&&!team.inAlto)||(nuovi&&basso))&&!team.stanzeSu&&id!==ass.team){window.scrollTo(0,document.body.scrollHeight);
         /* le foto arrivano dopo: quando si caricano, si torna in fondo */
         [].forEach.call(document.querySelectorAll("#tc-msg img"),function(im){if(!im.complete)im.addEventListener("load",function(){if(!team.scelto&&!team.stanzeSu&&!team.inAlto)window.scrollTo(0,document.body.scrollHeight);},{once:true});});}
@@ -402,8 +402,12 @@ function segnaLetto(id){
   if(Date.now()-team.letto<30000)return;team.letto=Date.now();
   db.rpc("fm_team_letto",{p_team:id}).then(function(){(team.lista||[]).forEach(function(t){if(t.team_id===id)t.non_letti=0;});(team.chat||[]).forEach(function(t){if(t.chat_id===id)t.non_letti=0;});numerini();},function(){});
 }
+/* 1/1/2027: il giro dei 20 secondi ridisegna la chat solo se qualcosa è cambiato, e un vocale in ascolto continua */
+function firmaTeam(){return JSON.stringify([team.id,team.scelto,team.guido,team.msg,team.prop,team.msg.map(function(m){return [nomi[m.scritto_da],team.url[m.foto],team.url[m.audio],team.url[m.file]];})]);}
 function disegnaTeam(){
   var e=$("#tc-msg");if(!e)return;
+  var suona=[].filter.call(e.querySelectorAll("audio"),function(a){return !a.paused&&!a.ended;})[0],suonaDi=suona&&suona.closest("[data-m]");
+  suonaDi=suonaDi&&suonaDi.getAttribute("data-m");team.firma=firmaTeam();
   disegnaFissati();
   var giorno="",h=[];
   team.msg.forEach(function(m){
@@ -423,6 +427,7 @@ function disegnaTeam(){
     if(team.scelto===m.id)h.push(azioniMsg(m));
   });
   e.innerHTML=h.length?h.join(""):'<p class="nota" style="text-align:center;padding:20px 0">Ancora nessun messaggio. Scrivi il primo.</p>';
+  if(suonaDi){var nuovo=e.querySelector('[data-m="'+suonaDi+'"] audio');if(nuovo)nuovo.replaceWith(suona);}
   e.querySelectorAll("[data-m]").forEach(function(d){
     function tocca(){var i=d.getAttribute("data-m");team.scelto=team.scelto===i?null:i;disegnaTeam();}
     d.onclick=function(ev){if(ev.target.closest("a,audio,iframe"))return;tocca();};

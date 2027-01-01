@@ -3,8 +3,8 @@ var tutteLePersone=null;
 function vRuoli(){
   var box=$("#o-ruoli");if(!box)return;
   Promise.all([
-    db.from("ruoli").select("id,persona_id,funzione,ruolo,dal").is("fino_al",null).order("dal",{ascending:false}).limit(300).then(function(r){return r&&!r.error?(r.data||[]):null;},function(){return null;}),
-    tutteLePersone?Promise.resolve(tutteLePersone):db.from("persone_pubbliche").select("id,nome").order("nome").limit(1000).then(function(r){tutteLePersone=(r&&!r.error&&r.data)||[];tutteLePersone.forEach(function(p){nomi[p.id]=p.nome||"";});return tutteLePersone;},function(){return [];})
+    leggiTutti(function(){return db.from("ruoli").select("id,persona_id,funzione,ruolo,dal").is("fino_al",null).order("dal",{ascending:false}).order("id");}).then(function(r){return r&&!r.error?(r.data||[]):null;},function(){return null;}),
+    tutteLePersone?Promise.resolve(tutteLePersone):leggiTutti(function(){return db.from("persone_pubbliche").select("id,nome").order("nome").order("id");}).then(function(r){tutteLePersone=(r&&!r.error&&r.data)||[];tutteLePersone.forEach(function(p){nomi[p.id]=p.nome||"";});return tutteLePersone;},function(){return [];})
   ]).then(function(v){
     var rr=v[0];if(rr===null){box.innerHTML="";return;}
     return leggiNomi(rr.map(function(x){return x.persona_id;})).then(function(){

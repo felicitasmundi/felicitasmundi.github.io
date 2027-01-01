@@ -8,11 +8,14 @@ Niente nomi di persone: la funzione non li dà.
 
 Uso: python3 .github/controlli/giornale.py <cartella del sito da pubblicare>
 Variabili: FM_SUPABASE_URL, FM_SUPABASE_CHIAVE (la chiave pubblica che usa gia' l'app).
-Se il database non risponde o la funzione non c'e' ancora, non scrive nulla e non fa fallire.
+Se il database non risponde si ferma con errore (banca_dati.py): il sito online resta quello di prima.
 """
-import hashlib, html, json, os, re, sys, urllib.request
+import hashlib, html, json, os, re, sys
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import banca_dati
 
 SITO = "https://app.felicitasmundi.com"
 # 11/12 · Gab: «mai senza copertina» · «non possono uscire articoli che su whatapp non aprono almeno una foto caricata dentro, o una di default (il nexus)»
@@ -51,39 +54,17 @@ EL_NOME = {"terra": "Terra", "acqua": "Acqua", "fuoco": "Fuoco", "aria": "Aria",
 
 
 def leggi_articoli():
-    url = os.environ.get("FM_SUPABASE_URL", "").rstrip("/")
-    chiave = os.environ.get("FM_SUPABASE_CHIAVE", "")
-    if not url or not chiave:
-        print("Manca l'indirizzo del database: nessuna pagina articolo.")
-        return None
-    req = urllib.request.Request(
-        url + "/rest/v1/rpc/fm_giornale_articoli_pubblici",
-        data=json.dumps({"p_limite": 500}).encode(),
-        headers={"apikey": chiave, "Authorization": "Bearer " + chiave,
-                 "Content-Type": "application/json"}, method="POST")
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            dati = json.load(r)
-    except Exception as e:
-        print(f"Il database non ha dato gli articoli ({e}): nessuna pagina articolo.")
-        return None
-    return [a for a in dati if isinstance(a, dict) and ID_OK.match(str(a.get("id", "")))]
+    dati = banca_dati.chiedi("/rest/v1/rpc/fm_giornale_articoli_pubblici", {"p_limite": 500})
+    articoli = [a for a in dati if isinstance(a, dict) and ID_OK.match(str(a.get("id", "")))] if isinstance(dati, list) else []
+    if not articoli:
+        banca_dati.fermati("Il database non ha dato nessun articolo.")
+    return articoli
 
 
 def chiedi(percorso, corpo=None):
-    """Lettura in più (parole chiave, autori: SQL 367). Se non c'è ancora, la pagina esce come prima."""
-    url = os.environ.get("FM_SUPABASE_URL", "").rstrip("/")
-    chiave = os.environ.get("FM_SUPABASE_CHIAVE", "")
-    try:
-        req = urllib.request.Request(url + "/rest/v1/" + percorso,
-            data=json.dumps(corpo).encode() if corpo is not None else None,
-            headers={"apikey": chiave, "Authorization": "Bearer " + chiave, "Content-Type": "application/json"},
-            method="POST" if corpo is not None else "GET")
-        with urllib.request.urlopen(req, timeout=30) as r:
-            d = json.load(r)
-        return d if isinstance(d, list) else []
-    except Exception:
-        return []
+    """Lettura in più (parole chiave, autori: SQL 367). Se il database la rifiuta, la pagina esce senza."""
+    d = banca_dati.chiedi("/rest/v1/" + percorso, corpo, serve=False)
+    return d if isinstance(d, list) else []
 
 
 # 6/12/2026 · matrice degli articoli (SQL 367): parole chiave in grassetto, autore, altri articoli dell'autore
@@ -330,8 +311,6 @@ def main():
         sys.exit("Uso: giornale.py <cartella del sito>")
     cartella = os.path.join(sys.argv[1], "giornale")
     articoli = leggi_articoli()
-    if articoli is None:
-        return
     os.makedirs(cartella, exist_ok=True)
     global PAROLE
     PAROLE = sorted([w for w in chiedi("giornale_parole?select=parola,link") if isinstance(w, dict) and w.get("parola")],
