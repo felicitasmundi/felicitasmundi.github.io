@@ -13,6 +13,7 @@ function akaBozza(v){if(v===undefined){try{return JSON.parse(tbBozza("akasha")||
 function akaScelte(qui){
   var per={},h="",c=false;AKA.voci.forEach(function(v){(per[v.padre_id||"_"+v.sezione]=per[v.padre_id||"_"+v.sezione]||[]).push(v);});
   function giu(k,n){return (per[k]||[]).map(function(v){if(v.id===qui)c=true;
+    if(v.senza)return giu(v.id,n); /* un posto dell'indice senza voce: si passa alle sue voci */
     return '<option value="'+esc(v.id)+'"'+(v.id===qui?' selected':'')+'>'+Array(n+1).join("\u2003")+esc(v.titolo)+'</option>'+giu(v.id,n+1);}).join("");}
   var vis={};AKA.voci.slice().sort(function(a,b){return a.sezione_ordine-b.sezione_ordine;}).forEach(function(v){if(vis[v.sezione])return;vis[v.sezione]=1;
     var d=giu("_"+v.sezione,0);if(d)h+='<optgroup label="'+esc(v.sezione_nome||"")+'">'+d+'</optgroup>';});

@@ -110,9 +110,13 @@ def copertina(foto, dove):
 def corpo_lettura(testo):
     """Il testo del formato delle voci (voci-testo/LEGGIMI.md) in HTML semplice, per chi legge la pagina senza l'app (motori di ricerca)."""
     out = []
-    for b in re.split(r"\n\s*\n", testo or ""):
+    testo = re.sub(r"(?m)^#{2,4}\s+(.+)$", r"\n\n### \1\n\n", testo or "")  # i titoletti stanno da soli, come nell'app
+    for b in re.split(r"\n\s*\n", testo):
         b = b.strip()
         if not b or b.startswith("!["):
+            continue
+        if b.startswith("### "):
+            out.append("<h3>" + E(b[4:]) + "</h3>")
             continue
         m = re.match(r'^\[video\]\((\S+)(?:\s+"([^"]*)")?\)$', b)
         if m:

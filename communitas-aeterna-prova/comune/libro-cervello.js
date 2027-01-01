@@ -47,7 +47,7 @@ window.libroCervello=function(box,fonte){
      Una voce che ha i testi col segno si apre nella pagina di lettura; le altre nel libro, come prima.
      Se il pezzo non c'è o la banca dati non risponde, tutto resta com'era. */
   var saltaLettura=0;
-  function lettura(id){var L=window.fmVoceLettura;if(!L||!id)return Promise.resolve(null);
+  function lettura(id){var L=window.fmVoceLettura;if(!L||!id||/^p-/.test(id))return Promise.resolve(null);
     try{return L.leggi(id).then(function(d){return d||null;},function(){return null;});}catch(e){return Promise.resolve(null);}}
   function apreLettura(id,d){window.fmVoceLettura.apri(d,{via:via(id),apriVoce:vaiVoce});}
   if(fonte.voceIniziale&&window.fmVoceLettura&&window.fmVoceLettura.attesa){try{window.fmVoceLettura.attesa(fonte.voceIniziale);}catch(e){}}
@@ -94,7 +94,7 @@ window.libroCervello=function(box,fonte){
     if(!sez.length){ind.innerHTML='<p class="lc-vuoto">L\'indice non si legge adesso.</p>';return;}
     gruppi=gruppi||{};if(!Object.keys(gruppi).length)gruppi[sez[0].sezione]=1;
     function righeT(k,n){return (figli[k]||[]).filter(inT).map(function(v){
-      return '<div class="lc-voce lc-piena lc-tv" data-voce="'+esc(v.id)+'"><button type="button" class="lc-riga" aria-expanded="false"><span class="lc-tit" style="--d:'+n+'">'+esc(v.titolo)+(nuovo(v)?'<i class="lc-nuovo" title="novità"></i>':'')+'</span><span class="lc-tn">'+(+v.card||"")+'</span></button><div class="lc-dentro" hidden></div></div>'+righeT(v.id,n+1);}).join("");}
+      return '<div class="lc-voce lc-piena lc-tv" data-voce="'+esc(v.id)+'"><button type="button" class="lc-riga" aria-expanded="false"><span class="lc-tit" style="--d:'+n+'">'+esc(v.titolo)+(nuovo(v)?'<i class="lc-nuovo" title="novità"></i>':'')+'</span><span class="lc-tn">'+(v.senza?"":+v.card||"")+'</span></button><div class="lc-dentro" hidden></div></div>'+righeT(v.id,n+1);}).join("");}
     ind.innerHTML='<div class="lc-tab"><div class="lc-tcapo"><span>Argomento</span><span>Testi</span></div>'+sez.map(function(s){var a=!!gruppi[s.sezione];
       return '<section><h2><button type="button" class="lc-tg" data-tg="'+esc(s.sezione)+'" aria-expanded="'+a+'"><span class="lc-tf" aria-hidden="true">›</span>'+esc(s.sezione_nome)+'</button></h2><div'+(a?'':' hidden')+'>'+righeT("_"+s.sezione,0)+(fonte.extra?(fonte.extra(s)||""):"")+'</div></section>';}).join("")+'</div>';
     ind.querySelectorAll("[data-tg]").forEach(function(b){b.onclick=function(){var k=b.getAttribute("data-tg"),a=!gruppi[k];if(a)gruppi[k]=1;else gruppi[k]=0;b.setAttribute("aria-expanded",a);b.parentNode.nextSibling.hidden=!a;};});
@@ -114,12 +114,12 @@ window.libroCervello=function(box,fonte){
       var d=x[0],L=window.fmVoceLettura,pz=d&&L.parti?L.parti(d):null,l=pz&&pz.length?pz:x[1];if(!(pz&&pz.length))pz=null;
       if(!l){lista.innerHTML='<p class="lc-vuoto">I testi non si leggono adesso.</p>';w._pieno=0;delete cacheCarte[id];return;}
       lista.innerHTML=(v.descrizione?'<p class="lc-desc">'+esc(v.descrizione)+'</p>':'')+l.map(function(k,i){var t=k.titolo||v.titolo||"";
-        return '<div class="lc-tt"'+(i>7&&l.length>9?' hidden':'')+'>'+(pz?'':'<label class="lc-sp" title="Metti nella raccolta"><input type="checkbox" data-sp="'+esc(k.id)+'" data-i="'+i+'" aria-label="Metti nella raccolta: '+esc(t)+'"><span class="lc-sp-n"></span></label>')+
+        return '<div class="lc-tt"'+(i>7&&l.length>9?' hidden':'')+'>'+(pz||v.senza?'':'<label class="lc-sp" title="Metti nella raccolta"><input type="checkbox" data-sp="'+esc(k.id)+'" data-i="'+i+'" aria-label="Metti nella raccolta: '+esc(t)+'"><span class="lc-sp-n"></span></label>')+
           '<button type="button" class="lc-tb" data-i="'+i+'" aria-expanded="false"><span class="lc-tf" aria-hidden="true">›</span><span>'+esc(t)+'</span></button><div class="lc-tx" hidden></div></div>';}).join("")+
         (l.length>9?'<button type="button" class="lc-cond lc-ttutti">Mostra tutti, '+l.length+'</button>':'');
       if(!l.length&&!coll(v).length)lista.innerHTML+='<p class="lc-vuoto">I testi sono nelle voci qui sotto.</p>';
       var tu=lista.querySelector(".lc-ttutti");if(tu)tu.onclick=function(){lista.querySelectorAll(".lc-tt[hidden]").forEach(function(q){q.hidden=false;});tu.remove();};
-      pie.innerHTML=(fonte.condividi?'<button type="button" class="lc-cond" data-tcond="1">Condividi</button>':'')+(pz?'<button type="button" class="lc-cond" data-tint="1">Leggi a pagina intera</button>':l.length?'<button type="button" class="lc-cond" data-tpdf="1">Scegli per il PDF</button>':'')+(fonte.proponi?fonte.proponi(v):'');
+      pie.innerHTML=(fonte.condividi&&!v.senza?'<button type="button" class="lc-cond" data-tcond="1">Condividi</button>':'')+(pz?'<button type="button" class="lc-cond" data-tint="1">Leggi a pagina intera</button>':l.length&&!v.senza?'<button type="button" class="lc-cond" data-tpdf="1">Scegli per il PDF</button>':'')+(fonte.proponi?fonte.proponi(v):'');
       var c=pie.querySelector("[data-tcond]");if(c)c.onclick=function(){fonte.condividi(v,c);};
       c=pie.querySelector("[data-tint]");if(c)c.onclick=function(){apreLettura(id,d);};
       var sb=pie.querySelector("[data-tpdf]");if(sb)sb.onclick=function(){var on=!lista.classList.contains("lc-scegli");lista.classList.toggle("lc-scegli",on);sb.textContent=on?"Fatto":"Scegli per il PDF";if(on&&tu&&tu.isConnected)tu.click();};
@@ -128,7 +128,7 @@ window.libroCervello=function(box,fonte){
       function testoT(t,i){
         if(pz){t.innerHTML=pz[i].html;L.foto(t);return;}
         t.innerHTML='<p class="lc-vuoto">Un momento…</p>';
-        fonte.pagina(l[i].id).then(function(p){p=p||{};var r=String(p.testo||"").split("\n");r.shift();
+        fonte.pagina(l[i].id).then(function(p){p=p||{};if(p.html){t.innerHTML=p.html;return;}var r=String(p.testo||"").split("\n");r.shift();
           t.innerHTML=(p.ai?'<p class="lc-tai">AI</p>':'')+r.join("\n").split(/\n+/).filter(Boolean).map(function(q){return '<p>'+esc(q)+'</p>';}).join("")+(p.media||[]).map(mediaH).join("")+'<button type="button" class="lc-cond">Apri la pagina</button>';
           t.lastChild.onclick=function(){apriPagina(id,i);};},function(){t._pieno=0;t.innerHTML='<p class="lc-vuoto">Il testo non si legge adesso.</p>';});}
     });

@@ -298,10 +298,7 @@ function vCoscienza(){
   $("#cv-cond").onclick=function(){var u="https://app.felicitasmundi.com/pagine/coscienza.html",t="Akasha · FelicitasMundi";
     if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
     window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");};
-  /* la mappa della Coscienza dentro Base filosofica: si apre dentro l'app, con «‹ Indice» per tornare */
-  $("#lc-box").addEventListener("click",function(ev){var m=ev.target.closest("[data-mappa]");if(!m)return;ev.preventDefault();
-    c.innerHTML='<div style="max-width:680px;margin:0 auto;padding:10px 16px 0"><button class="btn" id="lc-mappa-torna">‹ Indice</button></div><iframe class="cos-in" src="coscienza.html?in=app" title="La mappa della Coscienza"></iframe>';
-    $("#lc-mappa-torna").onclick=vCoscienza;});
+  /* la mappa della Coscienza si apre come ogni pagina del sito, sopra la tabella, con «‹ Torna» (pagApri, 17a) */
   /* chi non è entrato non può usare fm_cervello_indice: l'indice si compone dalle voci «per tutti» (livello ospiti) e dalle card visibili a tutti */
   var PARTI_OSP={base_filosofica:[1,"Base filosofica"],tecnologia:[2,"Tecnologia"],comunita:[3,"Comunità"],logistica:[4,"Logistica"]};
   /* una voce aperta a tutti che sta fuori dalle quattro parti (le «categorie») si apre comunque a chi ne ha il link */
@@ -317,6 +314,7 @@ function vCoscienza(){
         return {id:r.id,titolo:r.titolo,sezione:s,sezione_nome:p[1],sezione_ordine:p[0],padre_id:per[r.padre_id]?r.padre_id:null,profondita:prof(r),ordine:r.ordine,
           livello:r.livello,elemento:r.elemento,descrizione:r.descrizione,card:n[r.id]||0,ultima:null};}).filter(function(r){return r.profondita<3&&parteOsp(r);});
     },function(){return [];});}
+  function di(id){return AKA.voci.filter(function(v){return v.id===id;})[0]||{};}
   function righeCap(id){return db.from("cervello_righe").select("id,testo,scritta_il").eq("capitolo_id",id).order("scritta_il").then(function(q){
     if(!q||q.error)throw q&&q.error||new Error("rete"); /* senza rete si dice che non si legge, non che la voce è vuota */
     return (q.data||[]).map(function(g){return {id:g.id,titolo:String(g.testo||"").trim().split("\n")[0],scritta_il:g.scritta_il};});});}
@@ -329,9 +327,35 @@ function vCoscienza(){
     var viaVoce=function(){window.fmVoceIniziale=null;window.fmVoceAscolta=0;document.removeEventListener("pointerdown",viaVoce,true);document.removeEventListener("keydown",viaVoce,true);};
     document.addEventListener("pointerdown",viaVoce,true);document.addEventListener("keydown",viaVoce,true);}
   var voceSu=voce0,voceSali=0;
+  /* 2/1/2027 · Gab, indice approvato: in Akasha il SAPERE (cinque parti), il lavoro sta in Integrator. L'ordine viene dalla banca dati
+     (akasha_indice, SQL 496): ogni posto indica una voce che c'è già, niente si sposta. Le voci non nominate seguono la loro voce madre;
+     quelle di lavoro non si elencano, ma un link diretto le apre. Se la tavola non risponde resta l'indice per sezioni. */
+  function akaIndice(l,posti){
+    if(!posti.length||!l.length)return l;
+    var per={},di={},parti={},out=[],k=0;l.forEach(function(v){per[v.id]=v;});
+    function num(p){return p.split(".").map(function(x){return ("00"+x).slice(-3);}).join(".");}
+    posti.slice().sort(function(a,b){return num(a.posto)<num(b.posto)?-1:1;}).forEach(function(r){
+      var q=r.posto.split("."),n=q[0],v=r.capitolo_id&&per[r.capitolo_id]&&!di[r.capitolo_id]?per[r.capitolo_id]:null,sopra=null;
+      if(q.length===1)parti[n]={nome:r.titolo,apre:r.apre};
+      else{if(!v&&!r.titolo)return;q.pop();if(q.length>1)sopra=(out.filter(function(x){return x.posto===q.join(".");})[0]||{}).id||null;}
+      var o={};if(v)for(var c in v)o[c]=v[c];else{o.id="p-"+r.posto;o.card=0;o.senza=true;}
+      if(r.titolo)o.titolo=r.titolo;o.posto=r.posto;o.parte=n;o.padre_id=sopra;o.profondita=q.length-1;o.ordine=++k;o.apre=r.apre;
+      o.collegate=(r.collegate||[]).map(function(i){return per[i];}).filter(function(x){return x&&+x.card>0;});
+      if(o.apre==="termini")o.card=1;di[o.id]=o;out.push(o);});
+    /* le altre: dietro alla voce madre, se è nell'indice; se no restano fuori dall'elenco */
+    l.forEach(function(v){if(di[v.id])return;var o={},c;for(c in v)o[c]=v[c];o.ordine=1000+(+v.ordine||0);di[v.id]=o;out.push(o);});
+    out.forEach(function(o){var r=o,g=0;while(r&&!r.parte&&g++<9)r=di[r.padre_id];var n=r&&r.parte;
+      if(n){o.sezione="sapere-"+n;o.sezione_nome=(parti[n]||{}).nome||"";o.sezione_ordine=+n;o.apre_parte=(parti[n]||{}).apre;}
+      else if(o.sezione!=="categorie"){o.sezione="lavoro";o.sezione_nome="Nel lavoro";o.sezione_ordine=8;o.fuori=true;}
+      else o.sezione_ordine=9;});
+    return out;}
+  function akaPosti(){return db.from("akasha_indice").select("posto,titolo,capitolo_id,apre,collegate").then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];});}
+  /* «Termini»: gli stessi del glossario, in ordine alfabetico */
+  function akaTermini(){return gloCarica().then(function(){var l=(GLO.lista||[]).filter(function(t){return gloHa(t)&&t.confermato;});if(!l.length)throw new Error("rete");
+    return l.sort(function(a,b){return a.termine.localeCompare(b.termine,"it");}).map(function(t){return {id:"glo-"+t.id,titolo:t.termine.charAt(0).toUpperCase()+t.termine.slice(1)};});});}
   window.fmLibro=libroCervello($("#lc-box"),{
     avviso:false,
-    forma:"tabella",fuori:function(v){return /^Manuale\b/.test(v.titolo||"");},
+    forma:"tabella",fuori:function(v){return !!v.fuori||/^Manuale\b/.test(v.titolo||"");},
     voceIniziale:voce0,
     voceMancante:function(){
       if(!io.id){location.href="accesso.html?torna="+encodeURIComponent("strumento.html?voce="+voce0);return;}
@@ -343,12 +367,12 @@ function vCoscienza(){
     condividi:function(v){var u=window.fmLinkVoce(v.id),t=v.titolo||"Akasha";
       if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
       window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");}, /* 25/11: l'avviso dell'autunno è superato (indice e ricerca sono online) */
-    indice:function(){return db.rpc("fm_cervello_indice").then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return indiceOspite();}).then(function(l){AKA.voci=l||[];setTimeout(akaRitorno,0);return l;});},
-    proponi:function(v){return akaTasto(v.id);},
-    carte:function(id){return db.rpc("fm_capitolo_indice",{p_capitolo:id}).then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return righeCap(id);},function(){return righeCap(id);});},
-    extra:function(sz){return /base filosofica/i.test(sz.sezione_nome||"")?'<div class="lc-mappa"><a class="lc-riga" data-mappa="1" href="coscienza.html?in=app" style="color:inherit;text-decoration:none"><span class="lc-tit">La mappa della Coscienza</span><span class="lc-punti"></span><span class="lc-freccia">›</span></a></div>':"";},
-    collegamenti:function(v){var t=String(v.titolo||"").toLowerCase();return (window.FM_INDICE_LINK||[]).filter(function(k){return k.voce&&t.indexOf(k.voce)>=0&&(!k.guida||io.nucleo||(io.ruoli||[]).length);});},
-    apri:function(k){c.innerHTML='<div style="max-width:680px;margin:0 auto;padding:10px 16px 0"><button class="btn" id="lc-link-torna">‹ Indice</button></div><iframe class="cos-in" src="'+esc(k.url)+'" title="'+esc(k.titolo)+'"></iframe>';$("#lc-link-torna").onclick=vCoscienza;window.scrollTo(0,0);},
+    indice:function(){var posti=akaPosti();return db.rpc("fm_cervello_indice").then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return indiceOspite();}).then(function(l){return posti.then(function(p){return akaIndice(l||[],p);});}).then(function(l){AKA.voci=l||[];setTimeout(akaRitorno,0);return l;});},
+    proponi:function(v){return v.senza?"":akaTasto(v.id).replace("cv-cond","lc-cond");},
+    carte:function(id){if(id.indexOf("p-")===0)return di(id).apre==="termini"?akaTermini():Promise.resolve([]);return db.rpc("fm_capitolo_indice",{p_capitolo:id}).then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return righeCap(id);},function(){return righeCap(id);});},
+    extra:function(sz){return sz.apre_parte==="mappa"||/base filosofica/i.test(sz.sezione_nome||"")?'<div class="lc-mappa"><a class="lc-riga" data-mappa="1" href="coscienza.html?in=app" style="color:inherit;text-decoration:none"><span class="lc-tit">La mappa della Coscienza</span><span class="lc-punti"></span><span class="lc-freccia">›</span></a></div>':"";},
+    collegamenti:function(v){var t=String(v.titolo||"").toLowerCase();return (v.apre==="lunario"?[{titolo:"Apri il Lunario",url:"strumento.html?v=giornale",vai:"giornale"}]:[]).concat((v.collegate||[]).map(function(x){return {titolo:x.titolo,url:"strumento.html?voce="+encodeURIComponent(x.id),voceId:x.id};}),(window.FM_INDICE_LINK||[]).filter(function(k){return k.voce&&t.indexOf(k.voce)>=0&&(!k.guida||io.nucleo||(io.ruoli||[]).length);}));},
+    apri:function(k){if(k.vai){vai(k.vai);return;}if(k.voceId){window.fmLibro.apriVoce(k.voceId);return;}c.innerHTML='<div style="max-width:680px;margin:0 auto;padding:10px 16px 0"><button class="btn" id="lc-link-torna">‹ Indice</button></div><iframe class="cos-in" src="'+esc(k.url)+'" title="'+esc(k.titolo)+'"></iframe>';$("#lc-link-torna").onclick=vCoscienza;window.scrollTo(0,0);},
     versioni:function(w,id,ricarica){if(!io.id||!db||!w)return; /* 9/11 Gab «si»: «Versioni» anche nel libro (SQL 209) */
       w.innerHTML='<button type="button" class="corr-b" style="margin-top:14px">Versioni</button>';
       w.querySelector("button").onclick=function(){
@@ -365,7 +389,8 @@ function vCoscienza(){
               function(x){b.disabled=false;alert(errore(x));});};});
         },function(){L.innerHTML='<p class="nota">Le versioni non si leggono adesso.</p>';});};},
     collegate:function(el,testi,salta){if(typeof cvCollegate!=="function")return;salta.nomeVoce=testi[testi.length-1]||"";cvCollegate(el,testi,salta);},
-    pagina:function(id){var ai=false; /* 4/12 SQL 349: etichetta AI */
+    pagina:function(id){if(id.indexOf("glo-")===0){var tg=(GLO.lista||[]).filter(function(t){return "glo-"+t.id===id;})[0];return Promise.resolve({html:tg?'<div class="glo-dentro" data-glo="1">'+gloRisposta(tg,true)+'</div>':""});}
+      var ai=false; /* 4/12 SQL 349: etichetta AI */
       var pa=db.rpc("fm_card_ai",{p_righe:[id]}).then(function(r){ai=!!(r&&!r.error&&(r.data||[]).length);},function(){});
       return Promise.all([db.from("cervello_righe").select("testo,file,foto").eq("id",id).maybeSingle().then(function(q){
       if(q&&q.error)return db.from("cervello_righe").select("testo").eq("id",id).maybeSingle();return q;}),pa]).then(function(x){var q=x[0],d=(q&&q.data)||{};
