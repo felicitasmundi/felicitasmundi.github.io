@@ -3,7 +3,10 @@
 
 Guarda tutto il sito e segnala:
 1. link e file interni che non esistono (pagine, immagini, script, fogli di stile);
-2. errori di scrittura nei file JavaScript e negli script dentro le pagine.
+2. errori di scrittura nei file JavaScript e negli script dentro le pagine;
+3. pagine senza copertina nei link (Gab 11/12/2026: «mai senza copertina»): ogni pagina, anche un rimando,
+   deve avere og:title e og:image con un'immagine che esiste. Di default il Nexus:
+   https://app.felicitasmundi.com/communitas-aeterna-prova/anteprima-nexus.jpg
 
 I link gia' rotti prima di questi controlli stanno in link-noti.txt e non fanno fallire.
 Uso: python3 .github/controlli/controlla.py   (dalla cartella principale del sito)
@@ -78,6 +81,38 @@ def controlla_link(files):
     return rotti
 
 
+class Testa(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.og = {}
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "meta" and (a.get("property") or "").startswith("og:"):
+            self.og.setdefault(a["property"], (a.get("content") or "").strip())
+
+
+def controlla_copertine(files):
+    esistono = set(files)
+    senza = []
+    for p in files:
+        if not p.endswith(".html"):
+            continue
+        testo = open(p, encoding="utf-8", errors="replace").read()
+        h = Testa()
+        h.feed(re.split(r"</head>", testo, maxsplit=1, flags=re.I)[0])
+        img = h.og.get("og:image", "")
+        if not img:
+            senza.append(f"{p}  -> manca og:image")
+        elif not img.startswith("https://"):
+            senza.append(f"{p}  -> og:image deve cominciare con https:// ({img})")
+        elif img.startswith(DOMINIO) and urllib.parse.unquote(img[len(DOMINIO):].split("?")[0]) not in esistono:
+            senza.append(f"{p}  -> la copertina non esiste ({img})")
+        if not h.og.get("og:title"):
+            senza.append(f"{p}  -> manca og:title")
+    return senza
+
+
 def controlla_script(files):
     errori = []
     for p in files:
@@ -118,6 +153,7 @@ def main():
     rotti = controlla_link(files)
     nuovi = [r for r in rotti if r not in noti]
     script = controlla_script(files)
+    copertine = controlla_copertine(files)
     print(f"Pagine guardate: {sum(f.endswith('.html') for f in files)} · file JavaScript: {sum(f.endswith('.js') for f in files)}")
     print(f"Link rotti gia' noti (non bloccano): {len(rotti) - len(nuovi)}")
     if nuovi:
@@ -126,7 +162,10 @@ def main():
     if script:
         print("\nERRORI NEGLI SCRIPT:")
         print("\n".join("  " + r for r in script))
-    if nuovi or script:
+    if copertine:
+        print("\nPAGINE SENZA COPERTINA NEI LINK:")
+        print("\n".join("  " + r for r in copertine))
+    if nuovi or script or copertine:
         sys.exit(1)
     print("Tutto a posto.")
 
