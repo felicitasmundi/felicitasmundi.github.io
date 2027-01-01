@@ -10,7 +10,7 @@
 var COL={terra:"#C9A15A",acqua:"#6FA8D6",fuoco:"#E07A55",aria:"#8DBF5E",etere:"#B08AE0"};
 /* Gab 8/11 21:30: «da definire nella parte iniziale che il nostro lavoro è prevalentemente quello di guidare lo sviluppo del cervello digitale evoluto, realizzato con l'intento in comune di partecipare a FelicitasMundi» (sue parole, nomi con le maiuscole delle sue regole) */
 /* 8/11 22:01 Gab sceglie la frase 1 tra le sue, «ma non tuo cervello» (tolto «tuo») */
-var APERTURA='<p class="lc-apre">Il cervello digitale è connesso alla realtà di FelicitasMundi. È un cervello digitale comunitario, funziona come internet, ma dentro il mondo di FelicitasMundi. Il cervello è connesso alle realtà coinvolte e le informazioni si parlano tra loro.</p>';
+var APERTURA='<p class="lc-apre">Integrator è connesso alla realtà di FelicitasMundi. È comunitario, funziona come internet, ma dentro il mondo di FelicitasMundi. È connesso alle realtà coinvolte e le informazioni si parlano tra loro.</p>';
 /* 8/11 21:52-21:57 Gab: «manca un tasto per indicare che l indice sarà visibile pubblicamente, nel corso dell autunno.. per ora sono visibili solo alcune pagine» · «lo si fa vedere solo con accesso» */
 var AVVISO='<p class="lc-avviso">L\'indice sarà visibile pubblicamente nel corso dell\'autunno. Per ora sono visibili solo alcune pagine.</p>';
 var ROMANI=["","I","II","III","IV","V","VI","VII","VIII","IX","X"];
@@ -73,7 +73,7 @@ window.libroCervello=function(box,fonte){
     sez.sort(function(a,b){return a.sezione_ordine-b.sezione_ordine;});
     /* 16/12/2026: forma «a parti» della veste nuova (ingresso sulle quattro parti, poi le voci della parte, poi la voce) */
     if(fonte.forma==="parti"){disegnaParti(sez);return;}
-    ind.innerHTML='<header class="lc-front"><p class="lc-orn">❦</p><h1>Cervello</h1>'+APERTURA+(fonte.avviso?AVVISO:'')+'<p class="lc-sotto">Indice</p><div class="lc-filetto"></div></header>'+
+    ind.innerHTML='<header class="lc-front"><p class="lc-orn">❦</p><h1>Coscienza</h1>'+APERTURA+(fonte.avviso?AVVISO:'')+'<p class="lc-sotto">Indice</p><div class="lc-filetto"></div></header>'+
       sez.map(function(s){
         return '<section class="lc-parte"><h2><span class="lc-num">'+ROMANI[s.sezione_ordine]+'</span>'+esc(s.sezione_nome)+'</h2>'+
           (figli["_"+s.sezione]||[]).filter(function(v){return !v.padre_id;}).map(voceH).join("")+(fonte.extra?(fonte.extra(s)||""):"")+'</section>';

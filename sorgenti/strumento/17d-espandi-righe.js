@@ -122,7 +122,7 @@ function exrPasso(lv){
 }
 function exrDopo(lv){
   var d=lv===0?["aria","Col Karma Yoga",["Ospitalità · In comunità spirituali, rurali e contadine","Formazione · Percorso del praticantato compreso","Servizio · Con il gestionale e nei Vicinati del Cibo","Proponi un prodotto nell'Emporio"],"Il Karma Yoga lo attiva il nucleo, a chi dà un aiuto reale."]:
-    lv===1?["fuoco","Con un ruolo",["Pubblichi senza aspettare la conferma","Confermi le proposte del tuo team","Scrivi nel Cervello","Vai in diretta"],"I ruoli li conferma Gab."]:null;
+    lv===1?["fuoco","Con un ruolo",["Pubblichi senza aspettare la conferma","Confermi le proposte del tuo team","Scrivi in Integrator","Vai in diretta"],"I ruoli li conferma Gab."]:null;
   if(!d)return "";
   return '<div class="exr-do" style="--k:var(--fm-'+d[0]+')"><small>Il passo dopo</small><h2>'+esc(d[1])+'</h2>'+
     d[2].map(function(x){return '<p class="exr-dl"><i></i>'+esc(x)+'</p>';}).join("")+'<p class="exr-dn">'+esc(d[3])+'</p></div>';

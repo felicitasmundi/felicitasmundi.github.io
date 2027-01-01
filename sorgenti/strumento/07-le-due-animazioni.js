@@ -1,9 +1,9 @@
 /* LE DUE ANIMAZIONI · 21 ott 11:32-11:36, Gab: «rendere questi video una costante della piattaforma […] che non si disperdano e restino visibili» · «ok per tutto, rendi operativa».
    I file in video/ li aggiorna il thread «Due animazioni per il Festival». 22 ott, Gab: niente «Guarda», partono da sole quando si vedono e crescono mentre si scorre (comune/fm-video.js). */
-var VIDEO={cervello:["il-cervello-digitale","Il cervello digitale"],villaggi:["villaggi-e-vicinati","Villaggi e vicinati"]};
+var VIDEO={cervello:["il-cervello-digitale","Integrator"],villaggi:["villaggi-e-vicinati","Villaggi e vicinati"]};
 function videoHTML(k){var v=VIDEO[k];return '<div class="vid169 fm-vid"><iframe data-fm-video="video/'+v[0]+'.html" title="'+esc(v[1])+'" allow="fullscreen" allowfullscreen></iframe></div>';}
 /* 21 ott 12:59 e 13:09, Gab: sotto il video del cervello «Attiva il cervello digitale evoluto della tua azienda» e «Organizza una conferenza nel tuo territorio» (SQL 103): arrivano al ruolo Eventi, con «dove». */
-var NOME_R={attivazione_cervello:"Attivazione del Cervello Digitale Evoluto",conferenza:"Conferenza nel tuo territorio"};
+var NOME_R={attivazione_cervello:"Attivazione di Integrator",conferenza:"Conferenza nel tuo territorio"};
 
 document.addEventListener("click",function(e){var b=e.target.closest("[data-ric]");if(!b)return;var cosa=b.getAttribute("data-ric");if(!NOME_R[cosa])return;
   var es=b.parentNode.nextElementSibling;function di(t){if(es&&es.classList.contains("ric-esito"))es.textContent=t||"";}
@@ -291,7 +291,7 @@ function vCoscienza(){
   /* 25/11 23:28, Gab: «dove è l motore di ricerca» → la casella Cerca in cima alla pagina che apre il tasto «Coscienza» */
   /* 16/12/2026 · veste nuova del Cervello (anteprima approvata da Gab il 18/12): testa con Condividi, Cerca, indice sulle quattro parti */
   var CONDIVIDI_IC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>';
-  c.innerHTML='<div class="cv-testa"><span class="cv-sopra">Cervello Digitale Evoluto</span><button type="button" class="cv-cond" id="cv-cond">'+CONDIVIDI_IC+'Condividi</button></div>'+
+  c.innerHTML='<div class="cv-testa"><span class="cv-sopra"></span><button type="button" class="cv-cond" id="cv-cond">'+CONDIVIDI_IC+'Condividi</button></div>'+
     '<h1 class="cv-h1">Coscienza</h1><div class="cv-cerca" style="max-width:680px;margin:0 auto;padding:0 16px">'+(typeof cercaHTML==="function"?cercaHTML():'')+'</div><div id="lc-box"></div>'+
     (typeof cpCard==="function"?'<div style="width:100%;max-width:680px;box-sizing:border-box;margin:0 auto 24px;padding:0 16px;text-align:left">'+cpCard("cervello")+'</div>':'');
   if(typeof cpLega==="function")cpLega(c);
@@ -339,7 +339,7 @@ function vCoscienza(){
       if(!voceSu||voceSali>=5){avviso();return;}
       voceSali++;db.from("cervello_capitoli").select("padre_id").eq("id",voceSu).limit(1).then(function(r){
         var p=r&&!r.error&&r.data&&r.data[0]&&r.data[0].padre_id;if(!p||!window.fmLibro){avviso();return;}voceSu=p;window.fmLibro.apriVoce(p);},avviso);},
-    condividi:function(v){var u=window.fmLinkVoce(v.id),t=v.titolo||"Cervello";
+    condividi:function(v){var u=window.fmLinkVoce(v.id),t=v.titolo||"Coscienza";
       if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
       window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");}, /* 25/11: l'avviso dell'autunno è superato (indice e ricerca sono online) */
     indice:function(){return db.rpc("fm_cervello_indice").then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return indiceOspite();});},

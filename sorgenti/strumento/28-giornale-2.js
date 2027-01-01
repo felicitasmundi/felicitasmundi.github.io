@@ -140,7 +140,7 @@ function visGio(o){return o.tipo==="articolo"||o.tipo==="diretta";}
 function visTeam(o){return !!o.squadra_id&&visGio(o)&&(team.lista||[]).some(function(t){return t.team_id===o.squadra_id;});}
 function visPuo(o){return !!io.id&&(o.persona_id===io.id||(io.nucleo&&visGio(o))||visTeam(o));}
 function visCanc(o){return visPuo(o)&&visGio(o)?'<button type="button" class="mini" data-canc="'+esc(o.id)+'" style="margin-top:8px">Cancella</button>':'';}
-function apriCerv(o){return io.id&&o.da_riga&&o.capitolo_id&&o.tipo==="articolo"?'<a class="g4-cerv" href="strumento.html?v=cervello&cap='+encodeURIComponent(o.capitolo_id)+'">Apri nel Cervello ›</a>':'';}
+function apriCerv(o){return io.id&&o.da_riga&&o.capitolo_id&&o.tipo==="articolo"?'<a class="g4-cerv" href="strumento.html?v=cervello&cap='+encodeURIComponent(o.capitolo_id)+'">Apri in Coscienza ›</a>':'';}
 function visHTML(o){
   if(!visPuo(o))return o.visibilita&&o.visibilita!=="pubblico"?'<span class="etv">'+esc(VIS[o.visibilita]||o.visibilita)+'</span>':"";
   return '<span class="vis" style="margin-top:4px">'+["solo_me","vicinato","pubblico"].map(function(v){return '<button data-vis="'+esc(o.id)+'|'+v+'|'+esc(o.tipo||"")+'" aria-pressed="'+(o.visibilita===v)+'">'+VIS[v]+'</button>';}).join("")+'</span>'+visCanc(o);

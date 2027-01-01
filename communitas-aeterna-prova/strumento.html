@@ -985,7 +985,7 @@ var FUNZIONI={tecnologica:"Tecnologia",logistica:"Logistica",comunitaria:"Comuni
 /* 19 ott 23:48, Gab: «logistica ok emporio magazzino produttori eventi / tecnologia piattaforma giornale radio gestionale / comunità vicinati e villaggi, formazione ed assistenza comunitaria integrata» (SQL 84)
    Settimanale 19 ott: «Alla tecnologia va aggiunta anche la voce sicurezza» · «economia sia da mettere nell'aspetto comunità» · 23:34: «contabilità mettila in logistica» (SQL 85) */
 /* 22 ott, Gab: «queste voci sulle 3 tipologie sono da inserire nel cervello … per organizzare le risorse umane» · «eventi e festival è giusto stiano in logistica» (SQL 108) */
-var RUOLI={tecnologica:[["attivazione","Installazione e attivazione del Cervello Digitale Evoluto"],["sicurezza","Sicurezza e dati"],["formazione_app","Formazione all'uso dell'app"],["sviluppo_piattaforma","Sviluppo piattaforma"]],
+var RUOLI={tecnologica:[["attivazione","Installazione e attivazione di Integrator"],["sicurezza","Sicurezza e dati"],["formazione_app","Formazione all'uso dell'app"],["sviluppo_piattaforma","Sviluppo piattaforma"]],
   logistica:[["produttori","Produttori"],["magazzino","Punti di ritiro e magazzino"],["trasporto","Trasporto"],["progettazione","Progettazione e sviluppo"],["emporio","Emporio e ordini"],["contabilita","Contabilità"],["eventi","Eventi e Festival"],["cucina","Cucina"]],
   comunitaria:[["villaggio","Coordinatore di villaggio"],["vicinati","Coordinatori di vicinato"],["formazioni","Formazione e scuola"],["economia","Economia"],["assistenza","Assistenza comunitaria integrata"],["edizione","Edizione e programmazione"]]};
 function nomeRuolo(f,r){var x=(RUOLI[f]||[]).filter(function(y){return y[0]===r;})[0];return x?x[1]:r;}
@@ -1183,10 +1183,10 @@ function ytChiedi(orma){try{if(db&&db.functions)db.functions.invoke("youtube-inf
 })();
 /* LE DUE ANIMAZIONI · 21 ott 11:32-11:36, Gab: «rendere questi video una costante della piattaforma […] che non si disperdano e restino visibili» · «ok per tutto, rendi operativa».
    I file in video/ li aggiorna il thread «Due animazioni per il Festival». 22 ott, Gab: niente «Guarda», partono da sole quando si vedono e crescono mentre si scorre (comune/fm-video.js). */
-var VIDEO={cervello:["il-cervello-digitale","Il cervello digitale"],villaggi:["villaggi-e-vicinati","Villaggi e vicinati"]};
+var VIDEO={cervello:["il-cervello-digitale","Integrator"],villaggi:["villaggi-e-vicinati","Villaggi e vicinati"]};
 function videoHTML(k){var v=VIDEO[k];return '<div class="vid169 fm-vid"><iframe data-fm-video="video/'+v[0]+'.html" title="'+esc(v[1])+'" allow="fullscreen" allowfullscreen></iframe></div>';}
 /* 21 ott 12:59 e 13:09, Gab: sotto il video del cervello «Attiva il cervello digitale evoluto della tua azienda» e «Organizza una conferenza nel tuo territorio» (SQL 103): arrivano al ruolo Eventi, con «dove». */
-var NOME_R={attivazione_cervello:"Attivazione del Cervello Digitale Evoluto",conferenza:"Conferenza nel tuo territorio"};
+var NOME_R={attivazione_cervello:"Attivazione di Integrator",conferenza:"Conferenza nel tuo territorio"};
 
 document.addEventListener("click",function(e){var b=e.target.closest("[data-ric]");if(!b)return;var cosa=b.getAttribute("data-ric");if(!NOME_R[cosa])return;
   var es=b.parentNode.nextElementSibling;function di(t){if(es&&es.classList.contains("ric-esito"))es.textContent=t||"";}
@@ -1474,7 +1474,7 @@ function vCoscienza(){
   /* 25/11 23:28, Gab: «dove è l motore di ricerca» → la casella Cerca in cima alla pagina che apre il tasto «Coscienza» */
   /* 16/12/2026 · veste nuova del Cervello (anteprima approvata da Gab il 18/12): testa con Condividi, Cerca, indice sulle quattro parti */
   var CONDIVIDI_IC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>';
-  c.innerHTML='<div class="cv-testa"><span class="cv-sopra">Cervello Digitale Evoluto</span><button type="button" class="cv-cond" id="cv-cond">'+CONDIVIDI_IC+'Condividi</button></div>'+
+  c.innerHTML='<div class="cv-testa"><span class="cv-sopra"></span><button type="button" class="cv-cond" id="cv-cond">'+CONDIVIDI_IC+'Condividi</button></div>'+
     '<h1 class="cv-h1">Coscienza</h1><div class="cv-cerca" style="max-width:680px;margin:0 auto;padding:0 16px">'+(typeof cercaHTML==="function"?cercaHTML():'')+'</div><div id="lc-box"></div>'+
     (typeof cpCard==="function"?'<div style="width:100%;max-width:680px;box-sizing:border-box;margin:0 auto 24px;padding:0 16px;text-align:left">'+cpCard("cervello")+'</div>':'');
   if(typeof cpLega==="function")cpLega(c);
@@ -1522,7 +1522,7 @@ function vCoscienza(){
       if(!voceSu||voceSali>=5){avviso();return;}
       voceSali++;db.from("cervello_capitoli").select("padre_id").eq("id",voceSu).limit(1).then(function(r){
         var p=r&&!r.error&&r.data&&r.data[0]&&r.data[0].padre_id;if(!p||!window.fmLibro){avviso();return;}voceSu=p;window.fmLibro.apriVoce(p);},avviso);},
-    condividi:function(v){var u=window.fmLinkVoce(v.id),t=v.titolo||"Cervello";
+    condividi:function(v){var u=window.fmLinkVoce(v.id),t=v.titolo||"Coscienza";
       if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
       window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener");}, /* 25/11: l'avviso dell'autunno è superato (indice e ricerca sono online) */
     indice:function(){return db.rpc("fm_cervello_indice").then(function(r){if(r&&!r.error&&Array.isArray(r.data))return r.data;return indiceOspite();});},
@@ -1731,7 +1731,7 @@ function espSolidi(c){
 var ESP_BLOCCHI=[
   {sopra:"FelicitasFestival",tit:"Vicinati del cibo",voci:[["Attiva punto di ritiro"],["Attiva vicinato"],["Proponi il tuo prodotto","prod"]]},
   {tit:"Assistenza comunitaria integrata",voci:[["Praticantato","prat"],["Spiritualità"],["Percorsi"],["Trattamenti"],["Consulenze"]]},
-  {tit:"Cervello Digitale Evoluto",d:"attiva per azienda, associazione, organizzazione, ente",voci:[["Azienda col proprio sistema gestionale interno, collegato a Felicitas","","dichiara il tuo interesse"]],link:"cervello-digitale-evoluto.html"}
+  {tit:"Integrator",d:"attiva per azienda, associazione, organizzazione, ente",voci:[["Azienda col proprio sistema gestionale interno, collegato a Felicitas","","dichiara il tuo interesse"]],link:"cervello-digitale-evoluto.html"}
 ];
 var ESP_STAMPA=[["carta","Carta stampata","volantini, manifesti, locandine, biglietti da visita, cartelline, adesivi","volantino.jpg"],
   ["libri","Libri e cataloghi","libri, riviste, cataloghi, fascicoli","rivista.jpg"],["agende","Agende e calendari","agende, calendari, quaderni e taccuini","agenda.jpg"],
@@ -1974,14 +1974,14 @@ function prodottiDaConfermare(){
           '<p>'+esc(p.descrizione||"")+'</p><p class="m">'+esc(pdNomeCat(p.categoria))+' · margine a Felicitas '+esc(String(p.margine))+'%</p>'+
           '<p>'+esc(p.processo||"")+'</p>'+(p.nota?'<p class="pd-nota">'+esc(p.nota)+'</p>':'')+
           (p.conferma?'<label class="pd-sw">Nell\'Emporio<input type="checkbox" data-pd-e="'+i+'" checked></label>'+
-            '<label class="pd-sw">Nel Cervello, visibile a tutti<input type="checkbox" data-pd-c="'+i+'" checked></label>':'')+
+            '<label class="pd-sw">In Coscienza, visibile a tutti<input type="checkbox" data-pd-c="'+i+'" checked></label>':'')+
           '<div class="pd-due">'+(p.conferma?'<button type="button" class="tc-btn" data-pd-ok="'+i+'">Conferma</button>':'')+
           (p.risponde?'<button type="button" class="tc-btn sec" data-pd-no="'+i+'">Da correggere</button>':'')+
           (p.mio&&p.nota?'<button type="button" class="tc-btn sec" data-pd-mio="'+i+'">Correggi</button>':'')+'</div>'+
           '<div data-pd-box="'+i+'"></div><p class="tc-nota" data-pd-es="'+i+'" aria-live="polite"></p></div>';}).join("");
       box.querySelectorAll("[data-pd-ok]").forEach(function(b){b.onclick=function(){var i=b.getAttribute("data-pd-ok"),p=l[i],es=box.querySelector('[data-pd-es="'+i+'"]');
         var em=box.querySelector('[data-pd-e="'+i+'"]').checked,ce=box.querySelector('[data-pd-c="'+i+'"]').checked;
-        if(!em&&!ce){es.textContent="Scegli Emporio, Cervello o tutti e due.";return;}
+        if(!em&&!ce){es.textContent="Scegli Emporio, Coscienza o tutti e due.";return;}
         b.disabled=true;es.textContent=em?"Creo il pagamento su Stripe…":"Un momento…";
         var fine=function(t){b.disabled=false;if(t)es.textContent=t;else disegna();};
         var cerv=function(){return ce?db.rpc("fm_prodotto_conferma",{p_id:p.id,p_emporio:false,p_cervello:true}).then(function(x){if(x&&x.error)return errore(x.error);return x.data==="ok"?"":x.data;}):Promise.resolve("");};
@@ -2144,7 +2144,7 @@ function daApprovare(){
     ]).then(function(v){
       var tit={};v[0].forEach(function(x){tit[x.id]=x.titolo;});
       var nt={};(team.lista||[]).forEach(function(t){nt[t.team_id]=t.nome;});
-      box.innerHTML='<p class="tm-et">Da mettere nel Cervello</p><div class="tm-giro">'+l.map(function(p){
+      box.innerHTML='<p class="tm-et">Da mettere in Integrator</p><div class="tm-giro">'+l.map(function(p){
         var pronta=p.agente_stato==="pronta"&&Array.isArray(p.agente_card)&&p.agente_card.length,lavora=p.agente_stato==="da_fare"||p.agente_stato==="in_corso";
         var cap=pronta&&(p.agente_capitolo_id||p.agente_capitolo_nuovo)?(p.agente_capitolo_id?tit[p.agente_capitolo_id]:p.agente_capitolo_nuovo+" · capitolo nuovo"):(p.capitolo_id?tit[p.capitolo_id]:(p.capitolo_nuovo?p.capitolo_nuovo+" · capitolo nuovo":""));
         return '<div class="tm-prop"><span class="m">'+esc([nt[p.squadra_id],cap,nomi[p.autore_id]].filter(Boolean).join(" · "))+'</span>'+
@@ -2374,7 +2374,7 @@ function tpDentro(p){
     '<label>Spedizione €<input type="text" id="tp-sped" inputmode="decimal" placeholder="0,00" value="'+(p.spedizione==null?"":esc(String(p.spedizione).replace(".",",")))+'"></label>'+
     '<label>Costo €<input type="text" id="tp-costo" inputmode="decimal" placeholder="0,00" value="'+(p.costo==null?"":esc(String(p.costo).replace(".",",")))+'"></label>'+
     '<button type="button" class="tp-b" id="tp-salva">Salva</button></div>';
-  if(TP.cosa==="ok")h+='<div class="tp-conf"><label class="tp-sw">Nell\'Emporio<input type="checkbox" id="tp-em" checked></label><label class="tp-sw">Nel Cervello, visibile a tutti<input type="checkbox" id="tp-ce" checked></label>'+
+  if(TP.cosa==="ok")h+='<div class="tp-conf"><label class="tp-sw">Nell\'Emporio<input type="checkbox" id="tp-em" checked></label><label class="tp-sw">In Coscienza, visibile a tutti<input type="checkbox" id="tp-ce" checked></label>'+
     '<button type="button" class="tp-b" id="tp-ok">Conferma</button></div>';
   if(TP.cosa==="no")h+='<div class="tp-conf"><textarea id="tp-nota" maxlength="1000" aria-label="Cosa va corretto"></textarea><button type="button" class="tp-b" id="tp-invia">Invia</button></div>';
   return h+'<p class="tp-es" id="tp-es" aria-live="polite"></p>';
@@ -2393,7 +2393,7 @@ function tpLega(b,p){
       TP.cosa=null;tpCarica();},function(){s.disabled=false;es("Riprova tra poco.");});};
   var o=$("#tp-ok");if(o)o.onclick=function(){
     var em=$("#tp-em").checked,ce=$("#tp-ce").checked;
-    if(!em&&!ce){es("Scegli Emporio, Cervello o tutti e due.");return;}
+    if(!em&&!ce){es("Scegli Emporio, Coscienza o tutti e due.");return;}
     o.disabled=true;es(em?"Creo il pagamento su Stripe…":"Un momento…");
     var fine=function(t){o.disabled=false;if(t)es(t);else{TP.cosa=null;tpCarica();contaProposte();}};
     var cerv=function(){return ce?db.rpc("fm_prodotto_conferma",{p_id:p.id,p_emporio:false,p_cervello:true}).then(function(x){if(x&&x.error)return errore(x.error);return x.data==="ok"?"":x.data;}):Promise.resolve("");};
@@ -2845,7 +2845,7 @@ function disegnaTeam(){
       (m.lat!=null&&m.lon!=null?mappaHTML(m.lat,m.lon):'')+
       (m.testo?testoLink(m.testo,"t","div"):'')+
       (m.registro_id?'<span class="pill-o">→ nel registro</span>':'')+
-      (p?'<span class="pill-o">'+(p==="approvata"?"nel Cervello":"contenuto su cervello")+'</span>':'')+
+      (p?'<span class="pill-o">'+(p==="approvata"?"in Integrator":"contenuto su Integrator")+'</span>':'')+
       '<div class="ora">'+esc(hhmm(m.scritto_il))+(m.modificato_il?' · modificato':'')+'</div></div>'+(team.scelto===m.id?latoMsg(m)+'</div>':''));
     if(team.scelto===m.id)h.push(azioniMsg(m));
   });
@@ -3251,7 +3251,7 @@ document.head.insertAdjacentHTML("beforeend","<style>"+FISS_CSS+"</style>");
 function azioniMsg(m){
   var chiude=m.argomento&&(m.argomento_da===io.id||io.nucleo);
   return '<div class="tc-az" id="tc-az">'+
-    (team.prop[m.id]||team.tipo==="chat"||m.assistenza_id?'':'<button type="button" class="cerv" data-az="cervello">Metti nel Cervello</button>')+
+    (team.prop[m.id]||team.tipo==="chat"||m.assistenza_id?'':'<button type="button" class="cerv" data-az="cervello">Metti in Integrator</button>')+
     (m.registro_id||!m.testo||team.tipo==="chat"?'':'<select data-az="registro" aria-label="Segna nel registro"><option value="">Segna nel registro…</option><option value="da_fare">da fare</option><option value="decisione">decisione</option><option value="chiamata">chiamata</option><option value="incontro">incontro</option><option value="idea">idea</option></select>')+azioniRuolo(m)+
     '</div>';
 }
@@ -3332,13 +3332,13 @@ function ricaricaTeamPoi(fn){
 }
 function mettiNelCervello(m){
   var id=team.id;
-  var f=foglioTeam('<h2>Metti nel Cervello</h2><p>Diventa una voce del wiki del team.</p>'+
+  var f=foglioTeam('<h2>Metti in Integrator</h2><p>Diventa una voce del wiki del team.</p>'+
     (m.testo?'<div class="tc-citato">'+esc(m.testo)+'</div>':'')+
-    '<label for="tc-cap">Capitolo del Cervello</label><select id="tc-cap"><option value="">Un momento…</option></select>'+
+    '<label for="tc-cap">Capitolo di Integrator</label><select id="tc-cap"><option value="">Un momento…</option></select>'+
     '<div id="tc-cap-nuovo" hidden><label for="tc-cap-t">Titolo del capitolo nuovo</label><input type="text" id="tc-cap-t" maxlength="200"></div>'+
     '<label>Foto (se c\'è)</label>'+(m.foto&&team.url[m.foto]?'<img src="'+esc(team.url[m.foto])+'" alt="" style="max-width:100%;max-height:220px;border-radius:12px">':'<div class="tc-campo">'+(m.foto?"la foto del messaggio":"nessuna foto")+'</div>')+
-    (m.audio||m.file||m.lat!=null?'<label>Va anche nel Cervello</label><div class="tc-campo">'+esc([m.audio?"il vocale":"",m.file?(m.file_nome||"il file"):"",m.lat!=null?"la posizione":""].filter(Boolean).join(" · "))+'</div>':'')+
-    '<button type="button" class="tc-btn" id="tc-cerv-ok">Manda al Cervello</button><p class="tc-nota" id="tc-cerv-esito" aria-live="polite">Entra nel Cervello da sola: l\'agente le dà solo il titolo, le parole restano le tue.</p>');
+    (m.audio||m.file||m.lat!=null?'<label>Va anche in Integrator</label><div class="tc-campo">'+esc([m.audio?"il vocale":"",m.file?(m.file_nome||"il file"):"",m.lat!=null?"la posizione":""].filter(Boolean).join(" · "))+'</div>':'')+
+    '<button type="button" class="tc-btn" id="tc-cerv-ok">Manda a Integrator</button><p class="tc-nota" id="tc-cerv-esito" aria-live="polite">Entra in Integrator da sola: l\'agente le dà solo il titolo, le parole restano le tue.</p>');
   if(!f)return;
   var s=$("#tc-cap"),nb=$("#tc-cap-nuovo");
   db.from("cervello_capitoli").select("id,titolo").eq("squadra_id",id).order("ordine").then(function(r){
@@ -3352,7 +3352,7 @@ function mettiNelCervello(m){
     if(nuovo&&!tt){e.textContent="Scrivi il titolo del capitolo nuovo.";return;}
     b.disabled=true;e.textContent="Un momento…";
     db.rpc("fm_metti_nel_cervello",{p_messaggio:m.id,p_capitolo:nuovo?null:s.value,p_capitolo_nuovo:nuovo?tt:null}).then(function(r){
-      if(r&&!r.error&&r.data==="ok"){e.textContent="Mandato. Entra nel Cervello appena l'agente gli dà il titolo.";team.scelto=null;
+      if(r&&!r.error&&r.data==="ok"){e.textContent="Mandato. Entra in Integrator appena l'agente gli dà il titolo.";team.scelto=null;
         setTimeout(function(){var x=$("#tc-foglio");if(x)x.innerHTML="";ricaricaTeam(false);},1600);return;}
       b.disabled=false;e.textContent=(r&&r.data)||errore(r&&r.error);},function(x){b.disabled=false;e.textContent=errore(x);});};
 }
@@ -3434,7 +3434,7 @@ function menuChat(){
   var id=team.id,duo=team.tipo==="chat";
   var pe=!duo&&(io.nucleo||(io.ruoli||[]).length);
   /* 6/11 Gab 10:54 «ok»: la riga fissa sul Cervello in cima alle info di ogni team (non nella chat a due; non per Assistenza comunitaria integrata, che non va all'agente: SQL 165) */
-  var cerv=duo||(typeof ass!=="undefined"&&ass.team===id)?'':'<div class="tc-cerv-info">Foto, file e testi di almeno 300 caratteri condivisi qui entrano da soli nel Cervello: sul messaggio compare «contenuto su cervello». Per un testo più corto, tocca il messaggio e scegli «Metti nel Cervello».</div>';
+  var cerv=duo||(typeof ass!=="undefined"&&ass.team===id)?'':'<div class="tc-cerv-info">Foto, file e testi di almeno 300 caratteri condivisi qui entrano da soli in Integrator: sul messaggio compare «contenuto su Integrator». Per un testo più corto, tocca il messaggio e scegli «Metti in Integrator».</div>';
   var f=foglioTeam(cerv+(pe?persH()+ARG_H.replace('<h2>','<h2 style="margin-top:26px">'):ARG_H)+(duo?'':OB_H)+'<h2 style="margin-top:26px">Notifiche di questa chat</h2><p>Il suono e la vibrazione li decide il telefono: qui scegli quante notifiche ricevere.</p><div class="tc-scelte" id="mc-sc">'+
     [["ogni","A ogni messaggio",""],["ora","Una all'ora","se arrivano più messaggi, una sola notifica"],["mai","Mai","i messaggi li vedi quando apri l'app"]].map(function(x){
       return '<button type="button" data-avv="'+x[0]+'" aria-pressed="false">'+x[1]+(x[2]?'<small>'+x[2]+'</small>':'')+'</button>';}).join("")+'</div>'+
@@ -3877,7 +3877,7 @@ var EP_RISERVA={
  educazione:[[1,"Leggi","I 15 Ponti per l'autosufficienza e le loro nozioni","ospite"],[2,"Partecipa","Workshop di coscienza e tecnologia e formazioni","ospite"],[3,"Chiedi","Aiuto sui Ponti del tuo vicinato","ospite"],[4,"Offri","Proponi una formazione","ospite"],[5,"Opera","Lo specchio dei Ponti del vicinato · le richieste, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","I Ponti di tutti i vicinati, in numeri","nucleo","solo nucleo"]],
  alimentazione:[[1,"Leggi","I Vicinati del Cibo e i prodotti dell'Emporio","ospite"],[2,"Partecipa","Ordina e componi il paniere","ospite"],[3,"Attiva","Un punto di ritiro o un vicinato","ospite"],[4,"Offri","Proponi un prodotto","karma_yoga","serve il Karma Yoga"],[5,"Opera","I prodotti del team dei vicinati, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Da confermare: prodotti nuovi, in Abitare","nucleo","solo nucleo"]],
  salute:[[1,"Leggi","Cos'è l'Assistenza comunitaria integrata","ospite"],[2,"Chiedi","Ascolto e assistenza terapeutica","ospite"],[3,"Partecipa","Trattamenti e rimedi naturali","ospite"],[4,"Offri","Proponi trattamenti o rimedi","ospite"],[5,"Opera","Le richieste del tuo vicinato, primo e secondo livello, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Esiti in numeri, mai nomi","nucleo","solo nucleo"]],
- conoscenza:[[1,"Leggi","Il Cervello, versione «per tutti», e il Lunario","ospite"],[2,"Cerca","La ricerca per parole nel Cervello","ospite"],[3,"Salva","Il tuo spazio privato nel Cervello","ospite"],[4,"Offri","Proponi una ricerca","ospite"],[5,"Opera","La versione «per chi opera» e le voci del tuo team da modificare, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Voci da confermare, in Abitare","nucleo","solo nucleo"]],
+ conoscenza:[[1,"Leggi","Coscienza, versione «per tutti», e il Lunario","ospite"],[2,"Cerca","La ricerca per parole in Coscienza","ospite"],[3,"Salva","Il tuo spazio privato in Coscienza","ospite"],[4,"Offri","Proponi una ricerca","ospite"],[5,"Opera","La versione «per chi opera» e le voci del tuo team da modificare, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Voci da confermare, in Abitare","nucleo","solo nucleo"]],
  edizione:[[1,"Leggi","Stampa e libri · le puntate radio registrate","ospite"],[2,"Partecipa","Ordina una stampa col kit","ospite"],[3,"Ascolta","Le dirette in onda","ospite"],[4,"Offri","Proponi puntate radio","ospite"],[5,"Opera","Vai in diretta dal tuo team, in Abitare","ruolo","serve un ruolo"],[6,"Vedi","Edizione e programmazione","nucleo","solo nucleo"]]};
 /* dove porta ogni riga: v = vista dell'app · h = pagina · m = richiesta d'assistenza con la voce · niente = richiesta d'assistenza col tema scritto */
 var EP_VA={
@@ -4208,7 +4208,7 @@ function exrPasso(lv){
 }
 function exrDopo(lv){
   var d=lv===0?["aria","Col Karma Yoga",["Ospitalità · In comunità spirituali, rurali e contadine","Formazione · Percorso del praticantato compreso","Servizio · Con il gestionale e nei Vicinati del Cibo","Proponi un prodotto nell'Emporio"],"Il Karma Yoga lo attiva il nucleo, a chi dà un aiuto reale."]:
-    lv===1?["fuoco","Con un ruolo",["Pubblichi senza aspettare la conferma","Confermi le proposte del tuo team","Scrivi nel Cervello","Vai in diretta"],"I ruoli li conferma Gab."]:null;
+    lv===1?["fuoco","Con un ruolo",["Pubblichi senza aspettare la conferma","Confermi le proposte del tuo team","Scrivi in Integrator","Vai in diretta"],"I ruoli li conferma Gab."]:null;
   if(!d)return "";
   return '<div class="exr-do" style="--k:var(--fm-'+d[0]+')"><small>Il passo dopo</small><h2>'+esc(d[1])+'</h2>'+
     d[2].map(function(x){return '<p class="exr-dl"><i></i>'+esc(x)+'</p>';}).join("")+'<p class="exr-dn">'+esc(d[3])+'</p></div>';
@@ -4919,7 +4919,7 @@ function g4VideoOggi(){
     var x=(r&&!r.error&&r.data&&r.data[0])||{};
     if(G4VID&&G4VID[0])x={link:G4VID[0].link,link_titolo:G4VID[0].argomento};
     var y=ytId(x.link);
-    var tasto=io.nucleo?'<div id="g4-oggi-c" style="margin:0 0 14px"><button type="button" class="mini" id="g4-oggi-b">Metti in cima</button> <button type="button" class="mini" id="g4-oggi-dc">Dal Cervello</button></div>':'';
+    var tasto=io.nucleo?'<div id="g4-oggi-c" style="margin:0 0 14px"><button type="button" class="mini" id="g4-oggi-b">Metti in cima</button> <button type="button" class="mini" id="g4-oggi-dc">Da Integrator</button></div>':'';
     /* 30/11 · Gab: «dal giornale hai tolto la diretta radio e il link youtube che ti avevo detto di tenere» → la diretta in onda va sopra,
        e il video della settimana resta sotto (prima la diretta prendeva il posto del video) */
     var pre=(d?'<a class="sp-diretta" href="diretta.html?puntata='+encodeURIComponent(d.id)+'" style="display:flex;gap:10px;align-items:center;margin:0 0 14px;padding:16px;border:1px solid var(--oro,#D4AF6A);border-radius:18px;text-decoration:none;color:inherit"><span style="color:#ff6b6b;font-weight:600">● in onda</span><span>'+esc(d.titolo||"")+'</span><b style="margin-left:auto">Entra ›</b></a>':'')+(yl?'<p style="margin:0 0 8px"><span style="color:#ff6b6b;font-weight:600">● in onda</span>'+(yl.titolo?' · '+esc(yl.titolo):'')+'</p>'+
@@ -5204,7 +5204,7 @@ function visGio(o){return o.tipo==="articolo"||o.tipo==="diretta";}
 function visTeam(o){return !!o.squadra_id&&visGio(o)&&(team.lista||[]).some(function(t){return t.team_id===o.squadra_id;});}
 function visPuo(o){return !!io.id&&(o.persona_id===io.id||(io.nucleo&&visGio(o))||visTeam(o));}
 function visCanc(o){return visPuo(o)&&visGio(o)?'<button type="button" class="mini" data-canc="'+esc(o.id)+'" style="margin-top:8px">Cancella</button>':'';}
-function apriCerv(o){return io.id&&o.da_riga&&o.capitolo_id&&o.tipo==="articolo"?'<a class="g4-cerv" href="strumento.html?v=cervello&cap='+encodeURIComponent(o.capitolo_id)+'">Apri nel Cervello ›</a>':'';}
+function apriCerv(o){return io.id&&o.da_riga&&o.capitolo_id&&o.tipo==="articolo"?'<a class="g4-cerv" href="strumento.html?v=cervello&cap='+encodeURIComponent(o.capitolo_id)+'">Apri in Coscienza ›</a>':'';}
 function visHTML(o){
   if(!visPuo(o))return o.visibilita&&o.visibilita!=="pubblico"?'<span class="etv">'+esc(VIS[o.visibilita]||o.visibilita)+'</span>':"";
   return '<span class="vis" style="margin-top:4px">'+["solo_me","vicinato","pubblico"].map(function(v){return '<button data-vis="'+esc(o.id)+'|'+v+'|'+esc(o.tipo||"")+'" aria-pressed="'+(o.visibilita===v)+'">'+VIS[v]+'</button>';}).join("")+'</span>'+visCanc(o);
@@ -5276,7 +5276,7 @@ function g4Cervello(da,a,questo){
       var t=String(r.testo||"").trim(),tit=t.split("\n")[0].trim(),yt=(t.match(/https:\/\/\S+/g)||[]).filter(function(u){return ytId(u);})[0]||"";
       gr[c.id].card.push({tit:tit,yt:yt});});
     if(!ord.length){B.innerHTML="";B.hidden=true;return;}
-    B.innerHTML='<section class="gz-lastra g4-cerv" style="--el:'+GZ_EL.etere+'" aria-label="Nuovo nel Cervello"><p class="gz-occ"><i></i>Nuovo nel Cervello</p>'+
+    B.innerHTML='<section class="gz-lastra g4-cerv" style="--el:'+GZ_EL.etere+'" aria-label="Nuovo in Coscienza"><p class="gz-occ"><i></i>Nuovo in Coscienza</p>'+
       ord.map(function(k){var g=gr[k];
         return '<div class="g4-cerv-v"><button type="button" class="g4-cerv-t" data-cerv-voce="'+esc(g.id)+'">'+esc(g.titolo)+(g.nuova?' <span class="gz-tg">voce nuova</span>':'')+'</button>'+
           g.card.map(function(c){return '<p class="g4-cerv-c">'+esc(c.tit)+'</p>'+(c.yt?linkHTML(c.yt):'');}).join("")+'</div>';}).join("")+
@@ -6211,8 +6211,8 @@ function verLega(box,k,daTeam){
 function leggiCapLivello(k,daTeam){
   var c=$("#corpo");window.scrollTo(0,0);
   var lk=new URL("strumento.html?v=cervello&cap="+encodeURIComponent(k.id),location.href).href;
-  c.innerHTML='<div style="margin-bottom:4px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="ce-indietro">'+(daTeam?'← Torna al team':'← Torna al Cervello')+'</button><button class="btn pieno" id="cl-invia">Invia</button></div><p class="nota" id="cl-fatto" hidden>Link copiato.</p>'+
-    '<p class="et">Cervello</p><h1 style="font-family:var(--display);font-weight:400;font-size:28px;letter-spacing:.05em;margin:4px 2px 12px">'+esc(k.titolo)+'</h1>'+
+  c.innerHTML='<div style="margin-bottom:4px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="ce-indietro">'+(daTeam?'← Torna al team':'← Torna a Coscienza')+'</button><button class="btn pieno" id="cl-invia">Invia</button></div><p class="nota" id="cl-fatto" hidden>Link copiato.</p>'+
+    '<p class="et">Coscienza</p><h1 style="font-family:var(--display);font-weight:400;font-size:28px;letter-spacing:.05em;margin:4px 2px 12px">'+esc(k.titolo)+'</h1>'+
     '<div id="cl-righe" style="display:flex;flex-direction:column;gap:12px"><p class="nota">Un momento…</p></div>';
   $("#ce-indietro").onclick=function(){vai(daTeam?"team":(window.fmCapDa||"cervello"));};
   /* 1 nov, Gab: il link da mandare a chi è nel team; lo apre solo chi può leggere il capitolo */
@@ -6257,7 +6257,7 @@ function cercaCategorie(){if(cercaCat)return Promise.resolve(cercaCat);if(!db)re
     return cercaCat;});}
 function cercaHTML(){
   function ico(v){var b=document.querySelector('nav [data-v="'+v+'"] .ic');return b?b.innerHTML:"";}
-  return '<div class="ce-cerca"><form id="cc-f" role="search"><label for="cc-q" class="cc-lab">Cerca nel Cervello</label>'+
+  return '<div class="ce-cerca"><form id="cc-f" role="search"><label for="cc-q" class="cc-lab">Cerca in Coscienza</label>'+
     '<div class="cc-riga"><input type="search" id="cc-q" placeholder="Una parola o una domanda" autocomplete="off" value="'+esc(cercaStato.testo)+'"><button class="btn pieno" type="submit">Cerca</button></div></form>'+
     /* 28/11 12:19, Gab: «non so se ha senso mettere sia i 5 elementi e le categorie di ricerca / mi crea confusione» → restano solo le categorie */
     '<div class="cc-filtri" id="cc-el" hidden>'+CERCA_EL.map(function(e){var n=(ELEMENTI.filter(function(x){return x[0]===e[0];})[0]||[e[0],e[0]])[1];
@@ -6456,16 +6456,16 @@ function domandaVai(e,t){
   dmCarica().then(function(){
     if(!document.body.contains(e)||t!==cercaStato.testo)return;
     var r=dmCerca(t),h="";
-    if(r.brani.length){h+='<h2 class="cv-coll-t">Nel Cervello</h2>';
+    if(r.brani.length){h+='<h2 class="cv-coll-t">In Coscienza</h2>';
       r.brani.forEach(function(b,i){var via=dmVia(b.cap);
         h+='<button type="button" class="cv-sc dm-b" data-dm="'+i+'"><span class="cv-vt"><b>'+esc((b.riga||b.nodo)&&b.titolo?b.titolo:b.voce)+'</b><span>Apri ›</span></span>'+
           '<small class="dm-via">'+esc(b.nodo?"Integrator":b.riga?(via?via+" › ":"")+b.voce:(via||"Voce dell'indice"))+'</small>'+(b.nudo?'':'<q>'+dmSegna(b.testo,r.gruppi)+'</q>')+'</button><div class="dm-no-r"><button type="button" class="dm-no" data-no="'+i+'">Non c\'entra</button></div>';});}
-    else h+='<p class="nota">Nel Cervello non c\'è ancora un testo che risponde a questa domanda.</p>';
+    else h+='<p class="nota">In Coscienza non c\'è ancora un testo che risponde a questa domanda.</p>';
     h+='<div class="lc-coll dm-coll" hidden></div>';
     e.innerHTML=h;
     e.querySelectorAll("[data-no]").forEach(function(x){x.onclick=function(){var b=r.brani[+x.getAttribute("data-no")];if(!b)return;dmImpara(r.gruppi,b,-3);
       var c=e.querySelector('[data-dm="'+x.getAttribute("data-no")+'"]');if(c)c.remove();x.parentNode.remove();
-      if(!e.querySelector("[data-dm]")){var h2=e.querySelector(".cv-coll-t");if(h2)h2.outerHTML='<p class="nota">Nel Cervello non c\'è ancora un testo che risponde a questa domanda.</p>';}};});
+      if(!e.querySelector("[data-dm]")){var h2=e.querySelector(".cv-coll-t");if(h2)h2.outerHTML='<p class="nota">In Coscienza non c\'è ancora un testo che risponde a questa domanda.</p>';}};});
     e.querySelectorAll("[data-dm]").forEach(function(x){x.onclick=function(){var b=r.brani[+x.getAttribute("data-dm")];if(!b||!window.fmLibro)return;dmImpara(r.gruppi,b,1);
       if(b.nodo){window.fmIntegratorRiga=b.nodo;vai("integrator");return;}  /* Integrator si apre su quella riga */
       if(b.riga&&window.fmLibro.apriCarta)window.fmLibro.apriCarta(b.cap,b.riga);else window.fmLibro.apriVoce(b.cap);};});
@@ -6953,7 +6953,7 @@ function vMegafono(){
   var passi=pbPassi();if(M.passo>passi.length)M.passo=passi.length;if(M.passo<1)M.passo=1;
   var qui=passi[M.passo-1],tot=passi.length;
   var tit=M.tipo==="karma_yoga"?"Dono · scambio":"Nuovo articolo";
-  var nomi={foto:["Copertina","La foto"],parole:["Parole","Titolo e testo"],cervello:["Cervello","Dove si ritrova"],chi:["Chi lo legge","Per chi è"],anteprima:["Anteprima","Così esce"],dono:["Cosa offri","Foto e descrizione"]};
+  var nomi={foto:["Copertina","La foto"],parole:["Parole","Titolo e testo"],cervello:["Coscienza","Dove si ritrova"],chi:["Chi lo legge","Per chi è"],anteprima:["Anteprima","Così esce"],dono:["Cosa offri","Foto e descrizione"]};
   var h='<div class="abx pb">'+pbTesta("Lunario",tit,'<button type="button" class="pb-chiudi" id="pb-chiudi">Chiudi</button>')+
     '<div class="pb-passi" aria-hidden="true">'+passi.map(function(x,i){return '<i'+(i<M.passo?' class="f"':'')+'></i>';}).join("")+'</div>'+
     '<p class="pb-quale">'+M.passo+' di '+tot+' · '+esc(nomi[qui][0])+'</p><h2 class="pb-dom">'+esc(nomi[qui][1])+'</h2>'+
@@ -7577,7 +7577,7 @@ function abxApri(k,guido){
   if(k==="prod"){mieiProdotti();return;}
   if(k==="cassa"){vai("cassa");return;}
   if(k==="voci"){abxFoglio("Voci dell'indice",'<section id="esp-voci-s"><p class="nota" id="esp-voci-n"></p><div id="esp-voci"><p class="nota">Un momento…</p></div></section>'+
-      '<h3 class="abx-sotto">Da mettere nel Cervello</h3><div id="tm-attesa"></div>',"etere");vociIndice();daApprovare();return;}
+      '<h3 class="abx-sotto">Da mettere in Integrator</h3><div id="tm-attesa"></div>',"etere");vociIndice();daApprovare();return;}
   if(k==="iscr"){abxFoglio("Iscritti Felicitas Festival",'<section id="esp-iscr-s"><div id="esp-iscr"><p class="nota">Un momento…</p></div><div id="esp-iscr-l"></div></section>',"fuoco");iscritti();return;}
   if(chiusa&&/^(team|ct|mc|ob|libro)$/.test(k)){
     var tt={team:"Team e chat",ct:"Contatti",mc:"Contenuti",ob:"Obiettivi",libro:"Libro contabile"}[k];
@@ -7930,7 +7930,7 @@ var IG_AREE=[["persone","aria","Persone","Team, richieste, contatti","persone"],
 var IG_RIGHE={"int-ric":["busta","Nuove e in carico"],team:["persone","Le chat dei gruppi"],pers:["persone","Chi ha un ruolo"],ct:["rubrica","La rubrica"],
   iscr:["stella","Chi viene al Festival"],"int-radio":["radio","Dirette e lezioni"],agenda:["agenda","Incontri e appuntamenti"],"int-nl":["busta","Iscritti"],
   "int-conf":["spunta","Prodotti e persone nuove"],"int-tab":["emporio","Tutti, in tabella"],"int-ord":["pacco","Da spedire e spediti"],prod:["emporio","Quelli in vendita"],cassa:["euro","Incassi"],
-  libro:["libro","Entrate e uscite"],voci:["indice","Proposte per il Cervello"],"int-div":["stella","Proposte del karma yoga"],"int-bz":["matita","Da mostrare e pubblicare"],ob:["bersaglio","Gli obiettivi dei team"]};
+  libro:["libro","Entrate e uscite"],voci:["indice","Proposte per Integrator"],"int-div":["stella","Proposte del karma yoga"],"int-bz":["matita","Da mostrare e pubblicare"],ob:["bersaglio","Gli obiettivi dei team"]};
 var IG_OGGI=[["int-ric","richiesta da seguire","richieste da seguire"],["int-conf","da confermare","da confermare"],["int-ord","ordine da spedire","ordini da spedire"],
   ["int-div","proposta «Fai diventare»","proposte «Fai diventare»"],["int-bz","bozza da decidere","bozze da decidere"],["voci","voce dell'indice da guardare","voci dell'indice da guardare"]];
 function intGestionale(){
@@ -8247,7 +8247,7 @@ function intDove(n){var cid=n.capitolo_id;INT.dove=INT.dove||{};
   var art=INT.dove[cid]||[],pag=intDovePag(n);
   var liv=intVisLiv(n),priv=liv==="ruolo"||liv==="nucleo";
   return (priv?'<span class="io-dove-t io-dove-p">'+intIc("lucchetto")+'Privata</span>':'')+'<span class="io-dove-t">Si legge in</span>'+
-    '<a class="io-dove-b" href="strumento.html?voce='+encodeURIComponent(cid)+'">Cervello ›</a>'+
+    '<a class="io-dove-b" href="strumento.html?voce='+encodeURIComponent(cid)+'">Coscienza ›</a>'+
     pag.map(function(k){return '<button type="button" class="io-dove-b" data-dove-pag="'+esc(k.url)+'" data-dove-tit="'+esc(k.titolo)+'">'+esc(k.titolo)+' ›</button>';}).join("")+
     art.map(function(o){return '<a class="io-dove-b io-dove-g" href="strumento.html?v=giornale&amp;articolo='+encodeURIComponent(o.id)+'">Lunario · '+esc(o.titolo||"articolo")+' ›</a>';}).join("");}
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-dove-pag]");if(!b)return;
@@ -10395,8 +10395,8 @@ var PL_CSS='.pl-sez{margin-top:16px}.pl-cap{display:flex;flex-direction:column;g
 '.pl-riga{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:15px;padding:8px 0;border-bottom:1px solid var(--linea)}.pl-riga:last-child{border-bottom:0}.pl-riga small{display:block;font-size:13px;color:var(--tenue)}'+
 '.pl-tot{font-size:17px;font-weight:600;margin:8px 0 0;text-align:right}.pl-err{font-size:14px;color:#E07A5F;margin:4px 0 0}.pl-err:empty{display:none}';
 var PL_LIVELLI={non_ospiti:"Tutti tranne gli ospiti",ruolo:"Chi ha un ruolo",nucleo:"Solo il nucleo"};
-var PL_SEZ={tecnico:"Cervello tecnico",creativo:"Cervello creativo"};
-var PL_TIPI={cervello:"Metti nel Cervello",ruolo:"Ruolo proposto",karma:"Karma yoga",passo:"Passo di un obiettivo"};
+var PL_SEZ={tecnico:"Integrator tecnico",creativo:"Integrator creativo"};
+var PL_TIPI={cervello:"Metti in Integrator",ruolo:"Ruolo proposto",karma:"Karma yoga",passo:"Passo di un obiettivo"};
 var PL_DOVE={team:"nel team",persone:"in Aggiungi una persona",praticantato:"nel Praticantato",obiettivo:"nell'obiettivo"};
 var plancia={cap:[],team:[],aperto:null};
 function plChi(k){
@@ -10553,7 +10553,7 @@ function peScheda(p){
     '<p class="et" style="margin-top:12px">Team</p>'+((p.team||[]).length?(p.team||[]).map(function(t){return '<div class="persona"><div><b>'+esc(t.nome)+'</b>'+(t.responsabile?'<small>responsabile</small>':'')+'</div><button class="mini" data-pe-tt="'+esc(t.squadra_id)+'">Togli</button></div>';}).join(""):'<p class="nota">In nessun team.</p>')+
     (fuori.length?'<label>Metti nel team<select id="pe-t">'+fuori.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.nome)+'</option>';}).join("")+'</select></label><div class="azioni"><button class="btn pieno" id="pe-metti">Metti nel team</button></div>':'')+
     (p.persona_id!==io.id?'<p class="et" style="margin-top:12px">Diretta</p><div class="persona" id="pe-dir"><div><b>Vai in diretta</b><small>Un momento…</small></div></div>':'')+
-    '<p class="et" style="margin-top:12px">Cosa vede</p><p class="nota">Chi ha un ruolo legge i capitoli del Cervello per chi ha un ruolo. I capitoli si scelgono in <button class="mini" data-vai="plancia">Chi vede cosa</button>.</p>'+
+    '<p class="et" style="margin-top:12px">Cosa vede</p><p class="nota">Chi ha un ruolo legge i capitoli di Integrator per chi ha un ruolo. I capitoli si scelgono in <button class="mini" data-vai="plancia">Chi vede cosa</button>.</p>'+
     '<div class="toast" id="pe-ok" hidden></div></div>';
 }
 function peLega(box,p){
@@ -10581,7 +10581,7 @@ function vPlancia(){
   if(!io.nucleo){vista="azione";vAzione();return;}
   c.innerHTML='<div class="abx ge-pag">'+geTesta("Chi vede cosa")+'</div><p class="nota">Chi vede cosa, cosa aspetta un sì, cosa costa. Solo per il nucleo.</p>'+
     '<div class="pl-sez"><p class="et">Persone</p><p><button class="btn pieno" data-vai="persone">Chi ha un ruolo o è in un team</button></p></div>'+
-    '<div class="pl-sez"><p class="et">Chi vede cosa · i capitoli del Cervello</p><div id="pl-cap" class="pl-cap"><p class="nota">Un momento…</p></div><div id="pl-nuovo"></div></div>'+
+    '<div class="pl-sez"><p class="et">Chi vede cosa · i capitoli di Integrator</p><div id="pl-cap" class="pl-cap"><p class="nota">Un momento…</p></div><div id="pl-nuovo"></div></div>'+
     '<div class="pl-sez"><p class="et">Approvazioni in attesa</p><div id="pl-app" class="card modulo"><p class="nota">Un momento…</p></div></div>'+
     '<div class="pl-sez"><p class="et">Costi</p><div id="pl-costi" class="card modulo"><p class="nota">Un momento…</p></div></div>';
   legaVai(c);geLega(c);
@@ -10594,7 +10594,7 @@ function vPlancia(){
 }
 function plCapitoli(){
   var box=$("#pl-cap");if(!box)return;
-  var l=plancia.cap,gr=[["tecnico","Cervello tecnico"],["creativo","Cervello creativo"],[null,"Senza sezione"]];
+  var l=plancia.cap,gr=[["tecnico","Integrator tecnico"],["creativo","Integrator creativo"],[null,"Senza sezione"]];
   if(!l.length){box.innerHTML='<p class="nota">Nessun capitolo, a parte quelli personali.</p>';return;}
   box.innerHTML=gr.map(function(g){var k=l.filter(function(x){return (x.sezione||null)===g[0];});if(!k.length)return "";
     return '<p class="et" style="margin-top:8px">'+g[1]+'</p>'+k.map(function(x){
@@ -10950,7 +10950,7 @@ function benvenutoKarma(){
     f0.remove();
     var f=document.createElement("div");f.id="tc-foglio";document.body.appendChild(f);
     if(!document.getElementById("bk-css")){var st=document.createElement("style");st.id="bk-css";st.textContent='.bk{list-style:none;margin:18px 0 22px;padding:0}.bk li{display:flex;gap:14px;align-items:flex-start;margin:0 0 16px}.bk svg{flex:0 0 34px;width:34px;height:34px;stroke:#D4AF6A;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.bk b{display:block;font-size:19px;color:#F5F0E6;font-weight:600}.bk span{display:block;font-size:18px;color:rgba(245,240,230,.72)}.bk-sotto{font-size:18px;color:rgba(245,240,230,.72);margin:0 0 14px}.bk a.bk-va{display:flex;gap:14px;align-items:flex-start;color:inherit;text-decoration:none;width:100%}';document.head.appendChild(st);}
-    f.innerHTML='<div class="tc-velo" data-chiudi-f></div><div class="tc-foglio" role="dialog" aria-modal="true"><div class="tc-presa"></div><h2>Benvenuto in FelicitasMundi</h2><ul class="bk"><li><a class="bk-va" href="praticantato.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg><div><b>Praticantato</b><span>Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20</span></div></a></li><li><a class="bk-va" href="strumento.html?v=giornale"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 12h7M7 15h4"/></svg><div><b>Lunario</b><span>Gli aggiornamenti</span></div></a></li><li><a class="bk-va" href="cervello-digitale-evoluto.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="6" r="1.6"/><circle cx="5" cy="18" r="1.6"/><circle cx="19" cy="18" r="1.6"/><path d="M6.3 7l4 3.6M17.7 7l-4 3.6M6.3 17l4-3.6M17.7 17l-4-3.6"/></svg><div><b>Cervello Digitale Evoluto</b><span>Partecipa all\'espansione</span></div></a></li></ul>'+(karma?'<p class="bk-sotto">Segui gli obiettivi attivamente.</p>':'')+'<button type="button" class="tc-btn" data-chiudi-f>Continua</button></div>';
+    f.innerHTML='<div class="tc-velo" data-chiudi-f></div><div class="tc-foglio" role="dialog" aria-modal="true"><div class="tc-presa"></div><h2>Benvenuto in FelicitasMundi</h2><ul class="bk"><li><a class="bk-va" href="praticantato.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg><div><b>Praticantato</b><span>Dal lunedì al venerdì, dalle 18 alle 19 oppure dalle 19 alle 20</span></div></a></li><li><a class="bk-va" href="strumento.html?v=giornale"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 12h7M7 15h4"/></svg><div><b>Lunario</b><span>Gli aggiornamenti</span></div></a></li><li><a class="bk-va" href="cervello-digitale-evoluto.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="6" r="1.6"/><circle cx="5" cy="18" r="1.6"/><circle cx="19" cy="18" r="1.6"/><path d="M6.3 7l4 3.6M17.7 7l-4 3.6M6.3 17l4-3.6M17.7 17l-4-3.6"/></svg><div><b>Integrator</b><span>Partecipa all\'espansione</span></div></a></li></ul>'+(karma?'<p class="bk-sotto">Segui gli obiettivi attivamente.</p>':'')+'<button type="button" class="tc-btn" data-chiudi-f>Continua</button></div>';
     f.querySelectorAll("[data-chiudi-f]").forEach(function(b){b.onclick=function(){f.remove();};});
   },function(){});
 }

@@ -33,7 +33,7 @@ var FUNZIONI={tecnologica:"Tecnologia",logistica:"Logistica",comunitaria:"Comuni
 /* 19 ott 23:48, Gab: «logistica ok emporio magazzino produttori eventi / tecnologia piattaforma giornale radio gestionale / comunità vicinati e villaggi, formazione ed assistenza comunitaria integrata» (SQL 84)
    Settimanale 19 ott: «Alla tecnologia va aggiunta anche la voce sicurezza» · «economia sia da mettere nell'aspetto comunità» · 23:34: «contabilità mettila in logistica» (SQL 85) */
 /* 22 ott, Gab: «queste voci sulle 3 tipologie sono da inserire nel cervello … per organizzare le risorse umane» · «eventi e festival è giusto stiano in logistica» (SQL 108) */
-var RUOLI={tecnologica:[["attivazione","Installazione e attivazione del Cervello Digitale Evoluto"],["sicurezza","Sicurezza e dati"],["formazione_app","Formazione all'uso dell'app"],["sviluppo_piattaforma","Sviluppo piattaforma"]],
+var RUOLI={tecnologica:[["attivazione","Installazione e attivazione di Integrator"],["sicurezza","Sicurezza e dati"],["formazione_app","Formazione all'uso dell'app"],["sviluppo_piattaforma","Sviluppo piattaforma"]],
   logistica:[["produttori","Produttori"],["magazzino","Punti di ritiro e magazzino"],["trasporto","Trasporto"],["progettazione","Progettazione e sviluppo"],["emporio","Emporio e ordini"],["contabilita","Contabilità"],["eventi","Eventi e Festival"],["cucina","Cucina"]],
   comunitaria:[["villaggio","Coordinatore di villaggio"],["vicinati","Coordinatori di vicinato"],["formazioni","Formazione e scuola"],["economia","Economia"],["assistenza","Assistenza comunitaria integrata"],["edizione","Edizione e programmazione"]]};
 function nomeRuolo(f,r){var x=(RUOLI[f]||[]).filter(function(y){return y[0]===r;})[0];return x?x[1]:r;}

@@ -418,7 +418,7 @@ function disegnaTeam(){
       (m.lat!=null&&m.lon!=null?mappaHTML(m.lat,m.lon):'')+
       (m.testo?testoLink(m.testo,"t","div"):'')+
       (m.registro_id?'<span class="pill-o">→ nel registro</span>':'')+
-      (p?'<span class="pill-o">'+(p==="approvata"?"nel Cervello":"contenuto su cervello")+'</span>':'')+
+      (p?'<span class="pill-o">'+(p==="approvata"?"in Integrator":"contenuto su Integrator")+'</span>':'')+
       '<div class="ora">'+esc(hhmm(m.scritto_il))+(m.modificato_il?' · modificato':'')+'</div></div>'+(team.scelto===m.id?latoMsg(m)+'</div>':''));
     if(team.scelto===m.id)h.push(azioniMsg(m));
   });

@@ -208,7 +208,7 @@ document.head.insertAdjacentHTML("beforeend","<style>"+FISS_CSS+"</style>");
 function azioniMsg(m){
   var chiude=m.argomento&&(m.argomento_da===io.id||io.nucleo);
   return '<div class="tc-az" id="tc-az">'+
-    (team.prop[m.id]||team.tipo==="chat"||m.assistenza_id?'':'<button type="button" class="cerv" data-az="cervello">Metti nel Cervello</button>')+
+    (team.prop[m.id]||team.tipo==="chat"||m.assistenza_id?'':'<button type="button" class="cerv" data-az="cervello">Metti in Integrator</button>')+
     (m.registro_id||!m.testo||team.tipo==="chat"?'':'<select data-az="registro" aria-label="Segna nel registro"><option value="">Segna nel registro…</option><option value="da_fare">da fare</option><option value="decisione">decisione</option><option value="chiamata">chiamata</option><option value="incontro">incontro</option><option value="idea">idea</option></select>')+azioniRuolo(m)+
     '</div>';
 }
@@ -289,13 +289,13 @@ function ricaricaTeamPoi(fn){
 }
 function mettiNelCervello(m){
   var id=team.id;
-  var f=foglioTeam('<h2>Metti nel Cervello</h2><p>Diventa una voce del wiki del team.</p>'+
+  var f=foglioTeam('<h2>Metti in Integrator</h2><p>Diventa una voce del wiki del team.</p>'+
     (m.testo?'<div class="tc-citato">'+esc(m.testo)+'</div>':'')+
-    '<label for="tc-cap">Capitolo del Cervello</label><select id="tc-cap"><option value="">Un momento…</option></select>'+
+    '<label for="tc-cap">Capitolo di Integrator</label><select id="tc-cap"><option value="">Un momento…</option></select>'+
     '<div id="tc-cap-nuovo" hidden><label for="tc-cap-t">Titolo del capitolo nuovo</label><input type="text" id="tc-cap-t" maxlength="200"></div>'+
     '<label>Foto (se c\'è)</label>'+(m.foto&&team.url[m.foto]?'<img src="'+esc(team.url[m.foto])+'" alt="" style="max-width:100%;max-height:220px;border-radius:12px">':'<div class="tc-campo">'+(m.foto?"la foto del messaggio":"nessuna foto")+'</div>')+
-    (m.audio||m.file||m.lat!=null?'<label>Va anche nel Cervello</label><div class="tc-campo">'+esc([m.audio?"il vocale":"",m.file?(m.file_nome||"il file"):"",m.lat!=null?"la posizione":""].filter(Boolean).join(" · "))+'</div>':'')+
-    '<button type="button" class="tc-btn" id="tc-cerv-ok">Manda al Cervello</button><p class="tc-nota" id="tc-cerv-esito" aria-live="polite">Entra nel Cervello da sola: l\'agente le dà solo il titolo, le parole restano le tue.</p>');
+    (m.audio||m.file||m.lat!=null?'<label>Va anche in Integrator</label><div class="tc-campo">'+esc([m.audio?"il vocale":"",m.file?(m.file_nome||"il file"):"",m.lat!=null?"la posizione":""].filter(Boolean).join(" · "))+'</div>':'')+
+    '<button type="button" class="tc-btn" id="tc-cerv-ok">Manda a Integrator</button><p class="tc-nota" id="tc-cerv-esito" aria-live="polite">Entra in Integrator da sola: l\'agente le dà solo il titolo, le parole restano le tue.</p>');
   if(!f)return;
   var s=$("#tc-cap"),nb=$("#tc-cap-nuovo");
   db.from("cervello_capitoli").select("id,titolo").eq("squadra_id",id).order("ordine").then(function(r){
@@ -309,7 +309,7 @@ function mettiNelCervello(m){
     if(nuovo&&!tt){e.textContent="Scrivi il titolo del capitolo nuovo.";return;}
     b.disabled=true;e.textContent="Un momento…";
     db.rpc("fm_metti_nel_cervello",{p_messaggio:m.id,p_capitolo:nuovo?null:s.value,p_capitolo_nuovo:nuovo?tt:null}).then(function(r){
-      if(r&&!r.error&&r.data==="ok"){e.textContent="Mandato. Entra nel Cervello appena l'agente gli dà il titolo.";team.scelto=null;
+      if(r&&!r.error&&r.data==="ok"){e.textContent="Mandato. Entra in Integrator appena l'agente gli dà il titolo.";team.scelto=null;
         setTimeout(function(){var x=$("#tc-foglio");if(x)x.innerHTML="";ricaricaTeam(false);},1600);return;}
       b.disabled=false;e.textContent=(r&&r.data)||errore(r&&r.error);},function(x){b.disabled=false;e.textContent=errore(x);});};
 }
@@ -391,7 +391,7 @@ function menuChat(){
   var id=team.id,duo=team.tipo==="chat";
   var pe=!duo&&(io.nucleo||(io.ruoli||[]).length);
   /* 6/11 Gab 10:54 «ok»: la riga fissa sul Cervello in cima alle info di ogni team (non nella chat a due; non per Assistenza comunitaria integrata, che non va all'agente: SQL 165) */
-  var cerv=duo||(typeof ass!=="undefined"&&ass.team===id)?'':'<div class="tc-cerv-info">Foto, file e testi di almeno 300 caratteri condivisi qui entrano da soli nel Cervello: sul messaggio compare «contenuto su cervello». Per un testo più corto, tocca il messaggio e scegli «Metti nel Cervello».</div>';
+  var cerv=duo||(typeof ass!=="undefined"&&ass.team===id)?'':'<div class="tc-cerv-info">Foto, file e testi di almeno 300 caratteri condivisi qui entrano da soli in Integrator: sul messaggio compare «contenuto su Integrator». Per un testo più corto, tocca il messaggio e scegli «Metti in Integrator».</div>';
   var f=foglioTeam(cerv+(pe?persH()+ARG_H.replace('<h2>','<h2 style="margin-top:26px">'):ARG_H)+(duo?'':OB_H)+'<h2 style="margin-top:26px">Notifiche di questa chat</h2><p>Il suono e la vibrazione li decide il telefono: qui scegli quante notifiche ricevere.</p><div class="tc-scelte" id="mc-sc">'+
     [["ogni","A ogni messaggio",""],["ora","Una all'ora","se arrivano più messaggi, una sola notifica"],["mai","Mai","i messaggi li vedi quando apri l'app"]].map(function(x){
       return '<button type="button" data-avv="'+x[0]+'" aria-pressed="false">'+x[1]+(x[2]?'<small>'+x[2]+'</small>':'')+'</button>';}).join("")+'</div>'+

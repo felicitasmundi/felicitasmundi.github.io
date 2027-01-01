@@ -27,7 +27,7 @@
       riga("Due righe su di te",a.chi)+riga("Chi c'è nel gruppo",a.gruppo?a.nomi_gruppo:"")+
       ZONA.map(function(z){return riga(z[1],a.zona&&a.zona[z[0]]);}).join("")+
       riga("Laboratorio di attivazione del vicinato",a.laboratorio?"Sì":"")+riga("Altro che vuoi dirci",a.note)+
-      (d.cervello?'<a class="vx-cerv" href="strumento.html?v=cervello&cap='+encodeURIComponent(d.cervello)+'">Apri nel Cervello ›</a>':'')+
+      (d.cervello?'<a class="vx-cerv" href="strumento.html?v=cervello&cap='+encodeURIComponent(d.cervello)+'">Apri in Coscienza ›</a>':'')+
       (d.rispondo&&!att?'<button type="button" class="vx-att">Attivato</button><p class="vx-esito" aria-live="polite"></p>':'')+'</div>';
   }
   window.fmVicinatiEspandi=function(db){
