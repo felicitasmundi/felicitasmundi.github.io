@@ -87,13 +87,16 @@ window.libroCervello=function(box,fonte){
      per chi legge: una riga per argomento, i testi si aprono nella riga. Gli argomenti senza testi non compaiono. */
   /* fonte.fuori(v): argomenti che non si elencano (Gab 1/1/2027 sul Manuale: «mi sembra una cosa che non c entra»). Il link diretto li apre lo stesso. */
   var chiesta=null;
-  function inT(v){if(!pienoDi[v.id])return false;if(!fonte.fuori||!fonte.fuori(v))return true;
+  function inT(v){if(!pienoDi[v.id])return !!v.sempre;if(!fonte.fuori||!fonte.fuori(v))return true;
     var c=chiesta;while(c){if(c===v.id)return true;c=(righe.filter(function(y){return y.id===c;})[0]||{}).padre_id;}return false;}
   function disegnaTabella(sez){
     sez=sez.filter(function(s){return (figli["_"+s.sezione]||[]).some(inT)||(fonte.extra&&fonte.extra(s));});
     if(!sez.length){ind.innerHTML='<p class="lc-vuoto">L\'indice non si legge adesso.</p>';return;}
     gruppi=gruppi||{};if(!Object.keys(gruppi).length)gruppi[sez[0].sezione]=1;
     function righeT(k,n){return (figli[k]||[]).filter(inT).map(function(v){
+      /* nell'indice ma senza testi da leggere: riservata (lucchetto, si tocca e dice chi la apre) o in preparazione (ferma) */
+      if(!pienoDi[v.id]&&v.stato!=="riservata")return '<div class="lc-voce lc-tf0"><span class="lc-tit" style="--d:'+n+'">'+esc(v.titolo)+'</span><span class="lc-tn">in preparazione</span></div>'+righeT(v.id,n+1);
+      if(!pienoDi[v.id])return '<div class="lc-voce lc-piena lc-tv lc-tchiusa" data-voce="'+esc(v.id)+'"><button type="button" class="lc-riga" aria-expanded="false"><span class="lc-tit" style="--d:'+n+'">'+esc(v.titolo)+'</span><span class="lc-tn"><svg viewBox="0 0 24 24" role="img" aria-label="riservata"><path d="M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 017 0V11"/></svg></span></button><div class="lc-dentro" hidden>'+(fonte.chiusa?fonte.chiusa(v):"")+'</div></div>'+righeT(v.id,n+1);
       return '<div class="lc-voce lc-piena lc-tv" data-voce="'+esc(v.id)+'"><button type="button" class="lc-riga" aria-expanded="false"><span class="lc-tit" style="--d:'+n+'">'+esc(v.titolo)+(nuovo(v)?'<i class="lc-nuovo" title="novità"></i>':'')+'</span><span class="lc-tn">'+(v.senza?"":+v.card||"")+'</span></button><div class="lc-dentro" hidden></div></div>'+righeT(v.id,n+1);}).join("");}
     ind.innerHTML='<div class="lc-tab"><div class="lc-tcapo"><span>Argomento</span><span>Testi</span></div>'+sez.map(function(s){var a=!!gruppi[s.sezione];
       return '<section><h2><button type="button" class="lc-tg" data-tg="'+esc(s.sezione)+'" aria-expanded="'+a+'"><span class="lc-tf" aria-hidden="true">›</span>'+esc(s.sezione_nome)+'</button></h2><div'+(a?'':' hidden')+'>'+righeT("_"+s.sezione,0)+(fonte.extra?(fonte.extra(s)||""):"")+'</div></section>';}).join("")+'</div>';
@@ -101,7 +104,7 @@ window.libroCervello=function(box,fonte){
     ind.querySelectorAll(".lc-tv").forEach(function(d){var b=d.querySelector(".lc-riga"),w=d.querySelector(".lc-dentro");
       b.onclick=function(){var a=b.getAttribute("aria-expanded")!=="true",y=b.getBoundingClientRect().top;
         ind.querySelectorAll('.lc-tv>.lc-riga[aria-expanded="true"]').forEach(function(x){x.setAttribute("aria-expanded","false");x.nextSibling.hidden=true;});
-        b.setAttribute("aria-expanded",a);w.hidden=!a;if(a&&!w._pieno){w._pieno=1;riempiT(d.getAttribute("data-voce"),w);}
+        b.setAttribute("aria-expanded",a);w.hidden=!a;if(a&&!w._pieno&&!d.classList.contains("lc-tchiusa")){w._pieno=1;riempiT(d.getAttribute("data-voce"),w);}
         /* si chiude la riga aperta prima: quella toccata resta dov'era sullo schermo */
         window.scrollBy(0,b.getBoundingClientRect().top-y);};});
   }
