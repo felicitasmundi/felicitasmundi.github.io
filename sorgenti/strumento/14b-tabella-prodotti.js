@@ -69,7 +69,7 @@ function tpDentro(p){
     '<label>Spedizione €<input type="text" id="tp-sped" inputmode="decimal" placeholder="0,00" value="'+(p.spedizione==null?"":esc(String(p.spedizione).replace(".",",")))+'"></label>'+
     '<label>Costo €<input type="text" id="tp-costo" inputmode="decimal" placeholder="0,00" value="'+(p.costo==null?"":esc(String(p.costo).replace(".",",")))+'"></label>'+
     '<button type="button" class="tp-b" id="tp-salva">Salva</button></div>';
-  if(TP.cosa==="ok")h+='<div class="tp-conf"><label class="tp-sw">Nell\'Emporio<input type="checkbox" id="tp-em" checked></label><label class="tp-sw">In Coscienza, visibile a tutti<input type="checkbox" id="tp-ce" checked></label>'+
+  if(TP.cosa==="ok")h+='<div class="tp-conf"><label class="tp-sw">Nell\'Emporio<input type="checkbox" id="tp-em" checked></label><label class="tp-sw">In Akasha, visibile a tutti<input type="checkbox" id="tp-ce" checked></label>'+
     '<button type="button" class="tp-b" id="tp-ok">Conferma</button></div>';
   if(TP.cosa==="no")h+='<div class="tp-conf"><textarea id="tp-nota" maxlength="1000" aria-label="Cosa va corretto"></textarea><button type="button" class="tp-b" id="tp-invia">Invia</button></div>';
   return h+'<p class="tp-es" id="tp-es" aria-live="polite"></p>';
@@ -88,7 +88,7 @@ function tpLega(b,p){
       TP.cosa=null;tpCarica();},function(){s.disabled=false;es("Riprova tra poco.");});};
   var o=$("#tp-ok");if(o)o.onclick=function(){
     var em=$("#tp-em").checked,ce=$("#tp-ce").checked;
-    if(!em&&!ce){es("Scegli Emporio, Coscienza o tutti e due.");return;}
+    if(!em&&!ce){es("Scegli Emporio, Akasha o tutti e due.");return;}
     o.disabled=true;es(em?"Creo il pagamento su Stripe…":"Un momento…");
     var fine=function(t){o.disabled=false;if(t)es(t);else{TP.cosa=null;tpCarica();contaProposte();}};
     var cerv=function(){return ce?db.rpc("fm_prodotto_conferma",{p_id:p.id,p_emporio:false,p_cervello:true}).then(function(x){if(x&&x.error)return errore(x.error);return x.data==="ok"?"":x.data;}):Promise.resolve("");};

@@ -393,7 +393,7 @@ function intDove(n){var cid=n.capitolo_id;INT.dove=INT.dove||{};
   var art=INT.dove[cid]||[],pag=intDovePag(n);
   var liv=intVisLiv(n),priv=liv==="ruolo"||liv==="nucleo";
   return (priv?'<span class="io-dove-t io-dove-p">'+intIc("lucchetto")+'Privata</span>':'')+'<span class="io-dove-t">Si legge in</span>'+
-    '<a class="io-dove-b" href="strumento.html?voce='+encodeURIComponent(cid)+'">Coscienza ›</a>'+
+    '<a class="io-dove-b" href="strumento.html?voce='+encodeURIComponent(cid)+'">Akasha ›</a>'+
     pag.map(function(k){return '<button type="button" class="io-dove-b" data-dove-pag="'+esc(k.url)+'" data-dove-tit="'+esc(k.titolo)+'">'+esc(k.titolo)+' ›</button>';}).join("")+
     art.map(function(o){return '<a class="io-dove-b io-dove-g" href="strumento.html?v=giornale&amp;articolo='+encodeURIComponent(o.id)+'">Lunario · '+esc(o.titolo||"articolo")+' ›</a>';}).join("");}
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-dove-pag]");if(!b)return;

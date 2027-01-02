@@ -110,9 +110,13 @@ def copertina(foto, dove):
 def corpo_lettura(testo):
     """Il testo del formato delle voci (voci-testo/LEGGIMI.md) in HTML semplice, per chi legge la pagina senza l'app (motori di ricerca)."""
     out = []
-    for b in re.split(r"\n\s*\n", testo or ""):
+    testo = re.sub(r"(?m)^#{2,4}\s+(.+)$", r"\n\n### \1\n\n", testo or "")  # i titoletti stanno da soli, come nell'app
+    for b in re.split(r"\n\s*\n", testo):
         b = b.strip()
         if not b or b.startswith("!["):
+            continue
+        if b.startswith("### "):
+            out.append("<h3>" + E(b[4:]) + "</h3>")
             continue
         m = re.match(r'^\[video\]\((\S+)(?:\s+"([^"]*)")?\)$', b)
         if m:
@@ -496,23 +500,23 @@ def main():
         righe_html = "\n".join(f'<li><a href="{c["_url"]}">{E(c["titolo"])}</a>{conta(len(per_voce[c["id"]]))}</li>' for c in vv)
         blocchi.append(f'<p class="parte" id="{k}">{E(nome)}</p>\n<ul class="elenco">\n{righe_html}\n</ul>')
     indirizzo = SITO + "/voci/"
-    indice = testa("Le voci di Coscienza", "Le voci di Coscienza di FelicitasMundi, pagina per pagina.",
+    indice = testa("Le voci di Akasha", "Le voci di Akasha di FelicitasMundi, pagina per pagina.",
                    indirizzo, NEXUS, "website", misura=True) + f"""<section class="carta">
-<h1>Le voci di Coscienza</h1>
+<h1>Le voci di Akasha</h1>
 <input class="cerca" id="fm-cerca" type="search" placeholder="Cerca una parola" aria-label="Cerca una parola" autocomplete="off">
 <ul class="elenco" id="fm-trovati" hidden></ul>
 <div id="fm-voci">
 {chr(10).join(blocchi)}
 </div>
 </section>
-""" + coda({"url": indirizzo, "titolo": "Le voci di Coscienza", "cerca": cerca})
+""" + coda({"url": indirizzo, "titolo": "Le voci di Akasha", "cerca": cerca})
     with open(os.path.join(cartella, "index.html"), "w", encoding="utf-8") as f:
         f.write(indice)
     sitemap.insert(0, (indirizzo, max([d for _, d in sitemap] or [""])))
 
     # raccolta di piu' pagine (dal libro dell'app, anche dall'apk): le pagine le mette insieme voce.js
     indirizzo = SITO + "/voci/raccolta.html"
-    racc = testa("Raccolta", "Pagine scelte da Coscienza · FelicitasMundi.", indirizzo, NEXUS, "website",
+    racc = testa("Raccolta", "Pagine scelte da Akasha · FelicitasMundi.", indirizzo, NEXUS, "website",
                  '\n<meta name="robots" content="noindex">') + f"""<section class="carta">
 <h1>Raccolta</h1>
 <ul class="elenco" id="fm-raccolta"><li class="nulla">Un momento…</li></ul>
