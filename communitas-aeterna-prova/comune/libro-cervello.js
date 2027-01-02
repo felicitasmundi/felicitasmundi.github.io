@@ -47,7 +47,7 @@ window.libroCervello=function(box,fonte){
      Una voce che ha i testi col segno si apre nella pagina di lettura; le altre nel libro, come prima.
      Se il pezzo non c'è o la banca dati non risponde, tutto resta com'era. */
   var saltaLettura=0;
-  function lettura(id){var L=window.fmVoceLettura;if(!L||!id)return Promise.resolve(null);
+  function lettura(id){var L=window.fmVoceLettura;if(!L||!id||/^p-/.test(id))return Promise.resolve(null);
     try{return L.leggi(id).then(function(d){return d||null;},function(){return null;});}catch(e){return Promise.resolve(null);}}
   function apreLettura(id,d){window.fmVoceLettura.apri(d,{via:via(id),apriVoce:vaiVoce});}
   if(fonte.voceIniziale&&window.fmVoceLettura&&window.fmVoceLettura.attesa){try{window.fmVoceLettura.attesa(fonte.voceIniziale);}catch(e){}}
@@ -60,6 +60,8 @@ window.libroCervello=function(box,fonte){
     if(!libro&&window.fmVoceLettura){lettura(id).then(function(d){if(d)apreLettura(id,d);else apriVoce(id,true);});return;}
     var r=righe.filter(function(x){return x.id===id;})[0];
     if(!r){if(fonte.voceMancante)fonte.voceMancante();return;}
+    if(fonte.forma==="tabella"){chiesta=id;gruppi=gruppi||{};gruppi[r.sezione]=1;disegnaIndice();var z=ind.querySelector('.lc-voce[data-voce="'+id+'"]');
+      if(z){z.querySelector(".lc-riga").click();setTimeout(function(){z.scrollIntoView({block:"start",behavior:"smooth"});},60);}return;}
     if(fonte.forma==="parti"&&parteAperta!==r.sezione){parteAperta=r.sezione;disegnaIndice();}
     var cat=[];while(r){cat.unshift(r.id);var pid=r.padre_id;r=pid?righe.filter(function(y){return y.id===pid;})[0]:null;}
     var d=null;cat.forEach(function(vid){var e=ind.querySelector('.lc-voce[data-voce="'+vid+'"]');if(!e)return;d=e;var b=d.querySelector(".lc-riga");
@@ -67,23 +69,77 @@ window.libroCervello=function(box,fonte){
     if(d)setTimeout(function(){d.scrollIntoView({block:"start",behavior:"smooth"});},60);
   }
 
-  var parteAperta=null;
+  var parteAperta=null,gruppi=null;
   function disegnaIndice(){
     var sez=[],vis={};righe.forEach(function(r){if(!vis[r.sezione]){vis[r.sezione]=1;sez.push(r);}});
     sez.sort(function(a,b){return a.sezione_ordine-b.sezione_ordine;});
     /* 16/12/2026: forma «a parti» della veste nuova (ingresso sulle quattro parti, poi le voci della parte, poi la voce) */
+    if(fonte.forma==="tabella"){disegnaTabella(sez);return;}
     if(fonte.forma==="parti"){disegnaParti(sez);return;}
-    ind.innerHTML='<header class="lc-front"><p class="lc-orn">❦</p><h1>Coscienza</h1>'+APERTURA+(fonte.avviso?AVVISO:'')+'<p class="lc-sotto">Indice</p><div class="lc-filetto"></div></header>'+
+    ind.innerHTML='<header class="lc-front"><p class="lc-orn">❦</p><h1>Akasha</h1>'+APERTURA+(fonte.avviso?AVVISO:'')+'<p class="lc-sotto">Indice</p><div class="lc-filetto"></div></header>'+
       sez.map(function(s){
         return '<section class="lc-parte"><h2><span class="lc-num">'+ROMANI[s.sezione_ordine]+'</span>'+esc(s.sezione_nome)+'</h2>'+
           (figli["_"+s.sezione]||[]).filter(function(v){return !v.padre_id;}).map(voceH).join("")+(fonte.extra?(fonte.extra(s)||""):"")+'</section>';
       }).join("")+'<p class="lc-orn lc-fine">❦</p>';
     legaVoci(ind);
   }
+  /* 1/1/2027 · Gab: «io ho chiesto delle tabelle» · «molto meglio» · «Si» sulla prova: Akasha è la stessa tabella del Sistema informativo di Integrator,
+     per chi legge: una riga per argomento, i testi si aprono nella riga. Gli argomenti senza testi non compaiono. */
+  /* fonte.fuori(v): argomenti che non si elencano (Gab 1/1/2027 sul Manuale: «mi sembra una cosa che non c entra»). Il link diretto li apre lo stesso. */
+  var chiesta=null;
+  function inT(v){if(!pienoDi[v.id])return !!v.sempre;if(!fonte.fuori||!fonte.fuori(v))return true;
+    var c=chiesta;while(c){if(c===v.id)return true;c=(righe.filter(function(y){return y.id===c;})[0]||{}).padre_id;}return false;}
+  function disegnaTabella(sez){
+    sez=sez.filter(function(s){return (figli["_"+s.sezione]||[]).some(inT)||(fonte.extra&&fonte.extra(s));});
+    if(!sez.length){ind.innerHTML='<p class="lc-vuoto">L\'indice non si legge adesso.</p>';return;}
+    gruppi=gruppi||{};if(!Object.keys(gruppi).length)gruppi[sez[0].sezione]=1;
+    function righeT(k,n){return (figli[k]||[]).filter(inT).map(function(v){
+      /* nell'indice ma senza testi da leggere: riservata (lucchetto, si tocca e dice chi la apre) o in preparazione (ferma) */
+      if(!pienoDi[v.id]&&v.stato!=="riservata")return '<div class="lc-voce lc-tf0"><span class="lc-tit" style="--d:'+n+'">'+esc(v.titolo)+'</span><span class="lc-tn">in preparazione</span></div>'+righeT(v.id,n+1);
+      if(!pienoDi[v.id])return '<div class="lc-voce lc-piena lc-tv lc-tchiusa" data-voce="'+esc(v.id)+'"><button type="button" class="lc-riga" aria-expanded="false"><span class="lc-tit" style="--d:'+n+'">'+esc(v.titolo)+'</span><span class="lc-tn"><svg viewBox="0 0 24 24" role="img" aria-label="riservata"><path d="M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 017 0V11"/></svg></span></button><div class="lc-dentro" hidden>'+(fonte.chiusa?fonte.chiusa(v):"")+'</div></div>'+righeT(v.id,n+1);
+      return '<div class="lc-voce lc-piena lc-tv" data-voce="'+esc(v.id)+'"><button type="button" class="lc-riga" aria-expanded="false"><span class="lc-tit" style="--d:'+n+'">'+esc(v.titolo)+(nuovo(v)?'<i class="lc-nuovo" title="novità"></i>':'')+'</span><span class="lc-tn">'+(v.senza?"":+v.card||"")+'</span></button><div class="lc-dentro" hidden></div></div>'+righeT(v.id,n+1);}).join("");}
+    ind.innerHTML='<div class="lc-tab"><div class="lc-tcapo"><span>Argomento</span><span>Testi</span></div>'+sez.map(function(s){var a=!!gruppi[s.sezione];
+      return '<section><h2><button type="button" class="lc-tg" data-tg="'+esc(s.sezione)+'" aria-expanded="'+a+'"><span class="lc-tf" aria-hidden="true">›</span>'+esc(s.sezione_nome)+'</button></h2><div'+(a?'':' hidden')+'>'+righeT("_"+s.sezione,0)+(fonte.extra?(fonte.extra(s)||""):"")+'</div></section>';}).join("")+'</div>';
+    ind.querySelectorAll("[data-tg]").forEach(function(b){b.onclick=function(){var k=b.getAttribute("data-tg"),a=!gruppi[k];if(a)gruppi[k]=1;else gruppi[k]=0;b.setAttribute("aria-expanded",a);b.parentNode.nextSibling.hidden=!a;};});
+    ind.querySelectorAll(".lc-tv").forEach(function(d){var b=d.querySelector(".lc-riga"),w=d.querySelector(".lc-dentro");
+      b.onclick=function(){var a=b.getAttribute("aria-expanded")!=="true",y=b.getBoundingClientRect().top;
+        ind.querySelectorAll('.lc-tv>.lc-riga[aria-expanded="true"]').forEach(function(x){x.setAttribute("aria-expanded","false");x.nextSibling.hidden=true;});
+        b.setAttribute("aria-expanded",a);w.hidden=!a;if(a&&!w._pieno&&!d.classList.contains("lc-tchiusa")){w._pieno=1;riempiT(d.getAttribute("data-voce"),w);}
+        /* si chiude la riga aperta prima: quella toccata resta dov'era sullo schermo */
+        window.scrollBy(0,b.getBoundingClientRect().top-y);};});
+  }
+  function riempiT(id,w){
+    var v=righe.filter(function(r){return r.id===id;})[0]||{};
+    w.innerHTML='<div class="lc-tlista"><p class="lc-vuoto">Un momento…</p></div>'+collH(v)+'<div class="lc-tpie"></div>';
+    var lista=w.querySelector(".lc-tlista"),pie=w.querySelector(".lc-tpie");
+    w.querySelectorAll("[data-link]").forEach(function(a){a.onclick=function(ev){var k=coll(v)[+a.getAttribute("data-link")];if(!k||!fonte.apri)return;ev.preventDefault();fonte.apri(k);};});
+    Promise.all([lettura(id),carte(id).then(null,function(){return null;})]).then(function(x){
+      var d=x[0],L=window.fmVoceLettura,pz=d&&L.parti?L.parti(d):null,l=pz&&pz.length?pz:x[1];if(!(pz&&pz.length))pz=null;
+      if(!l){lista.innerHTML='<p class="lc-vuoto">I testi non si leggono adesso.</p>';w._pieno=0;delete cacheCarte[id];return;}
+      lista.innerHTML=(v.descrizione?'<p class="lc-desc">'+esc(v.descrizione)+'</p>':'')+l.map(function(k,i){var t=k.titolo||v.titolo||"";
+        return '<div class="lc-tt"'+(i>7&&l.length>9?' hidden':'')+'>'+(pz||v.senza?'':'<label class="lc-sp" title="Metti nella raccolta"><input type="checkbox" data-sp="'+esc(k.id)+'" data-i="'+i+'" aria-label="Metti nella raccolta: '+esc(t)+'"><span class="lc-sp-n"></span></label>')+
+          '<button type="button" class="lc-tb" data-i="'+i+'" aria-expanded="false"><span class="lc-tf" aria-hidden="true">›</span><span>'+esc(t)+'</span></button><div class="lc-tx" hidden></div></div>';}).join("")+
+        (l.length>9?'<button type="button" class="lc-cond lc-ttutti">Mostra tutti, '+l.length+'</button>':'');
+      if(!l.length&&!coll(v).length)lista.innerHTML+='<p class="lc-vuoto">I testi sono nelle voci qui sotto.</p>';
+      var tu=lista.querySelector(".lc-ttutti");if(tu)tu.onclick=function(){lista.querySelectorAll(".lc-tt[hidden]").forEach(function(q){q.hidden=false;});tu.remove();};
+      pie.innerHTML=(fonte.condividi&&!v.senza?'<button type="button" class="lc-cond" data-tcond="1">Condividi</button>':'')+(pz?'<button type="button" class="lc-cond" data-tint="1">Leggi a pagina intera</button>':l.length&&!v.senza?'<button type="button" class="lc-cond" data-tpdf="1">Scegli per il PDF</button>':'')+(fonte.proponi?fonte.proponi(v):'');
+      var c=pie.querySelector("[data-tcond]");if(c)c.onclick=function(){fonte.condividi(v,c);};
+      c=pie.querySelector("[data-tint]");if(c)c.onclick=function(){apreLettura(id,d);};
+      var sb=pie.querySelector("[data-tpdf]");if(sb)sb.onclick=function(){var on=!lista.classList.contains("lc-scegli");lista.classList.toggle("lc-scegli",on);sb.textContent=on?"Fatto":"Scegli per il PDF";if(on&&tu&&tu.isConnected)tu.click();};
+      lista.querySelectorAll("[data-sp]").forEach(function(q){q.onchange=function(){var cid=q.getAttribute("data-sp");racc=racc.filter(function(r){return r.id!==cid;});if(q.checked)racc.push({id:cid,capId:id,titolo:l[+q.getAttribute("data-i")].titolo});segnaRacc();};});segnaRacc();
+      lista.querySelectorAll(".lc-tb").forEach(function(b){b.onclick=function(){var i=+b.getAttribute("data-i"),t=b.nextSibling,a=b.getAttribute("aria-expanded")!=="true";b.setAttribute("aria-expanded",a);t.hidden=!a;if(a&&!t._pieno){t._pieno=1;testoT(t,i);}};});
+      function testoT(t,i){
+        if(pz){t.innerHTML=pz[i].html;L.foto(t);return;}
+        t.innerHTML='<p class="lc-vuoto">Un momento…</p>';
+        fonte.pagina(l[i].id).then(function(p){p=p||{};if(p.html){t.innerHTML=p.html;return;}var r=String(p.testo||"").split("\n");r.shift();
+          t.innerHTML=(p.ai?'<p class="lc-tai">AI</p>':'')+r.join("\n").split(/\n+/).filter(Boolean).map(function(q){return '<p>'+esc(q)+'</p>';}).join("")+(p.media||[]).map(mediaH).join("")+'<button type="button" class="lc-cond">Apri la pagina</button>';
+          t.lastChild.onclick=function(){apriPagina(id,i);};},function(){t._pieno=0;t.innerHTML='<p class="lc-vuoto">Il testo non si legge adesso.</p>';});}
+    });
+  }
   function disegnaParti(sez){
     var s=parteAperta&&sez.filter(function(x){return x.sezione===parteAperta;})[0];
     if(s){
-      ind.innerHTML='<div class="lc-ptesta"><button type="button" class="lc-ptorna">‹ Coscienza</button></div>'+
+      ind.innerHTML='<div class="lc-ptesta"><button type="button" class="lc-ptorna">‹ Akasha</button></div>'+
         '<p class="lc-psopra">Indice</p><h2 class="lc-ph"><span class="lc-pnum">'+(ROMANI[s.sezione_ordine]||"")+'</span>'+esc(s.sezione_nome)+'</h2>'+
         '<div class="lc-pvoci">'+(figli["_"+s.sezione]||[]).filter(function(v){return !v.padre_id;}).map(voceH).join("")+(fonte.extra?(fonte.extra(s)||""):"")+'</div>';
       ind.querySelector(".lc-ptorna").onclick=function(){parteAperta=null;disegnaIndice();su();};
@@ -121,7 +177,7 @@ window.libroCervello=function(box,fonte){
   function riempi(id,dentro){
     var v=righe.filter(function(r){return r.id===id;})[0]||{},sub=figli[id]||[];
     /* 11/12/2026 · Gab: «è obbligatorio il tasto condividi in alto, in ogni pagina e articolo» → Condividi in cima a ogni voce aperta */
-    dentro.innerHTML='<div class="lc-cond-r">'+(fonte.condividi?'<button type="button" class="lc-cond"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>Condividi</button>':'')+'</div>'+(v.descrizione?'<p class="lc-desc">'+esc(v.descrizione)+'</p>':'')+collH(v)+sub.map(voceH).join("")+'<div class="lc-carte"><p class="lc-vuoto">Un momento…</p></div>'+(fonte.collegate?'<div class="lc-coll" hidden></div>':'');
+    dentro.innerHTML='<div class="lc-cond-r">'+(fonte.condividi?'<button type="button" class="lc-cond"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>Condividi</button>':'')+(fonte.proponi?fonte.proponi(v):'')+'</div>'+(v.descrizione?'<p class="lc-desc">'+esc(v.descrizione)+'</p>':'')+collH(v)+sub.map(voceH).join("")+'<div class="lc-carte"><p class="lc-vuoto">Un momento…</p></div>'+(fonte.collegate?'<div class="lc-coll" hidden></div>':'');
     legaVoci(dentro);
     var cl=dentro.querySelector(".lc-coll");if(cl&&cl.parentNode===dentro&&v.titolo)collegate(cl,[v.titolo],{voce:id});
     var cb=dentro.querySelector(".lc-cond");if(cb&&cb.parentNode.parentNode===dentro)cb.onclick=function(){fonte.condividi(v,cb);};
@@ -143,7 +199,7 @@ window.libroCervello=function(box,fonte){
   /* 9/11 Gab: «qualunque link faccio creare … vanno sempre messi nell indice… riconoscendone la voce adeguata» → fonte.collegamenti(voce) dà le pagine della voce */
   function coll(v){return (fonte.collegamenti&&fonte.collegamenti(v))||[];}
   function collH(v){return coll(v).map(function(k,i){return '<div class="lc-mappa"><a class="lc-riga" data-link="'+i+'" href="'+esc(k.url)+'" style="color:inherit;text-decoration:none"><span class="lc-tit">'+esc(k.titolo)+'</span><span class="lc-punti"></span><span class="lc-freccia">›</span></a></div>';}).join("");}
-  function carte(id){if(!cacheCarte[id])cacheCarte[id]=fonte.carte(id).then(function(l){return l||[];});return cacheCarte[id];}
+  function carte(id){if(!cacheCarte[id])cacheCarte[id]=fonte.carte(id).then(function(l){return l||[];},function(e){delete cacheCarte[id];throw e;});return cacheCarte[id];}
   function via(id){var out=[],r=righe.filter(function(x){return x.id===id;})[0];if(!r)return out;out.unshift(r.titolo);
     while(r&&r.padre_id){r=righe.filter(function(x){return x.id===r.padre_id;})[0];if(r)out.unshift(r.titolo);}
     var s=righe.filter(function(x){return x.id===id;})[0];if(s)out.unshift(s.sezione_nome);return out;}
@@ -224,7 +280,7 @@ window.libroCervello=function(box,fonte){
       },function(){if(!v.descrizione)tx.hidden=true;});
     },function(){if(!v.descrizione)tx.hidden=true;});
   }
-  function vaiVoce(id){if(!pag.hidden)chiudiPagina();if(fonte.forma==="parti"){apriVoce(id);return;}var d=box.querySelector('[data-voce="'+id+'"] > .lc-riga');if(d&&d.getAttribute("aria-expanded")!=="true")d.click();}
+  function vaiVoce(id){if(!pag.hidden)chiudiPagina();if(fonte.forma==="parti"||fonte.forma==="tabella"){apriVoce(id);return;}var d=box.querySelector('[data-voce="'+id+'"] > .lc-riga');if(d&&d.getAttribute("aria-expanded")!=="true")d.click();}
   /* «Voci collegate»: gli altri contenuti della piattaforma che parlano della stessa cosa (li trova e li disegna la pagina che ospita il libro) */
   function collegate(el,testi,salta){if(!fonte.collegate)return;try{fonte.collegate(el,testi.filter(Boolean),salta||{});}catch(e){}}
   function mediaH(m){
